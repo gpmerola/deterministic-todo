@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.136.1 (build 351) · «Vai a data» nella barra
+
+- In Prossime «Vai a data» diventa un'icona calendario nella barra in alto,
+  piena quando è scelto un giorno (il suggerimento dice da quale); l'elenco
+  guadagna una riga.
+
 ## 2.136.0 (build 350) · Leggibilità e date relative
 
 - Inserimento rapido: riconosce «tra/fra» seguito da numero o parola (un,

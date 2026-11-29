@@ -1513,6 +1513,15 @@ void main() {
       expect(find.text('Attività domani'), findsOneWidget);
       expect(find.text('Nessuna attività'), findsWidgets);
       expect(find.byKey(const ValueKey('jump-to-future-date')), findsOneWidget);
+      // An icon in the app bar since build 351, not a row above the list.
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byKey(const ValueKey('jump-to-future-date')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Vai a data'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 1));
       await db.close();

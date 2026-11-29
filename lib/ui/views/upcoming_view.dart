@@ -4,8 +4,6 @@ import 'package:intl/intl.dart';
 import '../../data/local/database.dart';
 import '../../domain/task.dart';
 
-const _microMotion = Duration(milliseconds: 110);
-
 /// Day-by-day timeline from [start], [days] at a time, empty days included.
 /// [tasks] are already filtered by SQL to the same window.
 class UpcomingTaskList extends StatelessWidget {
@@ -111,26 +109,19 @@ class UpcomingDateJump extends StatelessWidget {
   final CivilDate? selected;
   final ValueChanged<CivilDate> onSelected;
 
+  /// An icon in the app bar since build 351: the list gains a row. With a
+  /// chosen day the icon is filled and the tooltip names the day; the
+  /// headings below already show where the list starts.
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 8, 2),
-      child: TextButton.icon(
-        key: const ValueKey('jump-to-future-date'),
-        onPressed: () => _pick(context),
-        icon: const Icon(Icons.calendar_month_outlined, size: 18),
-        label: AnimatedSwitcher(
-          duration: _microMotion,
-          child: Text(
-            selected == null
-                ? 'Vai a data'
-                : DateFormat('d MMM yyyy', 'it').format(selected!.asLocalDate),
-            key: ValueKey(selected?.toString() ?? 'jump-to-date'),
-          ),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('jump-to-future-date'),
+    tooltip: selected == null
+        ? 'Vai a data'
+        : 'Dal ${DateFormat('d MMM yyyy', 'it').format(selected!.asLocalDate)}',
+    isSelected: selected != null,
+    onPressed: () => _pick(context),
+    icon: const Icon(Icons.calendar_month_outlined),
+    selectedIcon: const Icon(Icons.calendar_month),
   );
 
   Future<void> _pick(BuildContext context) async {

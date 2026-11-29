@@ -180,6 +180,21 @@ extension _ShellLayout on _TaskShellState {
                               // ✨ removed from the bar at the user's request
                               // (build 337); still reachable where onCapture
                               // is offered.
+                              if (navigation.section == AppSection.upcoming)
+                                UpcomingDateJump(
+                                  today: dayClock.today,
+                                  selected:
+                                      navigation.selectedUpcomingDate == null
+                                      ? null
+                                      : CivilDate.parse(
+                                          navigation.selectedUpcomingDate!,
+                                        ),
+                                  onSelected: (date) => _update(() {
+                                    navigation.selectUpcomingDate(
+                                      date.toString(),
+                                    );
+                                  }),
+                                ),
                               IconButton(
                                 tooltip: 'Comando universale',
                                 onPressed: _showUniversalCommand,

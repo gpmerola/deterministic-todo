@@ -99,13 +99,7 @@ extension _ShellContent on _TaskShellState {
           : CivilDate.parse(navigation.selectedUpcomingDate!);
       return Column(
         children: [
-          UpcomingDateJump(
-            today: today,
-            selected: navigation.selectedUpcomingDate == null ? null : start,
-            onSelected: (date) => _update(() {
-              navigation.selectUpcomingDate(date.toString());
-            }),
-          ),
+          // "Vai a data" lives in the app bar since build 351.
           Expanded(
             child: UpcomingTaskList(
               listKey: PageStorageKey(

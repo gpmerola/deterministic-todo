@@ -203,3 +203,9 @@ dall'utente non cambiano e l'indirizzo completo resta nell'editor. Test in
   con data passata.
 - Il parser rapido riconosce «tra/fra» + numero o parola + giorni,
   settimane, mesi o anni (`test/quick_add_parser_test.dart`).
+
+## «Vai a data» nella barra (build 351)
+
+`UpcomingDateJump` è un'icona nella barra di Prossime (chiave
+`jump-to-future-date`), piena con un giorno scelto e con il giorno nel
+suggerimento; la riga sopra l'elenco non c'è più.
