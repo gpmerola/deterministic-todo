@@ -23,8 +23,11 @@ public final class TodoSyncDebugProvider extends ContentProvider {
 
     @Override public Cursor query(Uri uri, String[] projection, String selection,
                                   String[] selectionArgs, String sortOrder) {
+        if (getContext() != null && "timeline".equals(uri.getLastPathSegment())) {
+            return timeline();
+        }
         if (getContext() == null || !"status".equals(uri.getLastPathSegment())) {
-            throw new IllegalArgumentException("Supported path: /status");
+            throw new IllegalArgumentException("Supported paths: /status, /timeline");
         }
         Map<String, Object> values = readStatus();
         String[] columns = projection == null
@@ -169,6 +172,48 @@ public final class TodoSyncDebugProvider extends ContentProvider {
         }
         values.put("agenda_bg_retry_causes", causes.length() == 0 ? null : causes.toString());
         return values;
+    }
+
+    /** Timeline columns: timings and states only, never content (build 345). */
+    private static final String[] TIMELINE = {
+        "timestamp", "event", "cycle_id", "pull_all", "sync_stage", "request_count",
+        "network_ms", "duration_ms", "remote_rows", "pending", "status", "error_class",
+        "network_state", "first_ms", "total_ms", "realtime", "reopen_count", "reopen_median_ms",
+    };
+
+    /** The last 200 sync, live-channel and reopening events, oldest first. */
+    private Cursor timeline() {
+        List<File> files = new ArrayList<>();
+        collectDiagnosticFiles(getContext().getFilesDir(), files);
+        File dataRoot = getContext().getFilesDir().getParentFile();
+        if (dataRoot != null) collectDiagnosticFiles(new File(dataRoot, "app_flutter"), files);
+        List<JSONObject> events = new ArrayList<>();
+        for (File file : files) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    JSONObject event = new JSONObject(line);
+                    String name = event.optString("event");
+                    if (name.startsWith("sync_") || name.equals("realtime_status")
+                        || name.equals("resume_check") || name.equals("remote_change_latency")) {
+                        events.add(event);
+                    }
+                }
+            } catch (Exception ignored) {
+                // A partial line is skipped.
+            }
+        }
+        events.sort(Comparator.comparing(event -> event.optString("timestamp")));
+        MatrixCursor cursor = new MatrixCursor(TIMELINE);
+        for (JSONObject event : events.subList(Math.max(0, events.size() - 200), events.size())) {
+            Object[] row = new Object[TIMELINE.length];
+            for (int i = 0; i < TIMELINE.length; i++) {
+                Object value = event.opt(TIMELINE[i]);
+                row[i] = value == JSONObject.NULL ? null : value;
+            }
+            cursor.addRow(row);
+        }
+        return cursor;
     }
 
     private void collectDiagnosticFiles(File directory, List<File> target) {

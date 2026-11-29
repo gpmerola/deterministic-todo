@@ -33,6 +33,9 @@ class SyncService {
   static const periodicInterval = Duration(minutes: 10);
   static const eventDebounce = Duration(milliseconds: 120);
 
+  /// Diverged task buckets downloaded in parallel during a full check.
+  static const bucketFetchConcurrency = 6;
+
   /// A visible client that regains focus (a Web tab, Android after the
   /// notification shade) relies on Realtime. A socket that died silently
   /// would leave it stale until [periodicInterval]; a focus at least this
@@ -1060,20 +1063,41 @@ class SyncService {
       await _deviceId(),
       openedAt: _openedAt,
     );
-    for (final bucket in buckets ?? <String?>[null]) {
-      await for (final page in remotePages(
-        client,
-        'tasks',
-        scope: _requests,
-        idPrefix: bucket,
-      )) {
-        final arrivedAt = clock();
-        enter(SyncStage.taskMerge, remoteCount);
-        final newer = <Map<String, dynamic>>[];
-        await mergeRemoteBatch(db, 'tasks', page, _requests, newer: newer);
-        latency.add(newer, arrivedAt);
-        remoteCount += page.length;
-        enter(SyncStage.taskPull, remoteCount);
+    Future<void> merge(List<Map<String, dynamic>> page) async {
+      final arrivedAt = clock();
+      enter(SyncStage.taskMerge, remoteCount);
+      final newer = <Map<String, dynamic>>[];
+      await mergeRemoteBatch(db, 'tasks', page, _requests, newer: newer);
+      latency.add(newer, arrivedAt);
+      remoteCount += page.length;
+      enter(SyncStage.taskPull, remoteCount);
+    }
+
+    if (buckets == null) {
+      // Complete pull: streamed page by page.
+      await for (final page in remotePages(client, 'tasks', scope: _requests)) {
+        await merge(page);
+      }
+    } else {
+      // Each diverged bucket holds a handful of rows: fetch several at once
+      // instead of one round trip after another (build 346), then merge in
+      // bucket order on the single database writer.
+      for (var i = 0; i < buckets.length; i += bucketFetchConcurrency) {
+        final group = buckets.skip(i).take(bucketFetchConcurrency);
+        final fetched = await Future.wait([
+          for (final bucket in group)
+            remotePages(
+              client,
+              'tasks',
+              scope: _requests,
+              idPrefix: bucket,
+            ).toList(),
+        ]);
+        for (final pages in fetched) {
+          for (final page in pages) {
+            await merge(page);
+          }
+        }
       }
     }
     _reportLatency(latency, RemoteChangePath.full);

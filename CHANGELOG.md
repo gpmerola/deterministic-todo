@@ -2,6 +2,29 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.135.4 (build 348) · Editor più pulito
+
+- Nell'editor dell'attività sparisce la riga «Salvato sul dispositivo»
+  quando non c'è nulla da segnalare (resta se una modifica attende il server
+  o richiede una scelta) e la spiegazione sotto «Routine serale» (resta solo
+  un eventuale errore).
+
+## 2.135.3 (build 347) · Righe pulite e riapertura più rapida
+
+- Le righe delle attività non hanno più il ⋮: tocco per modificare, cerchio
+  per completare, pressione lunga (clic destro su desktop) per Modifica,
+  Completa e Cestino.
+- La riga dell'account in Impostazioni dice solo «Sincronizzato» e apre
+  Salute dati, dove ora stanno «Sincronizza ora» e «Scollega questo
+  dispositivo».
+- Alla riapertura le attività cambiate su un altro dispositivo, divise in più
+  gruppi, si scaricano in parallelo (fino a sei richieste insieme) invece che
+  una dopo l'altra. Il 29 novembre 13 attività in quattro gruppi avevano
+  richiesto quattro richieste in fila oltre a una prima richiesta lenta di
+  3,4 s dopo il risveglio del telefono.
+- Diagnostica: nuovo percorso ADB `todo_sync_debug/timeline` con gli ultimi
+  200 eventi di sincronizzazione (solo tempi e stati).
+
 ## 2.135.0 (build 344) · Fuso discreto e diagnostica di riapertura
 
 - Sulle griglie del Calendario il fuso compare solo come scarto («UTC»,

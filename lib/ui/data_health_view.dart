@@ -5,11 +5,15 @@ class DataHealthView extends StatefulWidget {
     required this.repository,
     this.syncService,
     this.backups,
+    this.onDisconnect,
     super.key,
   });
 
   final TaskRepository repository;
   final SyncService? syncService;
+
+  /// Signs this device out of sync (moved here from Settings, build 346).
+  final Future<void> Function()? onDisconnect;
 
   final AutoBackupService? backups;
   @override
@@ -249,14 +253,30 @@ class _DataHealthViewState extends State<DataHealthView> {
                         : 'Controllo…',
                   ),
                 ),
-                if (sync?.phase == SyncPhase.error || data.pending > 0)
+                if (syncService != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: FilledButton.icon(
+                      key: const ValueKey('health-sync-now'),
                       onPressed: syncService?.sync,
                       icon: const Icon(Icons.sync),
-                      label: const Text('Riprova sincronizzazione'),
+                      label: Text(
+                        sync?.phase == SyncPhase.error || data.pending > 0
+                            ? 'Riprova sincronizzazione'
+                            : 'Sincronizza ora',
+                      ),
                     ),
+                  ),
+                if (widget.onDisconnect != null)
+                  TextButton(
+                    key: const ValueKey('health-disconnect'),
+                    onPressed: () async {
+                      await widget.onDisconnect!();
+                      if (context.mounted) {
+                        await Navigator.of(context).maybePop();
+                      }
+                    },
+                    child: const Text('Scollega questo dispositivo'),
                   ),
               ],
             ),

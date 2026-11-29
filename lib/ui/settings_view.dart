@@ -557,12 +557,33 @@ class SettingsView extends StatelessWidget {
     }
   }
 
+  Future<void> _showHealth(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.72,
+      child: DataHealthView(
+        repository: repository,
+        syncService: syncService,
+        onDisconnect: syncClient == null
+            ? null
+            : () => syncClient!.auth.signOut(),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
     children: [
       // Build 306: grouped by subject, maintenance last and folded.
-      SyncAccountCard(client: syncClient, syncService: syncService),
+      SyncAccountCard(
+        client: syncClient,
+        syncService: syncService,
+        onDetails: syncService == null ? null : () => _showHealth(context),
+      ),
       FutureBuilder<PackageInfo>(
         future: appPackageInfo(),
         builder: (context, snapshot) => ListTile(
@@ -676,19 +697,7 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.health_and_safety_outlined),
             title: const Text('Salute dati'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              showDragHandle: true,
-              builder: (_) => SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.72,
-                child: DataHealthView(
-                  repository: repository,
-                  syncService: syncService,
-                ),
-              ),
-            ),
+            onTap: () => _showHealth(context),
           ),
           // Android only: the key lives in the Android Keystore.
           if (isAndroidPlatform)

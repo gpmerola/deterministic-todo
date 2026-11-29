@@ -1,5 +1,18 @@
 # Sincronizzazione compatta
 
+## Gruppi divergenti in parallelo — build 347
+
+Dopo il controllo delle impronte, i gruppi task (prefisso esadecimale di due
+caratteri dell'UUID) che divergono si scaricano fino a
+`SyncService.bucketFetchConcurrency` (6) richieste insieme; le pagine vengono
+poi unite nell'ordine dei gruppi dall'unico writer SQLite, quindi versioni
+Lamport, tombstone e idempotenza non cambiano. Il pull completo (nessuna
+impronta o riparazione) resta in streaming pagina per pagina. Misura che l'ha
+motivato (29 novembre 2026, Galaxy): riapertura con 13 attività cambiate in
+quattro gruppi, 7 richieste in fila per 4,9 s di rete, di cui 3,4 s per la
+prima richiesta dopo il risveglio del telefono (non riducibile dall'app).
+Test: `test/sync_bucket_parallel_test.dart`.
+
 ## Controllo unificato e cache — build 178
 
 La RPC `todo_sync_overview_v1()` restituisce in un singolo JSON schema 1 le

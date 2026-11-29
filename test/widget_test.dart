@@ -823,7 +823,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('il menu visibile manda una task nel Cestino con Undo', (
+  testWidgets('la pressione lunga manda una task nel Cestino con Undo', (
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -832,11 +832,11 @@ void main() {
     await tester.pumpWidget(TodoApp(repository: repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Azioni attività'));
+    // Rows carry no ⋮ any more (build 346).
+    expect(find.byTooltip('Azioni attività'), findsNothing);
+    await tester.longPress(find.text('Elimina intuitivamente'));
     await tester.pumpAndSettle();
-    final deleteItem = find.widgetWithText(PopupMenuItem<String>, 'Cestino');
-    final deleteRect = tester.getRect(deleteItem);
-    await tester.tapAt(Offset(deleteRect.left + 24, deleteRect.center.dy));
+    await tester.tap(find.text('Cestino').last);
     await tester.pump();
     expect((await db.select(db.tasks).getSingle()).deletedAt, isNotNull);
     expect(find.text('Annulla'), findsOneWidget);

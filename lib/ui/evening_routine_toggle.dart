@@ -48,11 +48,10 @@ class _EveningRoutineToggleState extends State<EveningRoutineToggle> {
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       title: const Text('Routine serale'),
-      subtitle: Text(
-        snapshot.hasError
-            ? 'Impossibile leggere la preferenza'
-            : 'Salvata subito su questo dispositivo, anche per le ripetizioni',
-      ),
+      // Explanation dropped in build 347: only an error is worth a line.
+      subtitle: snapshot.hasError
+          ? const Text('Impossibile leggere la preferenza')
+          : null,
       value:
           snapshot.data?.contains(EveningRoutine.identity(widget.task)) ??
           false,

@@ -472,6 +472,10 @@ class _TaskEditorState extends State<TaskEditor> {
                             (e) => e.lastError == 'server_rejected',
                           );
                           final scheme = Theme.of(context).colorScheme;
+                          // Nothing to say when everything is saved and sent
+                          // (build 347): the line appears only while an edit
+                          // waits for the server or needs a choice.
+                          if (pending.isEmpty) return const SizedBox.shrink();
                           return Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(

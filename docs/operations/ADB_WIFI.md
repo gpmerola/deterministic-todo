@@ -285,7 +285,14 @@ compreso quello che parte quando il canale live torna attivo. Dalla build
 344 `resume_check_first_ms` è il tempo fino al primo controllo completo
 riuscito (dati remoti a schermo, mostrato anche in Salute dati come «Ultima
 riapertura») e `resume_check_realtime` lo stato del canale live a fine
-riapertura. Misure del
+riapertura. Dalla build 345 il percorso `.../todo_sync_debug/timeline`
+restituisce gli ultimi 200 eventi di sincronizzazione, canale live e
+riapertura, uno per riga, con sole colonne di tempi e stati
+(`timestamp`, `event`, `cycle_id`, `sync_stage`, `request_count`,
+`network_ms`, `duration_ms`, `remote_rows`, `status`, `first_ms`,
+`total_ms`, ...): serve a ricostruire una riapertura lenta passo per passo.
+Con il download parallelo dei gruppi (build 347) `network_ms` somma
+richieste sovrapposte e può superare `duration_ms`. Misure del
 28 novembre 2026 sul Galaxy in Wi-Fi: riapertura 0,4–0,6 s complessivi con
 0,1 s di rete; una modifica fatta dal computer ad app chiusa compare 0,3 s
 dopo la riapertura; avvio a freddo con primo controllo concluso entro 0,9 s.

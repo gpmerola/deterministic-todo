@@ -159,10 +159,19 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
 }
 
 class SyncAccountCard extends StatefulWidget {
-  const SyncAccountCard({this.client, this.syncService, super.key});
+  const SyncAccountCard({
+    this.client,
+    this.syncService,
+    this.onDetails,
+    super.key,
+  });
 
   final SupabaseClient? client;
   final SyncService? syncService;
+
+  /// Opens the details (Salute dati) where "sync now" and "disconnect"
+  /// live since build 346.
+  final VoidCallback? onDetails;
 
   @override
   State<SyncAccountCard> createState() => _SyncAccountCardState();
@@ -243,22 +252,13 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
                   ? Icons.sync_problem_outlined
                   : Icons.cloud_done_outlined,
             ),
+            // One line since build 346; live state and actions are in
+            // Salute dati.
             title: Text(_syncLabel(sync)),
-            subtitle: service == null ? null : SyncLiveLine(service: service),
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Gestisci collegamento',
-              onSelected: (value) async {
-                if (value == 'sync') await service?.sync();
-                if (value == 'disconnect') await client.auth.signOut();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'sync', child: Text('Sincronizza ora')),
-                PopupMenuItem(
-                  value: 'disconnect',
-                  child: Text('Scollega questo dispositivo'),
-                ),
-              ],
-            ),
+            trailing: widget.onDetails == null
+                ? null
+                : const Icon(Icons.chevron_right),
+            onTap: widget.onDetails,
           );
         },
       );
@@ -316,10 +316,7 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
           '${DateFormat('HH:mm:ss').format(snapshot.retryAt!.toLocal())}',
     SyncPhase.current when snapshot!.pending > 0 =>
       'Salvato sul dispositivo · ${snapshot.pending} da sincronizzare',
-    SyncPhase.current =>
-      snapshot!.lastSuccess == null
-          ? 'Sincronizzato'
-          : 'Sincronizzato · ${DateFormat('HH:mm').format(snapshot.lastSuccess!.toLocal())}',
+    SyncPhase.current => 'Sincronizzato',
     SyncPhase.error => syncErrorText(snapshot!),
     SyncPhase.offline => 'Offline',
     SyncPhase.disabled || null => 'Collegato',
