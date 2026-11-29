@@ -12,7 +12,7 @@ class QuickAddParser {
   const QuickAddParser();
 
   static final RegExp _recognizedSyntax = RegExp(
-    r'\b(?:ogni\s+(?:(?:\d+\s+)?(?:giorno|giorni|settimana|settimane|mese|mesi|anno|anni)(?:\s+dopo\s+il\s+completamento)?|giorno\s+feriale|weekend|ultimo\s+giorno\s+del\s+mese|ultimo\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|[0-3]?\d\s+del\s+mese|(?:primo|secondo|terzo|quarto|quinto)\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre))|stasera|questo\s+weekend|inizio\s+settimana\s+prossima|fine\s+mese|(?:tra|fra)\s+\d+\s+(?:giorni?|settimane?)|dopodomani|domani|oggi|(?:prossimo\s+)?(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|(?:il\s+)?[0-3]?\d[\/-][01]?\d(?:[\/-](?:\d{2}|\d{4}))?|(?:il\s+)?[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+\d{4})?)(?=\s|$)',
+    r'\b(?:ogni\s+(?:(?:\d+\s+)?(?:giorno|giorni|settimana|settimane|mese|mesi|anno|anni)(?:\s+dopo\s+il\s+completamento)?|giorno\s+feriale|weekend|ultimo\s+giorno\s+del\s+mese|ultimo\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|[0-3]?\d\s+del\s+mese|(?:primo|secondo|terzo|quarto|quinto)\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre))|stasera|questo\s+weekend|inizio\s+settimana\s+prossima|fine\s+mese|(?:tra|fra)\s+(?:\d+|un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti)\s+(?:giorn[oi]|settiman[ae]|mes[ei]|ann[oi])|dopodomani|domani|oggi|(?:prossimo\s+)?(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|(?:il\s+)?[0-3]?\d[\/-][01]?\d(?:[\/-](?:\d{2}|\d{4}))?|(?:il\s+)?[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+\d{4})?)(?=\s|$)',
     caseSensitive: false,
   );
 
@@ -145,17 +145,21 @@ class QuickAddParser {
       title = _removeMatch(title, everyLastWeekday);
     }
 
+    // "tra 3 giorni", "fra una settimana", "tra due mesi", "fra un anno"
+    // (words and digits since build 350; months and years since build 350).
     final relativeDistance = RegExp(
-      r'\b(?:tra|fra)\s+(\d+)\s+(giorno|giorni|settimana|settimane)(?=\s|$)',
+      r'\b(?:tra|fra)\s+(\d+|un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti)\s+(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)(?=\s|$)',
       caseSensitive: false,
     ).firstMatch(title);
     if (relativeDistance != null) {
-      final amount = int.parse(relativeDistance.group(1)!);
-      final multiplier =
-          relativeDistance.group(2)!.toLowerCase().startsWith('settiman')
-          ? 7
-          : 1;
-      date = CivilDate.fromDateTime(reference).addDays(amount * multiplier);
+      final amount = _amount(relativeDistance.group(1)!.toLowerCase());
+      final unit = relativeDistance.group(2)!.toLowerCase();
+      final today = CivilDate.fromDateTime(reference);
+      date = unit.startsWith('mes')
+          ? today.addMonths(amount)
+          : unit.startsWith('ann')
+          ? today.addMonths(amount * 12)
+          : today.addDays(amount * (unit.startsWith('settiman') ? 7 : 1));
       title = _removeMatch(title, relativeDistance);
     }
 
@@ -465,6 +469,25 @@ class QuickAddParser {
     }
     return CivilDate.fromDateTime(value);
   }
+
+  static const _numberWords = {
+    'un': 1,
+    'uno': 1,
+    'una': 1,
+    'due': 2,
+    'tre': 3,
+    'quattro': 4,
+    'cinque': 5,
+    'sei': 6,
+    'sette': 7,
+    'otto': 8,
+    'nove': 9,
+    'dieci': 10,
+    'quindici': 15,
+    'venti': 20,
+  };
+
+  static int _amount(String token) => _numberWords[token] ?? int.parse(token);
 
   String _removeMatch(String source, RegExpMatch match) =>
       source.replaceRange(match.start, match.end, ' ');

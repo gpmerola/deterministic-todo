@@ -189,3 +189,17 @@ per editor, navigazione Progetti, Calendario e cambio data civile.
 dall'app («sito» o «sito › …»), così una riga resta breve; le etichette scritte
 dall'utente non cambiano e l'indirizzo completo resta nell'editor. Test in
 `test/link_label_test.dart`.
+
+## Leggibilità e date relative (build 350)
+
+- `displayLinkLabels` tiene distinti più link dello stesso sito nella stessa
+  attività (nome leggibile della pagina, altrimenti numero progressivo);
+  `friendlyLinkLabel` scarta i segmenti con `=` (parametri di tracciamento).
+- `upcomingDayLabel` aggiunge «Domani» e «Dopodomani» alle intestazioni di
+  Prossime.
+- `onSurfaceVariant` del tema è interpolato verso `onSurface` (35% scuro,
+  25% chiaro) per i testi secondari.
+- `overdueLabel` mostra «dal <giorno>» in rosso tenue sulle attività aperte
+  con data passata.
+- Il parser rapido riconosce «tra/fra» + numero o parola + giorni,
+  settimane, mesi o anni (`test/quick_add_parser_test.dart`).

@@ -143,6 +143,17 @@ void main() {
     await db.close();
   });
 
+  test('le attività arretrate mostrano da quando aspettano (build 350)', () {
+    const today = CivilDate(2026, 11, 29);
+    expect(
+      overdueLabel(_task('a', showDate: '2026-11-27'), today),
+      'dal 27 nov',
+    );
+    expect(overdueLabel(_task('b', showDate: '2026-11-29'), today), isNull);
+    expect(overdueLabel(_task('c', showDate: '2026-12-01'), today), isNull);
+    expect(overdueLabel(_task('d'), today), isNull);
+  });
+
   testWidgets('Prossime mostra i giorni vuoti e carica altri giorni', (
     tester,
   ) async {
@@ -159,7 +170,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Lunedì 28 settembre'), findsOneWidget);
+    // today is 27 September: the 28th is tomorrow (build 350).
+    expect(find.text('Domani · lunedì 28 settembre'), findsOneWidget);
+    expect(find.text('Dopodomani · martedì 29 settembre'), findsOneWidget);
     expect(find.text('Nessuna attività'), findsOneWidget);
     expect(find.text('x'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('upcoming-load-more')));

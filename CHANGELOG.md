@@ -2,6 +2,19 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.136.0 (build 350) · Leggibilità e date relative
+
+- Inserimento rapido: riconosce «tra/fra» seguito da numero o parola (un,
+  una, due… dieci, quindici, venti) e da giorni, settimane, mesi o anni, per
+  esempio «tra una settimana», «fra un mese», «tra 3 giorni».
+- Più link dello stesso sito nella stessa attività restano distinguibili:
+  nome della pagina quando è leggibile, altrimenti «amazon.it › 1», «› 2». I
+  parametri di tracciamento come «ref=sr_1_5» non diventano più etichette.
+- Prossime: «Domani · lunedì 30 novembre» e «Dopodomani · …».
+- Testi secondari (ricorrenze, note, metadati) un tono più chiari.
+- Attività arretrate: «dal 27 nov» in rosso tenue accanto alle altre
+  informazioni.
+
 ## 2.135.5 (build 349) · Link corti e Oggi senza riga vuota
 
 - Nelle liste i link aggiunti dall'app mostrano solo il sito («amazon.it»

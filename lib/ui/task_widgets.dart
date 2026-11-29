@@ -282,8 +282,9 @@ class _TaskTileState extends State<TaskTile> {
   );
 
   Widget? _subtitle(Task task) {
+    final overdue = overdueLabel(task, CivilDate.fromDateTime(DateTime.now()));
     final metadata = [
-      if (widget.showDateMetadata && task.showDate != null)
+      if (overdue == null && widget.showDateMetadata && task.showDate != null)
         DateFormat(
           'd MMM',
           'it',
@@ -292,7 +293,11 @@ class _TaskTileState extends State<TaskTile> {
         '↻ ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
     ];
     final notes = notesPreview(task.notes);
-    if ((notes == null || notes.isEmpty) && metadata.isEmpty) return null;
+    if ((notes == null || notes.isEmpty) &&
+        metadata.isEmpty &&
+        overdue == null) {
+      return null;
+    }
     final secondaryStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
@@ -307,8 +312,27 @@ class _TaskTileState extends State<TaskTile> {
             maxLines: notesPreviewLines,
             overflow: TextOverflow.ellipsis,
           ),
-        if (metadata.isNotEmpty)
-          Text(metadata.join(' · '), style: secondaryStyle),
+        if (metadata.isNotEmpty || overdue != null)
+          Text.rich(
+            TextSpan(
+              children: [
+                if (overdue != null)
+                  TextSpan(
+                    text: overdue,
+                    style: TextStyle(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.error.withValues(alpha: 0.85),
+                    ),
+                  ),
+                if (overdue != null && metadata.isNotEmpty)
+                  const TextSpan(text: ' · '),
+                TextSpan(text: metadata.join(' · ')),
+              ],
+            ),
+            key: overdue == null ? null : ValueKey('task-overdue-${task.id}'),
+            style: secondaryStyle,
+          ),
       ],
     );
   }
@@ -425,4 +449,21 @@ String taskAccessibilityLabel(Task task) {
       'Ripetizione ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
   ];
   return details.join(', ');
+}
+
+/// "dal 27 nov" for an open task whose day has passed (build 350): how long
+/// it has been waiting, without opening it. Null when not overdue.
+String? overdueLabel(Task task, CivilDate today) {
+  final showDate = task.showDate;
+  if (showDate == null || task.status == TaskStatus.completed.name) {
+    return null;
+  }
+  final CivilDate date;
+  try {
+    date = CivilDate.parse(showDate);
+  } on FormatException {
+    return null;
+  }
+  if (date.compareTo(today) >= 0) return null;
+  return 'dal ${DateFormat('d MMM', 'it').format(date.asLocalDate)}';
 }

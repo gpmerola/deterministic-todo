@@ -36,6 +36,32 @@ void main() {
     );
   });
 
+  test('distinct links to one site stay distinguishable (build 350)', () {
+    const a = 'https://www.amazon.it/dp/B0AAA/ref=sr_1_5';
+    const b = 'https://www.amazon.it/dp/B0BBB/ref=sr_1_15';
+    expect(
+      displayLinkLabels([('amazon.it › ref=sr 1 5', a), ('amazon.it', b)]),
+      ['amazon.it › 1', 'amazon.it › 2'],
+    );
+    // Readable page names are used when they differ.
+    expect(
+      displayLinkLabels([
+        ('example.com', 'https://example.com/ricetta-torta'),
+        ('example.com', 'https://example.com/lista-spesa'),
+      ]),
+      ['example.com › ricetta torta', 'example.com › lista spesa'],
+    );
+    // One link per site keeps the short name; custom labels are untouched.
+    expect(
+      displayLinkLabels([
+        ('amazon.it', a),
+        ('chatgpt.com', 'https://chatgpt.com/c/123'),
+        ('Mio link', b),
+      ]),
+      ['amazon.it', 'chatgpt.com', 'Mio link'],
+    );
+  });
+
   test('stored automatic labels follow the new rule, custom ones stay', () {
     const url = 'https://chatgpt.com/c/6ac22c33-b194-83ed-91d1-2b4bef0a1338';
     expect(

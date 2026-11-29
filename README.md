@@ -69,7 +69,8 @@ Puoi assegnarle di nuovo una data dal pulsante **Data**.
 - Oggi, Prossime e Progetti con UI minimale;
 - date civili senza ora, stabili tra fusi e ora legale;
 - linguaggio naturale italiano evidenziato (`oggi`, `domani`, `ogni martedì`,
-  `ogni 3 giorni`, `ogni terzo martedì`, date annuali e altre varianti);
+  `ogni 3 giorni`, `ogni terzo martedì`, `tra una settimana`, `fra un mese`,
+  `tra 3 giorni`, `fra due anni`, date annuali e altre varianti);
 - data odierna implicita nelle nuove attività del composer; nell’editor la
   scelta **Senza data** resta salvata, con comportamento identico su Android e Web;
 - ricorrenze che generano la prossima occorrenza al completamento;

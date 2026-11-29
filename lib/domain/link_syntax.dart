@@ -72,7 +72,9 @@ String friendlyLinkLabel(String url) {
   );
   final readable = last.replaceAll(RegExp(r'[-_+]+'), ' ').trim();
   const generic = {'index', 'default', 'home', 'view', 'edit', 'main'};
+  // Tracking parameters such as "ref=sr_1_5" are not words (build 350).
   final looksLikeId =
+      readable.contains('=') ||
       RegExp(r'^[0-9a-f -]{8,}$', caseSensitive: false).hasMatch(readable) ||
       RegExp(r'\d').allMatches(readable).length >= 4;
   if (readable.isEmpty ||
@@ -97,6 +99,43 @@ String displayLinkLabel(String label, String url) {
   if (uri == null || uri.host.isEmpty) return label;
   final host = linkHost(uri);
   return label == host || label.startsWith('$host › ') ? host : label;
+}
+
+/// Labels for all the links of one text (build 350). Like
+/// [displayLinkLabel], except that distinct links to the same site stay
+/// distinguishable: they get their readable page name when that differs,
+/// otherwise a number ("amazon.it › 1", "amazon.it › 2").
+List<String> displayLinkLabels(List<(String label, String url)> links) {
+  final labels = [
+    for (final (label, url) in links) displayLinkLabel(label, url),
+  ];
+  final byLabel = <String, Set<String>>{};
+  for (final (index, (_, url)) in links.indexed) {
+    byLabel.putIfAbsent(labels[index], () => {}).add(url);
+  }
+  final numbered = <String, List<String>>{};
+  for (final (index, (label, url)) in links.indexed) {
+    final shown = labels[index];
+    if ((byLabel[shown]?.length ?? 0) < 2 ||
+        shown != displayLinkLabel(label, url)) {
+      continue;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || shown != linkHost(uri)) continue; // user-written
+    final friendly = friendlyLinkLabel(url);
+    final siblings = [
+      for (final (i, (_, other)) in links.indexed)
+        if (labels[i] == shown && other != url) friendlyLinkLabel(other),
+    ];
+    if (friendly != shown && !siblings.contains(friendly)) {
+      labels[index] = friendly;
+      continue;
+    }
+    final urls = numbered.putIfAbsent(shown, () => []);
+    if (!urls.contains(url)) urls.add(url);
+    labels[index] = '$shown › ${urls.indexOf(url) + 1}';
+  }
+  return labels;
 }
 
 String markdownToPlainText(String value) => linkifyPlainUrls(

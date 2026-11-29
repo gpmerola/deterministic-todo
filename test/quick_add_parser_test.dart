@@ -102,6 +102,28 @@ void main() {
     expect(later.showDate.toString(), '2026-08-17');
   });
 
+  test('distanze in parole, mesi e anni (build 350)', () {
+    // monday = 3 agosto 2026.
+    final cases = {
+      'Richiama tra una settimana': '2026-08-10',
+      'Controllo fra un mese': '2026-09-03',
+      'Ordina tra 3 giorni': '2026-08-06',
+      'Rinnovo fra due mesi': '2026-10-03',
+      'Visita tra quindici giorni': '2026-08-18',
+      'Patente fra un anno': '2027-08-03',
+    };
+    for (final MapEntry(key: input, value: expected) in cases.entries) {
+      final draft = parser.parse(input, now: monday);
+      expect(draft.showDate.toString(), expected, reason: input);
+      expect(draft.title.contains(RegExp(r'\b(tra|fra)\b')), isFalse);
+    }
+    // The preview highlights the same words it will consume.
+    expect(
+      parser.recognizedSyntax('Richiama fra una settimana').single.group(0),
+      'fra una settimana',
+    );
+  });
+
   test('riconosce il prossimo giorno della settimana', () {
     final draft = parser.parse('Chiamare Luca venerdì', now: monday);
 

@@ -51,7 +51,11 @@ class _TodoistLinkTextState extends State<TodoistLinkText> {
     final spans = <InlineSpan>[];
     var offset = 0;
     final displayValue = linkifyPlainUrls(widget.value);
-    for (final match in markdownLinkPattern.allMatches(displayValue)) {
+    final matches = markdownLinkPattern.allMatches(displayValue).toList();
+    final labels = displayLinkLabels([
+      for (final match in matches) (match.group(1)!, match.group(2)!),
+    ]);
+    for (final (index, match) in matches.indexed) {
       if (match.start > offset) {
         spans.add(TextSpan(text: displayValue.substring(offset, match.start)));
       }
@@ -61,7 +65,7 @@ class _TodoistLinkTextState extends State<TodoistLinkText> {
       recognizers.add(recognizer);
       spans.add(
         TextSpan(
-          text: displayLinkLabel(match.group(1)!, match.group(2)!),
+          text: labels[index],
           recognizer: recognizer,
           style: TextStyle(
             color: Theme.of(context).colorScheme.primary,

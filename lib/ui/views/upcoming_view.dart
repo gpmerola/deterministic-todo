@@ -65,7 +65,7 @@ class UpcomingTaskList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
               child: Text(
-                _friendlyDate(date),
+                upcomingDayLabel(date, today),
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
@@ -87,11 +87,15 @@ class UpcomingTaskList extends StatelessWidget {
       },
     );
   }
+}
 
-  static String _friendlyDate(CivilDate date) {
-    final label = DateFormat('EEEE d MMMM', 'it').format(date.asLocalDate);
-    return label[0].toUpperCase() + label.substring(1);
-  }
+/// "Domani · lunedì 30 novembre", "Dopodomani · …", then "Mercoledì 2
+/// dicembre" (build 350): the next two days read at a glance.
+String upcomingDayLabel(CivilDate date, CivilDate today) {
+  final day = DateFormat('EEEE d MMMM', 'it').format(date.asLocalDate);
+  if (date == today.addDays(1)) return 'Domani · $day';
+  if (date == today.addDays(2)) return 'Dopodomani · $day';
+  return day[0].toUpperCase() + day.substring(1);
 }
 
 /// "Vai a data": jumps the timeline to a chosen future day.

@@ -87,23 +87,30 @@ class TodoApp extends StatelessWidget {
 
   ThemeData _theme(Brightness brightness, {bool highContrast = false}) {
     final dark = brightness == Brightness.dark;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: accentSeed,
-          brightness: brightness,
-        ).copyWith(
-          outline: highContrast ? (dark ? Colors.white : Colors.black) : null,
-          surface: dark ? const Color(0xff1f1f1f) : const Color(0xfffafafa),
-          surfaceContainerLow: dark
-              ? const Color(0xff242424)
-              : const Color(0xfff5f5f5),
-          surfaceContainer: dark
-              ? const Color(0xff292929)
-              : const Color(0xfff0f0f0),
-          surfaceContainerHigh: dark
-              ? const Color(0xff303030)
-              : const Color(0xffe9e9e9),
-        );
+    final base = ColorScheme.fromSeed(
+      seedColor: accentSeed,
+      brightness: brightness,
+    );
+    final scheme = base.copyWith(
+      // Secondary text one tone closer to the main text (build 350):
+      // recurrences, notes and metadata read better on the dark grey.
+      onSurfaceVariant: Color.lerp(
+        base.onSurfaceVariant,
+        base.onSurface,
+        dark ? 0.35 : 0.25,
+      ),
+      outline: highContrast ? (dark ? Colors.white : Colors.black) : null,
+      surface: dark ? const Color(0xff1f1f1f) : const Color(0xfffafafa),
+      surfaceContainerLow: dark
+          ? const Color(0xff242424)
+          : const Color(0xfff5f5f5),
+      surfaceContainer: dark
+          ? const Color(0xff292929)
+          : const Color(0xfff0f0f0),
+      surfaceContainerHigh: dark
+          ? const Color(0xff303030)
+          : const Color(0xffe9e9e9),
+    );
     return ThemeData(
       brightness: brightness,
       colorScheme: scheme,
