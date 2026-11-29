@@ -1,10 +1,10 @@
 # Stato corrente
 
-Aggiornato il 28 novembre 2026. Solo esiti validi oggi; la cronologia delle
+Aggiornato il 29 novembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.135.0 / 344 (Web, APK diretti, Play interno), 28 novembre 2026. Todo Test: 2348
+- Stabile: 2.135.4 / 348 (Web, APK diretti, Play interno), 29 novembre 2026. Todo Test: 2348
   installato via ADB (USB) sul Galaxy. Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
@@ -32,6 +32,20 @@ fondo.
 - Galaxy S21: Todo Test (`.dev`) è il solo client operativo; la build Play
   121 resta installata ma `disabled-user`.
 - Voci aperte e collaudi con l'utente: [TODO_NEXT](TODO_NEXT.md).
+
+## Release stabile 2.135.4 / 348: righe, account, editor e download parallelo, 29 novembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 12:42
+UTC). `make check` verde; `main` in fast-forward a
+`0bba8daaafbe44e90c752db76e3a95e68e915be2`
+([PR 13](https://github.com/gpmerola/deterministic-todo/pull/13)). Run
+[46263732017](https://github.com/gpmerola/deterministic-todo/actions/runs/46263732017)
+riuscito in tutti gli otto job. Web `release-info.json` riporta 2.135.4 / 348
+con lo stesso commit;
+[release v2.135.4](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/v2.135.4)
+latest con quattro APK, bundle e manifest. Play interno: 348 caricata dal
+workflow, propagazione non verificata. Contenuto nel [CHANGELOG](CHANGELOG.md)
+(build 345–348).
 
 ## Release stabile 2.135.0 / 344: telecomando, luce e Impostazioni essenziali, 28 novembre 2026
 
