@@ -114,6 +114,12 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     final clock = DateFormat.Hm('it');
     final shown = upcoming.take(TodayAgendaStrip.maxRows).toList();
     final more = upcoming.length - shown.length;
+    // Nothing left today: no row at all (build 349), the tasks move up. An
+    // all-day event still keeps its one-line summary.
+    if (shown.isEmpty && allDay == 0) {
+      _scheduleTick(false);
+      return const SizedBox.shrink();
+    }
     // "ora" for what is under way, "tra N min" for the first one still to
     // start within the hour, abbreviated to "tra Nm" (build 315).
     final labels = <String, String>{};
@@ -129,9 +135,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     if (shown.isEmpty) {
       // One line of text: the rows are absent, so the full words fit.
       body = Text(
-        allDay > 0
-            ? '$allDay tutto il giorno · nessun altro impegno'
-            : 'Nessun altro impegno oggi',
+        '$allDay tutto il giorno · nessun altro impegno',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: rowStyle?.copyWith(color: muted),

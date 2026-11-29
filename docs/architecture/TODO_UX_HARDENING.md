@@ -182,3 +182,10 @@ comunque la protezione che esclude sezioni incompatibili con il progetto parsed.
 Regressioni: `quick_add_preview_test`, `quick_add_metadata_test`,
 `quick_add_service_test`, `shell_navigation_test`, oltre alle suite esistenti
 per editor, navigazione Progetti, Calendario e cambio data civile.
+
+## Link corti nelle liste (build 349)
+
+`displayLinkLabel` mostra nelle liste solo il sito per le etichette generate
+dall'app («sito» o «sito › …»), così una riga resta breve; le etichette scritte
+dall'utente non cambiano e l'indirizzo completo resta nell'editor. Test in
+`test/link_label_test.dart`.

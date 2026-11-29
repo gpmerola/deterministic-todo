@@ -1407,7 +1407,8 @@ void main() {
     expect(opened, 1);
     await pump(const []);
     await tester.pumpAndSettle();
-    expect(find.text('Nessun altro impegno oggi'), findsOneWidget);
+    // Nothing left today: the strip disappears (build 349).
+    expect(find.byKey(const ValueKey('today-agenda-strip')), findsNothing);
     await pump([entries[2]]);
     await tester.pumpAndSettle();
     expect(

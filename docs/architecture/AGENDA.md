@@ -1408,6 +1408,14 @@ Resta il conto alla rovescia; il pulsante Teams/Zoom/Meet è rimosso soltanto
 da questa barra. Tutta la superficie apre il giorno del Calendario, dove
 restano i collegamenti alle riunioni. Nessuna modifica ai dati degli eventi.
 
+## Barra Calendario nascosta a fine giornata (build 349)
+
+Quando non restano appuntamenti a orario né eventi di giornata intera, la
+barra non occupa più la riga «Nessun altro impegno oggi»: scompare e le
+attività salgono. Con soli eventi di giornata intera resta la riga
+«N tutto il giorno · nessun altro impegno». Il giorno resta raggiungibile
+dalla scheda Calendario.
+
 ## Barra Calendario compatta (build 315)
 
 La barra occupava troppo spazio in cima a Oggi. Ora mostra al massimo due

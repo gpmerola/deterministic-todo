@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.135.5 (build 349) · Link corti e Oggi senza riga vuota
+
+- Nelle liste i link aggiunti dall'app mostrano solo il sito («amazon.it»
+  invece di «amazon.it › ref=sr 1 5»); i nomi scritti a mano restano, e
+  l'indirizzo completo è nell'editor.
+- La striscia degli impegni in cima a Oggi scompare quando la giornata non
+  ha più impegni; resta la riga «N tutto il giorno» se ce ne sono.
+
 ## 2.135.4 (build 348) · Editor più pulito
 
 - Nell'editor dell'attività sparisce la riga «Salvato sul dispositivo»

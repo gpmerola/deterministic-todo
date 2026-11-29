@@ -88,16 +88,15 @@ String friendlyLinkLabel(String url) {
 String linkHost(Uri uri) =>
     uri.host.startsWith('www.') ? uri.host.substring(4) : uri.host;
 
-/// Label shown for a stored link: labels the app generated earlier ("site"
-/// or "site › …") follow the current [friendlyLinkLabel]; labels the user
-/// wrote stay as they are.
+/// Label shown for a stored link in lists: labels the app generated
+/// ("site" or "site › …") show just the site since build 349, so a row
+/// stays one short line; labels the user wrote stay as they are. The full
+/// address remains in the editor.
 String displayLinkLabel(String label, String url) {
   final uri = Uri.tryParse(url);
   if (uri == null || uri.host.isEmpty) return label;
   final host = linkHost(uri);
-  return label == host || label.startsWith('$host › ')
-      ? friendlyLinkLabel(url)
-      : label;
+  return label == host || label.startsWith('$host › ') ? host : label;
 }
 
 String markdownToPlainText(String value) => linkifyPlainUrls(

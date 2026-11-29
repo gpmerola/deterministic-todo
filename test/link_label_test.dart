@@ -46,5 +46,14 @@ void main() {
       'chatgpt.com',
     );
     expect(displayLinkLabel('Bozza tesi', url), 'Bozza tesi');
+    // Build 349: generated labels with a readable page name also shrink to
+    // the site in lists.
+    expect(
+      displayLinkLabel(
+        'amazon.it › ref=sr 1 5',
+        'https://www.amazon.it/dp/B0X/ref=sr_1_5',
+      ),
+      'amazon.it',
+    );
   });
 }
