@@ -71,7 +71,10 @@ class SembleConflicts {
             entry.isSembleBooking || entry.calendarIds.any(semble.contains),
         slots: await settings.cachedSlots(),
       );
-      final ignored = await settings.ignoredOverlaps(now: at);
+      final ignored = await settings.ignoredOverlaps(
+        now: at,
+        database: service.database,
+      );
       await AgendaReminders.channel.invokeMethod<int>('notifySembleConflicts', {
         'events': sembleConflictPlan([
           for (final entry in found)

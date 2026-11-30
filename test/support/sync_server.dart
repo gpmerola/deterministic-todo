@@ -44,6 +44,13 @@ class SyntheticSyncServer {
   /// Called with the last path segment (table or RPC) of every request.
   void Function(String name)? onRequest;
 
+  /// Serves `user_preferences` (build 352); otherwise answers "table
+  /// missing" like a server without the migration.
+  bool preferences = false;
+  int preferenceRequests = 0;
+  final preferenceRows = <String, Map<String, dynamic>>{};
+  int _preferenceClock = 0;
+
   /// Simulated round trip added to every request.
   Duration latency = Duration.zero;
 
@@ -123,6 +130,53 @@ class SyntheticSyncServer {
               ])
                 name: tableDigest(name),
             });
+          }
+          if (table == 'user_preferences' ||
+              table == 'set_user_preference_v1') {
+            preferenceRequests++;
+            if (!preferences) {
+              return reply({
+                'code': 'PGRST205',
+                'message': 'Could not find the table',
+              }, 404);
+            }
+            if (table == 'set_user_preference_v1') {
+              final p = jsonDecode(request.body) as Map<String, dynamic>;
+              final key = p['pref_key'] as String;
+              final at = (p['pref_changed_at'] as num).toInt();
+              final stored = preferenceRows[key];
+              if (stored != null && (stored['changed_at'] as int) >= at) {
+                return reply(false);
+              }
+              preferenceRows[key] = {
+                'key': key,
+                'value': p['pref_deleted'] == true ? null : p['pref_value'],
+                'deleted': p['pref_deleted'] == true,
+                'changed_at': at,
+                'updated_at': DateTime.utc(2026)
+                    .add(Duration(microseconds: ++_preferenceClock))
+                    .toIso8601String(),
+              };
+              return reply(true);
+            }
+            final since = request.url.queryParameters['updated_at'];
+            final rows =
+                preferenceRows.values
+                    .where(
+                      (r) =>
+                          since == null ||
+                          (r['updated_at'] as String).compareTo(
+                                since.substring(3),
+                              ) >
+                              0,
+                    )
+                    .toList()
+                  ..sort(
+                    (a, b) => (a['updated_at'] as String).compareTo(
+                      b['updated_at'] as String,
+                    ),
+                  );
+            return reply(rows);
           }
           if (table == 'todo_task_fingerprints_v1' ||
               table == 'todo_task_fingerprints_v2') {

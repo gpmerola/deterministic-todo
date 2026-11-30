@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
 
 import '../data/local/database.dart';
+import '../data/sync/synced_settings.dart';
 
-/// Device-local presentation choice. One setting per series avoids rewriting
-/// unrelated flags; ordinary JSON backups carry these portable settings.
+/// Presentation choice, one setting per series. Shared by the user's
+/// devices since build 352 through [SyncedSettings]; ordinary JSON backups
+/// still carry it.
 class EveningRoutine {
   EveningRoutine(this.db);
 
@@ -24,18 +26,13 @@ class EveningRoutine {
             },
           );
 
-  Future<void> setEnabled(Task task, bool enabled) => db.transaction(() async {
-    final key = '$prefix${identity(task)}';
-    if (enabled) {
-      await db
-          .into(db.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(key: key, value: '1'),
-          );
-    } else {
-      await (db.delete(
-        db.appSettings,
-      )..where((row) => row.key.equals(key))).go();
-    }
-  });
+  Future<void> setEnabled(Task task, bool enabled) =>
+      _settings.write('$prefix${identity(task)}', enabled ? '1' : null);
+
+  SyncedSettings get _settings {
+    final shared = SyncedSettings.shared;
+    return shared != null && identical(shared.db, db)
+        ? shared
+        : SyncedSettings(db);
+  }
 }

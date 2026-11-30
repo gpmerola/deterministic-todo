@@ -122,9 +122,11 @@ Test: `test/daily_reschedule_test.dart` e `test/task_views_test.dart`.
 La spunta esplicita nell'editor salva immediatamente una preferenza di
 presentazione in `app_settings`, chiave `evening_routine:<seriesId o taskId>`.
 Non modifica date, ricorrenza, posizione o completamento e non genera outbox.
-La preferenza è locale al dispositivo, portabile con il backup JSON, non
-sincronizzata tramite Supabase. Se un'attività diventa ricorrente, la preferenza
-passa alla nuova serie nella stessa transazione del salvataggio.
+Fino alla build 351 la preferenza era locale al dispositivo; dalla 352 è
+condivisa tramite `public.user_preferences`
+([USER_PREFERENCES_SYNC](USER_PREFERENCES_SYNC.md)) ed è ancora portabile con il
+backup JSON. Se un'attività diventa ricorrente, la preferenza passa alla nuova
+serie con una modifica sincronizzata.
 
 In Oggi le attività contrassegnate già appartenenti alla vista sono raccolte in
 fondo nel gruppo «Routine serale», inizialmente chiuso. Si apre/chiude a mano;

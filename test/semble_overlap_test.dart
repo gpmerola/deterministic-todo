@@ -102,9 +102,9 @@ void main() {
         sembleConflictPlan([afterSync]).single['id'],
       );
       // Edges removed before build 322 are still honoured.
-      await settings.saveIgnoredOverlaps({
-        sembleLegacyOverlapKey(afterSync): afterSync.end.millisecondsSinceEpoch,
-      });
+      await settings.setIgnored([
+        sembleLegacyOverlapKey(afterSync),
+      ], afterSync.end.millisecondsSinceEpoch);
       final fresh = SembleLayer(settings: settings);
       await fresh.refresh(today: const CivilDate(2030, 11, 4));
       expect(fresh.isIgnored(afterSync), isTrue);

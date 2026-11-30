@@ -4,10 +4,15 @@ Aggiornato il 29 novembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.136.1 / 351 (Web, APK diretti, Play interno), 29 novembre 2026. Todo Test: 2351
+- Stabile: 2.136.1 / 351 (Web, APK diretti, Play interno), 29 novembre 2026. Todo Test: 2352
   installato via ADB (USB) sul Galaxy. Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
+- 30 novembre 2026: build 352 con preferenze condivise
+  ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
+  Migrazione `202611300001_user_preferences.sql` (SHA-256
+  `9752dc3234ae97c766743c9f1636e3b04159d167644ad070e4ea26daf6302a47`) da
+  applicare dall'utente nel SQL Editor; fino ad allora tutto resta locale.
 - 24 novembre 2026, branch `agent/h96-remote`: telecomando TV H96 Max
   ([H96_REMOTE](docs/architecture/H96_REMOTE.md)). Todo Test 2336 installato
   via ADB (USB): schermata essenziale con scorciatoie app, icona in Oggi,

@@ -6,6 +6,7 @@ import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
+import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/agenda_request.dart';
 import '../domain/task.dart' show CivilDate;
@@ -68,9 +69,20 @@ class AgendaService {
   /// Optional separate calendar for events created by the ✨ assistant.
   static const aiEventCalendarKey = 'agenda_ai_event_calendar';
 
-  /// `{"hide_unanswered": bool, "words": [String], "hide_holidays": bool,
-  /// "hidden_events": [{key, title, start, all_day}]}`; device-local.
+  /// Before build 352: the whole filter as one device-local JSON
+  /// (`{"hide_unanswered", "words", "hide_holidays", "hidden_events"}`),
+  /// read once and split into the synced keys below.
   static const filterKey = 'agenda_filter';
+
+  /// Synced (build 352): `{"hide_unanswered", "words", "hide_holidays"}`.
+  static const filterFlagsKey = 'agenda_filter_flags';
+
+  /// Synced (build 352): one key per hidden event, value
+  /// [HiddenAgendaEvent.toJson]; the suffix hashes the event key.
+  static const hiddenEventPrefix = 'agenda_hidden:';
+
+  static String hiddenEventSettingKey(String eventKey) =>
+      '$hiddenEventPrefix${sha256.convert(utf8.encode(eventKey)).toString().substring(0, 40)}';
 
   /// Account of Todo's own phone calendar (build 226). `LOCAL` accounts are
   /// never synced by Android: what is written there stays on the phone.
@@ -417,21 +429,96 @@ class AgendaService {
         AppSettingsCompanion.insert(key: viewModeKey, value: mode.name),
       );
 
+  SyncedSettings get _synced {
+    final shared = SyncedSettings.shared;
+    return shared != null && identical(shared.db, _database)
+        ? shared
+        : SyncedSettings(_database);
+  }
+
   Future<AgendaFilter> filter() async {
-    final row = await (_database.select(
+    final legacy = await (_database.select(
       _database.appSettings,
     )..where((setting) => setting.key.equals(filterKey))).getSingleOrNull();
-    var result = AgendaFilter.none;
-    if (row != null) {
+    if (legacy != null) {
+      // One-time split of the pre-352 filter into synced keys.
+      var old = AgendaFilter.none;
       try {
-        result = filterFromJson(jsonDecode(row.value) as Map);
+        old = filterFromJson(jsonDecode(legacy.value) as Map);
       } on FormatException {
-        result = AgendaFilter.none;
+        old = AgendaFilter.none;
       } on TypeError {
-        result = AgendaFilter.none;
+        old = AgendaFilter.none;
+      }
+      await _writeFilter(old, AgendaFilter.none, force: true);
+      await (_database.delete(
+        _database.appSettings,
+      )..where((setting) => setting.key.equals(filterKey))).go();
+      return lastFilter = old;
+    }
+    var flags = const <Object?, Object?>{};
+    final rawFlags = await _synced.read(filterFlagsKey);
+    if (rawFlags != null) {
+      try {
+        flags = jsonDecode(rawFlags) as Map;
+      } on FormatException {
+        flags = const {};
+      } on TypeError {
+        flags = const {};
       }
     }
-    return lastFilter = result;
+    final hidden = <HiddenAgendaEvent>[];
+    for (final raw in (await _synced.readPrefix(hiddenEventPrefix)).values) {
+      try {
+        final event = HiddenAgendaEvent.fromJson(jsonDecode(raw));
+        if (event != null) hidden.add(event);
+      } on FormatException {
+        continue;
+      }
+    }
+    hidden.sort((a, b) => a.start.compareTo(b.start));
+    try {
+      return lastFilter = filterFromJson({
+        ...flags,
+        'hidden_events': [],
+      }).copyWith(hiddenEvents: List.unmodifiable(hidden));
+    } on TypeError {
+      return lastFilter = AgendaFilter(hiddenEvents: List.unmodifiable(hidden));
+    }
+  }
+
+  /// Writes only what differs from [previous] (or everything with
+  /// [force]): each hidden event is its own synced key.
+  Future<void> _writeFilter(
+    AgendaFilter next,
+    AgendaFilter previous, {
+    bool force = false,
+  }) async {
+    final changes = <String, String?>{};
+    Map<String, Object?> flagsOf(AgendaFilter f) => {
+      'hide_unanswered': f.hideUnanswered,
+      'words': f.hiddenWords,
+      'hide_holidays': f.hideHolidays,
+    };
+    final nextFlags = jsonEncode(flagsOf(next));
+    if (force || nextFlags != jsonEncode(flagsOf(previous))) {
+      changes[filterFlagsKey] = nextFlags;
+    }
+    final before = {
+      for (final h in previous.hiddenEvents) h.key: jsonEncode(h.toJson()),
+    };
+    final after = {
+      for (final h in next.hiddenEvents) h.key: jsonEncode(h.toJson()),
+    };
+    for (final MapEntry(:key, :value) in after.entries) {
+      if (force || before[key] != value) {
+        changes[hiddenEventSettingKey(key)] = value;
+      }
+    }
+    for (final key in before.keys) {
+      if (!after.containsKey(key)) changes[hiddenEventSettingKey(key)] = null;
+    }
+    await _synced.writeAll(changes);
   }
 
   /// Stored form of [AgendaFilter], also used by the Supabase backup.
@@ -461,14 +548,8 @@ class AgendaService {
       );
 
   Future<void> saveFilter(AgendaFilter filter) async {
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: filterKey,
-            value: jsonEncode(filterToJson(filter)),
-          ),
-        );
+    final previous = await this.filter();
+    await _writeFilter(filter, previous);
     lastFilter = filter;
   }
 

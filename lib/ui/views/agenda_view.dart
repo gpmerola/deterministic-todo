@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
 import '../../domain/agenda_request.dart';
 import '../../domain/semble_bookings.dart' show isSembleCalendar;
@@ -126,6 +127,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     AgendaBackup.pending.addListener(_backupChanged);
     SembleLayer.shared.addListener(_sembleChanged);
+    SyncedSettings.remoteChanges.addListener(_preferencesChanged);
     widget.launch?.addListener(_launchRequested);
     _seedFromMemory();
     unawaited(_load(changed: false));
@@ -196,6 +198,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     widget.launch?.removeListener(_launchRequested);
     AgendaBackup.pending.removeListener(_backupChanged);
     SembleLayer.shared.removeListener(_sembleChanged);
+    SyncedSettings.remoteChanges.removeListener(_preferencesChanged);
     loader.dispose();
     weeksPage.dispose();
     weekPage.dispose();
@@ -206,6 +209,18 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   int _sembleBookings = SembleLayer.shared.bookingsRevision;
 
   /// New Semble bookings (build 289): pages re-read to add or drop them.
+  /// Hidden events or filters changed on another device (build 352).
+  void _preferencesChanged() {
+    final keys = SyncedSettings.remoteChanges.value;
+    if (keys.any(
+      (key) =>
+          key.startsWith(AgendaService.hiddenEventPrefix) ||
+          key == AgendaService.filterFlagsKey,
+    )) {
+      unawaited(_load(changed: false));
+    }
+  }
+
   void _sembleChanged() {
     final next = SembleLayer.shared.bookingsRevision;
     if (next == _sembleBookings) return;

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../data/local/database.dart';
+import '../data/sync/synced_settings.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_ical.dart';
 import '../domain/semble_time.dart';
@@ -128,25 +130,86 @@ class SembleSettings {
   Future<void> setConflictAlerts(bool enabled) =>
       _storage.write(key: _conflictAlerts, value: '$enabled');
 
+  /// Synced key prefix of a removed amber edge (build 352): value is the
+  /// end instant in milliseconds.
+  static const ignoredPrefix = 'semble_ignored:';
+
   /// Occurrences whose amber edge the user removed (build 307):
-  /// [sembleOverlapKey] to the end instant; finished ones drop out.
-  Future<Map<String, int>> ignoredOverlaps({DateTime? now}) async {
+  /// [sembleOverlapKey] to the end instant; finished ones drop out. Shared
+  /// by the user's devices since build 352 ([SyncedSettings]); [database]
+  /// is the background isolate's own copy.
+  Future<Map<String, int>> ignoredOverlaps({
+    DateTime? now,
+    AppDatabase? database,
+  }) async {
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final legacy = await _legacyIgnored();
+    final synced = _synced(database);
+    if (synced == null) {
+      return {
+        for (final MapEntry(:key, :value) in legacy.entries)
+          if (value > at) key: value,
+      };
+    }
+    if (legacy.isNotEmpty) {
+      // One-time move of the pre-352 device-local map.
+      await synced.writeAll({
+        for (final MapEntry(:key, :value) in legacy.entries)
+          if (value > at) '$ignoredPrefix$key': '$value',
+      });
+      await _storage.delete(key: _ignoredOverlaps);
+    }
+    return {
+      for (final MapEntry(:key, :value) in (await synced.readPrefix(
+        ignoredPrefix,
+      )).entries)
+        if ((int.tryParse(value) ?? 0) > at)
+          key.substring(ignoredPrefix.length): int.parse(value),
+    };
+  }
+
+  /// Removes ([until] non-null) or restores the amber edge of [keys].
+  Future<void> setIgnored(Iterable<String> keys, int? until) async {
+    final synced = _synced(null);
+    if (synced == null) {
+      final map = await _legacyIgnored();
+      for (final key in keys) {
+        if (until == null) {
+          map.remove(key);
+        } else {
+          map[key] = until;
+        }
+      }
+      await _storage.write(key: _ignoredOverlaps, value: jsonEncode(map));
+      return;
+    }
+    await synced.writeAll({
+      for (final key in keys)
+        '$ignoredPrefix$key': until == null ? null : '$until',
+    });
+  }
+
+  Future<Map<String, int>> _legacyIgnored() async {
     try {
       final raw = await _storage.read(key: _ignoredOverlaps);
       if (raw == null) return {};
-      final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
       return {
         for (final MapEntry(:key, :value)
             in (jsonDecode(raw) as Map<String, Object?>).entries)
-          if (value is int && value > at) key: value,
+          if (value is int) key: value,
       };
     } on Object {
       return {};
     }
   }
 
-  Future<void> saveIgnoredOverlaps(Map<String, int> ignored) =>
-      _storage.write(key: _ignoredOverlaps, value: jsonEncode(ignored));
+  static SyncedSettings? _synced(AppDatabase? database) {
+    final shared = SyncedSettings.shared;
+    if (database == null) return shared;
+    return shared != null && identical(shared.db, database)
+        ? shared
+        : SyncedSettings(database);
+  }
 
   /// Rules last read and their window, for the background conflict check:
   /// it never calls Semble (build 304). Dates and times only. From build

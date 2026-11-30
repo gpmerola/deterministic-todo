@@ -9,6 +9,7 @@ import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
 import 'paged_remote.dart';
+import 'preference_sync.dart';
 import 'project_sync_writer.dart';
 import 'purge_batch_merge.dart';
 import 'realtime_versions.dart';
@@ -19,6 +20,7 @@ import 'sync_overview.dart';
 import 'sync_policy.dart';
 import 'sync_request_scope.dart';
 import 'sync_status.dart';
+import 'synced_settings.dart';
 import 'task_fingerprints.dart';
 import 'task_sync_writer.dart';
 
@@ -29,7 +31,24 @@ export 'sync_policy.dart';
 export 'sync_status.dart';
 
 class SyncService {
-  SyncService(this.db, this.client);
+  SyncService(this.db, this.client) {
+    preferences = PreferenceSync(
+      db,
+      client,
+      SyncedSettings.shared ?? SyncedSettings(db),
+      deviceId: _deviceId,
+    );
+    preferences.settings.onLocalChange = () {
+      if (!_disposed && !_paused) preferences.schedule();
+    };
+  }
+
+  /// Shared preferences (hidden events, filters, amber edges, evening
+  /// routine) synced alongside the tasks since build 352.
+  late final PreferenceSync preferences;
+
+  /// The next successful full check also reads the preferences.
+  bool _preferencesDue = true;
   static const periodicInterval = Duration(minutes: 10);
   static const eventDebounce = Duration(milliseconds: 120);
 
@@ -346,6 +365,7 @@ class SyncService {
     _retryTimer?.cancel();
     _retryTimer = null;
     unawaited(_suspendRealtime());
+    unawaited(preferences.unsubscribe());
     if (unsentEdits && client.auth.currentUser != null) {
       _flushUploads = true;
       unawaited(sync(pullAll: false));
@@ -369,6 +389,7 @@ class SyncService {
     }
     _paused = false;
     _flushUploads = false;
+    _preferencesDue = true;
     _openFastRecovery();
     _openedAt = clock();
     _startTimer();
@@ -769,6 +790,23 @@ class SyncService {
           alignment: _alignment,
         ),
       );
+      // Shared preferences are read after the first full check of each
+      // foreground session (build 352); then their own live channel, joined
+      // only once the table is known to exist, and local edits keep them
+      // current without one more request per cycle.
+      if (pullAll && !_paused && _preferencesDue) {
+        _preferencesDue = false;
+        unawaited(
+          preferences
+              .sync()
+              .then((_) {
+                if (!_disposed && !_paused && preferences.available) {
+                  preferences.subscribe();
+                }
+              })
+              .catchError((Object _) {}),
+        );
+      }
       // First full check after a return to the foreground: the moment the
       // remote changes are on screen (build 344).
       final resumedAt = _resumeCheckFrom;
@@ -1329,6 +1367,7 @@ class SyncService {
     _realtimeTimer?.cancel();
     _retryTimer?.cancel();
     await _connection.dispose();
+    await preferences.dispose();
     await _outbox?.cancel();
     await _removeRealtime();
     await Future.wait(_operations.toList());

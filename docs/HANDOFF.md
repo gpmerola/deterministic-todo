@@ -48,7 +48,9 @@ e copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md)).
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
   Connessione in `sync_connection.dart`, politiche in `sync_policy.dart`,
   orchestrazione in `sync_service.dart` (`_syncOnce` delega a
-  `_uploadOutbox` e `_fullPull`).
+  `_uploadOutbox` e `_fullPull`). Preferenze condivise (eventi nascosti,
+  filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
+  `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
 - `lib/domain/agenda.dart` — modello e unione del Calendario; link a
   riunioni e Maps in `agenda_links.dart`, impaginazione giornaliera in

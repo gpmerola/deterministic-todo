@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
@@ -40,7 +41,15 @@ class SembleLayer extends ChangeNotifier {
     this.zoneShift = sembleZoneShift,
   }) : _settings = settings ?? SembleSettings(),
        _client = client ?? SembleClient(),
-       _ical = ical ?? SembleIcalClient();
+       _ical = ical ?? SembleIcalClient() {
+    SyncedSettings.remoteChanges.addListener(_onRemotePreferences);
+  }
+
+  @override
+  void dispose() {
+    SyncedSettings.remoteChanges.removeListener(_onRemotePreferences);
+    super.dispose();
+  }
 
   /// Minutes from London to the phone's zone on a day; tests pin it.
   final int Function(CivilDate day) zoneShift;
@@ -228,17 +237,37 @@ class SembleLayer extends ChangeNotifier {
       _ignored.containsKey(sembleLegacyOverlapKey(entry));
 
   Future<void> setIgnored(AgendaEntry entry, bool ignored) async {
-    final next = await _settings.ignoredOverlaps();
+    final next = Map<String, int>.of(_ignored);
     if (ignored) {
       next[sembleOverlapKey(entry)] = entry.end.millisecondsSinceEpoch;
+      await _settings.setIgnored([
+        sembleOverlapKey(entry),
+      ], entry.end.millisecondsSinceEpoch);
     } else {
       next
         ..remove(sembleOverlapKey(entry))
         ..remove(sembleLegacyOverlapKey(entry));
+      await _settings.setIgnored([
+        sembleOverlapKey(entry),
+        sembleLegacyOverlapKey(entry),
+      ], null);
     }
-    await _settings.saveIgnoredOverlaps(next);
     _ignored = next;
     notifyListeners();
+  }
+
+  /// Another device removed or restored an amber edge (build 352).
+  void _onRemotePreferences() {
+    final keys = SyncedSettings.remoteChanges.value;
+    if (!keys.any((key) => key.startsWith(SembleSettings.ignoredPrefix))) {
+      return;
+    }
+    unawaited(
+      _settings.ignoredOverlaps().then((value) {
+        _ignored = value;
+        notifyListeners();
+      }),
+    );
   }
 
   /// A booking read from Semble or an event of a Semble calendar.

@@ -8,6 +8,7 @@ import '../domain/task.dart';
 import '../domain/task_planning.dart';
 import '../domain/text_fold.dart';
 import 'local/database.dart';
+import 'sync/synced_settings.dart';
 import 'sync/task_sync_writer.dart' show dailyRolloverGuard;
 
 class TaskRepository {
@@ -745,16 +746,22 @@ class TaskRepository {
           ),
         ),
       );
-      // Keep the local presentation choice when this task becomes a series.
+      // Keep the presentation choice when this task becomes a series; as a
+      // synced change (build 352) so the other devices follow.
       if (task.seriesId == null && seriesId != null) {
-        await db.customStatement(
-          'INSERT OR IGNORE INTO app_settings (key, value) '
-          'SELECT ?, value FROM app_settings WHERE key = ?',
-          ['evening_routine:$seriesId', 'evening_routine:${task.id}'],
-        );
-        await (db.delete(
-          db.appSettings,
-        )..where((row) => row.key.equals('evening_routine:${task.id}'))).go();
+        final settings =
+            SyncedSettings.shared != null &&
+                identical(SyncedSettings.shared!.db, db)
+            ? SyncedSettings.shared!
+            : SyncedSettings(db);
+        final old = await settings.read('evening_routine:${task.id}');
+        if (old != null) {
+          final existing = await settings.read('evening_routine:$seriesId');
+          await settings.writeAll({
+            'evening_routine:$seriesId': existing ?? old,
+            'evening_routine:${task.id}': null,
+          });
+        }
       }
     });
   }

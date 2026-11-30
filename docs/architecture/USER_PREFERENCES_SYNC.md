@@ -1,0 +1,61 @@
+# Preferenze condivise tra dispositivi (build 352)
+
+Fino alla build 351 alcune scelte di presentazione vivevano solo sul
+dispositivo dove erano state fatte. Dalla 352 sono condivise da telefono e Web
+tramite Supabase:
+
+| Preferenza | Chiave locale (`app_settings`) | Valore |
+|---|---|---|
+| Routine serale | `evening_routine:<seriesId o taskId>` | `1` |
+| Evento nascosto nel Calendario | `agenda_hidden:<sha256 della chiave evento, 40 caratteri>` | JSON di `HiddenAgendaEvent` |
+| Filtri del Calendario | `agenda_filter_flags` | `{"hide_unanswered", "words", "hide_holidays"}` |
+| Bordo ambra tolto | `semble_ignored:<sembleOverlapKey>` | fine dell'occorrenza in ms |
+
+Restano per dispositivo: calendari visibili e colori (gli ID dei calendari
+cambiano da dispositivo a dispositivo), vista scelta, calendario predefinito,
+impostazioni Semble e chiavi.
+
+## Modello
+
+- Ogni scrittura passa da `SyncedSettings` (`lib/data/sync/synced_settings.dart`),
+  che salva il valore nella sua chiave e, in `prefmeta:<chiave>`, l'istante
+  client della modifica, se è una rimozione e se va ancora inviata.
+- `PreferenceSync` (`lib/data/sync/preference_sync.dart`) legge le righe
+  nuove con un cursore su `updated_at`, applica quelle più recenti della
+  modifica locale e invia le modifiche in attesa con la RPC
+  `set_user_preference_v1`. Vince l'ultima modifica per chiave; una
+  rimozione è una riga con `deleted = true`, così si propaga anch'essa.
+- Lettura completa dopo il primo controllo di ogni sessione in primo piano,
+  poi un canale Realtime dedicato (`prefs-<uid>`), aperto solo dopo aver
+  verificato che la tabella esiste, e invio entro 300 ms da ogni modifica
+  locale. Nessuna richiesta in più nei controlli periodici.
+- Primo avvio con la 352: i valori già presenti senza metadati vengono
+  marcati come modifiche da inviare (unione dei dispositivi). Il vecchio
+  filtro unico `agenda_filter` e la mappa `semble_ignored_overlaps` nel
+  secure storage vengono divisi una volta nelle nuove chiavi.
+- Le viste che tengono questi valori in memoria (Calendario, livello Semble)
+  si ricaricano su `SyncedSettings.remoteChanges`; la Routine serale legge
+  `app_settings` in streaming.
+- Senza la migrazione la RPC o la tabella rispondono «non trovata»
+  (`PGRST202`/`PGRST205`): tutto resta locale come prima e il prossimo
+  avvio riprova.
+
+## Server
+
+Migrazione additiva `supabase/migrations/202611300001_user_preferences.sql`:
+tabella `public.user_preferences` (chiave primaria `user_id, key`), RLS in
+sola lettura per il proprietario, scrittura solo tramite RPC
+`security definer` con blocco per utente e limiti di dimensione, tabella
+aggiunta alla pubblicazione Realtime. Test: `tools/sql-tests/user_preferences.mjs`.
+
+## Diagnostica
+
+Evento `preference_sync` con soli conteggi (`pulled`, `pushed`, `available`),
+visibile nella cronologia ADB `.../todo_sync_debug/timeline`.
+
+## Test
+
+`test/preference_sync_test.dart` (due dispositivi, rimozioni, ultimo vince,
+primo caricamento, tabella assente), `test/agenda_filter_sync_test.dart`
+(divisione del filtro e rimozione di un singolo evento),
+`test/semble_overlap_test.dart`, `test/evening_routine_test.dart`.

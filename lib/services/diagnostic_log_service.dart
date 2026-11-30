@@ -159,5 +159,9 @@ class DiagnosticLogService {
     'first_ms',
     'total_ms',
     'realtime',
+    // preference_sync (build 352): counts only.
+    'pulled',
+    'pushed',
+    'available',
   };
 }

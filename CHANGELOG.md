@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.137.0 (build 352) · Preferenze condivise tra dispositivi
+
+- Eventi nascosti, filtri del Calendario (parole, inviti senza risposta,
+  festività), bordi ambra tolti e Routine serale non sono più legati al
+  singolo dispositivo: telefono e Web li condividono tramite Supabase, anche
+  quando togli qualcosa, e in tempo reale con l'app aperta. Vince l'ultima
+  modifica; al primo avvio le scelte già fatte su ogni dispositivo vengono
+  unite. Visibilità e colori dei calendari restano per dispositivo.
+- Richiede la migrazione `202611300001_user_preferences.sql`; senza, tutto
+  resta locale come prima
+  ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
+
 ## 2.136.1 (build 351) · «Vai a data» nella barra
 
 - In Prossime «Vai a data» diventa un'icona calendario nella barra in alto,

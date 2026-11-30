@@ -148,10 +148,12 @@ void main() {
       final server = await _server(content: false);
       final sync = SyncService(db, await server.client());
       await sync.sync();
-      final requests = server.requests;
+      // The once-per-session preference read (build 352) is not counted.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final requests = server.requests - server.preferenceRequests;
       await sync.sync();
       // Second cycle: only the v1 overview, no repeated v2 attempt.
-      expect(server.requests - requests, 1);
+      expect(server.requests - server.preferenceRequests - requests, 1);
       expect(sync.latest.alignment?.contentChecked, isFalse);
       expect(sync.latest.alignment?.aligned, isTrue);
       await sync.dispose();

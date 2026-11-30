@@ -179,6 +179,7 @@ public final class TodoSyncDebugProvider extends ContentProvider {
         "timestamp", "event", "cycle_id", "pull_all", "sync_stage", "request_count",
         "network_ms", "duration_ms", "remote_rows", "pending", "status", "error_class",
         "network_state", "first_ms", "total_ms", "realtime", "reopen_count", "reopen_median_ms",
+        "pulled", "pushed", "available",
     };
 
     /** The last 200 sync, live-channel and reopening events, oldest first. */
@@ -195,7 +196,8 @@ public final class TodoSyncDebugProvider extends ContentProvider {
                     JSONObject event = new JSONObject(line);
                     String name = event.optString("event");
                     if (name.startsWith("sync_") || name.equals("realtime_status")
-                        || name.equals("resume_check") || name.equals("remote_change_latency")) {
+                        || name.equals("resume_check") || name.equals("remote_change_latency")
+                        || name.equals("preference_sync")) {
                         events.add(event);
                     }
                 }

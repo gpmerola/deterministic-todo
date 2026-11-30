@@ -38,6 +38,7 @@ check-sql:
 	node tools/sql-tests/agenda_requests.mjs
 	node tools/sql-tests/second_brain.mjs
 	node tools/sql-tests/todo_cloud_backups.mjs
+	node tools/sql-tests/user_preferences.mjs
 
 .PHONY: build-web
 build-web:
