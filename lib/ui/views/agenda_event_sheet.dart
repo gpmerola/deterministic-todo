@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
+import '../../services/agenda_marks.dart';
 
 enum AgendaEventAction {
   edit,
@@ -27,6 +28,10 @@ enum AgendaEventAction {
   /// 307); Semble and its availability are untouched.
   sembleIgnore,
   sembleUnignore,
+
+  /// Star in front of the title in every view, synced (build 353).
+  mark,
+  unmark,
 }
 
 /// Google Calendar-like detail of one occurrence. Returns the chosen action.
@@ -154,7 +159,7 @@ class AgendaEventSheet extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    entry.title.isEmpty ? '(senza titolo)' : entry.title,
+                    AgendaMarks.displayTitle(entry),
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
@@ -305,7 +310,8 @@ class AgendaEventSheet extends StatelessWidget {
                     ),
                   ),
                 // Rarer actions behind one button (build 299).
-                if (!localOnly ||
+                if (entry.key.isNotEmpty ||
+                    !localOnly ||
                     canCreateTasks ||
                     canOpenInCalendar ||
                     sembleIgnored != null)
@@ -314,6 +320,26 @@ class AgendaEventSheet extends StatelessWidget {
                     tooltip: 'Altro',
                     onSelected: (action) => Navigator.pop(context, action),
                     itemBuilder: (_) => [
+                      if (entry.key.isNotEmpty)
+                        AgendaMarks.isMarked(entry)
+                            ? const PopupMenuItem(
+                                key: ValueKey('agenda-sheet-unmark'),
+                                value: AgendaEventAction.unmark,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.star),
+                                  title: Text('Togli evidenza'),
+                                ),
+                              )
+                            : const PopupMenuItem(
+                                key: ValueKey('agenda-sheet-mark'),
+                                value: AgendaEventAction.mark,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.star_outline),
+                                  title: Text('Evidenzia'),
+                                ),
+                              ),
                       if (sembleIgnored == false)
                         const PopupMenuItem(
                           key: ValueKey('agenda-sheet-semble-ignore'),

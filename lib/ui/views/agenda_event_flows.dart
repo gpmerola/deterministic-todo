@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/editor_drafts.dart';
+import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
 import '../../domain/semble_bookings.dart';
 import '../../domain/task.dart' show CivilDate;
+import '../../services/agenda_marks.dart';
 import '../../services/agenda_service.dart';
 import '../../services/agenda_web_service.dart' show AgendaQueueBusy;
 import '../../services/semble_service.dart';
@@ -269,6 +271,15 @@ class AgendaEventFlows {
           }
           return false;
         }
+      case AgendaEventAction.mark:
+      case AgendaEventAction.unmark:
+        final settings =
+            SyncedSettings.shared ?? SyncedSettings(service.database);
+        await AgendaMarks.setMarked(
+          settings,
+          entry,
+          action == AgendaEventAction.mark,
+        );
       case AgendaEventAction.sembleIgnore:
       case AgendaEventAction.sembleUnignore:
         await SembleLayer.shared.setIgnored(

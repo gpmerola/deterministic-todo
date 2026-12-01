@@ -8,6 +8,7 @@ import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
+import '../../services/agenda_marks.dart';
 import '../../services/semble_service.dart' show SembleLayer;
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
@@ -645,7 +646,7 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                 height: 1.15,
               );
               final title = AgendaWordWrap(
-                entry.title.isEmpty ? '(senza titolo)' : entry.title,
+                AgendaMarks.displayTitle(entry),
                 style: style.copyWith(
                   fontWeight: FontWeight.w600,
                   decoration: cancelled ? TextDecoration.lineThrough : null,

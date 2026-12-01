@@ -1408,6 +1408,18 @@ Resta il conto alla rovescia; il pulsante Teams/Zoom/Meet è rimosso soltanto
 da questa barra. Tutta la superficie apre il giorno del Calendario, dove
 restano i collegamenti alle riunioni. Nessuna modifica ai dati degli eventi.
 
+## Eventi evidenziati (build 353)
+
+«Evidenzia» nel menu «Altro» della scheda evento aggiunge una stella ★ davanti
+al titolo dell'occorrenza (`AgendaMarks.displayTitle`) nelle griglie, nella
+vista giorno e settimana, nella scheda e nella barra di Oggi. È solo
+presentazione: titolo e calendario dell'evento non cambiano. Chiave per
+occorrenza (titolo, inizio, fine), sincronizzata con le preferenze condivise
+([USER_PREFERENCES_SYNC](USER_PREFERENCES_SYNC.md)). Primo uso: i quattro
+incontri «Case based discussions» del 2027 in cui l'utente presenta o
+presiede (5 gennaio, 6 aprile, 4 maggio, 2 novembre). Test:
+`test/agenda_marks_test.dart`.
+
 ## Barra Calendario nascosta a fine giornata (build 349)
 
 Quando non restano appuntamenti a orario né eventi di giornata intera, la

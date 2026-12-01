@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.138.0 (build 353) · Eventi evidenziati
+
+- Nuova voce «Evidenzia» nel menu «Altro» della scheda evento: mette una
+  stella ★ davanti al titolo in tutte le viste del Calendario e nella
+  striscia di Oggi, solo in Todo (l'evento nel suo calendario non cambia).
+  Si toglie con «Togli evidenza» ed è condivisa tra telefono e Web come gli
+  eventi nascosti (`agenda_marked:`).
+
 ## 2.137.0 (build 352) · Preferenze condivise tra dispositivi
 
 - Eventi nascosti, filtri del Calendario (parole, inviti senza risposta,

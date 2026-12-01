@@ -8,6 +8,7 @@ import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
+import '../../services/agenda_marks.dart';
 import '../../services/semble_service.dart' show SembleLayer;
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
@@ -409,7 +410,7 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                       theme.colorScheme,
                     ),
                     label: Text(
-                      entry.title.isEmpty ? '(senza titolo)' : entry.title,
+                      AgendaMarks.displayTitle(entry),
                       style: TextStyle(
                         decoration: entry.completed
                             ? TextDecoration.lineThrough
@@ -683,7 +684,7 @@ class _Block extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    entry.title.isEmpty ? '(senza titolo)' : entry.title,
+                    AgendaMarks.displayTitle(entry),
                     // Heights budgeted so title, time and link never overflow.
                     maxLines: constraints.maxHeight >= 80 ? 2 : 1,
                     overflow: TextOverflow.ellipsis,

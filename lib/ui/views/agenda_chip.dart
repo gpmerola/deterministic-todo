@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/agenda.dart';
 import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
+import '../../services/agenda_marks.dart';
 import 'agenda_colors.dart';
 import 'agenda_semble_layer.dart' show SemblePalette;
 
@@ -75,7 +76,7 @@ class AgendaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final title = entry.title.isEmpty ? '(senza titolo)' : entry.title;
+    final title = AgendaMarks.displayTitle(entry);
     const style = TextStyle(fontSize: 10, height: 1.2);
     Widget text(String value, Color textColor, {bool strike = false}) => Text(
       value,

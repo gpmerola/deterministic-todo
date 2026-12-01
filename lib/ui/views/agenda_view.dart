@@ -8,6 +8,7 @@ import '../../domain/agenda_request.dart';
 import '../../domain/semble_bookings.dart' show isSembleCalendar;
 import '../../domain/task.dart';
 import '../../services/agenda_backup.dart';
+import '../../services/agenda_marks.dart';
 import '../../services/agenda_reminders.dart';
 import '../../services/agenda_service.dart';
 import '../../services/calendar_shortcut_service.dart' show CalendarLaunch;
@@ -128,6 +129,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     AgendaBackup.pending.addListener(_backupChanged);
     SembleLayer.shared.addListener(_sembleChanged);
     SyncedSettings.remoteChanges.addListener(_preferencesChanged);
+    AgendaMarks.keys.addListener(_marksChanged);
     widget.launch?.addListener(_launchRequested);
     _seedFromMemory();
     unawaited(_load(changed: false));
@@ -199,6 +201,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     AgendaBackup.pending.removeListener(_backupChanged);
     SembleLayer.shared.removeListener(_sembleChanged);
     SyncedSettings.remoteChanges.removeListener(_preferencesChanged);
+    AgendaMarks.keys.removeListener(_marksChanged);
     loader.dispose();
     weeksPage.dispose();
     weekPage.dispose();
@@ -209,6 +212,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   int _sembleBookings = SembleLayer.shared.bookingsRevision;
 
   /// New Semble bookings (build 289): pages re-read to add or drop them.
+  /// A star was added or removed, here or on another device (build 353).
+  void _marksChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// Hidden events or filters changed on another device (build 352).
   void _preferencesChanged() {
     final keys = SyncedSettings.remoteChanges.value;

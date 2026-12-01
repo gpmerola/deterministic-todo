@@ -10,6 +10,7 @@ import '../data/sync/secure_supabase_storage.dart';
 import '../data/sync/sync_service.dart';
 import '../data/sync/synced_settings.dart';
 import '../data/task_repository.dart';
+import 'agenda_marks.dart';
 import 'diagnostic_log_service.dart';
 import 'performance_monitor.dart';
 
@@ -103,7 +104,10 @@ class AppRuntime extends ChangeNotifier {
 Future<TaskRepository> openLocalRepository() async {
   final db = AppDatabase();
   // Preferences shared by the user's devices (build 352).
-  SyncedSettings.shared = SyncedSettings(db);
+  final synced = SyncedSettings.shared = SyncedSettings(db);
+  // Highlighted Calendar events (build 353), shown by every view.
+  unawaited(AgendaMarks.load(synced));
+  AgendaMarks.follow(synced);
   final stored = await (db.select(
     db.appSettings,
   )..where((setting) => setting.key.equals('device_id'))).getSingleOrNull();

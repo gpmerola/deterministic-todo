@@ -39,6 +39,7 @@ class SyncedSettings {
     'evening_routine:',
     'agenda_hidden:',
     'semble_ignored:',
+    'agenda_marked:',
   ];
   static const exactKeys = {'agenda_filter_flags'};
 

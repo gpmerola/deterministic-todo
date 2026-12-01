@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
+import '../../services/agenda_marks.dart';
 
 /// Top of Today: up to two appointments on compact one-line rows; what
 /// does not fit becomes "+N" and an all-day count on the right (build 315).
@@ -46,7 +47,12 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AgendaMarks.keys.addListener(_marksChanged);
     unawaited(_load());
+  }
+
+  void _marksChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -70,6 +76,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
   void dispose() {
     _tick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    AgendaMarks.keys.removeListener(_marksChanged);
     super.dispose();
   }
 
@@ -187,11 +194,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
                             text: '$label · ',
                             style: TextStyle(color: theme.colorScheme.primary),
                           ),
-                        TextSpan(
-                          text: entry.title.isEmpty
-                              ? '(senza titolo)'
-                              : entry.title,
-                        ),
+                        TextSpan(text: AgendaMarks.displayTitle(entry)),
                       ],
                     ),
                     maxLines: 1,
