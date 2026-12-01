@@ -34,7 +34,8 @@
    controlla lo stato HTTP, e il 1 dicembre 2026 ha fallito più volte in CI
    con «Hash of downloaded file». Le due compilazioni Android ritentano
    comunque una volta. Prove a vuoto con la pipeline nuova: 7,8 minuti a cache
-   fredda, 4,2 a cache calda, contro circa 11 prima.
+   fredda, 4,2 a cache calda, contro circa 11 prima. Prima release reale
+   (build 354): 8,1 minuti, con le cache di `main` ancora fredde.
    Prima della build 354 la pubblicazione durava circa 11 minuti (verifica
    3,7, poi compilazioni circa 6, poi pubblicazione circa 1).
    In locale `make check-once` ripete `make check` solo se commit, modifiche

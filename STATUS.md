@@ -4,8 +4,8 @@ Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.138.0 / 353 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2353
-  installato via ADB (USB) sul Galaxy. Backup giornaliero nel cloud Supabase
+- Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
+  pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
 - 30 novembre 2026: build 352 con preferenze condivise
@@ -39,6 +39,21 @@ fondo.
 - Galaxy S21: Todo Test (`.dev`) è il solo client operativo; la build Play
   121 resta installata ma `disabled-user`.
 - Voci aperte e collaudi con l'utente: [TODO_NEXT](TODO_NEXT.md).
+
+## Release stabile 2.139.0 / 354: Calendario mese per mese, 1 dicembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 15:02
+UTC). `make check` verde; `main` in fast-forward a
+`a0f350a8fb64da5cad0816bc5cec751c23ee143a`. Prima release con la pipeline
+nuova: run
+[46675399497](https://github.com/gpmerola/deterministic-todo/actions/runs/46675399497)
+riuscito al primo tentativo in 8,1 minuti (verifica e test JVM 4,4, bundle
+Play 6,1, APK diretti 6,9, pubblicazione circa 1), contro circa 11 prima.
+Nessun download SQLite ritentato. Cache Gradle e pub ancora fredde su `main`
+(le cache dei branch `agent/*` non sono visibili da `main`): le prove a vuoto
+a cache calda stavano sotto i 5 minuti. Web `release-info.json` 2.139.0 /
+354 con lo stesso commit; release v2.139.0 latest; Play interno caricato,
+propagazione non verificata.
 
 ## Release stabile 2.138.0 / 353: eventi evidenziati, 1 dicembre 2026
 
