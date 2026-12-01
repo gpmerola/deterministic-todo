@@ -65,6 +65,25 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
+
+    // With --split-per-abi Flutter turns the universal APK off; turning it
+    // back on gives the per-ABI APKs and the universal fallback from one
+    // build instead of two (build 354). Without the flag nothing changes.
+    if (providers.gradleProperty("split-per-abi").orNull == "true") {
+        splits {
+            abi {
+                isUniversalApk = true
+            }
+        }
+        // Flutter ships no 32-bit x86 engine: like the former separate
+        // universal build (abiFilters), keep dependency x86 libraries out so
+        // an x86 device is never offered an APK that cannot start.
+        packaging {
+            jniLibs {
+                excludes += "lib/x86/**"
+            }
+        }
+    }
 }
 
 dependencies {

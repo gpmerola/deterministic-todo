@@ -1,8 +1,12 @@
-.PHONY: check check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
+# check-once: make check only if the tree changed since the last green run.
+.PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
 check: test-tools check-docs check-sql
 	flutter analyze
 	flutter test
+
+check-once:
+	python3 tools/check_once.py
 
 check-generated:
 	dart run build_runner build

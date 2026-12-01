@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## Processo di pubblicazione (dopo la build 353)
+
+- La release coordinata compila Play, APK e Web in parallelo alla verifica
+  invece che dopo; i test JVM Android passano nella verifica; gli APK diretti
+  (universale e per processore) escono da una sola compilazione; Gradle usa
+  la build cache. Nulla si pubblica senza verifica riuscita. In locale
+  `make check-once` evita di ripetere i test sullo stesso albero. Stima:
+  da circa 11 a circa 5–6 minuti, da misurare alla prossima pubblicazione
+  ([RELEASE](docs/operations/RELEASE.md)).
+
 ## 2.138.0 (build 353) · Eventi evidenziati
 
 - Nuova voce «Evidenzia» nel menu «Altro» della scheda evento: mette una

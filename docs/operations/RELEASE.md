@@ -13,11 +13,22 @@
 1. Eseguire formatter, generazione Drift, analisi e test.
 2. Aggiornare documentazione, stato e changelog quando pertinenti.
 3. Commit e push del branch `agent/**`.
-4. `Publish Android and Web Release` verifica una volta e avvia in parallelo
-   bundle Play, APK diretti e Web.
-   Il bundle resta `release`; i test JVM usano `:app:testPlayDebugUnitTest`
-   e `:runtracker:testDebugUnitTest`. La configurazione Android corrente non
-   genera il task `testPlayReleaseUnitTest`.
+4. `Publish Android and Web Release` (dalla build 354): il job `prepare`
+   controlla solo versione e build (pochi secondi), poi partono insieme
+   `verify` (build_runner, test Python, analisi, test Flutter e test JVM
+   `:runtracker`, `:h96remote`, `:app:testPlayDebugUnitTest`) e le tre
+   compilazioni bundle Play, APK diretti e Web. Nessun job di pubblicazione
+   parte finché `verify` non è riuscito: se fallisce, le compilazioni si
+   buttano. Gli APK diretti escono da una sola compilazione
+   `--split-per-abi`, che con `isUniversalApk` (in
+   `android/app/build.gradle.kts`, solo con quella proprietà) produce anche
+   l'universale `app-direct-release.apk`, senza librerie x86 (controllato nel
+   workflow). Gradle usa la build cache (`org.gradle.caching`); la
+   configuration cache non è compatibile con il plugin Flutter.
+   Prima della build 354 la pubblicazione durava circa 11 minuti (verifica
+   3,7, poi compilazioni circa 6, poi pubblicazione circa 1).
+   In locale `make check-once` ripete `make check` solo se commit, modifiche
+   o file non tracciati sono cambiati dall'ultima esecuzione riuscita.
 5. Il bundle Play viene caricato nel track interno appena pronto, senza
    attendere gli APK o il deploy Web.
 6. Chrome viene distribuito e controllato tramite `release-info.json`.
