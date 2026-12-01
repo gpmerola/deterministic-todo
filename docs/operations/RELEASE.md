@@ -27,11 +27,13 @@
    l'universale `app-direct-release.apk`, senza librerie x86 (controllato nel
    workflow). Gradle usa la build cache (`org.gradle.caching`); la
    configuration cache non è compatibile con il plugin Flutter. Le librerie
-   native SQLite scaricate dall'hook `sqlite3` sono in cache
-   (`.dart_tool/hooks_runner/shared/sqlite3/build`, chiave `pubspec.lock`) e
-   le due compilazioni Android ritentano una volta: il 1 dicembre 2026 due
-   download sono arrivati corrotti e il controllo hash dell'hook ha fermato
-   la compilazione. Prove a vuoto con la pipeline nuova: 7,8 minuti a cache
+   native SQLite che l'hook `sqlite3` scaricherebbe vengono prima scaricate e
+   verificate da `tools/ci/seed_sqlite_native.sh` (curl con tentativi, hash
+   presi dal pacchetto fissato in `pubspec.lock`) nella cartella condivisa
+   dell'hook, che poi le riusa: il download dell'hook non ritenta e non
+   controlla lo stato HTTP, e il 1 dicembre 2026 ha fallito più volte in CI
+   con «Hash of downloaded file». Le due compilazioni Android ritentano
+   comunque una volta. Prove a vuoto con la pipeline nuova: 7,8 minuti a cache
    fredda, 4,2 a cache calda, contro circa 11 prima.
    Prima della build 354 la pubblicazione durava circa 11 minuti (verifica
    3,7, poi compilazioni circa 6, poi pubblicazione circa 1).

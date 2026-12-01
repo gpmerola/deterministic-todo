@@ -8,7 +8,9 @@ Cronologia delle modifiche distribuite, dalla più recente.
   invece che dopo; i test JVM Android passano nella verifica; gli APK diretti
   (universale e per processore) escono da una sola compilazione; Gradle usa
   la build cache. Nulla si pubblica senza verifica riuscita. In locale
-  `make check-once` evita di ripetere i test sullo stesso albero. Stima:
+  `make check-once` evita di ripetere i test sullo stesso albero. Le
+  librerie native SQLite sono scaricate e verificate prima della
+  compilazione, con tentativi, per evitare i falsi errori di hash. Stima:
   da circa 11 a circa 5–6 minuti, da misurare alla prossima pubblicazione
   ([RELEASE](docs/operations/RELEASE.md)).
 
