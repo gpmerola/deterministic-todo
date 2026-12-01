@@ -15,10 +15,12 @@
 3. Commit e push del branch `agent/**`.
 4. `Publish Android and Web Release` (dalla build 354): il job `prepare`
    controlla solo versione e build (pochi secondi), poi partono insieme
-   `verify` (build_runner, test Python, analisi, test Flutter e test JVM
-   `:runtracker`, `:h96remote`, `:app:testPlayDebugUnitTest`) e le tre
-   compilazioni bundle Play, APK diretti e Web. Nessun job di pubblicazione
-   parte finché `verify` non è riuscito: se fallisce, le compilazioni si
+   `verify` (build_runner, test Python, analisi, test Flutter),
+   `android-tests` (test JVM `:runtracker`, `:h96remote`,
+   `:app:testPlayDebugUnitTest`, dopo `flutter build apk --config-only` che
+   genera il wrapper Gradle non versionato) e le tre compilazioni bundle Play,
+   APK diretti e Web. Nessun job di pubblicazione parte finché `verify` e
+   `android-tests` non sono riusciti: se falliscono, le compilazioni si
    buttano. Gli APK diretti escono da una sola compilazione
    `--split-per-abi`, che con `isUniversalApk` (in
    `android/app/build.gradle.kts`, solo con quella proprietà) produce anche
