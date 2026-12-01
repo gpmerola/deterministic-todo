@@ -143,6 +143,14 @@ legata alla rinomina.
   è la prima voce del menu (icona filtro accesa se qualcosa è nascosto).
   Nessun pulsante Oggi: nelle griglie si torna con uno scorrimento, nel
   giorno il pulsante resta quando non si è su oggi.
+- **Mese per mese (build 354).** Due frecce doppie nell'intestazione
+  («Mese prima», «Mese dopo») saltano di un mese in ogni vista, Web e
+  Android; lo scorrimento resta di una pagina. 3 giorni e Settimana aprono
+  la pagina che contiene il giorno 1; 2 e 4 settimane contano come il mese
+  con più giorni visibili e aprono la griglia che mostra di più il mese
+  scelto. Salto immediato, senza animazione, per non caricare le pagine
+  intermedie. Logica pura in `agenda_month_jump.dart`, test in
+  `test/agenda_month_jump_test.dart`.
 - **Viste.** `AgendaViewMode` ha solo 3 giorni, settimana, 2 e 4 settimane;
   `AgendaViewMode.parse` porta a 4 settimane i nomi tolti o sconosciuti
   (preferenza v4, v3, v2 e backup). Il loader non legge più giorni: lo fanno

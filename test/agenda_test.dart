@@ -654,6 +654,36 @@ void main() {
     expect(find.text('Evento salvato in Personale.'), findsOneWidget);
   });
 
+  testWidgets('le frecce doppie spostano il Calendario di un mese', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final service = _FakeAgendaService(db, const []);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(service: service, today: first),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String range() => tester
+        .widget<Text>(find.byKey(const ValueKey('agenda-fortnight-range')))
+        .data!;
+    final start = range();
+    await tester.tap(find.byKey(const ValueKey('agenda-month-next')));
+    await tester.pumpAndSettle();
+    final next = range();
+    expect(next, isNot(start));
+    await tester.tap(find.byKey(const ValueKey('agenda-month-previous')));
+    await tester.pumpAndSettle();
+    expect(range(), start);
+  });
+
   testWidgets('il filtro si imposta dal selettore calendari', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

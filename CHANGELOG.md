@@ -2,7 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## Processo di pubblicazione (dopo la build 353)
+## 2.139.0 (build 354) · Calendario mese per mese
+
+- Nel Calendario, Web e Android, due frecce doppie accanto al menu «Altro»
+  portano al mese prima o al mese dopo in tutte le viste (3 giorni,
+  Settimana, 2 e 4 settimane). Lo scorrimento laterale continua a spostare
+  di una pagina e la vista giorno mantiene le frecce giorno per giorno.
+
+## Processo di pubblicazione (dalla build 354)
 
 - La release coordinata compila Play, APK e Web in parallelo alla verifica
   invece che dopo; i test JVM Android passano nella verifica; gli APK diretti
