@@ -26,7 +26,13 @@
    `android/app/build.gradle.kts`, solo con quella proprietà) produce anche
    l'universale `app-direct-release.apk`, senza librerie x86 (controllato nel
    workflow). Gradle usa la build cache (`org.gradle.caching`); la
-   configuration cache non è compatibile con il plugin Flutter.
+   configuration cache non è compatibile con il plugin Flutter. Le librerie
+   native SQLite scaricate dall'hook `sqlite3` sono in cache
+   (`.dart_tool/hooks_runner/shared/sqlite3/build`, chiave `pubspec.lock`) e
+   le due compilazioni Android ritentano una volta: il 1 dicembre 2026 due
+   download sono arrivati corrotti e il controllo hash dell'hook ha fermato
+   la compilazione. Prove a vuoto con la pipeline nuova: 7,8 minuti a cache
+   fredda, 4,2 a cache calda, contro circa 11 prima.
    Prima della build 354 la pubblicazione durava circa 11 minuti (verifica
    3,7, poi compilazioni circa 6, poi pubblicazione circa 1).
    In locale `make check-once` ripete `make check` solo se commit, modifiche
