@@ -1,10 +1,10 @@
 # Stato corrente
 
-Aggiornato il 30 novembre 2026. Solo esiti validi oggi; la cronologia delle
+Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.137.0 / 352 (Web, APK diretti, Play interno), 30 novembre 2026. Todo Test: 2353
+- Stabile: 2.138.0 / 353 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2353
   installato via ADB (USB) sul Galaxy. Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
@@ -39,6 +39,23 @@ fondo.
 - Galaxy S21: Todo Test (`.dev`) è il solo client operativo; la build Play
   121 resta installata ma `disabled-user`.
 - Voci aperte e collaudi con l'utente: [TODO_NEXT](TODO_NEXT.md).
+
+## Release stabile 2.138.0 / 353: eventi evidenziati, 1 dicembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 11:24
+UTC). `make check` verde; `main` in fast-forward a
+`36c4ce3673d8bf3ebed796c4ffd75b584ac2e74f`
+([PR 16](https://github.com/gpmerola/deterministic-todo/pull/16)). Run
+[46636245595](https://github.com/gpmerola/deterministic-todo/actions/runs/46636245595):
+al primo tentativo `build-android` si è fermato sul controllo di integrità
+dell'hook `sqlite3` 3.5.2 (`libsqlite3.x64.android.so` scaricato con hash
+diverso dall'atteso); l'asset su GitHub e la copia locale hanno l'hash atteso
+`949965f0…`, quindi download corrotto sul runner. Rilanciati solo i job
+falliti: tutti riusciti. Web `release-info.json` 2.138.0 / 353 con lo stesso
+commit;
+[release v2.138.0](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/v2.138.0)
+latest con quattro APK, bundle e manifest. Play interno: 353 caricata,
+propagazione non verificata.
 
 ## Release stabile 2.137.0 / 352: preferenze condivise, 30 novembre 2026
 
