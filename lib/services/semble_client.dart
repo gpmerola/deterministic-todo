@@ -260,6 +260,29 @@ class SembleClient {
   }) async {
     final block = sembleBlockFor(start, end);
     if (block == null) throw const FormatException('Orario non valido');
+    return createBlock(
+      key: key,
+      userId: userId,
+      roomId: roomId,
+      block: block,
+      type: type,
+      comment: comment,
+      available: available,
+    );
+  }
+
+  /// [createUnavailability] for a day and London wall-clock times already
+  /// worked out (build 355: the parts of a block kept around a new
+  /// availability).
+  Future<String> createBlock({
+    required String key,
+    required String userId,
+    required String roomId,
+    required SembleBlock block,
+    SembleBlockType type = SembleBlockType.other,
+    String? comment,
+    bool available = false,
+  }) async {
     final data = await _post(key, sembleCreateBlockMutation, {
       'data': {
         'unavailability': !available,
@@ -281,7 +304,8 @@ class SembleClient {
     return id;
   }
 
-  /// Removes the block [id] this app has just created (the undo).
+  /// Removes the block [id]: the undo of one this app created, or (build
+  /// 355) a one-day unavailability replaced by a new availability.
   Future<void> deleteUnavailability({
     required String key,
     required String id,

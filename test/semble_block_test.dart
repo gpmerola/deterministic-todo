@@ -175,6 +175,124 @@ void main() {
       expect(find.text('Blocco Semble annullato.'), findsOne);
     });
 
+    testWidgets('una disponibilità toglie l indisponibilità del giorno', (
+      tester,
+    ) async {
+      final settings = SembleSettings();
+      await settings.save(key: 'k', userId: 'user1', roomId: 'room1');
+      final calls = <(String, Object?)>[];
+      var ids = 0;
+      // The whole day was blocked earlier.
+      final live = <Object?, Map<String, Object?>>{
+        'blocked-day': {
+          'id': 'blocked-day',
+          'unavailability': true,
+          'startDate': '2026-12-04',
+          'startTime': '00:00',
+          'endTime': '24:00',
+        },
+      };
+      final client = SembleClient(
+        client: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, Object?>;
+          final query = body['query']! as String;
+          calls.add((query, body['variables']));
+          if (query == sembleDeleteBlockMutation) {
+            live.remove((body['variables']! as Map)['id']);
+          }
+          if (query == sembleCreateBlockMutation) {
+            final data = (body['variables']! as Map)['data']! as Map;
+            live['new${ids + 1}'] = {
+              'id': 'new${ids + 1}',
+              'unavailability': data['unavailability'],
+              'startDate': data['startDate'],
+              'startTime': data['startTime'],
+              'endTime': data['endTime'],
+            };
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'createAvailability': {
+                    'data': {'id': 'new${++ids}'},
+                  },
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'deleteAvailability': {
+                  'data': {'id': 'x'},
+                },
+                'availabilityRules': {'data': live.values.toList()},
+                'bookings': {
+                  'data': <Object?>[],
+                  'pageInfo': {'hasMore': false},
+                },
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      final layer = SembleLayer(
+        settings: settings,
+        client: client,
+        zoneShift: (_) => 0,
+      );
+      // 10:00–12:00 London in winter is the same in UTC.
+      final start = DateTime.utc(2026, 12, 4, 10).toLocal();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => createSembleBlock(
+                  context,
+                  start: start,
+                  end: start.add(const Duration(hours: 2)),
+                  settings: settings,
+                  client: client,
+                  layer: layer,
+                  available: true,
+                ),
+                child: const Text('disponibile'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('disponibile'));
+      await tester.pumpAndSettle();
+      final mutations = [
+        for (final (query, variables) in calls)
+          if (query.startsWith('mutation')) (query, variables),
+      ];
+      Object? data(int i) => (mutations[i].$2! as Map)['data'];
+      expect(mutations, hasLength(4));
+      expect((data(0)! as Map)['unavailability'], isFalse);
+      expect((data(1)! as Map)['endTime'], '10:00');
+      expect((data(2)! as Map)['startTime'], '12:00');
+      expect(mutations[3].$1, sembleDeleteBlockMutation);
+      expect(mutations[3].$2, {'id': 'blocked-day'});
+      expect(
+        find.text('Disponibilità aggiunta, tolta l\'indisponibilità.'),
+        findsOne,
+      );
+      final blocks = await settings.todoBlocks();
+      expect(blocks.map((b) => b.id).toSet(), {'new1', 'new2', 'new3'});
+
+      // Annulla puts the day back as it was: one block from 00:00 to 24:00.
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(live.values.map((r) => (r['startTime'], r['endTime'])), [
+        ('00:00', '24:00'),
+      ]);
+      expect(live.values.single['unavailability'], isTrue);
+    });
+
     Widget editor(
       List<(DateTime, DateTime, bool)> blocked, {
       Object? failure,

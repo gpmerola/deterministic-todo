@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.140.0 (build 355) · Disponibilità Semble al posto dell'indisponibilità
+
+- Aggiungendo una disponibilità Semble su un giorno già bloccato, Todo
+  toglie l'indisponibilità di quel giorno nell'orario scelto (resta solo
+  fuori da quell'orario), invece di lasciarla attiva sopra la nuova
+  disponibilità. Blocchi ricorrenti o di più giorni restano e vanno tolti da
+  Semble. «Annulla» rimette tutto com'era.
+
 ## 2.139.0 (build 354) · Calendario mese per mese
 
 - Nel Calendario, Web e Android, due frecce doppie accanto al menu «Altro»

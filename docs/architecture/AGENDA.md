@@ -21,6 +21,24 @@ legata alla rinomina.
   offerto sul web: `api.heydoc.co.uk`, dominio del feed, non invia
   intestazioni CORS (verificato sulla radice, non sul feed privato).
 
+## Disponibilità sopra un'indisponibilità — build 355
+
+- Prima la nuova disponibilità si aggiungeva accanto all'indisponibilità
+  dello stesso giorno, che in Semble prevale: il giorno restava bloccato.
+  Ora `createSembleBlock(available: true)` legge le regole del giorno e
+  `planAvailabilityOver` (`lib/domain/semble_replace.dart`) decide: ogni
+  indisponibilità di un solo giorno che si sovrappone all'orario scelto
+  viene tolta e le sue parti fuori dall'orario sono ricreate (tipo Other),
+  così si apre solo la finestra scelta. Ordine: disponibilità, parti da
+  conservare, rimozione; un errore a metà lascia il giorno bloccato, mai
+  aperto più del voluto.
+- Blocchi ricorrenti o di più giorni (ferie, orario settimanale) non sono
+  mai tolti: l'avviso dice di toglierli da Semble.
+- «Annulla» toglie disponibilità e parti ricreate e rimette ogni
+  indisponibilità rimossa con lo stesso orario, tipo Other (tipo e commento
+  originali non tornano). Test: `test/semble_replace_test.dart`,
+  `test/semble_block_test.dart`.
+
 ## Disponibilità e blocchi singoli — build 323
 
 - `createUnavailability(available: true)` manda `unavailability: false` e

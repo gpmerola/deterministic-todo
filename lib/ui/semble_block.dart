@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../domain/semble_availability.dart';
+import '../domain/semble_replace.dart';
 import '../domain/semble_time.dart';
 import '../domain/task.dart';
 import '../services/semble_service.dart';
@@ -17,7 +19,8 @@ Future<bool> sembleBlockReady(SembleSettings settings) async {
 
 /// Creates a Semble unavailability of type Other, without comment, for
 /// [start]–[end] (builds 298, 300), or with [available] an extra
-/// availability (build 323). Called
+/// availability (build 323) that replaces the one-day unavailability it
+/// overlaps (build 355, see [planAvailabilityOver]). Called
 /// only from the explicit "Blocca in Semble" button; the snackbar offers to
 /// delete exactly that block. Throws [SembleException] when Semble refuses,
 /// so the form can show why.
@@ -38,6 +41,24 @@ Future<void> createSembleBlock(
   if (key == null || config.userId == null || config.roomId == null) {
     throw const SembleException(SembleFailure.noKey);
   }
+  final block = sembleBlockFor(start, end);
+  // An availability replaces the one-day unavailability it overlaps
+  // (build 355): read the day's rules before creating anything.
+  final plan = available && block != null
+      ? planAvailabilityOver(
+          await semble.rules(
+            key: key,
+            userId: config.userId!,
+            first: block.date,
+            last: block.date,
+          ),
+          block,
+        )
+      : (
+          remove: const <SembleRule>[],
+          recreate: const <SembleBlock>[],
+          kept: 0,
+        );
   final created = await semble.createUnavailability(
     key: key,
     userId: config.userId!,
@@ -46,22 +67,37 @@ Future<void> createSembleBlock(
     end: end,
     available: available,
   );
-  // Kept so Settings can remove it later (build 317).
-  if (sembleBlockFor(start, end) case final block?) {
-    try {
-      await store.addTodoBlock(
+  Future<String> recreate(SembleBlock part) => semble.createBlock(
+    key: key,
+    userId: config.userId!,
+    roomId: config.roomId!,
+    block: part,
+  );
+  Future<void> remember(String id, SembleBlock part, bool open) => store
+      .addTodoBlock(
         SembleTodoBlock(
-          id: created,
-          date: block.date,
-          startTime: block.startTime,
-          endTime: block.endTime,
-          available: available,
+          id: id,
+          date: part.date,
+          startTime: part.startTime,
+          endTime: part.endTime,
+          available: open,
         ),
-      );
-    } on Object {
-      // Only the later removal from Settings is missing.
-    }
+      )
+      .catchError((Object _) {});
+  // First the hours kept closed around the new window, then the removal:
+  // a failure half way leaves the day blocked, never opened too widely.
+  final kept = <String>[];
+  for (final part in plan.recreate) {
+    final id = await recreate(part);
+    kept.add(id);
+    await remember(id, part, false);
   }
+  for (final rule in plan.remove) {
+    await semble.deleteUnavailability(key: key, id: rule.id);
+    await store.removeTodoBlock(rule.id).catchError((Object _) {});
+  }
+  // Kept so Settings can remove it later (build 317).
+  if (block != null) await remember(created, block, available);
   final shared = layer ?? SembleLayer.shared;
   Future<void> refresh() => shared.refresh(
     today: CivilDate.fromDateTime(DateTime.now()),
@@ -71,9 +107,14 @@ Future<void> createSembleBlock(
   await refresh().catchError((Object _) {});
   messenger?.showSnackBar(
     SnackBar(
-      content: Text(
-        available ? 'Disponibilità aggiunta in Semble.' : 'Bloccato in Semble.',
-      ),
+      content: Text(switch ((available, plan.remove.length, plan.kept)) {
+        (false, _, _) => 'Bloccato in Semble.',
+        (true, 0, 0) => 'Disponibilità aggiunta in Semble.',
+        (true, _, 0) => 'Disponibilità aggiunta, tolta l\'indisponibilità.',
+        (true, _, _) =>
+          'Disponibilità aggiunta. Resta un blocco ricorrente o di più '
+              'giorni: toglilo da Semble.',
+      }),
       duration: const Duration(seconds: 8),
       // With an action Flutter keeps a snackbar until dismissed; this one
       // must go by itself (build 300).
@@ -84,6 +125,20 @@ Future<void> createSembleBlock(
           try {
             await semble.deleteUnavailability(key: key, id: created);
             await store.removeTodoBlock(created).catchError((Object _) {});
+            // Put back the unavailability the availability replaced (as
+            // type Other, like every block made here).
+            for (final id in kept) {
+              await semble.deleteUnavailability(key: key, id: id);
+              await store.removeTodoBlock(id).catchError((Object _) {});
+            }
+            for (final rule in plan.remove) {
+              final part = (
+                date: block!.date,
+                startTime: sembleTime(rule.startMinute),
+                endTime: sembleTime(rule.endMinute),
+              );
+              await remember(await recreate(part), part, false);
+            }
             await refresh();
             messenger.showSnackBar(
               SnackBar(
