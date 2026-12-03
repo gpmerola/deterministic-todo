@@ -4,8 +4,8 @@ Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
-  pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
+- Stabile: 2.140.0 / 355 (Web, APK diretti, Play interno), 3 dicembre 2026. Todo Test: 2355
+  installato via ADB (USB) sul Galaxy. Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
 - 30 novembre 2026: build 352 con preferenze condivise
@@ -39,6 +39,18 @@ fondo.
 - Galaxy S21: Todo Test (`.dev`) è il solo client operativo; la build Play
   121 resta installata ma `disabled-user`.
 - Voci aperte e collaudi con l'utente: [TODO_NEXT](TODO_NEXT.md).
+
+## Release stabile 2.140.0 / 355: disponibilità Semble sopra un'indisponibilità, 3 dicembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 22:28
+UTC). `make check` verde; `main` in fast-forward a
+`567bda85389c343be024b69f2d14c60ffb923d7d`. Run
+[47217779536](https://github.com/gpmerola/deterministic-todo/actions/runs/47217779536)
+riuscito al primo tentativo in 6,2 minuti (verifica 3,6, bundle Play 5,0,
+APK diretti 5,2, pubblicazione circa 0,7). Web `release-info.json` 2.140.0 /
+355 con lo stesso commit; release v2.140.0 latest; Play interno caricato,
+propagazione non verificata. Comportamento su Semble reale non collaudato da
+Claude (modificherebbe l'agenda dell'utente).
 
 ## Release stabile 2.139.0 / 354: Calendario mese per mese, 1 dicembre 2026
 
