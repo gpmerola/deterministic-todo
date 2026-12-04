@@ -18,6 +18,7 @@ check-docs:
 test-tools:
 	python3 -m unittest discover -s tools -p 'test_*.py'
 	node tools/second-brain/test.mjs
+	node tools/agent-api/test.mjs
 
 # Fastest safe delivery: ADB when connected, otherwise publish the locally built APK.
 todo-test:
@@ -43,6 +44,7 @@ check-sql:
 	node tools/sql-tests/second_brain.mjs
 	node tools/sql-tests/todo_cloud_backups.mjs
 	node tools/sql-tests/user_preferences.mjs
+	node tools/sql-tests/agent_api.mjs
 
 .PHONY: build-web
 build-web:
