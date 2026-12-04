@@ -6,6 +6,18 @@ Solo voci **aperte**; riordinato il 17 ottobre 2026. Esiti in
 `docs/archive/`) e nella cronologia git di questo file. Leggere insieme
 ad `AGENTS.md` e [`docs/HANDOFF.md`](docs/HANDOFF.md) prima di modificare.
 
+## Attivazione API per agenti esterni
+
+Branch `agent/agent-api` ([AGENT_API](docs/architecture/AGENT_API.md)).
+4 dicembre 2026: migrazione applicata, funzione pubblicata, token di sola
+lettura «dot» (30 giorni) emesso dall'utente; progetto Google Cloud
+`todo-agent-516701`, service account `todo-agent-calendar` con chiave JSON
+e calendario principale condiviso («Apporta modifiche», privati come
+occupato); secret inseriti dall'utente (Semble con la stessa chiave del
+telefono). Verificato da Claude: OpenAPI 200, token assente o falso 401
+dal database. Restano: ripubblicare la funzione con l'URL OpenAPI
+corretto, prova con il token vero (attività, calendario, Semble) e il GPT.
+
 ## Collaudo Routine serale
 
 Pubblicazione completata e verificata: esiti in [STATUS](STATUS.md).

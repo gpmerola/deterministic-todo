@@ -17,6 +17,8 @@ Questo indice instrada verso la fonte autorevole senza duplicarne lo stato.
 
 - [Architettura applicativa](ARCHITETTURA.md): dominio Todo, persistenza,
   sincronizzazione, confini e invarianti.
+- [API per agenti esterni](architecture/AGENT_API.md): token revocabili,
+  attività, calendario Google e fasce Semble via REST e MCP.
 - [Assistente AI](architecture/AI_ASSISTANT.md): chiave API nel Keystore,
   verifica senza contenuti, regole per le funzioni future.
 - [Tappe di comportamento per build](architecture/BUILD_MILESTONES.md):
