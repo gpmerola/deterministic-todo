@@ -7,7 +7,8 @@ completate e il cestino), progetti, sezioni e preferenze Todo trasferibili. Le
 liste sono ordinate per ID e le preferenze per chiave. Il formato 1 resta
 importabile, con avviso perché può non contenere la struttura dei progetti.
 
-Le preferenze trasferibili sono `last_quick_project` e `project_view:*`.
+Le preferenze trasferibili sono `last_quick_project` (non più letta né scritta
+dalla build 356, resta per i backup vecchi) e `project_view:*`.
 Identità del dispositivo, sessioni, contatori Lamport, ricevute, associazioni al
 calendario, marker di manutenzione e bozze non vengono trasferiti. Movimento
 resta separato. Non è un'immagine del database: storico locale, outbox e registro

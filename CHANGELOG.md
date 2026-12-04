@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.140.1 (build 356) · Nuove attività senza progetto implicito
+
+- Correzione: la creazione rapida ricordava l'ultimo progetto usato e ci
+  metteva anche le attività successive, così ogni nuova attività finiva per
+  esempio in «Ricerca e backlog KCL» senza che fosse stato scelto. Ora
+  un'attività ha un progetto solo se lo indichi (`#Progetto`, il selettore o
+  il + dentro un progetto); altrimenti resta senza progetto.
+
 ## 2.140.0 (build 355) · Disponibilità Semble al posto dell'indisponibilità
 
 - Aggiungendo una disponibilità Semble su un giorno già bloccato, Todo

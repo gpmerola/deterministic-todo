@@ -170,8 +170,9 @@ comunque la protezione che esclude sezioni incompatibili con il progetto parsed.
 - `ui/shell/shell_navigation.dart`: cronologia limitata a 20 passaggi,
   ritorno dall'interno di un progetto, data/finestra/identità di Prossime.
   La shell conserva la barriera di salvataggio dell'editor prima di navigare.
-- `services/quick_add_service.dart`: cache per l'apertura successiva, parsing,
-  creazione e preferenza dell'ultimo progetto. Nessun `BuildContext`, timer o
+- `services/quick_add_service.dart`: cache per l'apertura successiva, parsing
+  e creazione. Dalla build 356 nessun progetto ricordato: senza `#Progetto`,
+  selettore o apertura da dentro un progetto l'attività non ha progetto. Nessun `BuildContext`, timer o
   nuova query rispetto al flusso precedente.
 - `ui/views/agenda_calendar_picker.dart`, `agenda_header.dart` e
   `agenda_list_widgets.dart`: filtri, comandi e righe estratti dalla vista;
