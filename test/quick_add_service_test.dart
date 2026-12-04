@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'creation preserves sections, links and next-opening project preference',
+    'creation preserves sections and links, and remembers no project',
     () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -29,7 +29,6 @@ void main() {
       final first = await db.select(db.tasks).getSingle();
       expect(first.sectionId, section);
       expect(first.notes, contains('https://example.com'));
-      expect(service.lastProjectId, project);
       await service.create((
         text: 'Rivedi #Progetto B p1 ogni giorno',
         notes: '',
@@ -44,9 +43,26 @@ void main() {
       expect(second.sectionId, isNull);
       expect(second.priority, 4);
       expect(second.recurrence, isNotNull);
+      // Build 356: without a project the task has none, whatever was used
+      // before, and no preference is stored for the next opening.
+      await service.create((
+        text: 'Senza progetto',
+        notes: '',
+        priority: 1,
+        projectId: null,
+        sectionId: null,
+      ), projects: service.projects);
+      final third = (await db.select(db.tasks).get()).singleWhere(
+        (t) => t.title == 'Senza progetto',
+      );
+      expect(third.projectId, isNull);
+      expect(third.sectionId, isNull);
+      final stored = await (db.select(
+        db.appSettings,
+      )..where((row) => row.key.equals('last_quick_project'))).get();
+      expect(stored, isEmpty);
       final fresh = QuickAddService(repository);
       await fresh.refresh();
-      expect(fresh.lastProjectId, other);
       expect(fresh.projects, hasLength(2));
     },
   );

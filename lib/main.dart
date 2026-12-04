@@ -610,11 +610,9 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       context,
       projects: projects,
       draftStore: EditorDrafts(widget.repository.db),
-      projectId:
-          projectId ??
-          (projects.any((item) => item.id == quickAdd.lastProjectId)
-              ? quickAdd.lastProjectId
-              : null),
+      // Only an explicit project (adding from inside one); never the last
+      // project used (build 356).
+      projectId: projectId,
       sectionId: sectionId,
       onSubmit: (input) => _createFrom(input, projects: projects),
     );

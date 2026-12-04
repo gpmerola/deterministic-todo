@@ -14,20 +14,19 @@ typedef QuickAddInput = ({
 });
 
 /// Owns quick-add persistence and its next-opening cache; never owns UI state.
+/// Build 356: no project is remembered between openings. A task gets a
+/// project only when the user names one (`#Progetto`, the picker, or adding
+/// from inside a project): the old "last project" default silently filed
+/// every new task in whatever project was used last.
 class QuickAddService {
   QuickAddService(this.repository);
   final TaskRepository repository;
   List<Project> projects = const [];
-  String? lastProjectId;
 
   Future<void> refresh() async {
     final db = repository.db;
     final all = await db.select(db.projects).get();
-    final settings = await (db.select(
-      db.appSettings,
-    )..where((row) => row.key.equals('last_quick_project'))).get();
     projects = all.where((item) => !item.isArchived).toList();
-    lastProjectId = settings.firstOrNull?.value;
   }
 
   Future<void> create(
@@ -54,14 +53,5 @@ class QuickAddService {
       projectId: metadata.projectId,
       sectionId: metadata.projectId == input.projectId ? input.sectionId : null,
     );
-    await repository.db
-        .into(repository.db.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: 'last_quick_project',
-            value: metadata.projectId ?? '',
-          ),
-        );
-    lastProjectId = metadata.projectId;
   }
 }

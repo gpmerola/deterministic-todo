@@ -2,6 +2,24 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.140.1 (build 356) · Nuove attività senza progetto implicito
+
+- Correzione: la creazione rapida ricordava l'ultimo progetto usato e ci
+  metteva anche le attività successive, così ogni nuova attività finiva per
+  esempio in «Ricerca e backlog KCL» senza che fosse stato scelto. Ora
+  un'attività ha un progetto solo se lo indichi (`#Progetto`, il selettore o
+  il + dentro un progetto); altrimenti resta senza progetto.
+
+## Server · API per agenti esterni (4 dicembre 2026)
+
+- Nuova Edge Function `todo-agent-api` e migrazione
+  `202612040001_agent_api.sql`: un assistente esterno (Dot, Claude, script)
+  legge e scrive attività, calendario Google e fasce Semble con un token
+  revocabile a permessi, via REST (OpenAPI) o MCP, anche a telefono spento.
+  Ogni azione è registrata senza titoli; nessun dato di pazienti. Nessuna
+  modifica all'app. Attivata il 4 dicembre 2026
+  ([AGENT_API](docs/architecture/AGENT_API.md)).
+
 ## 2.140.0 (build 355) · Disponibilità Semble al posto dell'indisponibilità
 
 - Aggiungendo una disponibilità Semble su un giorno già bloccato, Todo

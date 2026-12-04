@@ -38,7 +38,9 @@ normale. Codice e contratto nel tag `archive/admin-sessions-b267`.
 Funzioni accessorie: telecomando TV H96 Max e luce WiZ, dalle icone in Oggi
 ([H96_REMOTE](architecture/H96_REMOTE.md)),
 assistente ✨ ([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
-e copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md)).
+copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md))
+e API per agenti esterni, REST e MCP, senza telefono
+([AGENT_API](architecture/AGENT_API.md)).
 
 ## Struttura del codice
 
