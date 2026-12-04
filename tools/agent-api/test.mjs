@@ -74,7 +74,13 @@ const call = async (path, opts = {}, fakeOpts = {}) => {
 // OpenAPI without a token; everything else needs one.
 let r = await call('/openapi.json', {token: null});
 assert.equal(r.status, 200);
-assert.equal(r.body.servers[0].url, base);
+assert.equal(r.body.servers[0].url, 'https://db.test/functions/v1/todo-agent-api', 'public URL from SUPABASE_URL');
+{
+  // Supabase hands the function an internal http URL without /functions/v1.
+  const {f} = fake();
+  const res = await handle(new Request('http://ref.supabase.co/todo-agent-api/openapi.json'), env, f);
+  assert.equal((await res.json()).servers[0].url, 'https://db.test/functions/v1/todo-agent-api');
+}
 assert.ok(r.body.paths['/v1/semble/availability']);
 assert.equal((await call('/v1/me', {token: null})).status, 401);
 assert.equal((await call('/v1/me', {token: 'tda_' + 'b'.repeat(64)})).status, 401);

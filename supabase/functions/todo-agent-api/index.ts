@@ -745,7 +745,12 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
   const route = segments.join('/');
   try {
     if (req.method === 'GET' && (route === 'openapi.json' || route === '')) {
-      return json(200, openapi(`${url.origin}${at >= 0 ? `/${all.slice(0, at + 1).join('/')}` : ''}`));
+      // Inside Supabase the request URL is internal (http, no /functions/v1):
+      // the public address comes from SUPABASE_URL.
+      const server = env.SUPABASE_URL
+        ? `${env.SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/todo-agent-api`
+        : `${url.origin}${at >= 0 ? `/${all.slice(0, at + 1).join('/')}` : ''}`;
+      return json(200, openapi(server));
     }
     const secret = tokenOf(req, segments);
     if (!secret) throw new ApiError(401, 'unauthorized', 'Manca il token: Authorization: Bearer tda_…');
