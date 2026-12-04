@@ -101,6 +101,8 @@ credenziali.
 ## Revoca, registro e recovery
 
 - Revoca immediata: `select public.agent_api_revoke_token_v1('dot');`.
+- Senza scadenza (scelta dell'utente del 4 dicembre 2026), resta revocabile:
+  `update public.agent_api_tokens set expires_at = 'infinity' where label = 'dot';`.
 - Registro: `select at, token_label, action, target, detail, ok from public.agent_api_audit order by at desc limit 50;`.
 - Un'attività sbagliata si recupera dal cestino o dallo storico dell'app
   (la modifica dell'agente è una revisione come le altre). Un evento si
