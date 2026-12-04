@@ -4,8 +4,10 @@ Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
-  pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
+- Stabile: 2.140.1 / 356 (Web, APK diretti, Play interno), 4 dicembre 2026.
+  Todo Test 2356 sul manifest rolling; sul Galaxy al controllo c'era ancora
+  la 2355. API per agenti esterni attiva in produzione
+  ([AGENT_API](docs/architecture/AGENT_API.md)). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
   produzione. Tailscale disinstallato: ADB solo via USB o Debug wireless.
 - 30 novembre 2026: build 352 con preferenze condivise
@@ -39,6 +41,45 @@ fondo.
 - Galaxy S21: Todo Test (`.dev`) è il solo client operativo; la build Play
   121 resta installata ma `disabled-user`.
 - Voci aperte e collaudi con l'utente: [TODO_NEXT](TODO_NEXT.md).
+
+## Release stabile 2.140.1 / 356: attività senza progetto implicito e API agenti, 4 dicembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 01:57
+UTC). PR 19 (con dentro la PR 18) unita su `main` con merge commit
+`87bb69bfb3238e8762dc4fda131d41bd0e9d16c5`: il fast-forward diretto di
+`main` non era consentito da questa sessione. `flutter analyze` e
+`flutter test` (704) verdi in locale, Verify verde sulla PR. Run
+[47248018243](https://github.com/gpmerola/deterministic-todo/actions/runs/47248018243)
+riuscito al primo tentativo in circa 6 minuti, `verify-release-parity`
+incluso. Play interno caricato, propagazione non verificata.
+
+Bug corretto: la creazione rapida riproponeva l'ultimo progetto usato
+(`last_quick_project`), così le attività create dal 25 novembre erano finite
+in «Ricerca e backlog KCL». Riparazione lato server con versione Lamport
+nuova e `device_id` `00000000-0000-4000-8000-000000000356`: 5 attività
+tolte dal progetto (comando eseguito dall'utente nel SQL Editor), verificato
+sul Galaxy via ADB (USB): nessuna più nel progetto.
+
+API per agenti: verificate da Claude OpenAPI pubblica (200) e token assente
+o falso (401 dal database); dall'utente con il token reale `me`, `tasks`,
+`calendar/events` e `semble/availability` tutti 200. Token «dot» senza
+scadenza con tutti i permessi; plugin ChatGPT «TodoApp» collegato via MCP
+(URL con token). Progetto Google Cloud `todo-agent-516701`, service account
+`todo-agent-calendar` (chiave JSON scaricata sul Mac dell'utente), calendario
+principale condiviso con «Apporta modifiche (eventi privati come occupato)».
+Semble usa la stessa chiave del telefono.
+
+## Release stabile 2.140.0 / 355: disponibilità Semble sopra un'indisponibilità, 3 dicembre 2026
+
+Pubblicazione autorizzata con `PUBBLICA` (messaggio dell'utente delle 22:28
+UTC). `make check` verde; `main` in fast-forward a
+`567bda85389c343be024b69f2d14c60ffb923d7d`. Run
+[47217779536](https://github.com/gpmerola/deterministic-todo/actions/runs/47217779536)
+riuscito al primo tentativo in 6,2 minuti (verifica 3,6, bundle Play 5,0,
+APK diretti 5,2, pubblicazione circa 0,7). Web `release-info.json` 2.140.0 /
+355 con lo stesso commit; release v2.140.0 latest; Play interno caricato,
+propagazione non verificata. Comportamento su Semble reale non collaudato da
+Claude (modificherebbe l'agenda dell'utente).
 
 ## Release stabile 2.139.0 / 354: Calendario mese per mese, 1 dicembre 2026
 
