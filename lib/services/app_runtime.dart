@@ -12,7 +12,10 @@ import '../data/sync/synced_settings.dart';
 import '../data/task_repository.dart';
 import 'agenda_marks.dart';
 import 'diagnostic_log_service.dart';
+import 'last_exit.dart';
 import 'performance_monitor.dart';
+import 'platform_runtime_native.dart'
+    if (dart.library.js_interop) 'platform_runtime_web.dart';
 
 /// Local startup and optional remote startup have independent failure domains.
 /// The caller starts remote services only after the local UI has painted.
@@ -50,13 +53,15 @@ class AppRuntime extends ChangeNotifier {
       PerformanceMonitor.instance.start();
       final duration = timer.elapsedMilliseconds;
       unawaited(
-        diagnostics.then(
-          (_) => PerformanceMonitor.instance.snapshot(
+        diagnostics.then((_) async {
+          await PerformanceMonitor.instance.snapshot(
             'startup',
             local.db,
             durationMs: duration,
-          ),
-        ),
+          );
+          // After the startup measure: one platform call, Android 11+ only.
+          if (isAndroidPlatform) await LastExitMonitor.record(local.db);
+        }),
       );
     } catch (error) {
       localError = error;

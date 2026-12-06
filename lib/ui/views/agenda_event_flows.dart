@@ -13,6 +13,7 @@ import '../../domain/task.dart' show CivilDate;
 import '../../services/agenda_marks.dart';
 import '../../services/agenda_service.dart';
 import '../../services/agenda_web_service.dart' show AgendaQueueBusy;
+import '../../services/error_reporting.dart';
 import '../../services/semble_service.dart';
 import '../semble_block.dart';
 import 'agenda_event_editor.dart';
@@ -316,13 +317,15 @@ class AgendaEventFlows {
               '${DateFormat('EEE d MMM', 'it').format(task.date.asLocalDate)}.',
             );
           }
-        } catch (_) {
+        } catch (error) {
+          reportCaughtError('calendar_event_create_task', error);
           if (context.mounted) _say(context, 'Impossibile creare l\'attività.');
         }
       case AgendaEventAction.openInCalendar:
         try {
           await service.openEvent(entry.instanceId);
-        } catch (_) {
+        } catch (error) {
+          reportCaughtError('calendar_event_open', error);
           if (context.mounted) _say(context, 'Impossibile aprire l\'evento.');
         }
     }
@@ -340,7 +343,8 @@ class AgendaEventFlows {
       )).firstOrNull;
       return agendaOverlaps(day?.entries ?? const [])[entry.instanceId] ??
           const [];
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_event_overlaps', error);
       return const [];
     }
   }
@@ -449,8 +453,9 @@ class AgendaEventFlows {
                   'nascosto nel Calendario.'
             : 'Evento salvato in ${target?.name ?? 'calendario'}.',
       );
-    } catch (_) {
-      // Not logged: the draft carries the user's text.
+    } catch (error) {
+      reportCaughtError('calendar_event_save', error);
+      // Class and platform code only: the draft carries the user's text.
       if (context.mounted) _say(context, 'Impossibile salvare l\'evento.');
     }
   }
@@ -463,7 +468,8 @@ class AgendaEventFlows {
     final AgendaEventDraft? existing;
     try {
       existing = await service.draftFor(entry.instanceId);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_event_read', error);
       if (context.mounted) _say(context, 'Impossibile leggere l\'evento.');
       return;
     }
@@ -508,8 +514,9 @@ class AgendaEventFlows {
       }
     } on AgendaQueueBusy {
       if (context.mounted) _say(context, _busyMessage);
-    } catch (_) {
-      // Not logged: the draft carries the user's text.
+    } catch (error) {
+      reportCaughtError('calendar_event_update', error);
+      // Class and platform code only: the draft carries the user's text.
       if (context.mounted) _say(context, 'Impossibile aggiornare l\'evento.');
     }
   }
@@ -539,7 +546,8 @@ class AgendaEventFlows {
       }
     } on AgendaQueueBusy {
       if (context.mounted) _say(context, _busyMessage);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_event_delete', error);
       if (context.mounted) _say(context, 'Impossibile eliminare l\'evento.');
     }
   }
@@ -568,7 +576,8 @@ class AgendaEventFlows {
                     series ? agendaTitleKey(entry.title) : entry.key,
                   );
                   onChanged?.call();
-                } catch (_) {
+                } catch (error) {
+                  reportCaughtError('calendar_event_unhide', error);
                   if (context.mounted) {
                     _say(
                       context,
@@ -581,7 +590,8 @@ class AgendaEventFlows {
           ),
         );
       }
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_event_hide', error);
       if (context.mounted) _say(context, 'Impossibile nascondere l\'evento.');
     }
   }
@@ -595,7 +605,8 @@ class AgendaEventFlows {
     try {
       original = await service.draftFor(entry.instanceId);
       target = original == null ? null : await service.localCalendar();
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_copy_prepare', error);
       if (context.mounted) _say(context, 'Impossibile preparare la copia.');
       return;
     }
@@ -648,8 +659,9 @@ class AgendaEventFlows {
           'nascosto qui.',
         );
       }
-    } catch (_) {
-      // Not logged: the draft carries the user's text.
+    } catch (error) {
+      reportCaughtError('calendar_copy_save', error);
+      // Class and platform code only: the draft carries the user's text.
       if (context.mounted) _say(context, 'Impossibile salvare la copia.');
     }
   }

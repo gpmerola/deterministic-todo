@@ -62,3 +62,6 @@ extension type _BeforeUnloadEvent._(JSObject _) implements JSObject {
   external void preventDefault();
   external set returnValue(String value);
 }
+
+/// Android only.
+Future<Map<Object?, Object?>?> readLastExit() async => null;

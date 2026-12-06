@@ -32,6 +32,20 @@ Future<MemorySnapshot?> readMemorySnapshot() async {
   }
 }
 
+/// Reason and time of the previous process exit (Android 11+, else null).
+Future<Map<Object?, Object?>?> readLastExit() async {
+  if (!Platform.isAndroid) return null;
+  try {
+    return await _runtimeMetrics.invokeMapMethod<Object?, Object?>(
+      'lastExitReason',
+    );
+  } on PlatformException {
+    return null;
+  } on MissingPluginException {
+    return null;
+  }
+}
+
 Future<int> databaseSizeBytes() async {
   final support = await getApplicationSupportDirectory();
   final database = File(p.join(support.path, 'deterministic_todo.sqlite'));

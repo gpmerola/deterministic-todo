@@ -8,7 +8,7 @@ class MainActivity : CalendarShortcutActivity() {
         if (!applicationContext.packageName.endsWith(".dev.validation")) {
             RunTrackerChannel.register(this, flutterEngine)
         }
-        RuntimeMetricsChannel.register(flutterEngine)
+        RuntimeMetricsChannel.register(this, flutterEngine)
         TodoBackupChannel.register(this, flutterEngine)
         AgendaChannel.register(this, flutterEngine)
         H96RemoteChannel.register(this, flutterEngine)

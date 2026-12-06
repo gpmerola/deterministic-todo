@@ -4,6 +4,13 @@ Cronologia delle modifiche distribuite, dalla più recente.
 
 ## 2.141.0 (build 357) · Diagnostica degli errori e copie più sicure
 
+- Gli errori non previsti dell'app finiscono nella diagnostica locale con il
+  solo tipo dell'errore e poche righe di stack, mai con testo scritto da te.
+- Salute dati mostra «Ultima chiusura dell'app»: se Android ha chiuso Todo
+  per un errore, un blocco o poca memoria, lo vedi con data e ora
+  (Android 11 o successivo).
+- Quando un'operazione del Calendario non riesce, la diagnostica registra il
+  tipo di errore e il codice tecnico; i messaggi a schermo non cambiano.
 - Interno: l'app legge l'ora da un solo orologio sostituibile nei test
   (`AppClock`); `make check` rifiuta `DateTime.now()` altrove. I test girano
   anche con i fusi di New York e Sydney e coprono il cambio dell'ora di marzo

@@ -10,6 +10,7 @@ import '../../domain/clock.dart';
 import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
 import '../../services/agenda_marks.dart';
+import '../../services/error_reporting.dart';
 import '../../services/semble_service.dart' show SembleLayer;
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
@@ -279,7 +280,8 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
           (await widget.loadDays(widget.day, 1)).firstOrNull ??
           AgendaDay(widget.day, const []);
       if (mounted) setState(() => data = next);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_day_load', error);
       // Never expose an exception that may carry event details.
       if (mounted) setState(() => failed = true);
     } finally {
@@ -290,7 +292,8 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
   Future<void> _open(AgendaEntry entry) async {
     try {
       await widget.onOpen(entry);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_day_open', error);
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           const SnackBar(content: Text('Impossibile aprire l\'evento.')),

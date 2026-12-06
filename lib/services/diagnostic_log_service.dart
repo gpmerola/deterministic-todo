@@ -164,5 +164,13 @@ class DiagnosticLogService {
     'pulled',
     'pushed',
     'available',
+    // unhandled_error / caught_error (build 357): class, code and code
+    // locations only, never an exception message.
+    'source',
+    'stack',
+    // last_exit (build 357): Android ApplicationExitInfo reason and time.
+    'exit_reason',
+    'exit_at',
+    'exit_status',
   };
 }

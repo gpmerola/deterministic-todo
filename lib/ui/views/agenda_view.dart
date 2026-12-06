@@ -12,6 +12,7 @@ import '../../services/agenda_marks.dart';
 import '../../services/agenda_reminders.dart';
 import '../../services/agenda_service.dart';
 import '../../services/calendar_shortcut_service.dart' show CalendarLaunch;
+import '../../services/error_reporting.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
 import '../../services/semble_service.dart';
@@ -281,8 +282,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
           ),
         );
       }
-    } catch (_) {
-      // Deliberately not logged: messages may carry event details.
+    } catch (error) {
+      reportCaughtError('calendar_load', error);
+      // Class and platform code only: messages may carry event details.
       if (!mounted || generation != _generation) return;
       setState(() {
         loading = false;
@@ -324,7 +326,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                                         await widget.service.retryRequest(
                                           request.id,
                                         );
-                                      } catch (_) {
+                                      } catch (error) {
+                                        reportCaughtError(
+                                          'calendar_request_retry',
+                                          error,
+                                        );
                                         // Stays listed; can be tried again.
                                       }
                                       setDialogState(() {});
@@ -337,7 +343,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                                       await widget.service.dismissRequest(
                                         request.id,
                                       );
-                                    } catch (_) {
+                                    } catch (error) {
+                                      reportCaughtError(
+                                        'calendar_request_dismiss',
+                                        error,
+                                      );
                                       // Stays listed; the next load retries.
                                     }
                                     setDialogState(() {});

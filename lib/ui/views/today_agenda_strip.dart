@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../domain/agenda.dart';
 import '../../domain/clock.dart';
 import '../../services/agenda_marks.dart';
+import '../../services/error_reporting.dart';
 
 /// Top of Today: up to two appointments on compact one-line rows; what
 /// does not fit becomes "+N" and an all-day count on the right (build 315).
@@ -85,8 +86,10 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     try {
       final next = await widget.loadEntries();
       if (mounted) setState(() => entries = next);
-    } catch (_) {
-      // Not logged: entries carry event titles. The strip stays hidden.
+    } catch (error) {
+      reportCaughtError('calendar_today_strip', error);
+      // Class and code only: entries carry event titles. The strip stays
+      // hidden.
     }
   }
 

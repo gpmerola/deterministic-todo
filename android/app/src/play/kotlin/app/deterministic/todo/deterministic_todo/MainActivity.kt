@@ -22,7 +22,7 @@ class MainActivity : CalendarShortcutActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         RunTrackerChannel.register(this, flutterEngine)
-        RuntimeMetricsChannel.register(flutterEngine)
+        RuntimeMetricsChannel.register(this, flutterEngine)
         TodoBackupChannel.register(this, flutterEngine)
         AgendaChannel.register(this, flutterEngine)
         H96RemoteChannel.register(this, flutterEngine)

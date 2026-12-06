@@ -241,6 +241,18 @@ class _DataHealthViewState extends State<DataHealthView> {
                     subtitle: Text(_date(data.auto?.createdAt)),
                   ),
                 ],
+                ValueListenableBuilder<LastExit?>(
+                  valueListenable: LastExitMonitor.latest,
+                  builder: (context, exit, _) => exit == null
+                      ? const SizedBox.shrink()
+                      : _HealthRow(
+                          key: const ValueKey('health-last-exit'),
+                          ok: !exit.abnormal,
+                          icon: Icons.power_settings_new,
+                          title: 'Ultima chiusura dell\'app',
+                          value: '${exit.label} · ${_date(exit.at)}',
+                        ),
+                ),
                 FutureBuilder<PackageInfo>(
                   future: appPackageInfo(),
                   builder: (context, package) => _HealthRow(

@@ -9,6 +9,7 @@ import '../../data/editor_drafts.dart';
 import '../../domain/agenda.dart';
 import '../../domain/semble_bookings.dart' show sembleBlockFor;
 import '../../domain/task.dart' show CivilDate;
+import '../../services/error_reporting.dart';
 import '../../services/semble_service.dart' show SembleException;
 import 'agenda_zone_picker.dart';
 
@@ -222,7 +223,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
           await widget.drafts?.remove(widget.draftId!);
         }
       }
-    } catch (_) {
+    } catch (failure) {
+      reportCaughtError('calendar_draft_restore', failure);
       error = 'Impossibile recuperare la bozza locale.';
     }
     if (mounted) setState(() => ready = true);
@@ -411,7 +413,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
     await _work;
     try {
       if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
-    } on Object {
+    } on Object catch (failure) {
+      reportCaughtError('calendar_draft_cleanup_block', failure);
       // The draft stays recoverable; the block already exists.
     }
     if (!mounted) return;
@@ -548,7 +551,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
     await _work;
     try {
       if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
-    } catch (_) {
+    } catch (failure) {
+      reportCaughtError('calendar_draft_cleanup', failure);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -574,7 +578,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
         builder: (context) => AgendaZonePicker(zones: zones),
       );
       if (chosen != null && mounted) setState(() => selectedZone = chosen);
-    } catch (_) {
+    } catch (failure) {
+      reportCaughtError('calendar_zones', failure);
       if (mounted) setState(() => error = 'Impossibile leggere i fusi orari.');
     }
   }
