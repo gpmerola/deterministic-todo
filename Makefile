@@ -11,6 +11,17 @@ check-once:
 check-generated:
 	dart run build_runner build
 	git diff --exit-code -- lib/data/local/database.g.dart
+	$(MAKE) schema-dump
+	git diff --exit-code -- drift_schemas test/generated_migrations
+
+# Records the schema of the current schemaVersion and regenerates the classes
+# used by test/migrations/schema_history_test.dart. Run it after every change
+# of schemaVersion and commit the result; earlier versions are never rewritten.
+.PHONY: schema-dump
+schema-dump:
+	dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/
+	SCHEMA_OUT=$(CURDIR)/drift_schemas/sqlite flutter test test/migrations/dump_current_schema.dart
+	dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 
 check-docs:
 	python3 tools/check_docs.py

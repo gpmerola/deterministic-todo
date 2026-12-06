@@ -64,6 +64,9 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
   date fisse sostituiscono `AppClock.source` e lo ripristinano con
   `AppClock.reset`.
 - Usare sempre identificatori IANA del fuso forniti dal sistema operativo; non salvare abbreviazioni ambigue e non usare Google Calendar come fonte dell’ora.
+- Ogni cambio di schema SQLite richiede una nuova `schemaVersion`, il passo
+  in `onUpgrade` e `make schema-dump`: i file in `drift_schemas/` delle
+  versioni passate non si modificano mai.
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.
 

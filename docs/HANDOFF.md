@@ -49,6 +49,9 @@ e API per agenti esterni, REST e MCP, senza telefono
   i test fissano la data con `AppClock.source`.
 - `lib/data/local/` — Drift/SQLite (`database.g.dart` è generato:
   `make check-generated`).
+- `drift_schemas/` — schema di ogni `schemaVersion` (dump Drift e SQLite
+  completo) e `test/generated_migrations/` generato: dopo un cambio di schema
+  eseguire `make schema-dump` ([procedura](../drift_schemas/README.md)).
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
   Connessione in `sync_connection.dart`, politiche in `sync_policy.dart`,
   orchestrazione in `sync_service.dart` (`_syncOnce` delega a

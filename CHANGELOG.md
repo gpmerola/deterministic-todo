@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.142.0 (build 358) · Struttura interna più solida
+
+Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
+
+- Interno: lo schema del database locale di ogni versione, dalla 1 alla 11,
+  è archiviato in `drift_schemas/` e i test migrano da ciascuna versione
+  alla corrente controllando righe, tabelle, indici e trigger. Cambiare lo
+  schema senza nuova versione o senza archiviarla fa fallire i controlli.
+
 ## 2.141.0 (build 357) · Diagnostica degli errori e copie più sicure
 
 - Gli errori non previsti dell'app finiscono nella diagnostica locale con il

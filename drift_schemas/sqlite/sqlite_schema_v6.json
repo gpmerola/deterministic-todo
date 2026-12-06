@@ -1,0 +1,67 @@
+{
+  "schema_version": 6,
+  "user_version": 6,
+  "entities": [
+    {
+      "type": "index",
+      "name": "projects_external_idx",
+      "table": "projects",
+      "sql": "CREATE UNIQUE INDEX projects_external_idx ON projects (external_source, external_id) WHERE external_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "sections_external_idx",
+      "table": "project_sections",
+      "sql": "CREATE UNIQUE INDEX sections_external_idx ON project_sections (external_source, external_id) WHERE external_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "tasks_dates_idx",
+      "table": "tasks",
+      "sql": "CREATE INDEX tasks_dates_idx ON tasks (deleted_at, show_date, due_date)"
+    },
+    {
+      "type": "index",
+      "name": "tasks_external_idx",
+      "table": "tasks",
+      "sql": "CREATE UNIQUE INDEX tasks_external_idx ON tasks (external_source, external_id) WHERE external_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "tasks_status_order_idx",
+      "table": "tasks",
+      "sql": "CREATE INDEX tasks_status_order_idx ON tasks (deleted_at, status, position, created_at, id)"
+    },
+    {
+      "type": "table",
+      "name": "app_settings",
+      "table": "app_settings",
+      "sql": "CREATE TABLE \"app_settings\" (\"key\" TEXT NOT NULL, \"value\" TEXT NOT NULL, PRIMARY KEY (\"key\"))"
+    },
+    {
+      "type": "table",
+      "name": "outbox_entries",
+      "table": "outbox_entries",
+      "sql": "CREATE TABLE \"outbox_entries\" (\"operation_id\" TEXT NOT NULL, \"entity_id\" TEXT NOT NULL, \"operation\" TEXT NOT NULL, \"payload\" TEXT NOT NULL, \"created_at\" INTEGER NOT NULL, \"attempts\" INTEGER NOT NULL DEFAULT 0, \"last_error\" TEXT NULL, PRIMARY KEY (\"operation_id\"))"
+    },
+    {
+      "type": "table",
+      "name": "project_sections",
+      "table": "project_sections",
+      "sql": "CREATE TABLE \"project_sections\" (\"id\" TEXT NOT NULL, \"user_id\" TEXT NULL, \"project_id\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"position\" INTEGER NOT NULL, \"is_archived\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_archived\" IN (0, 1)), \"external_source\" TEXT NULL, \"external_id\" TEXT NULL, \"logical_version\" INTEGER NOT NULL DEFAULT 1, \"device_id\" TEXT NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "projects",
+      "table": "projects",
+      "sql": "CREATE TABLE \"projects\" (\"id\" TEXT NOT NULL, \"user_id\" TEXT NULL, \"name\" TEXT NOT NULL, \"color\" TEXT NULL, \"parent_id\" TEXT NULL, \"position\" INTEGER NOT NULL, \"is_favorite\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_favorite\" IN (0, 1)), \"is_archived\" INTEGER NOT NULL DEFAULT 0 CHECK (\"is_archived\" IN (0, 1)), \"external_source\" TEXT NULL, \"external_id\" TEXT NULL, \"logical_version\" INTEGER NOT NULL DEFAULT 1, \"device_id\" TEXT NOT NULL, PRIMARY KEY (\"id\"))"
+    },
+    {
+      "type": "table",
+      "name": "tasks",
+      "table": "tasks",
+      "sql": "CREATE TABLE \"tasks\" (\"id\" TEXT NOT NULL, \"user_id\" TEXT NULL, \"title\" TEXT NOT NULL, \"notes\" TEXT NULL, \"item_kind\" TEXT NOT NULL DEFAULT 'task', \"status\" TEXT NOT NULL, \"show_date\" TEXT NULL, \"due_date\" TEXT NULL, \"time_minutes\" INTEGER NULL, \"time_zone\" TEXT NULL, \"priority\" INTEGER NOT NULL DEFAULT 1, \"project_id\" TEXT NULL, \"section_id\" TEXT NULL, \"external_source\" TEXT NULL, \"external_id\" TEXT NULL, \"position\" INTEGER NOT NULL, \"recurrence\" TEXT NULL, \"series_id\" TEXT NULL, \"occurrence_key\" TEXT NULL, \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"completed_at\" INTEGER NULL, \"deleted_at\" INTEGER NULL, \"logical_version\" INTEGER NOT NULL DEFAULT 1, \"device_id\" TEXT NOT NULL, PRIMARY KEY (\"id\"), UNIQUE (\"series_id\", \"occurrence_key\"))"
+    }
+  ],
+  "seed_settings": []
+}
