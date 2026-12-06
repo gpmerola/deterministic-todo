@@ -10,6 +10,10 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
   è archiviato in `drift_schemas/` e i test migrano da ciascuna versione
   alla corrente controllando righe, tabelle, indici e trigger. Cambiare lo
   schema senza nuova versione o senza archiviarla fa fallire i controlli.
+- Interno: le decisioni del sync (quando controllare, ritentare, fermarsi in
+  background e ripartire) sono ora una macchina a stati separata dalla rete
+  e provata da sola; nessun cambiamento nel modo in cui i dati vengono
+  inviati o ricevuti.
 - Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
   migrazioni che questa versione si aspetta, quali mancano o se il registro
   non è ancora installato. Una sola lettura all'apertura, solo con account.

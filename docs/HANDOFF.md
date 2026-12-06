@@ -54,7 +54,9 @@ e API per agenti esterni, REST e MCP, senza telefono
   eseguire `make schema-dump` ([procedura](../drift_schemas/README.md)).
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
   Connessione in `sync_connection.dart`, politiche in `sync_policy.dart`,
-  orchestrazione in `sync_service.dart` (`_syncOnce` delega a
+  decisioni in `sync_machine.dart` (macchina a stati pura: fasi, pausa,
+  ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#macchina-a-stati-build-358)),
+  esecuzione in `sync_service.dart` (`_syncOnce` delega a
   `_uploadOutbox` e `_fullPull`). Preferenze condivise (eventi nascosti,
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
   `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).

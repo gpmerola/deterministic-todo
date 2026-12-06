@@ -383,3 +383,51 @@ Intenti progetti/sezioni, conflitti isolati, pull paginato e registro delle
 eliminazioni definitive sono descritti in [Todo UX hardening](TODO_UX_HARDENING.md).
 Il registro richiede una nuova migrazione server; disponibilità in
 [STATUS](../../STATUS.md).
+
+## Macchina a stati (build 358)
+
+Le decisioni del sync stanno in `lib/data/sync/sync_machine.dart`
+(`SyncMachine`), senza rete, database o timer: è sincrona e deterministica
+dato l'orologio che riceve. `SyncService` resta l'esecutore (richieste,
+timer, Realtime, snapshot) e a ogni evento chiede alla macchina che cosa
+fare. Il comportamento è quello di prima: i test di sync esistenti passano
+senza modifiche e `test/sync_machine_test.dart` copre le transizioni.
+
+La fase è derivata dallo stato, mai memorizzata a parte:
+
+| Fase | Quando |
+| --- | --- |
+| `stopped` (ferma) | niente in corso e niente programmato |
+| `uploading` (invio) | un ciclo legge l'outbox e invia le modifiche locali |
+| `downloading` (scaricamento) | lo stesso ciclo, finiti gli invii, legge il server |
+| `recovering` (recupero) | un errore transitorio aspetta il nuovo tentativo |
+| `paused` (pausa) | in background: nessun timer e nessuna lettura |
+
+Eventi e risposte:
+
+- `request(pullAll, freshSnapshot)`: `begun` avvia una serie di cicli;
+  `joined` si accoda a quella attiva e decide se serve un ciclo in più (un
+  controllo completo identico non si ripete; nuove modifiche locali ottengono
+  un invio in coda; uno snapshot fresco richiesto dopo l'inizio della lettura
+  remota richiede un altro ciclo completo).
+- `beginCycle()`: dice se il ciclo legge il server. In pausa mai: il
+  controllo completo resta dovuto al prossimo ciclo in primo piano.
+- `transientFailure()`: ritardo del nuovo tentativo. Dentro la finestra di
+  recupero rapido (20 s dopo avvio, ripresa o cambio rete) è di 1 s e il
+  backoff non avanza; fuori segue `syncRetryDelay` (1, 3, 10, 30 s, 2 min).
+  Nessun tentativo in pausa o senza account.
+- `succeeded()`: azzera errori e backoff e restituisce quanti errori sono
+  stati recuperati.
+- `pause(...)`: `flushUploads` se c'è una modifica in attesa del debounce,
+  accodata al ciclo attivo o lasciata da un errore transitorio (un solo invio
+  in background); `cancelReadOnlyCycle` se il ciclo attivo sta solo leggendo;
+  gli invii in corso non si annullano mai.
+- `resume()`: `wasActive` senza pausa precedente (solo controllo di
+  freschezza), `resumed` altrimenti, con nuova finestra di recupero.
+- `networkChanged()`: azzera errori e backoff, apre la finestra e chiede un
+  controllo completo; ignorato in pausa o senza account.
+
+Il recupero degli eventi Realtime (`_pullQueuedRealtimeChanges`) non passa
+dalla macchina: non ha fasi proprie e, se fallisce, chiede un controllo
+ordinario. Versioni Lamport, outbox, ricevute, tombstone e CAS restano negli
+esecutori e non sono stati toccati.
