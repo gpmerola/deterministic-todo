@@ -4,6 +4,16 @@ Aggiornato il 6 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 6 dicembre 2026, branch `agent/audit-hardening`, build 358 (2.142.0), non
+  ancora stabile, nessun cambiamento di comportamento salvo la riga «Funzioni
+  del server» in Salute dati: storico degli schemi Drift 1–11 con test di
+  migrazione, registro delle migrazioni Supabase (non applicato), sync come
+  macchina a stati (`sync_machine.dart`), radice di composizione
+  (`AppServices`), Semble in `lib/features/semble` con controllo dei confini.
+  `make check` verde con 796 test, `make check-generated` verde. Todo Test
+  2358 installato via ADB (USB) sul Galaxy con dati preservati. **Non ancora
+  verificato a schermo né misurato l'avvio**: al momento della consegna il
+  telefono era bloccato.
 - 6 dicembre 2026, branch `agent/audit-hardening`, build 357 (2.141.0), non
   ancora stabile: gestori globali degli errori, «Ultima chiusura dell'app» in
   Salute dati, registrazione di classe e codice nei `catch` del Calendario,
