@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import 'agenda.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/task.dart';
 import 'semble_bookings.dart';
-import 'task.dart';
 
 /// Availability rules read from Semble (build 285): when the clinic's
 /// practice software shows the clinician as bookable. Read-only and pure:

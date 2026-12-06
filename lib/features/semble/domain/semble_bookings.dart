@@ -1,7 +1,7 @@
-import 'agenda.dart';
-import 'clock.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/text_fold.dart';
 import 'semble_time.dart';
-import 'text_fold.dart';
 
 export 'semble_time.dart';
 

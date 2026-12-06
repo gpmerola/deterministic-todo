@@ -7,15 +7,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/clock.dart';
-import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/error_reporting.dart';
-import '../../services/semble_service.dart' show SembleLayer;
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_frame.dart';
-import 'agenda_semble_layer.dart';
 import 'calendar_visit_group.dart';
 
 typedef AgendaDaysLoader =

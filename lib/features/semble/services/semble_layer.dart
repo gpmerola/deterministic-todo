@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/sync/synced_settings.dart';
-import '../domain/agenda.dart';
-import '../domain/clock.dart';
+import '../../../data/sync/synced_settings.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
-import '../domain/task.dart';
 import 'semble_client.dart';
 import 'semble_ical_client.dart';
 import 'semble_settings.dart';

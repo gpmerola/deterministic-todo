@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:deterministic_todo/domain/agenda.dart';
-import 'package:deterministic_todo/domain/semble_availability.dart';
-import 'package:deterministic_todo/domain/semble_bookings.dart';
-import 'package:deterministic_todo/domain/semble_ical.dart';
 import 'package:deterministic_todo/domain/task.dart';
-import 'package:deterministic_todo/services/semble_service.dart';
-import 'package:deterministic_todo/ui/semble_settings_view.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_availability.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_bookings.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_ical.dart';
+import 'package:deterministic_todo/features/semble/services/semble_service.dart';
+import 'package:deterministic_todo/features/semble/ui/semble_settings_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

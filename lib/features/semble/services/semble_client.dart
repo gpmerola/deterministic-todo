@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
-import '../domain/task.dart';
 
 /// Semble public API (GraphQL). The key authenticates with `x-token`.
 const sembleEndpoint = 'https://open.semble.io/graphql';

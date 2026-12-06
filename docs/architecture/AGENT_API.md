@@ -41,7 +41,7 @@ invariata, come per la [copia del Second Brain](../operations/SECOND_BRAIN.md).
   cancellazione solo per eventi creati dall'API (proprietà privata
   `todoAgent`), salvo `AGENT_CALENDAR_EDIT_ANY=true`; mai eventi ricorrenti.
 - **Semble.** Chiave nei secret della funzione, mai nel database. Le stesse
-  sole operazioni dell'app (`lib/services/semble_client.dart`): regole,
+  sole operazioni dell'app (`lib/features/semble/services/semble_client.dart`): regole,
   slot liberi, `createAvailability`, `deleteAvailability`; nessuna query su
   prenotazioni, pazienti o commenti. Orari sempre di Londra. Una
   disponibilità sopra un'indisponibilità di un giorno la sostituisce con lo

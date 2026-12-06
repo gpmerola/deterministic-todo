@@ -61,6 +61,9 @@ e API per agenti esterni, REST e MCP, senza telefono
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
   `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
+- `lib/features/semble/` — tutto Semble (dominio, servizi, UI), raggiunto dal
+  resto dell'app solo tramite `semble.dart`; flag `SEMBLE`
+  ([confini](architecture/SEMBLE.md)). `make check` rifiuta altri import.
 - `lib/domain/agenda.dart` — modello e unione del Calendario; link a
   riunioni e Maps in `agenda_links.dart`, impaginazione giornaliera in
   `agenda_timeline.dart` (riesportati da `agenda.dart`).

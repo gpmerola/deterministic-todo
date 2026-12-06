@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import '../domain/agenda.dart';
-import '../domain/clock.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/clock.dart';
+import '../../../services/agenda_reminders.dart';
+import '../../../services/agenda_service.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
-import 'agenda_reminders.dart';
-import 'agenda_service.dart';
+import '../semble_flag.dart';
 import 'semble_service.dart';
 
 /// Background check for events that arrived in bookable Semble time while
@@ -26,6 +27,7 @@ class SembleConflicts {
   static const days = 14;
 
   Future<void> check({DateTime Function() now = AppClock.now}) async {
+    if (!sembleEnabled) return;
     try {
       final config = await settings.read();
       if (!config.ready || !config.enabled) return;

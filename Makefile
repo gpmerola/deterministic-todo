@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-clock check-ci check-migrations check-sql
+check: test-tools check-docs check-clock check-features check-ci check-migrations check-sql
 	flutter analyze
 	flutter test
 
@@ -36,6 +36,10 @@ check-ci:
 .PHONY: check-migrations
 check-migrations:
 	python3 tools/supabase_migrations.py check
+
+.PHONY: check-features
+check-features:
+	python3 tools/check_feature_boundaries.py
 
 .PHONY: check-clock
 check-clock:

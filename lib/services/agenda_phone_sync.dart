@@ -2,12 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/semble/semble.dart';
 import 'agenda_backup.dart';
 import 'agenda_mirror.dart';
 import 'agenda_reminders.dart';
 import 'agenda_requests.dart';
 import 'agenda_service.dart';
-import 'semble_conflicts.dart';
 
 /// What the phone does for the web Agenda: apply queued web edits, then
 /// refresh the mirror. Driven by app start/resume and by the Android

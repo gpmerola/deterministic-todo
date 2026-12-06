@@ -112,6 +112,17 @@ Supabase; nessun lavoro all'avvio o in background, nessun log del testo
 digitato, solo rete locale. Procedura di rimozione ed estrazione in
 `docs/architecture/H96_REMOTE.md`.
 
+## Semble
+
+Tutto il codice Semble sta in `lib/features/semble/` (dominio, servizi, UI),
+con flag `SEMBLE`. Il resto dell'app, Calendario compreso, importa soltanto
+`lib/features/semble/semble.dart`: un simbolo nuovo si espone lì, e
+`make check` (`tools/check_feature_boundaries.py`) rifiuta ogni altro import.
+Non rinominare le chiavi `semble_*` in `app_settings` né la voce del
+Keystore; nessuna chiamata a Semble all'avvio o in background e nessuna
+scrittura sul Semble reale nei test. Dettagli in
+`docs/architecture/SEMBLE.md`.
+
 ## Modulo movimento e Amazfit
 
 Dalla build 190 resta attivo solo il conteggio quotidiano dei passi del

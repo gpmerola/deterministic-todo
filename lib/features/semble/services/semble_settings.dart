@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../data/local/database.dart';
-import '../data/sync/synced_settings.dart';
-import '../domain/clock.dart';
+import '../../../data/local/database.dart';
+import '../../../data/sync/synced_settings.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_ical.dart';
 import '../domain/semble_time.dart';
-import '../domain/task.dart';
 
 final class SembleConfig {
   const SembleConfig({

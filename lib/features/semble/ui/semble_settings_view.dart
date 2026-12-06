@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../domain/clock.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart' show SembleRule;
 import '../domain/semble_time.dart' show londonWallClock;
-import '../domain/task.dart';
 import '../services/semble_service.dart';
-import 'views/agenda_semble_layer.dart';
+import 'agenda_semble_layer.dart';
 
 /// Semble API key and user id for the Calendar's availability layer
 /// (build 285). Read-only: the app never changes anything in Semble.

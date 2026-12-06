@@ -1,6 +1,6 @@
-import 'package:deterministic_todo/domain/semble_availability.dart';
-import 'package:deterministic_todo/domain/semble_replace.dart';
 import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_availability.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_replace.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Synthetic rules only; no real Semble data.

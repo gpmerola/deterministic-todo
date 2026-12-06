@@ -3,10 +3,9 @@ import 'dart:async';
 import '../domain/agenda.dart';
 import '../domain/clock.dart';
 import '../domain/private_earnings.dart';
-import '../domain/semble_bookings.dart';
 import '../domain/task.dart';
+import '../features/semble/semble.dart';
 import 'agenda_service.dart';
-import 'semble_service.dart';
 
 class PrivateEarningsUnavailable implements Exception {
   const PrivateEarningsUnavailable(this.message);

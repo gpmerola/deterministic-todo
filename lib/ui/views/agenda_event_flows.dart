@@ -8,14 +8,12 @@ import '../../data/editor_drafts.dart';
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
 import '../../domain/clock.dart';
-import '../../domain/semble_bookings.dart';
 import '../../domain/task.dart' show CivilDate;
+import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/agenda_service.dart';
 import '../../services/agenda_web_service.dart' show AgendaQueueBusy;
 import '../../services/error_reporting.dart';
-import '../../services/semble_service.dart';
-import '../semble_block.dart';
 import 'agenda_event_editor.dart';
 import 'agenda_event_sheet.dart';
 

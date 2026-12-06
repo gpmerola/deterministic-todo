@@ -1,5 +1,5 @@
+import '../features/semble/semble.dart';
 import 'agenda.dart';
-import 'semble_bookings.dart';
 import 'task.dart';
 
 /// A presentation item only: the original events and their IDs are retained.

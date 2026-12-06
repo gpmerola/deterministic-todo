@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../domain/clock.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_replace.dart';
 import '../domain/semble_time.dart';
-import '../domain/task.dart';
 import '../services/semble_service.dart';
 
 /// Whether Settings hold everything a Semble block needs (build 297).

@@ -7,10 +7,9 @@ import 'package:intl/intl.dart';
 
 import '../../data/editor_drafts.dart';
 import '../../domain/agenda.dart';
-import '../../domain/semble_bookings.dart' show sembleBlockFor;
 import '../../domain/task.dart' show CivilDate;
+import '../../features/semble/semble.dart';
 import '../../services/error_reporting.dart';
-import '../../services/semble_service.dart' show SembleException;
 import 'agenda_zone_picker.dart';
 
 /// Event form with local recovery. When supplied, onSave must succeed before

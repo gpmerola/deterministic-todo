@@ -17,6 +17,9 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
 - Interno: i servizi dell'app sono costruiti in un solo punto
   (`AppServices`) e forniti alle schermate; la schermata principale tiene
   soltanto lo stato dell'interfaccia.
+- Interno: tutto il codice Semble è in una cartella sola con un'unica porta
+  verso il Calendario, controllata automaticamente. Nessun cambiamento in
+  schermate, preferenze, cache o chiave salvata.
 - Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
   migrazioni che questa versione si aspetta, quali mancano o se il registro
   non è ancora installato. Una sola lettura all'apertura, solo con account.

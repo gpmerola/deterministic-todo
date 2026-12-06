@@ -1,5 +1,5 @@
+import '../features/semble/semble.dart';
 import 'agenda.dart';
-import 'semble_bookings.dart';
 import 'text_fold.dart';
 
 /// OPUK schedule, September 2026. Pounds are represented as integer pence.
