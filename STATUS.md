@@ -11,9 +11,15 @@ fondo.
   macchina a stati (`sync_machine.dart`), radice di composizione
   (`AppServices`), Semble in `lib/features/semble` con controllo dei confini.
   `make check` verde con 796 test, `make check-generated` verde. Todo Test
-  2358 installato via ADB (USB) sul Galaxy con dati preservati. **Non ancora
-  verificato a schermo né misurato l'avvio**: al momento della consegna il
-  telefono era bloccato.
+  2358 installato via ADB (USB) sul Galaxy con dati preservati e verificato a
+  schermo: 1318 attività, 6 progetti, 0 modifiche in attesa, sync
+  «Aggiornata», Salute dati mostra «Funzioni del server: Aggiornate (19
+  migrazioni)» e «Ultima chiusura dell'app», pagina Semble e Calendario
+  aperti senza errori (sola lettura). Avvio con `tools/device_startup.py`,
+  tre serie: a freddo 237–398 ms, ripresa 77–99 ms. **Confronto con la 357
+  non conclusivo**: il telefono era in stato termico 3 (batteria a 40,9 °C,
+  CPU limitata) e anche la ripresa, che non esegue codice cambiato, è più
+  lenta dello stesso fattore (circa 1,4). Da ripetere a telefono freddo.
 - 6 dicembre 2026, branch `agent/audit-hardening`, build 357 (2.141.0), non
   ancora stabile: gestori globali degli errori, «Ultima chiusura dell'app» in
   Salute dati, registrazione di classe e codice nei `catch` del Calendario,
@@ -29,19 +35,14 @@ fondo.
   prossima copia automatica (nessuna copia forzata sui dati reali). Avvio
   misurato con `tools/device_startup.py`: a freddo 142–230 ms, ripresa
   51–67 ms.
-- **Da applicare dall'utente**: migrazione
-  `202612060001_todo_cloud_backup_tiers.sql` (SHA-256
-  `98e873cc188c4a484702eee0881667d220684310022d516b85995480470699fd`),
-  conservazione 7 giornaliere, 4 settimanali, 6 mensili. Non applicata: il
-  client usa la v1 (ultime 14) finché manca. Procedura:
-  [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md).
-- **Da applicare dall'utente**: migrazione
+- Migrazioni Supabase del 6 dicembre 2026 applicate in produzione
+  dall'utente, prima `202612060001_todo_cloud_backup_tiers.sql` (SHA-256
+  `98e873cc188c4a484702eee0881667d220684310022d516b85995480470699fd`) poi
   `202612060002_schema_migrations.sql` (SHA-256 del file
-  `28f1c35e3b051cbb8851d1c22dc28bd662675edc584750c6d64fd1951fbea600`, impronta del corpo registrata
-  `43e9c8f0aca148d2acd16aca70c6d0e890398a11835ff6a4f7b64aa8b2e32e0c`), registro delle migrazioni
-  applicate. Non applicata: Salute dati (build 358) mostra «Registro non
-  installato». Indipendente dalla precedente; ordine e passo manuale nella
-  stessa procedura.
+  `28f1c35e3b051cbb8851d1c22dc28bd662675edc584750c6d64fd1951fbea600`).
+  Verifica: il client 2358 legge dal registro 19 migrazioni, tutte con
+  l'impronta attesa (6 dicembre, 23:32 ora locale). Da qui le copie nel cloud
+  usano gli scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
 - Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
   pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
