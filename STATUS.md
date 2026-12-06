@@ -1,9 +1,30 @@
 # Stato corrente
 
-Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
+Aggiornato il 6 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 6 dicembre 2026, branch `agent/audit-hardening`, build 357 (2.141.0), non
+  ancora stabile: gestori globali degli errori, «Ultima chiusura dell'app» in
+  Salute dati, registrazione di classe e codice nei `catch` del Calendario,
+  `PRAGMA quick_check` prima delle copie automatiche, orologio unico
+  (`AppClock`) con test su tre fusi, versione di Flutter in `.flutter-version`,
+  azioni fissate per SHA e Dependabot. `make check` verde con 735 test (più
+  due ripetizioni complete con i fusi di New York e Sydney). Todo Test 2357
+  installato via ADB (USB) sul Galaxy: dati intatti (1318 attività, 6
+  progetti, 0 modifiche in attesa, sync «Aggiornata»), Salute dati mostra
+  «Ultima chiusura dell'app: Aggiornamento dell'app», Calendario caricato
+  senza errori, Semble letto (49 regole, 24 prenotazioni). Non verificato a
+  schermo: la riga «Integrità del database», che compare solo dopo la
+  prossima copia automatica (nessuna copia forzata sui dati reali). Avvio
+  misurato con `tools/device_startup.py`: a freddo 142–230 ms, ripresa
+  51–67 ms.
+- **Da applicare dall'utente**: migrazione
+  `202612060001_todo_cloud_backup_tiers.sql` (SHA-256
+  `98e873cc188c4a484702eee0881667d220684310022d516b85995480470699fd`),
+  conservazione 7 giornaliere, 4 settimanali, 6 mensili. Non applicata: il
+  client usa la v1 (ultime 14) finché manca. Procedura:
+  [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md).
 - Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
   pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in
