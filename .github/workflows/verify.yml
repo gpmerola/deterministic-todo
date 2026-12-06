@@ -14,7 +14,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -37,3 +37,6 @@ jobs:
           flutter pub get
           make check-generated
           make check
+
+      - name: Verify other time zones
+        run: make check-timezones

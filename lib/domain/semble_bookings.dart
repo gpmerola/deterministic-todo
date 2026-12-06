@@ -1,4 +1,5 @@
 import 'agenda.dart';
+import 'clock.dart';
 import 'semble_time.dart';
 import 'text_fold.dart';
 
@@ -205,7 +206,7 @@ List<AgendaEntry> sembleAdjustEntries({
   DateTime? now,
   DateTime? feedUntil,
 }) {
-  final at = now ?? DateTime.now();
+  final at = now ?? AppClock.now();
   final semble = [
     for (final calendar in calendars)
       if (isSembleCalendar(calendar) &&

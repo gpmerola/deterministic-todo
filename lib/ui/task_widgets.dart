@@ -282,7 +282,7 @@ class _TaskTileState extends State<TaskTile> {
   );
 
   Widget? _subtitle(Task task) {
-    final overdue = overdueLabel(task, CivilDate.fromDateTime(DateTime.now()));
+    final overdue = overdueLabel(task, CivilDate.fromDateTime(AppClock.now()));
     final metadata = [
       if (overdue == null && widget.showDateMetadata && task.showDate != null)
         DateFormat(

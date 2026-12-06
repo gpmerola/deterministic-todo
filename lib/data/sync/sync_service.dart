@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, ValueNotifier, visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
@@ -79,7 +80,7 @@ class SyncService {
 
   /// Wall clock for the recovery window and latency samples.
   @visibleForTesting
-  DateTime Function() clock = () => DateTime.now().toUtc();
+  DateTime Function() clock = () => AppClock.nowUtc();
 
   DateTime? _fastRecoveryUntil;
 
@@ -409,7 +410,7 @@ class SyncService {
         client.auth.currentUser == null) {
       return;
     }
-    final now = DateTime.now().toUtc();
+    final now = AppClock.nowUtc();
     bool recent(DateTime? at) =>
         at != null && now.difference(at) < focusRefreshAfter;
     // A failing server is not asked again at every focus either.
@@ -707,7 +708,7 @@ class SyncService {
     var stage = SyncStage.projects;
     final oldestOutboxAgeMs = syncOutboxOldestAgeMs(
       entries.map((entry) => entry.createdAt),
-      DateTime.now().toUtc(),
+      AppClock.nowUtc(),
     );
     _emit(
       SyncSnapshot(
@@ -765,7 +766,7 @@ class SyncService {
           .map((e) => e.entityId)
           .toSet()
           .length;
-      final now = DateTime.now().toUtc();
+      final now = AppClock.nowUtc();
       timer.stop();
       final recoveredFailures = _consecutiveFailures;
       _consecutiveFailures = 0;
@@ -873,7 +874,7 @@ class SyncService {
       }
       timer.stop();
       final errorCode = safeSyncErrorCode(error);
-      final failedAt = DateTime.now().toUtc();
+      final failedAt = AppClock.nowUtc();
       final transient = isTransientSyncError(error);
       final retryDelay = transient ? _scheduleRetry() : null;
       final retryAt = retryDelay == null ? null : failedAt.add(retryDelay);
@@ -1150,7 +1151,7 @@ class SyncService {
       );
       _alignment = SyncAlignment(
         divergedBuckets,
-        checkedAt: DateTime.now().toUtc(),
+        checkedAt: AppClock.nowUtc(),
         contentChecked: changed.version >= taskFingerprintV2,
       );
     } else if (repair && overview != null) {
@@ -1164,7 +1165,7 @@ class SyncService {
       );
       _alignment = SyncAlignment(
         divergedBuckets,
-        checkedAt: DateTime.now().toUtc(),
+        checkedAt: AppClock.nowUtc(),
         contentChecked: overview.taskVersion >= taskFingerprintV2,
         repaired: true,
       );

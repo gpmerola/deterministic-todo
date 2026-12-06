@@ -66,7 +66,7 @@ Future<void> _installProjectIntents(
                   'kind': 'legacy',
                   'snapshot': data,
                 }),
-                createdAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+                createdAt: AppClock.nowUtc().microsecondsSinceEpoch,
               ),
               mode: InsertMode.insertOrIgnore,
             );

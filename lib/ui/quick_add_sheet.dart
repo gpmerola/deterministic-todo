@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../data/editor_drafts.dart';
 import '../data/local/database.dart';
+import '../domain/clock.dart';
 import '../domain/quick_add_metadata.dart';
 import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
@@ -34,7 +35,7 @@ export '../services/quick_add_service.dart' show QuickAddInput;
     for (final project in projects) project.id: project.name,
   };
   try {
-    final now = DateTime.now();
+    final now = AppClock.now();
     final draft = const QuickAddParser().parse(metadata.text, now: now);
     final date = draft.showDate ?? CivilDate.fromDateTime(now);
     final parts = <String>[

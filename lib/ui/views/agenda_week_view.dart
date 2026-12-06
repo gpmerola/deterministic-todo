@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
+import '../../domain/clock.dart';
 import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
 import '../../services/agenda_marks.dart';
@@ -158,7 +159,7 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
           onOpen: widget.onOpen,
           onLongPress: widget.onLongPress,
           onCreate: widget.onCreate,
-          now: widget.now ?? DateTime.now,
+          now: widget.now ?? AppClock.now,
         ),
       );
     },

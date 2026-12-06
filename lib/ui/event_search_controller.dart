@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 
 /// Session-only search. At most one provider read and one latest pending query.
 /// Event content is never persisted. Closing search drops its bounded cache.
 class EventSearchController extends ChangeNotifier {
   EventSearchController(this.search, {DateTime Function()? now})
-    : now = now ?? DateTime.now;
+    : now = now ?? AppClock.now;
 
   final Future<List<AgendaEntry>> Function(String) search;
   final DateTime Function() now;

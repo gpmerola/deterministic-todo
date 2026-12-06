@@ -125,7 +125,7 @@ extension _ShellCapture on _TaskShellState {
               try {
                 final results = await agendaService.searchEvents(
                   text,
-                  DateTime.now(),
+                  AppClock.now(),
                 );
                 // Zone for the detail sheet, as in the Agenda.
                 await agendaService.deviceZoneLabel();

@@ -208,18 +208,18 @@ class _DataHealthViewState extends State<DataHealthView> {
                 _HealthRow(
                   ok:
                       data.backup != null ||
-                      (data.auto?.healthy(DateTime.now()) ?? false),
+                      (data.auto?.healthy(AppClock.now()) ?? false),
                   icon: Icons.backup_outlined,
                   title: 'Ultimo backup',
                   value: data.backup != null
                       ? 'Esportazione manuale: ${_date(DateTime.tryParse(data.backup!))}'
-                      : (data.auto?.healthy(DateTime.now()) ?? false)
+                      : (data.auto?.healthy(AppClock.now()) ?? false)
                       ? 'Copia automatica disponibile'
                       : 'Nessuna copia verificata disponibile',
                 ),
                 if (showAutomatic) ...[
                   _HealthRow(
-                    ok: data.auto?.healthy(DateTime.now()) ?? false,
+                    ok: data.auto?.healthy(AppClock.now()) ?? false,
                     icon: Icons.enhanced_encryption_outlined,
                     title: 'Backup automatico cifrato',
                     value: data.auto?.unavailable == true

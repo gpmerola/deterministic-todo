@@ -20,6 +20,7 @@ import 'data/local/database.dart';
 import 'data/sync/sync_service.dart';
 import 'data/task_repository.dart';
 import 'domain/agenda.dart';
+import 'domain/clock.dart';
 import 'domain/link_syntax.dart';
 import 'domain/quick_add_metadata.dart';
 import 'domain/quick_add_parser.dart';
@@ -93,14 +94,14 @@ import 'ui/views/upcoming_view.dart';
 
 export 'ui/shell/sync_lifecycle.dart';
 
+part 'ui/data_health_view.dart';
+part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
 part 'ui/shell/shell_content.dart';
 part 'ui/shell/shell_layout.dart';
 part 'ui/shell/shell_maintenance.dart';
 part 'ui/shell/todo_app.dart';
-part 'ui/data_health_view.dart';
-part 'ui/settings_view.dart';
 part 'ui/sync_account_card.dart';
 part 'ui/task_editor.dart';
 part 'ui/task_widgets.dart';
@@ -397,7 +398,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   void _runForegroundJobs({bool initial = false}) {
     unawaited(foregroundJobs.run('steps', _refreshDailyMovement));
-    if (initial || updates.isDue(DateTime.now())) {
+    if (initial || updates.isDue(AppClock.now())) {
       // The network request already has a deadline. An update dialog may wait
       // for the user indefinitely, so it must not be classified as a timeout.
       unawaited(

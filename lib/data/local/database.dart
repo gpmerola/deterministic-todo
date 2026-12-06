@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/clock.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
 import 'database_connection_native.dart'
@@ -185,7 +186,7 @@ class AppDatabase extends _$AppDatabase {
       if (!isWebPlatform) await customStatement('PRAGMA journal_mode = WAL');
       await (delete(activityRevisions)..where(
             (row) => row.recordedAt.isSmallerThanValue(
-              DateTime.now()
+              AppClock.now()
                   .toUtc()
                   .subtract(const Duration(days: 90))
                   .microsecondsSinceEpoch,

@@ -1,3 +1,4 @@
+import 'clock.dart';
 import 'task.dart';
 
 class QuickTaskDraft {
@@ -20,7 +21,7 @@ class QuickAddParser {
       _recognizedSyntax.allMatches(input);
 
   QuickTaskDraft parse(String input, {DateTime? now}) {
-    final reference = now ?? DateTime.now();
+    final reference = now ?? AppClock.now();
     var title = input.trim();
     CivilDate? date;
     String? recurrence;

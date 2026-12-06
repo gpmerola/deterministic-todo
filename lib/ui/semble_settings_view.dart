@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../domain/clock.dart';
 import '../domain/semble_availability.dart' show SembleRule;
 import '../domain/semble_time.dart' show londonWallClock;
 import '../domain/task.dart';
@@ -20,7 +21,7 @@ class SembleSettingsView extends StatefulWidget {
     this.client,
     DateTime Function()? now,
     super.key,
-  }) : now = now ?? DateTime.now;
+  }) : now = now ?? AppClock.now;
 
   final SembleSettings settings;
   final SembleLayer layer;

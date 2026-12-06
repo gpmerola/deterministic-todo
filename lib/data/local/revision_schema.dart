@@ -86,7 +86,7 @@ extension RevisionAccess on AppDatabase {
         entityId: entityId,
         operation: 'sync',
         source: source,
-        recordedAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+        recordedAt: AppClock.nowUtc().microsecondsSinceEpoch,
         beforeJson: Value(before == null ? null : jsonEncode(before)),
         afterJson: Value(after == null ? null : jsonEncode(after)),
         operationIds: Value(jsonEncode(operationIds)),

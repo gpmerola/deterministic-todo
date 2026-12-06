@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/clock.dart';
 import '../../services/agenda_marks.dart';
 
 /// Top of Today: up to two appointments on compact one-line rows; what
@@ -96,7 +97,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     _tick?.cancel();
     _tick = null;
     if (!counting) return;
-    final now = (widget.now ?? DateTime.now)();
+    final now = (widget.now ?? AppClock.now)();
     _tick = Timer(Duration(seconds: 60 - now.second, milliseconds: 50), () {
       if (mounted) setState(() {});
     });
@@ -106,7 +107,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
   Widget build(BuildContext context) {
     final all = entries;
     if (all == null) return const SizedBox.shrink();
-    final now = (widget.now ?? DateTime.now)();
+    final now = (widget.now ?? AppClock.now)();
     final events = [
       for (final entry in all)
         if (!entry.isTask) entry,

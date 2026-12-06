@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
+import '../domain/clock.dart';
 import 'diagnostic_log_service.dart';
 import 'export_service.dart';
 
@@ -125,7 +126,7 @@ final class AutoBackupService {
     this.db, {
     this.store = const MethodChannelBackupStore(),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
 
   static const interval = Duration(days: 7);
   static const retry = Duration(days: 1);

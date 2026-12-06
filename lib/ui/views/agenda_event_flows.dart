@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/editor_drafts.dart';
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
+import '../../domain/clock.dart';
 import '../../domain/semble_bookings.dart';
 import '../../domain/task.dart' show CivilDate;
 import '../../services/agenda_marks.dart';
@@ -366,7 +367,7 @@ class AgendaEventFlows {
     );
     final sembleBlock = SembleLayer.shared.canBlock;
     if (!context.mounted) return;
-    final now = DateTime.now();
+    final now = AppClock.now();
     final draft = await Navigator.of(context).push<AgendaEventDraft>(
       MaterialPageRoute(
         fullscreenDialog: true,

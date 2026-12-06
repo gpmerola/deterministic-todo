@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
 import 'agenda_reminders.dart';
@@ -24,7 +25,7 @@ class SembleConflicts {
 
   static const days = 14;
 
-  Future<void> check({DateTime Function() now = DateTime.now}) async {
+  Future<void> check({DateTime Function() now = AppClock.now}) async {
     try {
       final config = await settings.read();
       if (!config.ready || !config.enabled) return;

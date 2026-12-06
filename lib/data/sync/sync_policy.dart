@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import 'paged_remote.dart';
 import 'sync_status.dart';
@@ -36,8 +37,7 @@ String syncAuthState(Session? session, {DateTime? now}) {
   if (session == null) return 'missing';
   final expiresAt = session.expiresAt;
   if (expiresAt == null) return 'active_unknown_expiry';
-  final seconds =
-      (now ?? DateTime.now().toUtc()).millisecondsSinceEpoch ~/ 1000;
+  final seconds = (now ?? AppClock.nowUtc()).millisecondsSinceEpoch ~/ 1000;
   if (expiresAt <= seconds) return 'expired';
   if (expiresAt - seconds <= 60) return 'near_expiry';
   return 'active';

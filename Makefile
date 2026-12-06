@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-sql
+check: test-tools check-docs check-clock check-sql
 	flutter analyze
 	flutter test
 
@@ -14,6 +14,11 @@ check-generated:
 
 check-docs:
 	python3 tools/check_docs.py
+
+# DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
+.PHONY: check-clock
+check-clock:
+	python3 tools/check_clock.py
 
 test-tools:
 	python3 -m unittest discover -s tools -p 'test_*.py'
@@ -32,6 +37,14 @@ todo-test-remote:
 
 todo-test-ci:
 	gh workflow run publish-todo-test-fast.yml --ref $$(git branch --show-current)
+
+# The whole suite again where the civil day differs from UTC, plus the
+# calendar edge tests where March and October really change the clock.
+.PHONY: check-timezones
+check-timezones:
+	TZ=Europe/London flutter test test/clock_calendar_edges_test.dart test/civil_day_clock_test.dart
+	TZ=America/New_York flutter test
+	TZ=Australia/Sydney flutter test
 
 .PHONY: check-sql
 check-sql:

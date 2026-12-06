@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import 'agenda_reminders.dart';
 import 'agenda_service.dart';
 
@@ -72,7 +73,7 @@ class AgendaUrgentVisits {
   Future<void> _check() async {
     try {
       if (await service.access() != AgendaAccess.granted) return;
-      final now = DateTime.now();
+      final now = AppClock.now();
       final until = DateTime(now.year, now.month, now.day + 90);
       final calendars = await service.calendars();
       final filter = await service.filter();

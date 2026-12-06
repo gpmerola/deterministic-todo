@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-
 import 'package:intl/intl.dart';
 
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
 import 'app_section.dart';
@@ -68,7 +68,7 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   Stream<List<Task>> _search(String rawQuery) {
     final projectOnly = rawQuery.startsWith('#');
     final text = rawQuery.replaceFirst(RegExp(r'^[#]\s*'), '');
-    final today = CivilDate.fromDateTime(DateTime.now()).toString();
+    final today = CivilDate.fromDateTime(AppClock.now()).toString();
     final key = [
       text,
       projectOnly,

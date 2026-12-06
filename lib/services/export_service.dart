@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import '../data/local/database.dart';
+import '../domain/clock.dart';
 
 class ImportPreview {
   const ImportPreview({
@@ -107,7 +108,7 @@ class ExportService {
         return {
           'format': 'deterministic_todo',
           'version': 2,
-          'exported_at': (exportedAt ?? DateTime.now())
+          'exported_at': (exportedAt ?? AppClock.now())
               .toUtc()
               .toIso8601String(),
           'tasks': tasks.map((r) => r.toJson()).toList(),
@@ -329,7 +330,7 @@ class ExportService {
                   'kind': 'replace',
                   'snapshot': task.toJson(),
                 }),
-                createdAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+                createdAt: AppClock.nowUtc().microsecondsSinceEpoch,
               ),
             );
       }

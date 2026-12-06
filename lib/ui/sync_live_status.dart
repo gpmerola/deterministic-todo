@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/sync/sync_service.dart';
+import '../domain/clock.dart';
 
 /// Pull-to-refresh on task lists: one full check with a fresh remote read.
 /// Without an account it does nothing. The gesture's spinner waits at most
@@ -110,7 +111,7 @@ class _SyncLiveLineState extends State<SyncLiveLine> {
 
   void _schedule(DateTime? at) {
     _tick?.cancel();
-    _tick = Timer(syncAgeRefresh(at, DateTime.now()), () {
+    _tick = Timer(syncAgeRefresh(at, AppClock.now()), () {
       // A covered route keeps its widgets mounted: skip the rebuild there.
       if (!mounted) return;
       if (TickerMode.getValuesNotifier(context).value.enabled) {
@@ -127,7 +128,7 @@ class _SyncLiveLineState extends State<SyncLiveLine> {
       final at = widget.service.latest.lastSuccess;
       _schedule(at);
       return Text(
-        '${realtimeLinkLabel(link)} · ${syncAgeLabel(at, DateTime.now())}',
+        '${realtimeLinkLabel(link)} · ${syncAgeLabel(at, AppClock.now())}',
         key: const ValueKey('sync-live-line'),
         style: widget.style,
       );

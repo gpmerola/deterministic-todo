@@ -825,13 +825,15 @@ void main() {
         sembleLocalTime('2026-11-03T10:00:00')!.toUtc(),
         DateTime.utc(2026, 11, 3, 10),
       );
-      const day = CivilDate(2026, 11, 3);
       SembleSlot slot(int h, int m, int minutes) {
         final start = DateTime.utc(2026, 11, 3, h, m).toLocal();
         return (start: start, end: start.add(Duration(minutes: minutes)));
       }
 
       final local = DateTime.utc(2026, 11, 3, 15, 15).toLocal();
+      // The device's civil day of the slot: 4 November east of UTC+8:45
+      // (the test assumed 3 November and failed with TZ=Australia/Sydney).
+      final day = CivilDate.fromDateTime(local);
       final from = local.difference(day.asLocalDate).inMinutes;
       final bands = sembleSlotBands(
         const [

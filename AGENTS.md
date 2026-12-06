@@ -58,6 +58,11 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - La UI usa SQLite locale come fonte di verità e non aspetta mai la rete.
 - Non introdurre riordini, riprogrammazioni, completamenti o eliminazioni implicite.
 - Il calendario Android è un’integrazione esplicita: SQLite resta fonte di verità. Preferire il calendario Google primario già configurato nel sistema, memorizzare l’ID evento e aggiornare lo stesso evento senza duplicati.
+- L'ora corrente si legge solo da `AppClock` (`lib/domain/clock.dart`) o da un
+  parametro `DateTime Function()` che lo usa come predefinito: `make check`
+  rifiuta `DateTime.now` altrove in `lib/` (`tools/check_clock.py`). I test con
+  date fisse sostituiscono `AppClock.source` e lo ripristinano con
+  `AppClock.reset`.
 - Usare sempre identificatori IANA del fuso forniti dal sistema operativo; non salvare abbreviazioni ambigue e non usare Google Calendar come fonte dell’ora.
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.

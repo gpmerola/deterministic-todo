@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/clock.dart';
 import '../local/database.dart';
 import 'sync_request_scope.dart';
 
@@ -198,7 +199,7 @@ class TaskSyncWriter {
               : remoteCounter) +
           1;
       candidate['device_id'] = initial.deviceId;
-      candidate['updated_at'] = DateTime.now().toUtc().microsecondsSinceEpoch;
+      candidate['updated_at'] = AppClock.nowUtc().microsecondsSinceEpoch;
       // Persist the remote preimage before sending; it survives a process/network failure.
       scope.check();
       await db.recordSyncRevision(

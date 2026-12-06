@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/local/database.dart';
+import '../domain/clock.dart';
 import '../domain/link_syntax.dart';
 import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
@@ -330,7 +331,7 @@ class TodoistImportService {
     var addedTasks = 0;
     var updatedTasks = 0;
     var removedTasks = 0;
-    final now = DateTime.now();
+    final now = AppClock.now();
     final timestamp = now.toUtc().microsecondsSinceEpoch;
     final today = _dateOnly(now);
     final importedProjectIds = plan.projects.map((item) => item.id).toSet();

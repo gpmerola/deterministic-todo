@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ota_update/ota_update.dart';
 
+import '../domain/clock.dart';
 import 'app_package_info.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
@@ -53,7 +54,7 @@ class UpdateService {
   Future<AvailableUpdate?> check() async {
     final response = await _client
         .get(
-          cacheBustedManifest(_manifest, DateTime.now()),
+          cacheBustedManifest(_manifest, AppClock.now()),
           headers: const {'Cache-Control': 'no-cache'},
         )
         .timeout(const Duration(seconds: 8));
@@ -107,7 +108,7 @@ class UpdateService {
   Future<AvailableUpdate?> checkWebRelease(Uri releaseInfo) async {
     final response = await _client
         .get(
-          cacheBustedManifest(releaseInfo, DateTime.now()),
+          cacheBustedManifest(releaseInfo, AppClock.now()),
           headers: const {'Cache-Control': 'no-cache'},
         )
         .timeout(const Duration(seconds: 8));

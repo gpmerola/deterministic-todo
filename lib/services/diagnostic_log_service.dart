@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
+import '../domain/clock.dart';
 import 'app_package_info.dart';
 import 'diagnostic_store.dart';
 import 'diagnostic_store_native.dart'
@@ -61,7 +62,7 @@ class DiagnosticLogService {
       if (!_initialized) return;
       try {
         await _store.append(
-          '${jsonEncode({'timestamp': DateTime.now().toUtc().toIso8601String(), 'level': level, 'event': name, 'version': _version, 'build': _build, 'log_schema': 1, 'session': _session, ...allowed})}\n',
+          '${jsonEncode({'timestamp': AppClock.nowUtc().toIso8601String(), 'level': level, 'event': name, 'version': _version, 'build': _build, 'log_schema': 1, 'session': _session, ...allowed})}\n',
         );
       } on Object {
         // La diagnostica non deve mai impedire l'uso dell'app.

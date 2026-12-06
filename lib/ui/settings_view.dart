@@ -60,7 +60,7 @@ class SettingsView extends StatelessWidget {
           .insertOnConflictUpdate(
             AppSettingsCompanion.insert(
               key: 'last_backup_at',
-              value: DateTime.now().toUtc().toIso8601String(),
+              value: AppClock.nowUtc().toIso8601String(),
             ),
           );
     }
@@ -421,7 +421,7 @@ class SettingsView extends StatelessWidget {
             .insertOnConflictUpdate(
               AppSettingsCompanion.insert(
                 key: 'last_todoist_import_at',
-                value: DateTime.now().toUtc().toIso8601String(),
+                value: AppClock.nowUtc().toIso8601String(),
               ),
             );
         if (!context.mounted) return;

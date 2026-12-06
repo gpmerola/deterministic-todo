@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import '../domain/private_earnings.dart';
 import '../domain/semble_bookings.dart';
 import '../domain/task.dart';
@@ -38,7 +39,7 @@ class PrivateEarningsService {
         'Consenti l’accesso al Calendario per calcolare la stima.',
       );
     }
-    final asOf = now ?? DateTime.now();
+    final asOf = now ?? AppClock.now();
     final calendars = (await agenda.calendars())
         .where(isPrivateWorkCalendar)
         .toList();

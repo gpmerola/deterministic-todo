@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.141.0 (build 357) · Diagnostica degli errori e copie più sicure
+
+- Interno: l'app legge l'ora da un solo orologio sostituibile nei test
+  (`AppClock`); `make check` rifiuta `DateTime.now()` altrove. I test girano
+  anche con i fusi di New York e Sydney e coprono il cambio dell'ora di marzo
+  e ottobre e il 29 febbraio. Corretti due test che dipendevano dalla data
+  reale e dal fuso del computer.
+
 ## 2.140.1 (build 356) · Nuove attività senza progetto implicito
 
 - Correzione: la creazione rapida ricordava l'ultimo progetto usato e ci

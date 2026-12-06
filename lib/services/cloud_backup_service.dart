@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/database.dart';
+import '../domain/clock.dart';
 import 'backup_gzip_io.dart'
     if (dart.library.js_interop) 'backup_gzip_web.dart';
 import 'diagnostic_log_service.dart';
@@ -150,7 +151,7 @@ final class CloudBackupService {
     this.remote, {
     required this.deviceId,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
 
   static const interval = Duration(days: 1);
   static const retry = Duration(hours: 6);

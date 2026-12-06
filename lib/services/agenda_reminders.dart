@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import '../domain/task.dart';
 import 'agenda_service.dart';
 
@@ -67,7 +68,7 @@ class AgendaReminders {
       });
       return;
     }
-    final now = DateTime.now();
+    final now = AppClock.now();
     final first = CivilDate.fromDateTime(now);
     final calendars = await service.calendars();
     final filter = await service.filter();

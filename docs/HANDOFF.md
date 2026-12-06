@@ -45,6 +45,8 @@ e API per agenti esterni, REST e MCP, senza telefono
 ## Struttura del codice
 
 - `lib/domain/` — regole pure: date civili, parser, ricorrenze, Calendario.
+- `lib/domain/clock.dart` — `AppClock`, unica fonte dell'ora (build 357);
+  i test fissano la data con `AppClock.source`.
 - `lib/data/local/` — Drift/SQLite (`database.g.dart` è generato:
   `make check-generated`).
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
@@ -85,6 +87,8 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
 
 - `make check` (analisi, test Flutter, strumenti, link documentazione, SQL) e
   `make check-generated` prima di ogni commit funzionale.
+  `make check-timezones` ripete i test con i fusi di Londra, New York e
+  Sydney (la CI `verify` lo esegue sempre).
 - Todo Test (`.dev`): `make todo-test`, ADB via USB o Debug wireless (Tailscale
   disinstallato il 19 novembre 2026)
   ([ADB_WIFI](operations/ADB_WIFI.md),

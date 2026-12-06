@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ota_update/ota_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../domain/clock.dart';
 import '../../services/diagnostic_log_service.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
@@ -42,7 +43,7 @@ class AppUpdateFlow {
     }
     if (_checking) return;
     _checking = true;
-    _lastCheck = DateTime.now();
+    _lastCheck = AppClock.now();
     final elapsed = Stopwatch()..start();
     var result = 'current';
     try {
@@ -113,7 +114,7 @@ class AppUpdateFlow {
   Future<void> _checkWebRelease(BuildContext context) async {
     if (_checking) return;
     _checking = true;
-    _lastCheck = DateTime.now();
+    _lastCheck = AppClock.now();
     try {
       final update = await UpdateService().checkWebRelease(
         Uri.base.resolve('release-info.json'),
@@ -165,7 +166,7 @@ class AppUpdateFlow {
   }) async {
     if (_checking) return;
     _checking = true;
-    _lastCheck = DateTime.now();
+    _lastCheck = AppClock.now();
     final elapsed = Stopwatch()..start();
     var status = PlayUpdateStatus.error;
     try {

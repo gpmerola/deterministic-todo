@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/database.dart';
 import '../data/sync/secure_supabase_storage.dart';
+import '../domain/clock.dart';
 import '../services/agenda_mirror.dart';
 import '../services/agenda_phone_sync.dart';
 import '../services/agenda_reminders.dart';
@@ -92,8 +93,8 @@ Future<String> runAgendaBackground(String reason) async {
 }
 
 Future<Session?> _recoveredSession(SupabaseClient client) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 25));
-  while (DateTime.now().isBefore(deadline)) {
+  final deadline = AppClock.now().add(const Duration(seconds: 25));
+  while (AppClock.now().isBefore(deadline)) {
     final session = client.auth.currentSession;
     if (session != null && !session.isExpired) return session;
     await Future<void>.delayed(const Duration(milliseconds: 200));
