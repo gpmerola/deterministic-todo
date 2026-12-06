@@ -74,8 +74,8 @@ e API per agenti esterni, REST e MCP, senza telefono
 - `android/runtracker` — contapassi (Room + Recording API, nessun GPS/BLE).
 - `android/h96remote` + `lib/features/h96_remote/` — telecomando TV isolato
   dietro flag, rimovibile ([H96_REMOTE](architecture/H96_REMOTE.md)).
-- `supabase/migrations/` — applicate a mano solo dopo consenso specifico;
-  test in `tools/sql-tests/`.
+- `supabase/migrations/` — applicate a mano solo dopo consenso specifico
+  ([procedura](operations/SUPABASE_MIGRATIONS.md)); test in `tools/sql-tests/`.
 - `web/` — `drift_worker.js` e `sqlite3.wasm` compilati: vanno rigenerati
   insieme a un aggiornamento di `drift`/`sqlite3`.
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/local/integrity_check.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/services/cloud_backup_service.dart';
 import 'package:deterministic_todo/services/export_service.dart';
@@ -10,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// In-memory stand-in for the table and RPC; the SQL itself is covered by
 /// tools/sql-tests/todo_cloud_backups.mjs (pruning, RLS, validation).
@@ -100,6 +102,72 @@ void main() {
   Future<String?> setting(String key) async => (await (db.select(
     db.appSettings,
   )..where((r) => r.key.equals(key))).getSingleOrNull())?.value;
+
+  test('a failed integrity check uploads nothing', () async {
+    await repository.create('Synthetic one');
+    expect(await service.runIfDue(), isTrue);
+    await repository.create('Synthetic two');
+    now = now.add(CloudBackupService.interval);
+    final guarded = CloudBackupService(
+      db,
+      remote,
+      deviceId: 'device-a',
+      now: () => now,
+      integrity: (_) async => DatabaseIntegrity.failed,
+    );
+    expect(await guarded.runIfDue(), isFalse);
+    expect(
+      remote.saves,
+      1,
+      reason: 'nothing sent, so the server prunes nothing',
+    );
+    expect(remote.hashReads, 1, reason: 'stopped before any network call');
+    expect(remote.rows, hasLength(1));
+    expect((await guarded.status()).lastAttemptFailed, isTrue);
+    await expectLater(
+      guarded.backupNow(),
+      throwsA(isA<DatabaseIntegrityException>()),
+    );
+    expect(remote.saves, 1);
+  });
+
+  test('tiered retention RPC with fallback to the first version', () async {
+    final calls = <String>[];
+    Future<String> applied(String function) async {
+      calls.add(function);
+      return 'saved';
+    }
+
+    expect(await saveCloudBackup(applied), 'saved');
+    expect(calls, ['save_todo_cloud_backup_v2']);
+
+    // Migration 202612060001 not applied yet: PostgREST does not know v2.
+    for (final code in ['PGRST202', '42883']) {
+      calls.clear();
+      expect(
+        await saveCloudBackup((function) async {
+          calls.add(function);
+          if (function.endsWith('_v2')) {
+            throw PostgrestException(message: 'synthetic', code: code);
+          }
+          return 'unchanged';
+        }),
+        'unchanged',
+      );
+      expect(calls, ['save_todo_cloud_backup_v2', 'save_todo_cloud_backup_v1']);
+    }
+
+    // Any other server answer is a real failure: never retried through v1.
+    calls.clear();
+    await expectLater(
+      saveCloudBackup((function) async {
+        calls.add(function);
+        throw const PostgrestException(message: 'synthetic', code: '22023');
+      }),
+      throwsA(isA<PostgrestException>()),
+    );
+    expect(calls, ['save_todo_cloud_backup_v2']);
+  });
 
   test('one copy a day, uploaded only when the content changed', () async {
     await repository.create('Synthetic one');

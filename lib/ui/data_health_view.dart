@@ -33,6 +33,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       int pending,
       String? backup,
       AutoBackupStatus? auto,
+      ({DateTime? okAt, DateTime? failedAt}) integrity,
     })
   >
   _snapshot() async {
@@ -44,6 +45,7 @@ class _DataHealthViewState extends State<DataHealthView> {
         ? await (widget.backups ?? AutoBackupService(repository.db)).status()
         : null;
     return (
+      integrity: await BackupIntegrityGate.status(repository.db),
       auto: automatic,
       tasks: counts.tasks,
       projects: counts.projects,
@@ -205,6 +207,26 @@ class _DataHealthViewState extends State<DataHealthView> {
                   title: 'Dati locali',
                   value: '${data.tasks} attività · ${data.projects} progetti',
                 ),
+                if (BackupIntegrityGate.failing(data.integrity))
+                  _HealthRow(
+                    key: const ValueKey('health-integrity-failed'),
+                    ok: false,
+                    icon: Icons.report_problem_outlined,
+                    title: 'Database locale da controllare',
+                    value:
+                        'Controllo non superato il '
+                        '${_date(data.integrity.failedAt)} · nessuna nuova '
+                        'copia: quelle precedenti restano. Esporta un JSON e '
+                        'ripristina una copia.',
+                  )
+                else if (data.integrity.okAt != null)
+                  _HealthRow(
+                    key: const ValueKey('health-integrity-ok'),
+                    ok: true,
+                    icon: Icons.fact_check_outlined,
+                    title: 'Integrità del database',
+                    value: 'Verificata il ${_date(data.integrity.okAt)}',
+                  ),
                 _HealthRow(
                   ok:
                       data.backup != null ||

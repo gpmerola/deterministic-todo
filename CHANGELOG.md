@@ -11,6 +11,14 @@ Cronologia delle modifiche distribuite, dalla più recente.
   (Android 11 o successivo).
 - Quando un'operazione del Calendario non riesce, la diagnostica registra il
   tipo di errore e il codice tecnico; i messaggi a schermo non cambiano.
+- Prima di ogni copia automatica, sul telefono o nel cloud, Todo controlla
+  che il database sia integro. Se non lo è non crea copie nuove e non tocca
+  quelle esistenti, e Salute dati mostra «Database locale da controllare».
+- Backup nel cloud a scaglioni: 7 copie giornaliere, 4 settimanali e 6
+  mensili al posto delle ultime 14, cioè circa sei mesi di storia nello
+  stesso spazio. Serve la migrazione `202612060001_todo_cloud_backup_tiers.sql`
+  ([istruzioni](docs/operations/SUPABASE_MIGRATIONS.md)); finché non è
+  applicata tutto continua come prima.
 - Interno: l'app legge l'ora da un solo orologio sostituibile nei test
   (`AppClock`); `make check` rifiuta `DateTime.now()` altrove. I test girano
   anche con i fusi di New York e Sydney e coprono il cambio dell'ora di marzo

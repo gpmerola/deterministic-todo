@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/database.dart';
+import '../data/local/integrity_check.dart';
 import '../domain/clock.dart';
 import 'backup_gzip_io.dart'
     if (dart.library.js_interop) 'backup_gzip_web.dart';
@@ -75,16 +76,18 @@ final class SupabaseCloudBackupRemote implements CloudBackupRemote {
     required String hash,
     required int size,
     required String deviceId,
-  }) async => await client.rpc<String>(
-    'save_todo_cloud_backup_v1',
-    params: {
+  }) async {
+    final params = {
       'backup_content': content,
       'backup_hash': hash,
       'backup_encoding': CloudBackupService.encoding,
       'backup_size': size,
       'backup_device': deviceId,
-    },
-  );
+    };
+    return saveCloudBackup(
+      (function) => client.rpc<String>(function, params: params),
+    );
+  }
 
   @override
   Future<List<CloudBackupEntry>> list() async => [
@@ -115,6 +118,29 @@ final class SupabaseCloudBackupRemote implements CloudBackupRemote {
   }
 }
 
+/// Tiered retention (7 daily, 4 weekly, 6 monthly copies) lives in
+/// `save_todo_cloud_backup_v2` (migration 202612060001). Until that
+/// migration is applied the server answers "function not found" and the copy
+/// goes through `save_todo_cloud_backup_v1`, which keeps the newest 14: the
+/// client works with either.
+@visibleForTesting
+Future<String> saveCloudBackup(
+  Future<String> Function(String function) call,
+) async {
+  try {
+    return await call('save_todo_cloud_backup_v2');
+  } on PostgrestException catch (error) {
+    if (!cloudBackupFunctionMissing(error)) rethrow;
+    return call('save_todo_cloud_backup_v1');
+  }
+}
+
+/// PostgREST "function not found in the schema cache" or PostgreSQL
+/// "undefined function": the migration is not applied yet.
+@visibleForTesting
+bool cloudBackupFunctionMissing(PostgrestException error) =>
+    error.code == 'PGRST202' || error.code == '42883';
+
 /// State shown in Impostazioni; [entries] is null when the server could not
 /// be read (offline or migration missing).
 final class CloudBackupStatus {
@@ -142,19 +168,26 @@ String decodeCloudBackup(String content) =>
 /// Daily off-phone copy of the Todo backup JSON 2. Runs only from the
 /// existing start/resume hook: no timer, job or polling. A copy is uploaded
 /// only when the content differs from the newest one in the account, so an
-/// unchanged day costs one small read. The server keeps the newest
-/// [keep] copies. Restoring goes through the ordinary import preview, which
+/// unchanged day costs one small read. The server prunes: 7 daily, 4 weekly
+/// and 6 monthly copies, or the newest [keep] before migration 202612060001. Restoring goes through the ordinary import preview, which
 /// asks for explicit confirmation; nothing here touches Todo data.
 final class CloudBackupService {
   CloudBackupService(
     this.db,
     this.remote, {
     required this.deviceId,
+    this.integrity = quickCheck,
     DateTime Function()? now,
   }) : _now = now ?? AppClock.now;
 
+  /// `PRAGMA quick_check` before every copy (build 357); replaceable in
+  /// tests.
+  final IntegrityCheck integrity;
+
   static const interval = Duration(days: 1);
   static const retry = Duration(hours: 6);
+
+  /// Copies kept by `save_todo_cloud_backup_v1`, the fallback.
   static const keep = 14;
   static const encoding = 'gzip-base64';
   static const lastAtKey = 'cloud_backup_last_at';
@@ -221,6 +254,14 @@ final class CloudBackupService {
   }
 
   Future<bool> _backupNow(DateTime now) async {
+    // A damaged database must not be uploaded: the server would then rotate
+    // out a good copy to make room for it.
+    await BackupIntegrityGate.ensure(
+      db,
+      purpose: 'cloud_backup',
+      check: integrity,
+      now: () => now,
+    );
     final (:bytes, contentHash: hash) = await ExportService(db).exportBackup();
     var written = false;
     if (await remote.latestHash() != hash) {

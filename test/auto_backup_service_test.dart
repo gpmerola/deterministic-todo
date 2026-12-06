@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/local/integrity_check.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/main.dart' show DataHealthView;
 import 'package:deterministic_todo/services/auto_backup_service.dart';
@@ -100,6 +101,44 @@ void main() {
   test('activation returns the code and writes the first backup', () async {
     expect(await service().activate(), 'SYNTHETIC-CODE');
     expect(store.files.keys, ['todo-20261012T090000Z.tdb']);
+  });
+
+  test('a failed integrity check writes nothing and rotates nothing', () async {
+    store.isConfigured = true;
+    expect(await service().runIfDue(), isTrue);
+    final kept = Map.of(store.files);
+    await repo.create('Synthetic change after the first copy');
+    now = now.add(AutoBackupService.interval);
+    final guarded = AutoBackupService(
+      db,
+      store: store,
+      now: () => now,
+      integrity: (_) async => DatabaseIntegrity.failed,
+    );
+    expect(await guarded.runIfDue(), isFalse);
+    expect(store.writes, 1, reason: 'no new copy');
+    expect(store.files, kept, reason: 'earlier copies are untouched');
+    final status = await guarded.status();
+    expect(status.lastAttemptFailed, isTrue);
+    expect(status.available, isTrue, reason: 'the good copy is still offered');
+    expect(
+      BackupIntegrityGate.failing(await BackupIntegrityGate.status(db)),
+      isTrue,
+    );
+    await expectLater(
+      guarded.backupNow(),
+      throwsA(isA<DatabaseIntegrityException>()),
+    );
+    expect(store.writes, 1);
+
+    // The check passes again: the copy resumes at the next daily retry.
+    now = now.add(AutoBackupService.retry);
+    expect(await service().runIfDue(), isTrue);
+    expect(store.writes, 2);
+    expect(
+      BackupIntegrityGate.failing(await BackupIntegrityGate.status(db)),
+      isFalse,
+    );
   });
 
   test('weekly cadence, unchanged content is not rewritten', () async {

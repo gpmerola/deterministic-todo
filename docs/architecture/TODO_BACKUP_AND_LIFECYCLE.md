@@ -125,10 +125,36 @@ lettura per il proprietario e scritture revocate; l'unica scrittura è la RPC
 `save_todo_cloud_backup_v1`, `security definer`, che valida l'input, serializza
 i salvataggi dello stesso utente con un advisory lock, risponde `unchanged` se
 la copia più recente ha lo stesso hash e dopo l'inserimento elimina le copie
-dello stesso utente oltre le 14 più recenti. Elimina soltanto righe di questa
+dello stesso utente oltre le 14 più recenti (v1; dalla build 357 il client
+preferisce la v2 a scaglioni descritta sotto). Elimina soltanto righe di questa
 tabella, mai attività, progetti o sincronizzazione. Limite 20 MB per copia
 compressa. Test: `tools/sql-tests/todo_cloud_backups.mjs` (additività, permessi,
 isolamento fra account, rotazione, validazione).
+
+**Conservazione a scaglioni (build 357).** La migrazione additiva
+[`202612060001_todo_cloud_backup_tiers.sql`](../../supabase/migrations/202612060001_todo_cloud_backup_tiers.sql)
+aggiunge soltanto la RPC `save_todo_cloud_backup_v2`: stessa validazione e
+stesso advisory lock della v1, ma dopo l'inserimento conserva, per utente, la
+copia più recente di ciascuno dei 7 giorni UTC, delle 4 settimane ISO e dei 6
+mesi più recenti **che hanno una copia**: al massimo 17 righe, di solito una
+quindicina, con una storia di circa sei mesi invece di due settimane. Contare
+i periodi che hanno una copia evita che una lunga pausa cancelli la storia.
+Tabella, policy e v1 restano invariate. Il client chiama la v2 e, se il
+server risponde che la funzione non esiste (`PGRST202` o `42883`), ripete con
+la v1: funziona quindi prima e dopo l'applicazione della migrazione. Test:
+`tools/sql-tests/todo_cloud_backup_tiers.mjs`. Applicazione:
+[SUPABASE_MIGRATIONS](../operations/SUPABASE_MIGRATIONS.md).
+
+**Controllo di integrità (build 357).** Prima di ogni copia, locale cifrata o
+nel cloud, automatica o da «Crea ora», il client esegue `PRAGMA quick_check`
+sul database SQLite (`lib/data/local/integrity_check.dart`). Se il controllo
+non passa non viene esportato, scritto, caricato né ruotato nulla: le copie
+precedenti restano intatte. L'esito è registrato in `db_integrity_ok_at` o
+`db_integrity_failed_at` (impostazioni locali, non esportate), l'evento
+`db_integrity_failed` finisce nella diagnostica con la sola fase e Salute dati
+mostra «Database locale da controllare». Sul Web il controllo è saltato in
+modo esplicito (`DatabaseIntegrity.skipped`): lì non esistono copie
+automatiche e SQLite vive nello storage del browser.
 
 **Client.** `CloudBackupService` parte solo dal lavoro di avvio e ritorno in
 primo piano già esistente: nessun timer, job o polling. Con un account
