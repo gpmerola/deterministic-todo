@@ -9,13 +9,16 @@ extension _ShellContent on _TaskShellState {
       return ListenableBuilder(
         listenable: steps,
         builder: (context, _) => SettingsView(
-          repository: widget.repository,
-          syncClient: widget.syncClient,
-          syncService: widget.syncService,
-          autoBackup: autoBackup,
-          cloudBackup: cloudBackup,
+          repository: services.repository,
+          syncClient: services.syncClient,
+          syncService: services.syncService,
+          autoBackup: services.autoBackup,
+          cloudBackup: services.cloudBackup,
           earnings: isAndroidPlatform
-              ? PrivateEarningsService(agendaService, semble: SembleSettings())
+              ? PrivateEarningsService(
+                  services.agendaService,
+                  semble: SembleSettings(),
+                )
               : null,
           checkForUpdates: _checkForUpdates,
           showCompleted: () => _navigateTo(AppSection.completed),
@@ -29,19 +32,19 @@ extension _ShellContent on _TaskShellState {
         bottom: false,
         child: AgendaPalette(
           child: AgendaView(
-            service: agendaService,
+            service: services.agendaService,
             launch: calendarLaunch,
             onPinCalendar: isAndroidPlatform ? _pinCalendarShortcut : null,
-            today: dayClock.today,
+            today: services.dayClock.today,
             onOpenTask: _openTaskById,
             onCreateTask: _createLinkedTask,
             onSearch: _showUniversalCommand,
             onCapture: isAndroidPlatform ? _openAiCapture : null,
             onSettings: () => _navigateTo(AppSection.settings),
             onChanged: () {
-              unawaited(agendaSync?.changed());
+              unawaited(services.agendaSync?.changed());
               if (isAndroidPlatform) {
-                unawaited(AgendaReminders(agendaService).foreground());
+                unawaited(AgendaReminders(services.agendaService).foreground());
               }
             },
           ),
@@ -54,7 +57,7 @@ extension _ShellContent on _TaskShellState {
   /// Pull-to-refresh on task lists runs one fresh check; without a sync
   /// service (or account, see [pullToSync]) the gesture is not offered.
   Widget _withPullToSync(Widget child) {
-    final service = widget.syncService;
+    final service = services.syncService;
     if (service == null) return child;
     return RefreshIndicator(
       key: const ValueKey('pull-to-sync'),
@@ -67,8 +70,8 @@ extension _ShellContent on _TaskShellState {
   Widget _taskContent(List<Task> all, {required bool loaded}) {
     if (navigation.section == AppSection.projects) {
       return ProjectsView(
-        repository: widget.repository,
-        syncService: widget.syncService,
+        repository: services.repository,
+        syncService: services.syncService,
         tasks: all,
         selectedProjectId: navigation.selectedProjectId,
         onSelectProject: (id) =>
@@ -80,12 +83,12 @@ extension _ShellContent on _TaskShellState {
         tileBuilder: (task) => TaskTile(
           key: ValueKey('project-${task.id}'),
           task: task,
-          repository: widget.repository,
+          repository: services.repository,
           highlightRemote: recentlySyncedTaskIds.contains(task.id),
         ),
       );
     }
-    final today = dayClock.today;
+    final today = services.dayClock.today;
     // Membership comes from SQL (`watchView`); here rows are only ordered.
     final visible = List<Task>.of(all)
       ..sort(
@@ -113,7 +116,7 @@ extension _ShellContent on _TaskShellState {
               tileBuilder: (task) => TaskTile(
                 key: ValueKey(task.id),
                 task: task,
-                repository: widget.repository,
+                repository: services.repository,
                 showDateMetadata: false,
                 highlightRemote: recentlySyncedTaskIds.contains(task.id),
               ),
@@ -141,7 +144,7 @@ extension _ShellContent on _TaskShellState {
             )
           : navigation.section == AppSection.today
           ? TodayTaskList(
-              database: widget.repository.db,
+              database: services.repository.db,
               tasks: visible,
               today: today.toString(),
               tileBuilder: _taskTile,
@@ -153,7 +156,7 @@ extension _ShellContent on _TaskShellState {
               itemBuilder: (context, index) => _taskTile(visible[index]),
             ),
     );
-    if (navigation.section != AppSection.today || !_agendaAvailable) {
+    if (navigation.section != AppSection.today || !services.agendaAvailable) {
       return list;
     }
     // Today's remaining appointments above the tasks: one look for both.
@@ -161,11 +164,13 @@ extension _ShellContent on _TaskShellState {
       children: [
         TodayAgendaStrip(
           dayKey: today.toString(),
-          loadEntries: () async =>
-              (await agendaService.agendaDays(today, 1)).single.entries,
+          loadEntries: () async => (await services.agendaService.agendaDays(
+            today,
+            1,
+          )).single.entries,
           onOpen: () => unawaited(_openAgendaDay(today)),
           colorOf: (entry) => parseCalendarColor(
-            agendaService.lastCalendars
+            services.agendaService.lastCalendars
                 ?.where((c) => c.id == entry.calendarIds.first)
                 .firstOrNull
                 ?.colorHex,
@@ -178,15 +183,15 @@ extension _ShellContent on _TaskShellState {
 
   /// Day view of the Agenda opened from elsewhere (Today strip).
   Future<void> _openAgendaDay(CivilDate day) async {
-    await agendaService.deviceZoneLabel();
+    await services.agendaService.deviceZoneLabel();
     if (!mounted) return;
     final flows = _agendaFlows();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (pageContext) => AgendaDayPage(
           initialDay: day,
-          today: dayClock.today,
-          loadDays: agendaService.agendaDays,
+          today: services.dayClock.today,
+          loadDays: services.agendaService.agendaDays,
           peekDays: (_, _) => null,
           colors: {
             for (final calendar in flows.calendars)
@@ -196,7 +201,7 @@ extension _ShellContent on _TaskShellState {
           onLongPress: (entry) => flows.quickActions(pageContext, entry),
           onCreate: (start, {end}) =>
               flows.create(pageContext, start: start, end: end),
-          zoneLabel: agendaService.lastZoneLabel,
+          zoneLabel: services.agendaService.lastZoneLabel,
         ),
       ),
     );
@@ -205,7 +210,7 @@ extension _ShellContent on _TaskShellState {
 
   /// An empty list still answers the pull gesture (only offered with sync).
   Widget _scrollableForPull(Widget child, {Key? key}) =>
-      widget.syncService == null
+      services.syncService == null
       ? child
       : LayoutBuilder(
           key: key,
@@ -221,7 +226,7 @@ extension _ShellContent on _TaskShellState {
   Widget _taskTile(Task task) => TaskTile(
     key: ValueKey(task.id),
     task: task,
-    repository: widget.repository,
+    repository: services.repository,
     highlightRemote: recentlySyncedTaskIds.contains(task.id),
     dense: navigation.section == AppSection.completed,
     showDateMetadata:
@@ -285,7 +290,7 @@ extension _ShellContent on _TaskShellState {
             child: TaskEditor(
               key: desktopEditorKey,
               task: task,
-              repository: widget.repository,
+              repository: services.repository,
               embedded: true,
               onSaved: (_) => _update(() => selectedDesktopTaskId = null),
               onDeleted: () => _update(() => selectedDesktopTaskId = null),

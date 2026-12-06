@@ -114,3 +114,27 @@ dura due secondi; quello delle cancellazioni resta di cinque secondi.
 ## Privacy e backup
 
 Titoli e note risiedono nel database locale e, dopo login/sync, nel progetto Supabase dell'utente. Non ci sono analytics né logging del contenuto. La diagnostica salva esclusivamente eventi e conteggi consentiti, con versione/build e un ID casuale limitato alla singola apertura; ruota su file Android o IndexedDB browser e viene esportata soltanto su comando. JSON versionato è il formato completo e validato; CSV è interoperabile ma non costituisce un backup completo. L'interfaccia di backup separa serializzazione e destinazione, così potrà aggiungere cifratura autenticata senza cambiare il dominio.
+
+## Radice di composizione (build 358)
+
+`BootstrapApp` apre i dati locali con `AppRuntime` e, dopo il primo frame, i
+servizi remoti. `TodoApp` racchiude l'app in `AppServicesHost`, che costruisce
+`AppServices` (`lib/services/app_services.dart`) e lo espone con
+`AppServicesScope`, un `InheritedWidget` senza librerie aggiuntive.
+
+- `AppServices` possiede: repository e riferimenti a client e sync (che
+  restano di `AppRuntime`), `dayClock`, `quickAdd`, `foregroundJobs`,
+  `calendarShortcut`, `agendaService`, `aiActions`, `autoBackup` e, legati
+  all'account, `agendaSync` e `cloudBackup`. Ogni servizio nasce al primo uso,
+  come prima: l'avvio non fa lavoro in più.
+- Quando l'avvio remoto termina o viene ritentato, l'host chiama
+  `bindRemote`, che ricrea i soli servizi legati all'account, e incrementa
+  `remoteRevision`: lo shell se ne accorge in `didChangeDependencies` e
+  ricollega la parte d'interfaccia senza perdere la navigazione.
+- `TaskShell` non ha più parametri: tiene navigazione, editor, ricerca,
+  evidenziazione delle righe cambiate e ciclo di vita. Restano nello shell,
+  perché aprono finestre o messaggi, il flusso degli aggiornamenti
+  (`AppUpdateFlow`) e l'anello dei passi (`DailyStepsController`, con la sua
+  notifica di obiettivo raggiunto).
+- Nei test `TodoApp(repository: …)` continua a bastare: costruisce da solo
+  il proprio `AppServices`.

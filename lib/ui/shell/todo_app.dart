@@ -32,7 +32,16 @@ class TodoApp extends StatelessWidget {
   final DateTime Function()? clock;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => AppServicesHost(
+    repository: repository,
+    syncClient: syncClient,
+    syncService: syncService,
+    enablePlatformServices: enablePlatformServices,
+    clock: clock,
+    child: _app(),
+  );
+
+  Widget _app() => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'Attività',
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -76,13 +85,7 @@ class TodoApp extends StatelessWidget {
           ),
       ],
     ),
-    home: TaskShell(
-      repository: repository,
-      syncClient: syncClient,
-      syncService: syncService,
-      enablePlatformServices: enablePlatformServices,
-      clock: clock,
-    ),
+    home: const TaskShell(),
   );
 
   ThemeData _theme(Brightness brightness, {bool highContrast = false}) {

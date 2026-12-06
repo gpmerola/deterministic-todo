@@ -14,6 +14,9 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
   background e ripartire) sono ora una macchina a stati separata dalla rete
   e provata da sola; nessun cambiamento nel modo in cui i dati vengono
   inviati o ricevuti.
+- Interno: i servizi dell'app sono costruiti in un solo punto
+  (`AppServices`) e forniti alle schermate; la schermata principale tiene
+  soltanto lo stato dell'interfaccia.
 - Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
   migrazioni che questa versione si aspetta, quali mancano o se il registro
   non è ancora installato. Una sola lettura all'apertura, solo con account.

@@ -64,8 +64,15 @@ e API per agenti esterni, REST e MCP, senza telefono
 - `lib/domain/agenda.dart` — modello e unione del Calendario; link a
   riunioni e Maps in `agenda_links.dart`, impaginazione giornaliera in
   `agenda_timeline.dart` (riesportati da `agenda.dart`).
-- `lib/ui/` — shell: `lib/main.dart` (circa 630 righe) tiene stato e ciclo
-  di vita di `_TaskShellState`; i flussi sono `part` in `ui/shell/` come
+- `lib/services/app_services.dart` — radice di composizione (build 358):
+  `AppServices` costruisce una sola volta i servizi dell'app (Calendario,
+  copie, creazione rapida, orologio del giorno, lavori in primo piano) da ciò
+  che `AppRuntime` ha aperto; `ui/shell/app_services_scope.dart` li fornisce
+  ai widget con un `InheritedWidget` (`AppServicesScope.read/of`). Un servizio
+  nuovo si aggiunge lì, non nello stato di un widget.
+- `lib/ui/` — shell: `lib/main.dart` (circa 600 righe) tiene il solo stato
+  d'interfaccia e il ciclo di vita di `_TaskShellState`, che legge i servizi
+  da `services`; i flussi sono `part` in `ui/shell/` come
   estensioni dello stato: `todo_app.dart` (tema), `shell_layout.dart`
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
   selezionata e riquadri attività), `shell_capture.dart` (✨ e ricerca),

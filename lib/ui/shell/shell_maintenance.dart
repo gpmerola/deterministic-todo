@@ -5,11 +5,11 @@ part of '../../main.dart';
 extension _ShellMaintenance on _TaskShellState {
   Future<void> _runDailyMaintenance() async {
     final today = CivilDate.fromDateTime(AppClock.now()).toString();
-    final setting = await (widget.repository.db.select(
-      widget.repository.db.appSettings,
+    final setting = await (services.repository.db.select(
+      services.repository.db.appSettings,
     )..where((row) => row.key.equals('maintenance_date'))).getSingleOrNull();
     if (setting?.value == today) return;
-    await widget.repository.archiveCompletedOlderThan(
+    await services.repository.archiveCompletedOlderThan(
       AppClock.now().subtract(const Duration(days: 365)),
     );
     await _savePreference('maintenance_date', today);
@@ -19,12 +19,12 @@ extension _ShellMaintenance on _TaskShellState {
     if (!DiagnosticLogService.instance.isInitialized) return;
     final today = CivilDate.fromDateTime(AppClock.now()).toString();
     final setting =
-        await (widget.repository.db.select(widget.repository.db.appSettings)
+        await (services.repository.db.select(services.repository.db.appSettings)
               ..where((row) => row.key.equals('performance_reminder_date')))
             .getSingleOrNull();
     if (setting?.value == today || !mounted) return;
-    await widget.repository.db
-        .into(widget.repository.db.appSettings)
+    await services.repository.db
+        .into(services.repository.db.appSettings)
         .insertOnConflictUpdate(
           AppSettingsCompanion.insert(
             key: 'performance_reminder_date',
