@@ -79,6 +79,11 @@ e API per agenti esterni, REST e MCP, senza telefono
   dietro flag, rimovibile ([H96_REMOTE](architecture/H96_REMOTE.md)).
 - `supabase/migrations/` — applicate a mano solo dopo consenso specifico
   ([procedura](operations/SUPABASE_MIGRATIONS.md)); test in `tools/sql-tests/`.
+  Dalla build 358 ogni file nuovo termina con la registrazione nel registro
+  (`tools/supabase_migrations.py stamp`, poi `write` per
+  `lib/data/sync/expected_server_migrations.g.dart`, generato);
+  `lib/data/sync/server_migrations.dart` confronta l'elenco del server per
+  Salute dati.
 - `web/` — `drift_worker.js` e `sqlite3.wasm` compilati: vanno rigenerati
   insieme a un aggiornamento di `drift`/`sqlite3`.
 

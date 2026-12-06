@@ -67,6 +67,11 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - Ogni cambio di schema SQLite richiede una nuova `schemaVersion`, il passo
   in `onUpgrade` e `make schema-dump`: i file in `drift_schemas/` delle
   versioni passate non si modificano mai.
+- Ogni nuova migrazione in `supabase/migrations/` termina con la propria
+  registrazione: `python3 tools/supabase_migrations.py stamp <file>` e poi
+  `write`. I file già comunicati o applicati non si modificano; `make check`
+  rifiuta piedi mancanti o impronte vecchie
+  (`docs/operations/SUPABASE_MIGRATIONS.md`).
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.
 

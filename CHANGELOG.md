@@ -10,6 +10,14 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
   è archiviato in `drift_schemas/` e i test migrano da ciascuna versione
   alla corrente controllando righe, tabelle, indici e trigger. Cambiare lo
   schema senza nuova versione o senza archiviarla fa fallire i controlli.
+- Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
+  migrazioni che questa versione si aspetta, quali mancano o se il registro
+  non è ancora installato. Una sola lettura all'apertura, solo con account.
+  Serve la migrazione `202612060002_schema_migrations.sql`, da applicare a
+  mano ([procedura](docs/operations/SUPABASE_MIGRATIONS.md)): crea il
+  registro delle migrazioni applicate, con righe retroattive solo per ciò che
+  trova davvero nel database. Da ora ogni migrazione si registra da sola e
+  `make check` lo impone.
 
 ## 2.141.0 (build 357) · Diagnostica degli errori e copie più sicure
 

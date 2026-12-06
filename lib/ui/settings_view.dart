@@ -570,6 +570,9 @@ class SettingsView extends StatelessWidget {
         onDisconnect: syncClient == null
             ? null
             : () => syncClient!.auth.signOut(),
+        serverMigrations: syncClient == null
+            ? null
+            : () => readServerMigrations(syncClient!),
       ),
     ),
   );

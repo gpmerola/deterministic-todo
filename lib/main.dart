@@ -18,6 +18,7 @@ import 'data/diagnostic_queries.dart';
 import 'data/editor_drafts.dart';
 import 'data/local/database.dart';
 import 'data/local/integrity_check.dart';
+import 'data/sync/server_migrations.dart';
 import 'data/sync/sync_service.dart';
 import 'data/task_repository.dart';
 import 'domain/agenda.dart';

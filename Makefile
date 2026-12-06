@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-clock check-ci check-sql
+check: test-tools check-docs check-clock check-ci check-migrations check-sql
 	flutter analyze
 	flutter test
 
@@ -33,6 +33,10 @@ check-ci:
 	python3 tools/check_ci.py --local
 
 # DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
+.PHONY: check-migrations
+check-migrations:
+	python3 tools/supabase_migrations.py check
+
 .PHONY: check-clock
 check-clock:
 	python3 tools/check_clock.py
@@ -74,6 +78,7 @@ check-sql:
 	node tools/sql-tests/second_brain.mjs
 	node tools/sql-tests/todo_cloud_backups.mjs
 	node tools/sql-tests/todo_cloud_backup_tiers.mjs
+	node tools/sql-tests/schema_migrations.mjs
 	node tools/sql-tests/user_preferences.mjs
 	node tools/sql-tests/agent_api.mjs
 

@@ -25,6 +25,13 @@ fondo.
   conservazione 7 giornaliere, 4 settimanali, 6 mensili. Non applicata: il
   client usa la v1 (ultime 14) finché manca. Procedura:
   [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md).
+- **Da applicare dall'utente**: migrazione
+  `202612060002_schema_migrations.sql` (SHA-256 del file
+  `28f1c35e3b051cbb8851d1c22dc28bd662675edc584750c6d64fd1951fbea600`, impronta del corpo registrata
+  `43e9c8f0aca148d2acd16aca70c6d0e890398a11835ff6a4f7b64aa8b2e32e0c`), registro delle migrazioni
+  applicate. Non applicata: Salute dati (build 358) mostra «Registro non
+  installato». Indipendente dalla precedente; ordine e passo manuale nella
+  stessa procedura.
 - Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
   pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in

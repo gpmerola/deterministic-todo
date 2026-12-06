@@ -6,6 +6,7 @@ class DataHealthView extends StatefulWidget {
     this.syncService,
     this.backups,
     this.onDisconnect,
+    this.serverMigrations,
     super.key,
   });
 
@@ -16,6 +17,11 @@ class DataHealthView extends StatefulWidget {
   final Future<void> Function()? onDisconnect;
 
   final AutoBackupService? backups;
+
+  /// Reads the server's migration registry once when the sheet opens. Null
+  /// without an account: the row is not shown.
+  final Future<ServerMigrationStatus?> Function()? serverMigrations;
+
   @override
   State<DataHealthView> createState() => _DataHealthViewState();
 }
@@ -25,6 +31,9 @@ class _DataHealthViewState extends State<DataHealthView> {
   SyncService? get syncService => widget.syncService;
   bool get showAutomatic => isAndroidPlatform || widget.backups != null;
   late var snapshotFuture = _snapshot();
+  late final Future<ServerMigrationStatus?>? migrationsFuture = widget
+      .serverMigrations
+      ?.call();
 
   Future<
     ({
@@ -226,6 +235,21 @@ class _DataHealthViewState extends State<DataHealthView> {
                     icon: Icons.fact_check_outlined,
                     title: 'Integrità del database',
                     value: 'Verificata il ${_date(data.integrity.okAt)}',
+                  ),
+                if (migrationsFuture != null)
+                  FutureBuilder(
+                    future: migrationsFuture,
+                    builder: (context, migrations) {
+                      final status = migrations.data;
+                      if (status == null) return const SizedBox.shrink();
+                      return _HealthRow(
+                        key: const ValueKey('health-server-migrations'),
+                        ok: status.ok,
+                        icon: Icons.dns_outlined,
+                        title: 'Funzioni del server',
+                        value: status.label,
+                      );
+                    },
                   ),
                 _HealthRow(
                   ok:
