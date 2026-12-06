@@ -89,6 +89,11 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
   `make check-generated` prima di ogni commit funzionale.
   `make check-timezones` ripete i test con i fusi di Londra, New York e
   Sydney (la CI `verify` lo esegue sempre).
+- La versione di Flutter è solo in `.flutter-version` (workflow e
+  `make check-ci`); le azioni GitHub sono fissate per SHA con la versione in
+  commento e `.github/dependabot.yml` propone gli aggiornamenti settimanali
+  (mai uniti automaticamente): per cambiare Flutter si modifica quel file in
+  un commit dedicato.
 - Todo Test (`.dev`): `make todo-test`, ADB via USB o Debug wireless (Tailscale
   disinstallato il 19 novembre 2026)
   ([ADB_WIFI](operations/ADB_WIFI.md),

@@ -1,0 +1,36 @@
+# Weekly, grouped update proposals. Dependabot only opens pull requests:
+# nothing is merged automatically, and the Verify workflow runs on each one.
+version: 2
+updates:
+  # Actions are pinned by commit SHA with the version in a trailing comment;
+  # Dependabot updates both together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Dart and Flutter packages: one pull request for compatible updates, and
+  # one per major version, which needs reading the changelog.
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    open-pull-requests-limit: 3
+    groups:
+      pub-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch

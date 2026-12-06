@@ -19,6 +19,10 @@ Cronologia delle modifiche distribuite, dalla più recente.
   stesso spazio. Serve la migrazione `202612060001_todo_cloud_backup_tiers.sql`
   ([istruzioni](docs/operations/SUPABASE_MIGRATIONS.md)); finché non è
   applicata tutto continua come prima.
+- Interno: la versione di Flutter sta in un solo file (`.flutter-version`)
+  letto da tutti i workflow e controllato da `make check`; le azioni GitHub
+  sono fissate al commit e Dependabot propone ogni settimana aggiornamenti
+  raggruppati di azioni e pacchetti, senza unirli da solo.
 - Interno: l'app legge l'ora da un solo orologio sostituibile nei test
   (`AppClock`); `make check` rifiuta `DateTime.now()` altrove. I test girano
   anche con i fusi di New York e Sydney e coprono il cambio dell'ora di marzo

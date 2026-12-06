@@ -321,7 +321,7 @@ convergono tramite Supabase quando un client viene aperto e autenticato.
 
 ## Sviluppo
 
-Richiede Flutter stable 3.44.7 o compatibile e Dart 3.12.
+Richiede la versione di Flutter stable indicata in `.flutter-version` (unica fonte, letta anche dalla CI) e Dart 3.12.
 
 La [mappa della documentazione](docs/README.md) distingue fonti correnti,
 architettura, runbook ed evidenze storiche. Il controllo locale canonico è:

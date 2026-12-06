@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-clock check-sql
+check: test-tools check-docs check-clock check-ci check-sql
 	flutter analyze
 	flutter test
 
@@ -14,6 +14,12 @@ check-generated:
 
 check-docs:
 	python3 tools/check_docs.py
+
+# One Flutter version (.flutter-version) for this Mac and every workflow;
+# actions pinned by commit SHA; Dependabot configured.
+.PHONY: check-ci
+check-ci:
+	python3 tools/check_ci.py --local
 
 # DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
 .PHONY: check-clock
