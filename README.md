@@ -223,22 +223,16 @@ non sono ancora modellati.
 
 La configurazione client usa soltanto Project URL e publishable key. Sono valori
 pubblici protetti dalle policy RLS; una `service_role` non deve mai entrare nel
-client. Sul progetto personale devono essere state applicate, nell’ordine:
-
-1. `supabase/migrations/202608040001_initial.sql`;
-2. `supabase/migrations/202608040002_todoist_import.sql`;
-3. `supabase/migrations/202608050001_realtime_sync.sql`;
-4. `supabase/migrations/202608080001_references.sql`;
-5. `supabase/migrations/202608310001_purge_trash.sql`;
-6. `supabase/migrations/202609110001_safe_purge.sql`;
-7. `supabase/migrations/202609110002_ledger_privileges.sql`;
-8. `supabase/migrations/202609110003_task_fingerprints.sql`;
-9. `supabase/migrations/202609110004_sync_overview.sql`;
-10. `supabase/migrations/202610040001_agenda_mirror.sql` (Agenda sul Web);
-11. `supabase/migrations/202610050001_agenda_requests.sql` (modifiche
-    all'Agenda dal Web);
-12. facoltativa, `supabase/migrations/202610120001_task_fingerprints_v2.sql`
-    (impronte con contenuto, build 254): senza di essa i client usano la v1.
+client. Sul progetto personale devono essere state applicate, nell’ordine
+dei nomi, tutte le migrazioni di `supabase/migrations/`. L’elenco non è
+ricopiato qui: lo dà `python3 tools/supabase_migrations.py list` (nome e
+impronta), e dalla build 358 il server lo conserva nel registro
+`schema_migrations`, che l’app confronta in Impostazioni → Salute dati
+(«Funzioni del server»). Applicazione manuale, verifica e ritorno indietro:
+[SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due sono
+facoltative per il client, che senza di esse usa la versione precedente:
+`202610120001_task_fingerprints_v2.sql` e
+`202612060001_todo_cloud_backup_tiers.sql`.
 
 Procedura e recovery: [registro delle eliminazioni](docs/operations/SAFE_PURGE.md).
 

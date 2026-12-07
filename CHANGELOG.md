@@ -23,8 +23,8 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
 - Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
   migrazioni che questa versione si aspetta, quali mancano o se il registro
   non è ancora installato. Una sola lettura all'apertura, solo con account.
-  Serve la migrazione `202612060002_schema_migrations.sql`, da applicare a
-  mano ([procedura](docs/operations/SUPABASE_MIGRATIONS.md)): crea il
+  Usa la migrazione `202612060002_schema_migrations.sql`, applicata a mano
+  il 6 dicembre 2026 ([procedura](docs/operations/SUPABASE_MIGRATIONS.md)): crea il
   registro delle migrazioni applicate, con righe retroattive solo per ciò che
   trova davvero nel database. Da ora ogni migrazione si registra da sola e
   `make check` lo impone.
@@ -44,8 +44,8 @@ Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
 - Backup nel cloud a scaglioni: 7 copie giornaliere, 4 settimanali e 6
   mensili al posto delle ultime 14, cioè circa sei mesi di storia nello
   stesso spazio. Serve la migrazione `202612060001_todo_cloud_backup_tiers.sql`
-  ([istruzioni](docs/operations/SUPABASE_MIGRATIONS.md)); finché non è
-  applicata tutto continua come prima.
+  ([istruzioni](docs/operations/SUPABASE_MIGRATIONS.md)), applicata il 6
+  dicembre 2026; senza di essa tutto continua come prima.
 - Interno: la versione di Flutter sta in un solo file (`.flutter-version`)
   letto da tutti i workflow e controllato da `make check`; le azioni GitHub
   sono fissate al commit e Dependabot propone ogni settimana aggiornamenti

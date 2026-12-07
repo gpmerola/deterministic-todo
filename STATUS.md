@@ -15,11 +15,16 @@ fondo.
   schermo: 1318 attività, 6 progetti, 0 modifiche in attesa, sync
   «Aggiornata», Salute dati mostra «Funzioni del server: Aggiornate (19
   migrazioni)» e «Ultima chiusura dell'app», pagina Semble e Calendario
-  aperti senza errori (sola lettura). Avvio con `tools/device_startup.py`,
-  tre serie: a freddo 237–398 ms, ripresa 77–99 ms. **Confronto con la 357
-  non conclusivo**: il telefono era in stato termico 3 (batteria a 40,9 °C,
-  CPU limitata) e anche la ripresa, che non esegue codice cambiato, è più
-  lenta dello stesso fattore (circa 1,4). Da ripetere a telefono freddo.
+  aperti senza errori (sola lettura). Build Web release compilata; prova
+  sintetica di persistenza (`tools/web_persistence.mjs`, un giro): nessuna
+  modifica persa alla chiusura normale; avvio Web a freddo circa 410 ms.
+  Avvio Android, confronto nelle stesse condizioni fra il commit prima della
+  radice di composizione (`096a403`) e quello corrente, stessa versione,
+  installati uno dopo l'altro: a freddo mediana 310 ms prima (9 campioni,
+  249–403) e 291 ms dopo (15 campioni, 184–448); ripresa mediana 76 ms prima
+  e 75 ms dopo. Nessun peggioramento. I valori assoluti sono più alti di
+  quelli della 357 (142–230 ms) perché il telefono era in stato termico 3
+  con la batteria a 41,5 °C.
 - 6 dicembre 2026, branch `agent/audit-hardening`, build 357 (2.141.0), non
   ancora stabile: gestori globali degli errori, «Ultima chiusura dell'app» in
   Salute dati, registrazione di classe e codice nei `catch` del Calendario,

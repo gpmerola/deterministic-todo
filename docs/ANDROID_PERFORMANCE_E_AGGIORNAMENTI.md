@@ -384,3 +384,15 @@ Non sacrificare firma, hash, persistenza, funzioni corrette o determinismo per g
   un'integrazione applicativa effettiva;
 - nessun upgrade major di pacchetti è stato eseguito alla cieca: richiederebbe
   collaudo Android reale e non offre un beneficio prestazionale dimostrato.
+
+## Misura dell'avvio sul dispositivo
+
+`python3 tools/device_startup.py --serial <seriale>` misura tre avvii a
+freddo e tre riprese di Todo Test. La prima riga riporta temperatura della
+batteria e stato termico: confrontare due misure solo se coincidono. Con
+stato termico 2 o più il telefono limita il processore e gli stessi avvii
+risultano circa 1,4 volte più lenti (6 dicembre 2026). A schermo bloccato lo
+strumento si ferma, perché dietro la schermata di blocco l'avvio non viene
+misurato. Per valutare una modifica installare uno dopo l'altro, nella stessa
+sessione, il commit precedente e quello nuovo con la stessa versione.
+
