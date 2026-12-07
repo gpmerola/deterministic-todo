@@ -4,8 +4,16 @@ Aggiornato il 7 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- 7 dicembre 2026, branch `agent/remove-unused`, build 361 (2.145.0), non
-  stabile: rimossi cattura con AI (chiave, client e API per agenti restano),
+- 7 dicembre 2026, build 361 (2.145.0), **stabile pubblicata** da `main`
+  (commit `e828bf5`, PR 25 unita) su conferma `PUBBLICA` dell'utente, prima
+  release senza Google Play. Release
+  [47735487240](https://github.com/gpmerola/deterministic-todo/actions/runs/47735487240)
+  verde in ogni job. Disponibile: `release-info.json` Web e manifest Android
+  `v2.145.0` riportano versione 2.145.0, build 361 e lo stesso commit; i
+  quattro APK del manifest hanno SHA-256 uguale al digest degli asset
+  pubblicati. Non installato né provato a schermo su alcun dispositivo: il
+  Galaxy era senza ADB, quindi né Todo Test 2361 né l'APK stabile sono stati
+  verificati sul telefono. Contenuto: rimossi cattura con AI (chiave, client e API per agenti restano),
   canale Google Play (archiviato in `docs/archive/GOOGLE_PLAY.md`) e voci
   separate di manutenzione, ora riunite in **Impostazioni → Manutenzione**.
   Sul server non esiste una funzione Todoist da eliminare: la migrazione
