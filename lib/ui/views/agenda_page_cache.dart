@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../services/error_reporting.dart';
 
 /// Bounded page state shared by month, week and multi-week calendars.
 /// Eviction/invalidation also detaches pending reads: their late results cannot
@@ -70,7 +71,8 @@ class AgendaPageCache<T> extends ChangeNotifier {
       if (_disposed || !identical(_pages[page], entry)) return;
       entry.data = result;
       entry.stale = false;
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_page_load', error);
       if (_disposed || !identical(_pages[page], entry)) return;
       entry.failed = true;
     } finally {

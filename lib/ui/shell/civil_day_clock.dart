@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../domain/clock.dart';
 import '../../domain/task.dart';
 
 /// Current civil day for date-derived views.
@@ -12,7 +13,7 @@ import '../../domain/task.dart';
 /// polls. Timers can fire late while the process is suspended, so the shell
 /// also calls [refresh] when the app returns to the foreground.
 class CivilDayClock extends ChangeNotifier {
-  CivilDayClock({DateTime Function()? now}) : _now = now ?? DateTime.now {
+  CivilDayClock({DateTime Function()? now}) : _now = now ?? AppClock.now {
     _today = CivilDate.fromDateTime(_now());
     _arm();
   }

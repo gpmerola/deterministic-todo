@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/agenda.dart';
-import '../../domain/semble_availability.dart';
-import '../../domain/task.dart';
-import '../../services/semble_service.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/task.dart';
+import '../domain/semble_availability.dart';
+import '../services/semble_service.dart';
 
 /// Semble colours, one green family (build 300, user request): visits
 /// solid green, bookable time a light green tint, blocked time grey-green

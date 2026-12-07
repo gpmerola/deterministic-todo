@@ -6,17 +6,16 @@ import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
-import '../../domain/semble_bookings.dart' show SembleBookingEntry;
+import '../../domain/clock.dart';
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
-import '../../services/semble_service.dart' show SembleLayer;
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_cache.dart';
 import 'agenda_page_frame.dart';
-import 'agenda_semble_layer.dart';
 import 'agenda_weeks_view.dart' show mondayOf;
 import 'agenda_word_wrap.dart';
 import 'calendar_visit_group.dart';
@@ -158,7 +157,7 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
           onOpen: widget.onOpen,
           onLongPress: widget.onLongPress,
           onCreate: widget.onCreate,
-          now: widget.now ?? DateTime.now,
+          now: widget.now ?? AppClock.now,
         ),
       );
     },

@@ -26,7 +26,7 @@ legata alla rinomina.
 - Prima la nuova disponibilità si aggiungeva accanto all'indisponibilità
   dello stesso giorno, che in Semble prevale: il giorno restava bloccato.
   Ora `createSembleBlock(available: true)` legge le regole del giorno e
-  `planAvailabilityOver` (`lib/domain/semble_replace.dart`) decide: ogni
+  `planAvailabilityOver` (`lib/features/semble/domain/semble_replace.dart`) decide: ogni
   indisponibilità di un solo giorno che si sovrappone all'orario scelto
   viene tolta e le sue parti fuori dall'orario sono ricreate (tipo Other),
   così si apre solo la finestra scelta. Ordine: disponibilità, parti da
@@ -95,7 +95,7 @@ legata alla rinomina.
 - **Fonti.** `SembleLayer.refresh` prova nell'ordine: API con la chiave
   (regole e, con il cognome, prenotazioni); per le prenotazioni il link
   iCal (`SembleIcalClient`, una GET senza `x-token`, `parseSembleIcal` in
-  `domain/semble_ical.dart`); altrimenti nessuna prenotazione diretta
+  `features/semble/domain/semble_ical.dart`); altrimenti nessuna prenotazione diretta
   (`google`, build 313): restano gli eventi del calendario Google «Semble»,
   che uno script Apps Script dell'utente riempie dal feed iCal ogni 30
   minuti (verificato il 30 ottobre 2026: calendario di proprietà, eventi
@@ -173,11 +173,12 @@ legata alla rinomina.
   `AgendaViewMode.parse` porta a 4 settimane i nomi tolti o sconosciuti
   (preferenza v4, v3, v2 e backup). Il loader non legge più giorni: lo fanno
   le viste. Le parti comuni delle griglie sono in `agenda_chip.dart`.
-- **Semble.** `semble_service.dart` riesporta `semble_client.dart` (tutte le
+- **Semble.** Tutto in `lib/features/semble/` ([confini](SEMBLE.md)).
+  `semble_service.dart` riesporta `semble_client.dart` (tutte le
   operazioni ammesse elencate in un punto), `semble_settings.dart` e
   `semble_layer.dart`. Le conversioni ora di Londra ↔ istante
   (`londonWallClock`, `londonDigitsOf`, `sembleBlockFor`, `sembleZoneShift`)
-  sono in `domain/semble_time.dart`, con test sui due cambi d'ora.
+  sono in `features/semble/domain/semble_time.dart`, con test sui due cambi d'ora.
 
 ## Avviso in background per eventi in orario Semble — build 304
 
@@ -322,12 +323,12 @@ passo in **sola lettura**, Semble → Todo.
   alimentato dal feed iCal di Semble (script Apps Script esterno all'app) e
   sono eventi normali: il livello Semble non legge né duplica appuntamenti.
   Sono regole configurate, non la prova che uno slot sia libero.
-- **Dati.** `lib/domain/semble_availability.dart`, puro: `SembleRule`
+- **Dati.** `lib/features/semble/domain/semble_availability.dart`, puro: `SembleRule`
   (ricorrenza `daily`/`weekly` con `interval` e `daysOfTheWeek` 0 = domenica,
   date di inizio e fine, `exclusions`) e `sembleBandsFor`, che unisce le
   disponibilità e vi sottrae le indisponibilità. Forme sconosciute (altre
   frequenze, orari non validi) sono scartate, mai indovinate.
-- **Rete.** `lib/services/semble_service.dart`: `POST
+- **Rete.** `lib/features/semble/services/semble_service.dart`: `POST
   https://open.semble.io/graphql` con header `x-token`. Le sole operazioni
   inviate sono `query { __typename }` (verifica della chiave) e
   `availabilityRules(userIds, dateRange, pagination)` con i campi `id`,

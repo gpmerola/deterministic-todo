@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:deterministic_todo/domain/agenda.dart';
-import 'package:deterministic_todo/domain/semble_bookings.dart';
+import 'package:deterministic_todo/domain/clock.dart';
 import 'package:deterministic_todo/domain/task.dart';
-import 'package:deterministic_todo/services/semble_service.dart';
-import 'package:deterministic_todo/ui/semble_block.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_bookings.dart';
+import 'package:deterministic_todo/features/semble/services/semble_service.dart';
+import 'package:deterministic_todo/features/semble/ui/semble_block.dart';
 import 'package:deterministic_todo/ui/views/agenda_event_editor.dart';
 import 'package:deterministic_todo/ui/views/agenda_event_sheet.dart';
 import 'package:flutter/material.dart';
@@ -178,6 +179,11 @@ void main() {
     testWidgets('una disponibilità toglie l indisponibilità del giorno', (
       tester,
     ) async {
+      // The block is on 4 December 2026: it must not be over "now", or it
+      // is pruned (this test failed from 5 December until the clock was
+      // pinned).
+      AppClock.source = () => DateTime(2026, 12, 1, 9);
+      addTearDown(AppClock.reset);
       final settings = SembleSettings();
       await settings.save(key: 'k', userId: 'user1', roomId: 'room1');
       final calls = <(String, Object?)>[];

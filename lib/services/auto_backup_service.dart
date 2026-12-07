@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
+import '../data/local/integrity_check.dart';
+import '../domain/clock.dart';
 import 'diagnostic_log_service.dart';
 import 'export_service.dart';
 
@@ -124,8 +126,13 @@ final class AutoBackupService {
   AutoBackupService(
     this.db, {
     this.store = const MethodChannelBackupStore(),
+    this.integrity = quickCheck,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
+
+  /// `PRAGMA quick_check` before every copy (build 357); replaceable in
+  /// tests.
+  final IntegrityCheck integrity;
 
   static const interval = Duration(days: 7);
   static const retry = Duration(days: 1);
@@ -193,6 +200,13 @@ final class AutoBackupService {
   }
 
   Future<bool> _backupNow(DateTime now) async {
+    // A damaged database must not replace or rotate the copies kept so far.
+    await BackupIntegrityGate.ensure(
+      db,
+      purpose: 'auto_backup',
+      check: integrity,
+      now: () => now,
+    );
     // `exported_at` changes every time; the content hash ignores it.
     final (:bytes, contentHash: hash) = await ExportService(db).exportBackup();
     final previous = await _value(hashKey);

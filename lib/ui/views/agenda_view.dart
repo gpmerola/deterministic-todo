@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
 import '../../domain/agenda_request.dart';
-import '../../domain/semble_bookings.dart' show isSembleCalendar;
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../../services/agenda_backup.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/agenda_reminders.dart';
 import '../../services/agenda_service.dart';
 import '../../services/calendar_shortcut_service.dart' show CalendarLaunch;
+import '../../services/error_reporting.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
-import '../../services/semble_service.dart';
 import 'agenda_backup_sheet.dart';
 import 'agenda_calendar_picker.dart';
 import 'agenda_colors.dart';
@@ -24,7 +24,6 @@ import 'agenda_header.dart';
 import 'agenda_load_controller.dart';
 import 'agenda_month_jump.dart';
 import 'agenda_reminder_sheet.dart';
-import 'agenda_semble_layer.dart' show SemblePalette;
 import 'agenda_week_view.dart';
 import 'agenda_weeks_view.dart';
 
@@ -157,7 +156,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     if (target == null || access != AgendaAccess.granted || !mounted) return;
     notifier!.value = null;
     final day = CivilDate.fromDateTime(target.start);
-    if (sembleSupported) {
+    if (sembleAvailable) {
       // The sheet offers the block only once the bands are known.
       await SembleLayer.shared.refresh(today: widget.today, zoneLabel: zone);
     }
@@ -272,7 +271,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       }
       // Semble layer (build 285, browser from 326): read after the events,
       // never awaited.
-      if (sembleSupported && result.access == AgendaAccess.granted) {
+      if (sembleAvailable && result.access == AgendaAccess.granted) {
         unawaited(
           SembleLayer.shared.refresh(
             today: widget.today,
@@ -281,8 +280,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
           ),
         );
       }
-    } catch (_) {
-      // Deliberately not logged: messages may carry event details.
+    } catch (error) {
+      reportCaughtError('calendar_load', error);
+      // Class and platform code only: messages may carry event details.
       if (!mounted || generation != _generation) return;
       setState(() {
         loading = false;
@@ -324,7 +324,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                                         await widget.service.retryRequest(
                                           request.id,
                                         );
-                                      } catch (_) {
+                                      } catch (error) {
+                                        reportCaughtError(
+                                          'calendar_request_retry',
+                                          error,
+                                        );
                                         // Stays listed; can be tried again.
                                       }
                                       setDialogState(() {});
@@ -337,7 +341,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                                       await widget.service.dismissRequest(
                                         request.id,
                                       );
-                                    } catch (_) {
+                                    } catch (error) {
+                                      reportCaughtError(
+                                        'calendar_request_dismiss',
+                                        error,
+                                      );
                                       // Stays listed; the next load retries.
                                     }
                                     setDialogState(() {});

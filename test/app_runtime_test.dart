@@ -4,6 +4,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/main.dart';
 import 'package:deterministic_todo/services/app_runtime.dart';
+import 'package:deterministic_todo/ui/shell/app_services_scope.dart';
 import 'package:deterministic_todo/ui/views/upcoming_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ void main() {
     final state = tester.state(find.byType(TaskShell));
     remote.complete(client);
     await tester.pumpAndSettle();
-    final shell = tester.widget<TaskShell>(find.byType(TaskShell));
+    final shell = AppServicesScope.read(tester.element(find.byType(TaskShell)));
     expect(shell.syncClient, same(client));
     expect(shell.syncService, isNotNull);
     expect(identical(state, tester.state(find.byType(TaskShell))), isTrue);

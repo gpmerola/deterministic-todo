@@ -45,20 +45,37 @@ e API per agenti esterni, REST e MCP, senza telefono
 ## Struttura del codice
 
 - `lib/domain/` — regole pure: date civili, parser, ricorrenze, Calendario.
+- `lib/domain/clock.dart` — `AppClock`, unica fonte dell'ora (build 357);
+  i test fissano la data con `AppClock.source`.
 - `lib/data/local/` — Drift/SQLite (`database.g.dart` è generato:
   `make check-generated`).
+- `drift_schemas/` — schema di ogni `schemaVersion` (dump Drift e SQLite
+  completo) e `test/generated_migrations/` generato: dopo un cambio di schema
+  eseguire `make schema-dump` ([procedura](../drift_schemas/README.md)).
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
   Connessione in `sync_connection.dart`, politiche in `sync_policy.dart`,
-  orchestrazione in `sync_service.dart` (`_syncOnce` delega a
+  decisioni in `sync_machine.dart` (macchina a stati pura: fasi, pausa,
+  ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#macchina-a-stati-build-358)),
+  esecuzione in `sync_service.dart` (`_syncOnce` delega a
   `_uploadOutbox` e `_fullPull`). Preferenze condivise (eventi nascosti,
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
   `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
+- `lib/features/semble/` — tutto Semble (dominio, servizi, UI), raggiunto dal
+  resto dell'app solo tramite `semble.dart`; flag `SEMBLE`
+  ([confini](architecture/SEMBLE.md)). `make check` rifiuta altri import.
 - `lib/domain/agenda.dart` — modello e unione del Calendario; link a
   riunioni e Maps in `agenda_links.dart`, impaginazione giornaliera in
   `agenda_timeline.dart` (riesportati da `agenda.dart`).
-- `lib/ui/` — shell: `lib/main.dart` (circa 630 righe) tiene stato e ciclo
-  di vita di `_TaskShellState`; i flussi sono `part` in `ui/shell/` come
+- `lib/services/app_services.dart` — radice di composizione (build 358):
+  `AppServices` costruisce una sola volta i servizi dell'app (Calendario,
+  copie, creazione rapida, orologio del giorno, lavori in primo piano) da ciò
+  che `AppRuntime` ha aperto; `ui/shell/app_services_scope.dart` li fornisce
+  ai widget con un `InheritedWidget` (`AppServicesScope.read/of`). Un servizio
+  nuovo si aggiunge lì, non nello stato di un widget.
+- `lib/ui/` — shell: `lib/main.dart` (circa 600 righe) tiene il solo stato
+  d'interfaccia e il ciclo di vita di `_TaskShellState`, che legge i servizi
+  da `services`; i flussi sono `part` in `ui/shell/` come
   estensioni dello stato: `todo_app.dart` (tema), `shell_layout.dart`
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
   selezionata e riquadri attività), `shell_capture.dart` (✨ e ricerca),
@@ -72,8 +89,13 @@ e API per agenti esterni, REST e MCP, senza telefono
 - `android/runtracker` — contapassi (Room + Recording API, nessun GPS/BLE).
 - `android/h96remote` + `lib/features/h96_remote/` — telecomando TV isolato
   dietro flag, rimovibile ([H96_REMOTE](architecture/H96_REMOTE.md)).
-- `supabase/migrations/` — applicate a mano solo dopo consenso specifico;
-  test in `tools/sql-tests/`.
+- `supabase/migrations/` — applicate a mano solo dopo consenso specifico
+  ([procedura](operations/SUPABASE_MIGRATIONS.md)); test in `tools/sql-tests/`.
+  Dalla build 358 ogni file nuovo termina con la registrazione nel registro
+  (`tools/supabase_migrations.py stamp`, poi `write` per
+  `lib/data/sync/expected_server_migrations.g.dart`, generato);
+  `lib/data/sync/server_migrations.dart` confronta l'elenco del server per
+  Salute dati.
 - `web/` — `drift_worker.js` e `sqlite3.wasm` compilati: vanno rigenerati
   insieme a un aggiornamento di `drift`/`sqlite3`.
 
@@ -85,6 +107,13 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
 
 - `make check` (analisi, test Flutter, strumenti, link documentazione, SQL) e
   `make check-generated` prima di ogni commit funzionale.
+  `make check-timezones` ripete i test con i fusi di Londra, New York e
+  Sydney (la CI `verify` lo esegue sempre).
+- La versione di Flutter è solo in `.flutter-version` (workflow e
+  `make check-ci`); le azioni GitHub sono fissate per SHA con la versione in
+  commento e `.github/dependabot.yml` propone gli aggiornamenti settimanali
+  (mai uniti automaticamente): per cambiare Flutter si modifica quel file in
+  un commit dedicato.
 - Todo Test (`.dev`): `make todo-test`, ADB via USB o Debug wireless (Tailscale
   disinstallato il 19 novembre 2026)
   ([ADB_WIFI](operations/ADB_WIFI.md),

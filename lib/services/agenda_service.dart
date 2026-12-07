@@ -9,6 +9,7 @@ import '../data/local/database.dart';
 import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/agenda_request.dart';
+import '../domain/clock.dart';
 import '../domain/task.dart' show CivilDate;
 import 'agenda_tasks.dart';
 
@@ -51,7 +52,7 @@ class AgendaService {
     DeviceCalendar? calendar,
     DateTime Function()? now,
   }) : _calendar = calendar ?? DeviceCalendar.instance,
-       _now = now ?? DateTime.now;
+       _now = now ?? AppClock.now;
 
   /// `{calendarId: shown}` chosen in Agenda; device-local, never synced.
   static const calendarChoicesKey = 'agenda_calendar_choices';
@@ -645,7 +646,7 @@ class AgendaService {
           start: entry.start,
           allDay: entry.allDay,
         ),
-        DateTime.now(),
+        AppClock.now(),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show OrderingTerm;
 import '../data/task_repository.dart';
 import '../domain/agenda.dart';
 import '../domain/ai_capture.dart';
+import '../domain/clock.dart';
 import 'agenda_service.dart';
 import 'agenda_tasks.dart';
 
@@ -21,7 +22,7 @@ class AiCaptureActions {
   /// What the assistant may use: today, zone, projects, writable calendars
   /// shown in Agenda and their next 14 days of events (filters applied).
   Future<AiCaptureContext> context() async {
-    final now = DateTime.now();
+    final now = AppClock.now();
     final db = repository.db;
     final projects =
         await (db.select(db.projects)

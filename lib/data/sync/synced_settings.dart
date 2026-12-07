@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../domain/clock.dart';
 import '../local/database.dart';
 
 /// Preferences shared by the user's devices (build 352): hidden Calendar
@@ -16,7 +17,7 @@ import '../local/database.dart';
 /// ones only when newer (last writer wins per key, removals included).
 class SyncedSettings {
   SyncedSettings(this.db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? AppClock.now;
 
   final AppDatabase db;
   final DateTime Function() _clock;

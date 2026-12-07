@@ -6,14 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
-import '../../domain/semble_bookings.dart' show SembleBookingEntry;
+import '../../domain/clock.dart';
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
-import '../../services/semble_service.dart' show SembleLayer;
+import '../../services/error_reporting.dart';
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_frame.dart';
-import 'agenda_semble_layer.dart';
 import 'calendar_visit_group.dart';
 
 typedef AgendaDaysLoader =
@@ -171,7 +171,7 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
           onOpen: widget.onOpen,
           onLongPress: widget.onLongPress,
           onCreate: widget.onCreate,
-          now: widget.now ?? DateTime.now,
+          now: widget.now ?? AppClock.now,
         ),
       ),
       floatingActionButton: widget.onCreate == null
@@ -180,7 +180,7 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
               key: const ValueKey('agenda-day-new-event'),
               tooltip: 'Nuovo evento',
               onPressed: () {
-                final now = (widget.now ?? DateTime.now)();
+                final now = (widget.now ?? AppClock.now)();
                 final hour = shown == widget.today ? now.hour + 1 : 9;
                 unawaited(
                   widget
@@ -278,7 +278,8 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
           (await widget.loadDays(widget.day, 1)).firstOrNull ??
           AgendaDay(widget.day, const []);
       if (mounted) setState(() => data = next);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_day_load', error);
       // Never expose an exception that may carry event details.
       if (mounted) setState(() => failed = true);
     } finally {
@@ -289,7 +290,8 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
   Future<void> _open(AgendaEntry entry) async {
     try {
       await widget.onOpen(entry);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_day_open', error);
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           const SnackBar(content: Text('Impossibile aprire l\'evento.')),

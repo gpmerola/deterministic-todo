@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../domain/clock.dart';
 import '../domain/recurrence.dart';
 import '../domain/task.dart';
 import '../domain/task_planning.dart';
@@ -316,7 +317,7 @@ class TaskRepository {
     final title = rawTitle.trim();
     if (title.isEmpty) throw const FormatException('Il titolo è obbligatorio');
     final id = _uuid.v4();
-    final now = DateTime.now().toUtc().microsecondsSinceEpoch;
+    final now = AppClock.nowUtc().microsecondsSinceEpoch;
     final maxQuery = db.selectOnly(db.tasks)
       ..addColumns([db.tasks.position.max()]);
     final maxRow = await maxQuery.getSingle();
@@ -329,7 +330,7 @@ class TaskRepository {
           (status ??
                   legacyOpenStatus(
                     showDate,
-                    CivilDate.fromDateTime(DateTime.now()),
+                    CivilDate.fromDateTime(AppClock.now()),
                   ))
               .name,
       notes: Value(notes),
@@ -591,7 +592,7 @@ class TaskRepository {
   });
 
   Future<CivilDate?> setCompleted(Task task, bool completed) async {
-    final now = DateTime.now().toUtc().microsecondsSinceEpoch;
+    final now = AppClock.nowUtc().microsecondsSinceEpoch;
     await _update(
       task,
       TasksCompanion(
@@ -600,7 +601,7 @@ class TaskRepository {
               ? TaskStatus.completed.name
               : legacyOpenStatus(
                   task.showDate,
-                  CivilDate.fromDateTime(DateTime.now()),
+                  CivilDate.fromDateTime(AppClock.now()),
                 ).name,
         ),
         completedAt: Value(completed ? now : null),
@@ -608,7 +609,7 @@ class TaskRepository {
     );
     final rule = RecurrenceRule.decode(task.recurrence);
     if (completed && rule != null) {
-      final today = CivilDate.fromDateTime(DateTime.now());
+      final today = CivilDate.fromDateTime(AppClock.now());
       if (rule.type == RecurrenceType.afterCompletion) {
         final next = afterCompletionOccurrence(completedOn: today, rule: rule);
         await _insertOccurrence(task, next);
@@ -662,7 +663,7 @@ class TaskRepository {
   }
 
   Future<void> softDelete(Task task) async {
-    final now = DateTime.now().toUtc().microsecondsSinceEpoch;
+    final now = AppClock.nowUtc().microsecondsSinceEpoch;
     await _update(
       task,
       TasksCompanion(deletedAt: Value(now)),
@@ -724,7 +725,7 @@ class TaskRepository {
         ? _uuid.v4()
         : task.seriesId;
     final status = isOpenStatus(task.status) && showDate != task.showDate
-        ? legacyOpenStatus(showDate, CivilDate.fromDateTime(DateTime.now()))
+        ? legacyOpenStatus(showDate, CivilDate.fromDateTime(AppClock.now()))
         : null;
     await db.transaction(() async {
       await _update(
@@ -788,13 +789,13 @@ class TaskRepository {
   Future<int> _insertOccurrence(Task source, CivilDate date) async {
     final seriesId = source.seriesId ?? source.id;
     final id = recurringOccurrenceId(seriesId, date.toString());
-    final now = DateTime.now().toUtc().microsecondsSinceEpoch;
+    final now = AppClock.nowUtc().microsecondsSinceEpoch;
     final companion = TasksCompanion.insert(
       id: id,
       title: source.title,
       status: legacyOpenStatus(
         date.toString(),
-        CivilDate.fromDateTime(DateTime.now()),
+        CivilDate.fromDateTime(AppClock.now()),
       ).name,
       showDate: Value(date.toString()),
       timeMinutes: const Value(null),
@@ -891,7 +892,7 @@ class TaskRepository {
     final updated = Task.fromJson({
       ...current.toJson(),
       ...patch,
-      'updatedAt': DateTime.now().toUtc().microsecondsSinceEpoch,
+      'updatedAt': AppClock.nowUtc().microsecondsSinceEpoch,
       'logicalVersion': nextVersion,
       'deviceId': deviceId,
     });
@@ -997,7 +998,7 @@ class TaskRepository {
         final restored = snapshot.copyWith(
           logicalVersion: version,
           deviceId: deviceId,
-          updatedAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+          updatedAt: AppClock.nowUtc().microsecondsSinceEpoch,
         );
         await db
             .into(db.tasks)
@@ -1023,7 +1024,7 @@ class TaskRepository {
           entityId: id,
           operation: operation,
           payload: payload,
-          createdAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+          createdAt: AppClock.nowUtc().microsecondsSinceEpoch,
         ),
       );
 

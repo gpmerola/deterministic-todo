@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/task.dart';
-import '../../services/semble_service.dart';
+import '../../features/semble/semble.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/sync/sync_policy.dart';
 import '../domain/agenda.dart';
+import '../domain/clock.dart';
 import '../domain/task.dart';
 import 'agenda_service.dart';
 
@@ -83,7 +84,7 @@ class AgendaMirror {
     required this.client,
     required this.deviceId,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
 
   static const minInterval = Duration(minutes: 10);
   static const daysBack = 30;

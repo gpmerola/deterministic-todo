@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, ValueNotifier, visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
@@ -16,6 +17,7 @@ import 'realtime_versions.dart';
 import 'remote_batch_merge.dart';
 import 'remote_latency.dart';
 import 'sync_connection.dart';
+import 'sync_machine.dart';
 import 'sync_overview.dart';
 import 'sync_policy.dart';
 import 'sync_request_scope.dart';
@@ -27,6 +29,7 @@ import 'task_sync_writer.dart';
 export 'realtime_versions.dart';
 export 'remote_latency.dart';
 export 'sync_connection.dart' show RealtimeLink;
+export 'sync_machine.dart';
 export 'sync_policy.dart';
 export 'sync_status.dart';
 
@@ -79,25 +82,28 @@ class SyncService {
 
   /// Wall clock for the recovery window and latency samples.
   @visibleForTesting
-  DateTime Function() clock = () => DateTime.now().toUtc();
+  DateTime Function() clock = () => AppClock.nowUtc();
 
-  DateTime? _fastRecoveryUntil;
+  /// Every decision about when to check, retry, pause and resume: phases
+  /// and transitions without network or timers. This class executes them.
+  late final _machine = SyncMachine(
+    now: () => clock(),
+    fastRecoveryWindow: () => fastRecoveryWindow,
+    fastRetryDelay: () => fastRetryDelay,
+  );
 
-  /// Step of [syncRetryDelay]; it does not advance inside the window.
-  int _backoffStep = 0;
+  @visibleForTesting
+  SyncMachinePhase get machinePhase => _machine.phase;
 
-  void _openFastRecovery() =>
-      _fastRecoveryUntil = clock().add(fastRecoveryWindow);
+  bool get _disposed => _machine.disposed;
+  bool get _paused => _machine.paused;
 
   /// Last return to the foreground ([start] or [resume] after a pause).
   /// Remote rows sent before it are measured as catch-up, not as delay.
   DateTime? _openedAt;
 
   @visibleForTesting
-  bool get inFastRecovery {
-    final until = _fastRecoveryUntil;
-    return until != null && clock().isBefore(until);
-  }
+  bool get inFastRecovery => _machine.inFastRecovery;
 
   final _remoteLatency = ValueNotifier<RemoteChangeLatency?>(null);
 
@@ -142,8 +148,6 @@ class SyncService {
   Timer? _retryTimer;
   Future<void>? _realtimeRemoval;
   Future<void>? _inFlight;
-  bool _disposed = false;
-  bool _started = false;
   Future<void>? _disposing;
   final _scopes = <SyncRequestScope>{};
   final _operations = <Future<void>>{};
@@ -186,15 +190,7 @@ class SyncService {
     }
   }
 
-  bool _syncAgain = false;
-  bool _activePullAll = false;
-  bool _activeSnapshotStarted = false;
-  bool _activeHasUploads = false;
-  bool _pullAllRequested = false;
   SyncAlignment? _alignment;
-  bool _paused = false;
-  bool _flushUploads = false;
-  int _consecutiveFailures = 0;
   int _syncCycle = 0;
   DateTime? _lastFailureAt;
   String? _lastError;
@@ -262,6 +258,7 @@ class SyncService {
     onOffline: () {
       _retryTimer?.cancel();
       _retryTimer = null;
+      _machine.retryCancelled();
       _emit(
         SyncSnapshot(
           SyncPhase.offline,
@@ -281,12 +278,11 @@ class SyncService {
   /// check now instead of waiting for the backoff, and the following
   /// retries restart from the shortest step. Realtime is re-joined if lost.
   void _onNetworkChanged() {
-    if (_disposed || _paused || client.auth.currentUser == null) return;
+    if (!_machine.networkChanged(signedIn: client.auth.currentUser != null)) {
+      return;
+    }
     _retryTimer?.cancel();
     _retryTimer = null;
-    _consecutiveFailures = 0;
-    _backoffStep = 0;
-    _openFastRecovery();
     unawaited(_subscribeRealtime());
     unawaited(sync());
   }
@@ -322,8 +318,8 @@ class SyncService {
   }
 
   void start() {
-    if (_disposed || _started) return;
-    _started = true;
+    final outcome = _machine.start();
+    if (outcome == SyncStartOutcome.ignored) return;
     _authenticatedUserId = client.auth.currentUser?.id;
     _connection.start();
     _outbox = db.watchOutboxOperationIds().listen((operations) {
@@ -335,8 +331,7 @@ class SyncService {
       if (operations.isNotEmpty && hasNewWork) _scheduleOutboxSync();
     });
     // Started in background: [resume] performs the first check and timer.
-    if (_paused) return;
-    _openFastRecovery();
+    if (outcome == SyncStartOutcome.background) return;
     _openedAt = clock();
     if (client.auth.currentUser != null) {
       unawaited(_subscribeRealtime());
@@ -346,16 +341,16 @@ class SyncService {
   }
 
   void pause() {
-    if (_disposed || _paused) return;
     // A debounced edit, or one queued behind the active cycle, is sent now
     // instead of waiting for the next foreground: the other device sees it.
     // Edits left by a transient failure (retry scheduled) get one more try
     // too; rejected or conflicting entries wait for the user.
-    final unsentEdits =
-        _outboxTimer?.isActive == true ||
-        (_inFlight != null && _syncAgain) ||
-        (_retryTimer != null && _observedOutboxOperations.isNotEmpty);
-    _paused = true;
+    final outcome = _machine.pause(
+      outboxDebouncePending: _outboxTimer?.isActive == true,
+      hasUnsentWork: _observedOutboxOperations.isNotEmpty,
+      signedIn: client.auth.currentUser != null,
+    );
+    if (outcome == SyncPauseOutcome.ignored) return;
     _timer?.cancel();
     _timer = null;
     _outboxTimer?.cancel();
@@ -366,10 +361,9 @@ class SyncService {
     _retryTimer = null;
     unawaited(_suspendRealtime());
     unawaited(preferences.unsubscribe());
-    if (unsentEdits && client.auth.currentUser != null) {
-      _flushUploads = true;
+    if (outcome == SyncPauseOutcome.flushUploads) {
       unawaited(sync(pullAll: false));
-    } else if (_inFlight != null && !_activeHasUploads) {
+    } else if (outcome == SyncPauseOutcome.cancelReadOnlyCycle) {
       // A read-only check started by a brief foreground (for example the
       // unlock screen showing this app for a second) would otherwise run on
       // in background and fail when Android restricts the process. Resume
@@ -382,15 +376,13 @@ class SyncService {
   /// example a system dialog) keeps Realtime and only runs a check when the
   /// last success is older than [focusRefreshAfter].
   void resume() {
-    if (_disposed) return;
-    if (!_paused) {
+    final outcome = _machine.resume();
+    if (outcome == SyncResumeOutcome.ignored) return;
+    if (outcome == SyncResumeOutcome.wasActive) {
       _refreshIfStale();
       return;
     }
-    _paused = false;
-    _flushUploads = false;
     _preferencesDue = true;
-    _openFastRecovery();
     _openedAt = clock();
     _startTimer();
     unawaited(_restoreRealtimeAndSync());
@@ -403,13 +395,10 @@ class SyncService {
   int? _resumeFirstMs;
 
   void _refreshIfStale() {
-    if (!_started ||
-        _inFlight != null ||
-        _retryTimer != null ||
-        client.auth.currentUser == null) {
+    if (!_machine.idleForFocusCheck || client.auth.currentUser == null) {
       return;
     }
-    final now = DateTime.now().toUtc();
+    final now = AppClock.nowUtc();
     bool recent(DateTime? at) =>
         at != null && now.difference(at) < focusRefreshAfter;
     // A failing server is not asked again at every focus either.
@@ -595,25 +584,19 @@ class SyncService {
   /// [freshSnapshot] requires a remote read that starts after this call. A
   /// full check whose remote snapshot is already under way cannot satisfy it.
   Future<void> sync({bool pullAll = true, bool freshSnapshot = false}) {
-    if (_disposed) return Future.value();
-    final active = _inFlight;
-    if (active != null) {
-      // Join an existing full check. Startup/auth/connectivity must not queue
-      // another identical scan. New outbox work still gets a trailing upload.
-      if (!pullAll ||
-          !_activePullAll ||
-          (freshSnapshot && _activeSnapshotStarted)) {
-        _syncAgain = true;
-        if (pullAll) _pullAllRequested = true;
-      }
-      return active;
+    switch (_machine.request(pullAll: pullAll, freshSnapshot: freshSnapshot)) {
+      case SyncRequestOutcome.ignored:
+        return Future.value();
+      case SyncRequestOutcome.joined:
+        return _inFlight!;
+      case SyncRequestOutcome.begun:
+        final operation = _syncUntilQuiet();
+        _inFlight = operation;
+        return operation.whenComplete(() {
+          _inFlight = null;
+          _machine.runReleased();
+        });
     }
-    if (pullAll) _pullAllRequested = true;
-    final operation = _syncUntilQuiet();
-    _inFlight = operation;
-    return operation.whenComplete(() {
-      if (identical(_inFlight, operation)) _inFlight = null;
-    });
   }
 
   /// Explicit user repair: the next full check ignores bucket fingerprints
@@ -643,18 +626,11 @@ class SyncService {
   Future<void> _syncUntilQuiet() async {
     try {
       do {
-        _syncAgain = false;
-        // While paused only pending uploads are flushed; the full check
-        // stays requested for the next foreground cycle.
-        final pullAll = _pullAllRequested && !_paused;
-        if (pullAll) _pullAllRequested = false;
-        _activePullAll = pullAll;
-        _activeSnapshotStarted = false;
-        _activeHasUploads = true; // Until the cycle has read the outbox.
+        final pullAll = _machine.beginCycle();
         await _runScoped(() => _syncOnce(pullAll: pullAll));
-      } while (_syncAgain && !_disposed && (!_paused || _flushUploads));
+      } while (_machine.cycleEnded());
     } finally {
-      if (_paused) _flushUploads = false;
+      _machine.runSettled();
     }
   }
 
@@ -702,19 +678,19 @@ class SyncService {
             ]))
             .get();
     _requests.check();
-    _activeHasUploads = entries.isNotEmpty;
+    _machine.outboxRead(hasUploads: entries.isNotEmpty);
     final cycle = ++_syncCycle;
     var stage = SyncStage.projects;
     final oldestOutboxAgeMs = syncOutboxOldestAgeMs(
       entries.map((entry) => entry.createdAt),
-      DateTime.now().toUtc(),
+      AppClock.nowUtc(),
     );
     _emit(
       SyncSnapshot(
         SyncPhase.syncing,
         pending: entries.length,
         stage: stage,
-        consecutiveFailures: _consecutiveFailures,
+        consecutiveFailures: _machine.consecutiveFailures,
       ),
     );
     unawaited(
@@ -739,6 +715,7 @@ class SyncService {
         (next) => stage = next,
       );
       stage = SyncStage.taskPull;
+      if (pullAll) _machine.pullStarted();
       var remoteCount = 0;
       int? divergedBuckets;
       if (pullAll) {
@@ -765,11 +742,9 @@ class SyncService {
           .map((e) => e.entityId)
           .toSet()
           .length;
-      final now = DateTime.now().toUtc();
+      final now = AppClock.nowUtc();
       timer.stop();
-      final recoveredFailures = _consecutiveFailures;
-      _consecutiveFailures = 0;
-      _backoffStep = 0;
+      final recoveredFailures = _machine.succeeded();
       _retryTimer?.cancel();
       _retryTimer = null;
       if (recoveredFailures > 0) _lastRecoveryAt = now;
@@ -873,7 +848,7 @@ class SyncService {
       }
       timer.stop();
       final errorCode = safeSyncErrorCode(error);
-      final failedAt = DateTime.now().toUtc();
+      final failedAt = AppClock.nowUtc();
       final transient = isTransientSyncError(error);
       final retryDelay = transient ? _scheduleRetry() : null;
       final retryAt = retryDelay == null ? null : failedAt.add(retryDelay);
@@ -893,7 +868,7 @@ class SyncService {
           lastFailureStage: stage,
           lastRecovery: _lastRecoveryAt,
           retryAt: retryAt,
-          consecutiveFailures: _consecutiveFailures,
+          consecutiveFailures: _machine.consecutiveFailures,
           errorClass: safeSyncErrorClass(error),
         ),
       );
@@ -938,7 +913,7 @@ class SyncService {
             ..._requests.pullDiagnostics,
             'network_state': networkState,
             'auth_state': syncAuthState(client.auth.currentSession),
-            'failure_index': _consecutiveFailures,
+            'failure_index': _machine.consecutiveFailures,
             'retry_delay_ms': retryDelay?.inMilliseconds,
             'retry_at': retryAt?.toIso8601String(),
             'outbox_oldest_age_ms': oldestOutboxAgeMs,
@@ -1070,7 +1045,7 @@ class SyncService {
   ) async {
     var remoteCount = 0;
     int? divergedBuckets;
-    _activeSnapshotStarted = true;
+    _machine.snapshotStarted();
     enter(SyncStage.overview, remoteCount);
     // A connection that died while the device slept can hang without an
     // error. The first check gives up early and retries; after a failure the
@@ -1078,7 +1053,7 @@ class SyncService {
     final overview = await SyncOverview.fetch(
       client,
       _requests,
-      timeout: _consecutiveFailures == 0 ? firstCheckTimeout : null,
+      timeout: _machine.consecutiveFailures == 0 ? firstCheckTimeout : null,
     );
     final repair = await needsRemoteNullRepair(db);
     enter(SyncStage.projects, remoteCount);
@@ -1150,7 +1125,7 @@ class SyncService {
       );
       _alignment = SyncAlignment(
         divergedBuckets,
-        checkedAt: DateTime.now().toUtc(),
+        checkedAt: AppClock.nowUtc(),
         contentChecked: changed.version >= taskFingerprintV2,
       );
     } else if (repair && overview != null) {
@@ -1164,7 +1139,7 @@ class SyncService {
       );
       _alignment = SyncAlignment(
         divergedBuckets,
-        checkedAt: DateTime.now().toUtc(),
+        checkedAt: AppClock.nowUtc(),
         contentChecked: overview.taskVersion >= taskFingerprintV2,
         repaired: true,
       );
@@ -1260,15 +1235,14 @@ class SyncService {
   }
 
   Duration? _scheduleRetry() {
-    if (_disposed || _paused || client.auth.currentUser == null) return null;
+    final delay = _machine.transientFailure(
+      signedIn: client.auth.currentUser != null,
+    );
+    if (delay == null) return null;
     _retryTimer?.cancel();
-    final delay = inFastRecovery
-        ? fastRetryDelay
-        : syncRetryDelay(_backoffStep++);
-    _consecutiveFailures++;
     _retryTimer = Timer(delay, () {
       _retryTimer = null;
-      if (!_disposed && !_paused) unawaited(sync());
+      if (_machine.retryFired()) unawaited(sync());
     });
     return delay;
   }
@@ -1359,8 +1333,7 @@ class SyncService {
   Future<void> dispose() => _disposing ??= _dispose();
 
   Future<void> _dispose() async {
-    _disposed = true;
-    _syncAgain = false;
+    _machine.dispose();
     _cancelRequests();
     _timer?.cancel();
     _outboxTimer?.cancel();

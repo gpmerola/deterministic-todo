@@ -60,7 +60,7 @@ class SettingsView extends StatelessWidget {
           .insertOnConflictUpdate(
             AppSettingsCompanion.insert(
               key: 'last_backup_at',
-              value: DateTime.now().toUtc().toIso8601String(),
+              value: AppClock.nowUtc().toIso8601String(),
             ),
           );
     }
@@ -421,7 +421,7 @@ class SettingsView extends StatelessWidget {
             .insertOnConflictUpdate(
               AppSettingsCompanion.insert(
                 key: 'last_todoist_import_at',
-                value: DateTime.now().toUtc().toIso8601String(),
+                value: AppClock.nowUtc().toIso8601String(),
               ),
             );
         if (!context.mounted) return;
@@ -570,6 +570,9 @@ class SettingsView extends StatelessWidget {
         onDisconnect: syncClient == null
             ? null
             : () => syncClient!.auth.signOut(),
+        serverMigrations: syncClient == null
+            ? null
+            : () => readServerMigrations(syncClient!),
       ),
     ),
   );
@@ -645,10 +648,10 @@ class SettingsView extends StatelessWidget {
         ),
       ),
       const SettingsHeading('Strumenti'),
-      if (sembleSupported) ...[
+      if (sembleAvailable) ...[
         // Android (build 285) and browser (build 326), like the Calendar
         // layer it feeds; the key never leaves the device that saved it.
-        if (sembleSupported)
+        if (sembleAvailable)
           ListTile(
             key: const ValueKey('settings-semble'),
             leading: const Icon(Icons.event_available_outlined),

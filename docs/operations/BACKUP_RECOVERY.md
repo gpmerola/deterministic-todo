@@ -7,11 +7,18 @@ Prima di reset, reimport Todoist o manutenzione Supabase esportare JSON e
 verificare che il file sia leggibile. Non inserirlo nel repository.
 
 Dalla build 330 ogni telefono Android collegato a Supabase salva anche una copia
-giornaliera nel cloud (ultime 14, solo se cambiata): per ripristinarla su un
+giornaliera nel cloud (solo se cambiata; ultime 14, oppure 7 giornaliere, 4
+settimanali e 6 mensili dopo la migrazione `202612060001`): per ripristinarla su un
 telefono nuovo collegare lo stesso account, aprire Impostazioni → Dati e
 manutenzione → Backup nel cloud e scegliere la copia; segue anteprima e
 conferma. Contratto e limiti:
 [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backup-nel-cloud-android-con-account-build-330).
+
+Dalla build 357 nessuna copia automatica, locale o nel cloud, viene creata
+se `PRAGMA quick_check` segnala un database danneggiato: Salute dati mostra
+«Database locale da controllare» e le copie esistenti restano dove sono. In
+quel caso esportare subito un JSON (se l'export riesce), non disinstallare
+l'app e ripristinare l'ultima copia valida su un'installazione pulita.
 
 ## Dispositivo
 

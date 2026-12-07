@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/sync/synced_settings.dart';
-import '../domain/agenda.dart';
+import '../../../data/sync/synced_settings.dart';
+import '../../../domain/agenda.dart';
+import '../../../domain/clock.dart';
+import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
-import '../domain/task.dart';
 import 'semble_client.dart';
 import 'semble_ical_client.dart';
 import 'semble_settings.dart';
@@ -154,7 +155,7 @@ class SembleLayer extends ChangeNotifier {
   List<AgendaEntry> Function(List<AgendaEntry> merged)? adjustEntries(
     List<AgendaCalendar> calendars,
     Set<String> hiddenCalendarIds, {
-    DateTime Function() now = DateTime.now,
+    DateTime Function() now = AppClock.now,
   }) {
     _sembleCalendarIds = {
       for (final calendar in calendars)
@@ -217,7 +218,7 @@ class SembleLayer extends ChangeNotifier {
   Set<String> overlapsFor(
     CivilDate day,
     Iterable<AgendaEntry> entries, {
-    DateTime Function() now = DateTime.now,
+    DateTime Function() now = AppClock.now,
     bool includeIgnored = false,
   }) {
     final bands = _bandsOf(day);
@@ -283,7 +284,7 @@ class SembleLayer extends ChangeNotifier {
     required CivilDate today,
     String? zoneLabel,
     bool force = false,
-    DateTime Function() now = DateTime.now,
+    DateTime Function() now = AppClock.now,
   }) {
     // Unknown zone (null) keeps the last answer.
     final zoneMatches = zoneLabel == null

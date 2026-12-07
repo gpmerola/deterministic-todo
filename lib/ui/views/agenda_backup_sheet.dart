@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../services/agenda_backup.dart';
+import '../../services/error_reporting.dart';
 
 /// Status of the Supabase backup of Todo's own Agenda data, with "Salva
 /// ora", "Ripristina" and, when the account holds a backup this phone has
@@ -48,7 +49,8 @@ class _AgendaBackupSheetState extends State<_AgendaBackupSheet> {
     try {
       final value = await widget.backup.remote();
       if (mounted) setState(() => remote = value);
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_backup_read', error);
       if (mounted) setState(() => message = 'Backup non raggiungibile ora.');
     } finally {
       if (mounted) setState(() => loading = false);
@@ -65,7 +67,8 @@ class _AgendaBackupSheetState extends State<_AgendaBackupSheet> {
       if (!mounted) return;
       setState(() => message = text);
       await _read();
-    } catch (_) {
+    } catch (error) {
+      reportCaughtError('calendar_backup_action', error);
       if (mounted) setState(() => message = 'Operazione non riuscita.');
     } finally {
       if (mounted) setState(() => working = false);

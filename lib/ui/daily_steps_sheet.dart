@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/clock.dart';
 import '../services/run_tracker_service.dart';
 
 /// Compact detail opened from the step ring; replaces the archived Movimento tab.
@@ -63,7 +64,7 @@ class DailyStepsSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              stepCollectionLabel(progress, DateTime.now()),
+              stepCollectionLabel(progress, AppClock.now()),
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 8),

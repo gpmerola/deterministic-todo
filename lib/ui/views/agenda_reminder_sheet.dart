@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/agenda_reminders.dart';
+import '../../services/error_reporting.dart';
 
 class AgendaReminderSheet extends StatefulWidget {
   const AgendaReminderSheet({required this.reminders, super.key});
@@ -46,7 +47,8 @@ class _AgendaReminderSheetState extends State<AgendaReminderSheet>
           error = null;
         });
       }
-    } catch (_) {
+    } catch (failure) {
+      reportCaughtError('calendar_reminders_read', failure);
       if (mounted) {
         setState(() => error = 'Impossibile leggere lo stato dei promemoria.');
       }
@@ -61,7 +63,8 @@ class _AgendaReminderSheetState extends State<AgendaReminderSheet>
     try {
       await widget.reminders.setEnabled(value);
       if (value) await widget.reminders.requestPermissions(automatic: true);
-    } catch (_) {
+    } catch (failure) {
+      reportCaughtError('calendar_reminders_toggle', failure);
       if (mounted) {
         setState(() => error = 'Promemoria non aggiornati. Riprova.');
       }
@@ -113,7 +116,8 @@ class _AgendaReminderSheetState extends State<AgendaReminderSheet>
                 try {
                   await widget.reminders.requestPermissions();
                   await _load();
-                } catch (_) {
+                } catch (failure) {
+                  reportCaughtError('calendar_reminders_permission', failure);
                   if (mounted) {
                     setState(
                       () => error =

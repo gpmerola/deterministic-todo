@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../domain/clock.dart';
 import 'diagnostic_store.dart';
 
 Future<DiagnosticStore> createDiagnosticStore({required int maxBytes}) async {
@@ -15,7 +16,7 @@ Future<DiagnosticStore> createDiagnosticStore({required int maxBytes}) async {
 
 class FileDiagnosticStore implements DiagnosticStore {
   FileDiagnosticStore(this.file, this.maxBytes, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+    : _now = now ?? AppClock.now;
 
   final File file;
   final int maxBytes;

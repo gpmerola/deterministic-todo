@@ -58,7 +58,20 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - La UI usa SQLite locale come fonte di verità e non aspetta mai la rete.
 - Non introdurre riordini, riprogrammazioni, completamenti o eliminazioni implicite.
 - Il calendario Android è un’integrazione esplicita: SQLite resta fonte di verità. Preferire il calendario Google primario già configurato nel sistema, memorizzare l’ID evento e aggiornare lo stesso evento senza duplicati.
+- L'ora corrente si legge solo da `AppClock` (`lib/domain/clock.dart`) o da un
+  parametro `DateTime Function()` che lo usa come predefinito: `make check`
+  rifiuta `DateTime.now` altrove in `lib/` (`tools/check_clock.py`). I test con
+  date fisse sostituiscono `AppClock.source` e lo ripristinano con
+  `AppClock.reset`.
 - Usare sempre identificatori IANA del fuso forniti dal sistema operativo; non salvare abbreviazioni ambigue e non usare Google Calendar come fonte dell’ora.
+- Ogni cambio di schema SQLite richiede una nuova `schemaVersion`, il passo
+  in `onUpgrade` e `make schema-dump`: i file in `drift_schemas/` delle
+  versioni passate non si modificano mai.
+- Ogni nuova migrazione in `supabase/migrations/` termina con la propria
+  registrazione: `python3 tools/supabase_migrations.py stamp <file>` e poi
+  `write`. I file già comunicati o applicati non si modificano; `make check`
+  rifiuta piedi mancanti o impronte vecchie
+  (`docs/operations/SUPABASE_MIGRATIONS.md`).
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.
 
@@ -98,6 +111,17 @@ Il telecomando del TV Box H96 Max, con la sezione Luce per la lampadina WiZ
 Supabase; nessun lavoro all'avvio o in background, nessun log del testo
 digitato, solo rete locale. Procedura di rimozione ed estrazione in
 `docs/architecture/H96_REMOTE.md`.
+
+## Semble
+
+Tutto il codice Semble sta in `lib/features/semble/` (dominio, servizi, UI),
+con flag `SEMBLE`. Il resto dell'app, Calendario compreso, importa soltanto
+`lib/features/semble/semble.dart`: un simbolo nuovo si espone lì, e
+`make check` (`tools/check_feature_boundaries.py`) rifiuta ogni altro import.
+Non rinominare le chiavi `semble_*` in `app_settings` né la voce del
+Keystore; nessuna chiamata a Semble all'avvio o in background e nessuna
+scrittura sul Semble reale nei test. Dettagli in
+`docs/architecture/SEMBLE.md`.
 
 ## Modulo movimento e Amazfit
 

@@ -792,7 +792,7 @@ class _TaskEditorState extends State<TaskEditor> {
 
   Future<void> _pickShowDate() async {
     final current = showDate.text.isEmpty
-        ? DateTime.now()
+        ? AppClock.now()
         : CivilDate.parse(showDate.text).asLocalDate;
     final picked = await showDatePicker(
       context: context,

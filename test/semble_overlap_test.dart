@@ -1,8 +1,8 @@
 import 'package:deterministic_todo/domain/agenda.dart';
-import 'package:deterministic_todo/domain/semble_availability.dart';
 import 'package:deterministic_todo/domain/task.dart';
-import 'package:deterministic_todo/services/semble_conflicts.dart';
-import 'package:deterministic_todo/services/semble_service.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_availability.dart';
+import 'package:deterministic_todo/features/semble/services/semble_conflicts.dart';
+import 'package:deterministic_todo/features/semble/services/semble_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 

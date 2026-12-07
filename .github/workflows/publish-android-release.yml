@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Scrivi PUBBLICA per confermare la release coordinata'
+        description: 'PUBBLICA per la release coordinata; PROVA per una prova a vuoto che compila e verifica tutto senza pubblicare nulla'
         required: true
         type: string
 
@@ -21,8 +21,10 @@ jobs:
   # Fast gate (build 354): version checks only, so builds start at once and
   # run alongside the full verification; nothing is published until both
   # have passed.
+  # PROVA (build 359) runs prepare, verify, android-tests and the three
+  # builds, then stops: every job that publishes requires PUBBLICA itself.
   prepare:
-    if: inputs.confirmation == 'PUBBLICA'
+    if: inputs.confirmation == 'PUBBLICA' || inputs.confirmation == 'PROVA'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -30,7 +32,7 @@ jobs:
       build: ${{ steps.version.outputs.build }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Validate unpublished version
         id: version
@@ -55,17 +57,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # SQLite native libraries fetched by the sqlite3 build hook, kept
       # between runs (build 354): two downloads arrived corrupted on 1 Dec
       # 2026 and the hook's hash check stopped the build. Cached copies
       # are the ones that already passed that check.
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.44.7
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
           cache: true
 
       - name: Verify once for both platforms
@@ -87,24 +93,28 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # SQLite native libraries fetched by the sqlite3 build hook, kept
       # between runs (build 354): two downloads arrived corrupted on 1 Dec
       # 2026 and the hook's hash check stopped the build. Cached copies
       # are the ones that already passed that check.
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
 
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.44.7
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
           cache: true
 
       - name: Android JVM tests
@@ -125,13 +135,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.44.7
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
           cache: true
 
       - name: Build web client
@@ -155,10 +169,10 @@ jobs:
           BUILD: ${{ needs.prepare.outputs.build }}
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: Upload web client
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
           path: build/web
 
@@ -169,24 +183,28 @@ jobs:
     environment: android-release
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # SQLite native libraries fetched by the sqlite3 build hook, kept
       # between runs (build 354): two downloads arrived corrupted on 1 Dec
       # 2026 and the hook's hash check stopped the build. Cached copies
       # are the ones that already passed that check.
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
 
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.44.7
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
           cache: true
 
       - name: Prepare stable release signing
@@ -222,7 +240,7 @@ jobs:
           cp build/app/outputs/bundle/playRelease/app-play-release.aab play-release/DeterministicTodo-Android.aab
 
       - name: Upload Play bundle immediately
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: play-release-${{ needs.prepare.outputs.version }}
           path: play-release/
@@ -230,7 +248,7 @@ jobs:
           if-no-files-found: error
 
       - name: Preserve private Play symbols
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dart-symbols-play-${{ needs.prepare.outputs.version }}
           path: build/private-symbols/play/
@@ -244,24 +262,28 @@ jobs:
     environment: android-release
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # SQLite native libraries fetched by the sqlite3 build hook, kept
       # between runs (build 354): two downloads arrived corrupted on 1 Dec
       # 2026 and the hook's hash check stopped the build. Cached copies
       # are the ones that already passed that check.
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
 
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.44.7
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
           cache: true
 
       - name: Prepare stable release signing
@@ -291,7 +313,10 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             unzip -l "$UNIVERSAL" | grep -q "lib/$abi/libflutter.so"
           done
-          ! unzip -l "$UNIVERSAL" | grep -q 'lib/x86/'
+          if unzip -l "$UNIVERSAL" | grep -q 'lib/x86/'; then
+            echo "The universal fallback must not carry x86 libraries" >&2
+            exit 1
+          fi
           python3 tools/check_release_budgets.py \
             build/app/outputs/flutter-apk/app-arm64-v8a-direct-release.apk \
             build/app/outputs/flutter-apk/app-armeabi-v7a-direct-release.apk \
@@ -303,7 +328,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Preserve private Dart symbols
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dart-symbols-${{ needs.prepare.outputs.version }}
           path: build/private-symbols/
@@ -332,7 +357,7 @@ jobs:
             --output release-assets/manifest.json
 
       - name: Upload staged Android release
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android-release-${{ needs.prepare.outputs.version }}
           path: release-assets/
@@ -341,6 +366,7 @@ jobs:
 
   deploy-web:
     needs: [prepare, verify, android-tests, build-web, build-android]
+    if: inputs.confirmation == 'PUBBLICA'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -348,7 +374,7 @@ jobs:
     steps:
       - name: Deploy coordinated web release
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
         with:
           # deploy-pages enforces a hard maximum of ten minutes.
           timeout: 600000
@@ -374,6 +400,7 @@ jobs:
 
   publish-android:
     needs: [prepare, verify, android-tests, build-play, build-android, deploy-web]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     environment: android-release
     env:
@@ -384,13 +411,13 @@ jobs:
         run: test -n "$GH_TOKEN"
 
       - name: Download staged Android release
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: android-release-${{ needs.prepare.outputs.version }}
           path: release-assets
 
       - name: Download staged Play bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: play-release-${{ needs.prepare.outputs.version }}
           path: release-assets
@@ -416,12 +443,13 @@ jobs:
 
   publish-google-play:
     needs: [prepare, verify, android-tests, build-play]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: android-release
     steps:
       - name: Download staged Play bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: play-release-${{ needs.prepare.outputs.version }}
           path: release-assets
@@ -432,8 +460,7 @@ jobs:
         run: test -n "$PLAY_SERVICE_ACCOUNT_JSON"
 
       - name: Publish automatically to the internal test track
-        # v1.1.5 pinned to its immutable commit.
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.deterministic.todo.deterministic_todo
@@ -443,6 +470,7 @@ jobs:
 
   verify-release-parity:
     needs: [prepare, verify, android-tests, deploy-web, publish-android, publish-google-play]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     steps:
       - name: Compare public Android and web identities

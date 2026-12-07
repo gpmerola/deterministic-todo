@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/clock.dart';
 import '../../services/agenda_marks.dart';
+import '../../services/error_reporting.dart';
 
 /// Top of Today: up to two appointments on compact one-line rows; what
 /// does not fit becomes "+N" and an all-day count on the right (build 315).
@@ -84,8 +86,10 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     try {
       final next = await widget.loadEntries();
       if (mounted) setState(() => entries = next);
-    } catch (_) {
-      // Not logged: entries carry event titles. The strip stays hidden.
+    } catch (error) {
+      reportCaughtError('calendar_today_strip', error);
+      // Class and code only: entries carry event titles. The strip stays
+      // hidden.
     }
   }
 
@@ -96,7 +100,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     _tick?.cancel();
     _tick = null;
     if (!counting) return;
-    final now = (widget.now ?? DateTime.now)();
+    final now = (widget.now ?? AppClock.now)();
     _tick = Timer(Duration(seconds: 60 - now.second, milliseconds: 50), () {
       if (mounted) setState(() {});
     });
@@ -106,7 +110,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
   Widget build(BuildContext context) {
     final all = entries;
     if (all == null) return const SizedBox.shrink();
-    final now = (widget.now ?? DateTime.now)();
+    final now = (widget.now ?? AppClock.now)();
     final events = [
       for (final entry in all)
         if (!entry.isTask) entry,

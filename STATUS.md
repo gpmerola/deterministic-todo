@@ -1,9 +1,57 @@
 # Stato corrente
 
-Aggiornato il 1 dicembre 2026. Solo esiti validi oggi; la cronologia delle
+Aggiornato il 6 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 7 dicembre 2026, branch `agent/audit-hardening`, build 359 (2.143.0):
+  «Verifica ora» per l'integrità in Salute dati, actionlint e prova con
+  Semble e Telecomando spenti in CI, prova a vuoto `PROVA` della release.
+  Esiti di consegna e release nelle righe aggiunte sotto questa.
+- 6 dicembre 2026, branch `agent/audit-hardening`, build 358 (2.142.0), non
+  ancora stabile, nessun cambiamento di comportamento salvo la riga «Funzioni
+  del server» in Salute dati: storico degli schemi Drift 1–11 con test di
+  migrazione, registro delle migrazioni Supabase (non applicato), sync come
+  macchina a stati (`sync_machine.dart`), radice di composizione
+  (`AppServices`), Semble in `lib/features/semble` con controllo dei confini.
+  `make check` verde con 796 test, `make check-generated` verde. Todo Test
+  2358 installato via ADB (USB) sul Galaxy con dati preservati e verificato a
+  schermo: 1318 attività, 6 progetti, 0 modifiche in attesa, sync
+  «Aggiornata», Salute dati mostra «Funzioni del server: Aggiornate (19
+  migrazioni)» e «Ultima chiusura dell'app», pagina Semble e Calendario
+  aperti senza errori (sola lettura). Build Web release compilata; prova
+  sintetica di persistenza (`tools/web_persistence.mjs`, un giro): nessuna
+  modifica persa alla chiusura normale; avvio Web a freddo circa 410 ms.
+  Avvio Android, confronto nelle stesse condizioni fra il commit prima della
+  radice di composizione (`096a403`) e quello corrente, stessa versione,
+  installati uno dopo l'altro: a freddo mediana 310 ms prima (9 campioni,
+  249–403) e 291 ms dopo (15 campioni, 184–448); ripresa mediana 76 ms prima
+  e 75 ms dopo. Nessun peggioramento. I valori assoluti sono più alti di
+  quelli della 357 (142–230 ms) perché il telefono era in stato termico 3
+  con la batteria a 41,5 °C.
+- 6 dicembre 2026, branch `agent/audit-hardening`, build 357 (2.141.0), non
+  ancora stabile: gestori globali degli errori, «Ultima chiusura dell'app» in
+  Salute dati, registrazione di classe e codice nei `catch` del Calendario,
+  `PRAGMA quick_check` prima delle copie automatiche, orologio unico
+  (`AppClock`) con test su tre fusi, versione di Flutter in `.flutter-version`,
+  azioni fissate per SHA e Dependabot. `make check` verde con 735 test (più
+  due ripetizioni complete con i fusi di New York e Sydney). Todo Test 2357
+  installato via ADB (USB) sul Galaxy: dati intatti (1318 attività, 6
+  progetti, 0 modifiche in attesa, sync «Aggiornata»), Salute dati mostra
+  «Ultima chiusura dell'app: Aggiornamento dell'app», Calendario caricato
+  senza errori, Semble letto (49 regole, 24 prenotazioni). Non verificato a
+  schermo: la riga «Integrità del database», che compare solo dopo la
+  prossima copia automatica (nessuna copia forzata sui dati reali). Avvio
+  misurato con `tools/device_startup.py`: a freddo 142–230 ms, ripresa
+  51–67 ms.
+- Migrazioni Supabase del 6 dicembre 2026 applicate in produzione
+  dall'utente, prima `202612060001_todo_cloud_backup_tiers.sql` (SHA-256
+  `98e873cc188c4a484702eee0881667d220684310022d516b85995480470699fd`) poi
+  `202612060002_schema_migrations.sql` (SHA-256 del file
+  `28f1c35e3b051cbb8851d1c22dc28bd662675edc584750c6d64fd1951fbea600`).
+  Verifica: il client 2358 legge dal registro 19 migrazioni, tutte con
+  l'impronta attesa (6 dicembre, 23:32 ora locale). Da qui le copie nel cloud
+  usano gli scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
 - Stabile: 2.139.0 / 354 (Web, APK diretti, Play interno), 1 dicembre 2026. Todo Test: 2354
   pubblicato sul manifest rolling (telefono non collegato via ADB). Backup giornaliero nel cloud Supabase
   (ultime 14 copie, ripristino da Impostazioni), migrazione applicata in

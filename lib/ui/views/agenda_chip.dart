@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/agenda.dart';
-import '../../domain/semble_bookings.dart' show SembleBookingEntry;
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
 import 'agenda_colors.dart';
-import 'agenda_semble_layer.dart' show SemblePalette;
 
 /// Pieces shared by the grids (2 and 4 weeks) and the week strip: the
 /// weekday initials and one entry in a cell.

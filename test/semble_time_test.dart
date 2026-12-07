@@ -1,5 +1,5 @@
-import 'package:deterministic_todo/domain/semble_time.dart';
 import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/features/semble/domain/semble_time.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

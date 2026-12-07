@@ -17,40 +17,42 @@ import 'background/agenda_background.dart';
 import 'data/diagnostic_queries.dart';
 import 'data/editor_drafts.dart';
 import 'data/local/database.dart';
+import 'data/local/integrity_check.dart';
+import 'data/sync/server_migrations.dart';
 import 'data/sync/sync_service.dart';
 import 'data/task_repository.dart';
 import 'domain/agenda.dart';
+import 'domain/clock.dart';
 import 'domain/link_syntax.dart';
 import 'domain/quick_add_metadata.dart';
 import 'domain/quick_add_parser.dart';
 import 'domain/task.dart';
 import 'domain/task_planning.dart';
 import 'features/h96_remote/h96_remote.dart';
-import 'services/agenda_phone_sync.dart';
+import 'features/semble/semble.dart';
 import 'services/agenda_reminders.dart';
 import 'services/agenda_service.dart';
 import 'services/agenda_tasks.dart';
 import 'services/agenda_urgent_visits.dart';
-import 'services/agenda_web_service.dart';
 import 'services/ai_capture_actions.dart';
 import 'services/ai_settings.dart';
 import 'services/app_package_info.dart';
 import 'services/app_runtime.dart';
+import 'services/app_services.dart';
 import 'services/auto_backup_service.dart';
 import 'services/calendar_service.dart';
 import 'services/calendar_shortcut_service.dart';
 import 'services/cloud_backup_service.dart';
 import 'services/diagnostic_log_service.dart';
+import 'services/error_reporting.dart';
 import 'services/export_service.dart';
+import 'services/last_exit.dart';
 import 'services/performance_monitor.dart';
 import 'services/picked_text.dart';
 import 'services/platform_runtime_native.dart'
     if (dart.library.js_interop) 'services/platform_runtime_web.dart';
 import 'services/private_earnings_service.dart';
-import 'services/quick_add_service.dart';
 import 'services/run_tracker_service.dart';
-import 'services/semble_conflicts.dart';
-import 'services/semble_service.dart';
 import 'services/todoist_import_service.dart';
 import 'services/todoist_import_verification.dart';
 import 'ui/activity_history_view.dart';
@@ -69,11 +71,10 @@ import 'ui/priority_color.dart';
 import 'ui/private_earnings_sheet.dart';
 import 'ui/quick_add_sheet.dart';
 import 'ui/search.dart';
-import 'ui/semble_settings_view.dart';
+import 'ui/shell/app_services_scope.dart';
 import 'ui/shell/app_update_flow.dart';
 import 'ui/shell/civil_day_clock.dart';
 import 'ui/shell/daily_steps_controller.dart';
-import 'ui/shell/foreground_jobs.dart';
 import 'ui/shell/shell_navigation.dart';
 import 'ui/shell/sync_lifecycle.dart';
 import 'ui/sync_issues_view.dart';
@@ -93,14 +94,14 @@ import 'ui/views/upcoming_view.dart';
 
 export 'ui/shell/sync_lifecycle.dart';
 
+part 'ui/data_health_view.dart';
+part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
 part 'ui/shell/shell_content.dart';
 part 'ui/shell/shell_layout.dart';
 part 'ui/shell/shell_maintenance.dart';
 part 'ui/shell/todo_app.dart';
-part 'ui/data_health_view.dart';
-part 'ui/settings_view.dart';
 part 'ui/sync_account_card.dart';
 part 'ui/task_editor.dart';
 part 'ui/task_widgets.dart';
@@ -117,6 +118,7 @@ Future<void> agendaBackgroundMain() => startAgendaBackground();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  installGlobalErrorHandlers();
   final imageCache = PaintingBinding.instance.imageCache;
   imageCache
     ..maximumSize = 100
@@ -125,26 +127,17 @@ void main() {
 }
 
 class TaskShell extends StatefulWidget {
-  const TaskShell({
-    required this.repository,
-    this.syncClient,
-    this.syncService,
-    this.enablePlatformServices = true,
-    this.clock,
-    super.key,
-  });
-
-  final TaskRepository repository;
-  final SupabaseClient? syncClient;
-  final SyncService? syncService;
-  final bool enablePlatformServices;
-  final DateTime Function()? clock;
+  /// Services come from the [AppServicesScope] above: the shell owns only
+  /// interface state.
+  const TaskShell({super.key});
 
   @override
   State<TaskShell> createState() => _TaskShellState();
 }
 
 class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
+  late final AppServices services = AppServicesScope.read(context);
+  int? remoteRevision;
   final navigation = ShellNavigation();
   var desktopEditorKey = GlobalKey<_TaskEditorState>();
   String? selectedDesktopTaskId;
@@ -152,36 +145,11 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   String? viewStreamKey;
   Stream<List<Task>>? viewStream;
   final updates = AppUpdateFlow();
-  late final foregroundJobs = ForegroundJobs(
-    onFailure: (job, error) => unawaited(
-      DiagnosticLogService.instance.event(
-        'foreground_job_failed',
-        fields: {'phase': job, 'error_type': error.runtimeType.toString()},
-      ),
-    ),
-  );
-  final calendarShortcut = CalendarShortcutService();
 
   /// Event or day a conflict notification asked the Calendar to open.
   final calendarLaunch = ValueNotifier<CalendarLaunch?>(null);
-  late final dayClock = CivilDayClock(now: widget.clock);
-
-  /// Agenda on Android (phone calendars) and on the web (the phone's mirror,
-  /// read-only, when sync is configured).
-  bool get _agendaAvailable =>
-      widget.enablePlatformServices &&
-      (isAndroidPlatform || (isWebPlatform && widget.syncClient != null));
-
-  late final AgendaService agendaService = isAndroidPlatform
-      ? AgendaService(widget.repository.db)
-      : WebAgendaService(widget.repository.db, widget.syncClient!);
-
-  /// Phone side of the web Agenda (mirror upload, queued web edits); null
-  /// elsewhere.
-  AgendaPhoneSync? agendaSync;
-
   Stream<List<Task>> _visibleTasks() {
-    final today = dayClock.today;
+    final today = services.dayClock.today;
     final start = navigation.selectedUpcomingDate == null
         ? today.addDays(1)
         : CivilDate.parse(navigation.selectedUpcomingDate!);
@@ -189,8 +157,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         '${navigation.section.name}:$today:${navigation.selectedProjectId}:$start:${navigation.upcomingDays}';
     if (key != viewStreamKey) {
       viewStreamKey = key;
-      viewStream = CompletionHold.of(widget.repository).keep(
-        widget.repository.watchView(
+      viewStream = CompletionHold.of(services.repository).keep(
+        services.repository.watchView(
           view: navigation.section.name,
           today: today.toString(),
           projectId: navigation.selectedProjectId,
@@ -209,18 +177,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   StreamSubscription<Set<String>>? remoteTaskSubscription;
   Timer? remoteHighlightTimer;
   StreamSubscription<int>? dailyTaskSubscription;
-  late final quickAdd = QuickAddService(widget.repository);
-
-  /// Encrypted weekly snapshot; Android Keystore only, never on the Web.
-  late final AutoBackupService? autoBackup =
-      widget.enablePlatformServices && isAndroidPlatform
-      ? AutoBackupService(widget.repository.db)
-      : null;
-
-  /// Daily copy in the Supabase account; Android with an account only.
-  CloudBackupService? cloudBackup;
   late final steps = DailyStepsController(
-    database: widget.repository.db,
+    database: services.repository.db,
     onGoalReached: _celebrateStepGoal,
   );
 
@@ -235,14 +193,14 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       didChangeAppLifecycleState(initialLifecycle!);
     }
     HardwareKeyboard.instance.addHandler(_handleDesktopEscape);
-    dayClock.addListener(_onCivilDayChanged);
+    services.dayClock.addListener(_onCivilDayChanged);
     _maintainDailyTasks();
     unawaited(_initializeProjectCaches());
-    if (widget.enablePlatformServices && isAndroidPlatform) {
+    if (services.enablePlatformServices && isAndroidPlatform) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           unawaited(
-            calendarShortcut.attach((target) async {
+            services.calendarShortcut.attach((target) async {
               if (!mounted) return;
               await _navigateTo(AppSection.agenda);
               calendarLaunch.value = target;
@@ -253,14 +211,14 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     }
     _bindRemoteServices();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.enablePlatformServices) return;
+      if (!mounted || !services.enablePlatformServices) return;
       _runForegroundJobs(initial: true);
     });
-    if (widget.enablePlatformServices && !isPlayDistribution) {
+    if (services.enablePlatformServices && !isPlayDistribution) {
       updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
         if (appIsForeground) {
           unawaited(
-            foregroundJobs.run(
+            services.foregroundJobs.run(
               'updates',
               () => _checkForUpdates(automatic: true),
               timeout: null,
@@ -269,44 +227,28 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         }
       });
     }
-    if (widget.enablePlatformServices && isAndroidPlatform) {
+    if (services.enablePlatformServices && isAndroidPlatform) {
       steps.startPeriodicRefresh(() => appIsForeground);
     }
   }
 
   @override
-  void didUpdateWidget(covariant TaskShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.syncService != widget.syncService ||
-        oldWidget.syncClient != widget.syncClient) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Remote startup completed or was retried: [AppServicesHost] has rebuilt
+    // the account-bound services just before this call.
+    final revision = AppServicesScope.of(context).remoteRevision;
+    if (remoteRevision != null && remoteRevision != revision) {
       _bindRemoteServices();
     }
+    remoteRevision = revision;
   }
 
+  /// Interface side of the remote services: the highlight of rows changed
+  /// by another device, and the first attach of the phone Calendar mirror.
   void _bindRemoteServices() {
     unawaited(remoteTaskSubscription?.cancel());
-    agendaSync?.detach();
-    agendaSync =
-        widget.enablePlatformServices &&
-            isAndroidPlatform &&
-            widget.syncClient != null
-        ? AgendaPhoneSync(
-            service: agendaService,
-            client: widget.syncClient!,
-            deviceId: widget.repository.deviceId,
-          )
-        : null;
-    cloudBackup =
-        widget.enablePlatformServices &&
-            isAndroidPlatform &&
-            widget.syncClient != null
-        ? CloudBackupService(
-            widget.repository.db,
-            SupabaseCloudBackupRemote(widget.syncClient!),
-            deviceId: widget.repository.deviceId,
-          )
-        : null;
-    remoteTaskSubscription = widget.syncService?.remoteTaskChanges.listen((
+    remoteTaskSubscription = services.syncService?.remoteTaskChanges.listen((
       ids,
     ) {
       if (!mounted) return;
@@ -321,9 +263,9 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       });
     });
 
-    if (agendaSync != null) {
-      unawaited(agendaSync!.attach());
-      if (appIsForeground) unawaited(agendaSync!.foreground());
+    if (services.agendaSync != null) {
+      unawaited(services.agendaSync!.attach());
+      if (appIsForeground) unawaited(services.agendaSync!.foreground());
     }
   }
 
@@ -359,7 +301,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   Future<void> _pinCalendarShortcut() async {
     String message;
     try {
-      message = switch (await calendarShortcut.pin()) {
+      message = switch (await services.calendarShortcut.pin()) {
         'requested' => 'Conferma l’aggiunta nella schermata Android.',
         'alreadyPinned' => 'Il collegamento Calendario è già nella Home.',
         _ => 'La schermata Home non supporta questo collegamento.',
@@ -376,7 +318,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   /// Task editor for a task shown in the Agenda.
   Future<void> _openTaskById(String id) async {
-    final db = widget.repository.db;
+    final db = services.repository.db;
     final task = await (db.select(
       db.tasks,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -386,22 +328,22 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => TaskEditor(task: task, repository: widget.repository),
+      builder: (_) => TaskEditor(task: task, repository: services.repository),
     );
   }
 
   Future<void> _initializeProjectCaches() async {
-    await quickAdd.refresh();
+    await services.quickAdd.refresh();
     if (mounted) setState(() {});
   }
 
   void _runForegroundJobs({bool initial = false}) {
-    unawaited(foregroundJobs.run('steps', _refreshDailyMovement));
-    if (initial || updates.isDue(DateTime.now())) {
+    unawaited(services.foregroundJobs.run('steps', _refreshDailyMovement));
+    if (initial || updates.isDue(AppClock.now())) {
       // The network request already has a deadline. An update dialog may wait
       // for the user indefinitely, so it must not be classified as a timeout.
       unawaited(
-        foregroundJobs.run(
+        services.foregroundJobs.run(
           'updates',
           () => _checkForUpdates(automatic: true),
           timeout: null,
@@ -409,47 +351,50 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       );
     }
     unawaited(
-      foregroundJobs.run('backup', () async {
-        await autoBackup?.runIfDue();
+      services.foregroundJobs.run('backup', () async {
+        await services.autoBackup?.runIfDue();
       }, timeout: const Duration(minutes: 2)),
     );
     unawaited(
-      foregroundJobs.run('cloud_backup', () async {
-        await cloudBackup?.runIfDue();
+      services.foregroundJobs.run('cloud_backup', () async {
+        await services.cloudBackup?.runIfDue();
       }, timeout: const Duration(minutes: 2)),
     );
     if (initial) {
-      unawaited(foregroundJobs.run('maintenance', _runDailyMaintenance));
       unawaited(
-        foregroundJobs.run(
+        services.foregroundJobs.run('maintenance', _runDailyMaintenance),
+      );
+      unawaited(
+        services.foregroundJobs.run(
           'diagnostic_reminder',
           _showDailyPerformanceReminder,
         ),
       );
     } else {
       unawaited(
-        foregroundJobs.run(
+        services.foregroundJobs.run(
           'performance',
           () => PerformanceMonitor.instance.snapshot(
             'resumed',
-            widget.repository.db,
+            services.repository.db,
           ),
         ),
       );
       unawaited(
-        foregroundJobs.run('calendar_sync', () async {
-          await agendaSync?.foreground();
+        services.foregroundJobs.run('calendar_sync', () async {
+          await services.agendaSync?.foreground();
         }),
       );
     }
     if (isAndroidPlatform) {
       // Preserve the ordering of permission-dependent calendar operations.
       unawaited(
-        foregroundJobs.run('calendar_reminders', () async {
+        services.foregroundJobs.run('calendar_reminders', () async {
           await AgendaReminders(
-            agendaService,
+            services.agendaService,
           ).foreground(requestPermission: true);
-          if (mounted) await AgendaUrgentVisits(agendaService).foreground();
+          if (!mounted) return;
+          await AgendaUrgentVisits(services.agendaService).foreground();
         }, timeout: null),
       );
     }
@@ -457,12 +402,12 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!widget.enablePlatformServices) return;
+    if (!services.enablePlatformServices) return;
     if (state == AppLifecycleState.resumed) {
       if (appIsForeground) return; // Only `inactive`: nothing was suspended.
       appIsForeground = true;
       backgroundSnapshotTaken = false;
-      dayClock.refresh();
+      services.dayClock.refresh();
       _runForegroundJobs();
     } else if (isBackgroundLifecycle(state)) {
       // Sync pause/resume is owned by [bindSyncToLifecycle].
@@ -473,7 +418,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         // to a background run; notify them now that the app is away
         // (build 305). Cached rules only, no Semble call.
         if (isAndroidPlatform) {
-          unawaited(SembleConflicts(agendaService).check());
+          unawaited(SembleConflicts(services.agendaService).check());
         }
         unawaited(PerformanceMonitor.instance.flushFrames());
         final imageCache = PaintingBinding.instance.imageCache;
@@ -483,7 +428,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         unawaited(
           PerformanceMonitor.instance.snapshot(
             'background',
-            widget.repository.db,
+            services.repository.db,
           ),
         );
       }
@@ -502,8 +447,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   void _maintainDailyTasks() {
     unawaited(dailyTaskSubscription?.cancel());
-    dailyTaskSubscription = widget.repository
-        .maintainDailyTasks(dayClock.today.toString())
+    dailyTaskSubscription = services.repository
+        .maintainDailyTasks(services.dayClock.today.toString())
         .listen(
           (_) {},
           onError: (Object error) {
@@ -521,20 +466,13 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   void dispose() {
     dailyTaskSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    agendaSync?.detach();
-    if (widget.enablePlatformServices && isAndroidPlatform) {
-      calendarShortcut.detach();
-    }
     calendarLaunch.dispose();
     HardwareKeyboard.instance.removeHandler(_handleDesktopEscape);
     updateTimer?.cancel();
-    foregroundJobs.dispose();
     steps.dispose();
     remoteHighlightTimer?.cancel();
     remoteTaskSubscription?.cancel();
-    dayClock
-      ..removeListener(_onCivilDayChanged)
-      ..dispose();
+    services.dayClock.removeListener(_onCivilDayChanged);
     search.dispose();
     super.dispose();
   }
@@ -556,7 +494,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     if (input.text.trim().isEmpty) return false;
     final elapsed = Stopwatch()..start();
     try {
-      await quickAdd.create(input, projects: projects);
+      await services.quickAdd.create(input, projects: projects);
       if (mounted) setState(() => selectedDesktopTaskId = null);
       elapsed.stop();
       unawaited(
@@ -591,8 +529,10 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _savePreference(String key, String value) => widget.repository.db
-      .into(widget.repository.db.appSettings)
+  Future<void> _savePreference(String key, String value) => services
+      .repository
+      .db
+      .into(services.repository.db.appSettings)
       .insertOnConflictUpdate(
         AppSettingsCompanion.insert(key: key, value: value),
       );
@@ -602,14 +542,14 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     String? sectionId,
   }) async {
     if (!await _closeDesktopEditor() || !mounted) return;
-    final projects = List<Project>.of(quickAdd.projects);
+    final projects = List<Project>.of(services.quickAdd.projects);
     // Refresh in background for the next opening. The current sheet must be
     // mounted immediately, without waiting for SQLite or preferences.
-    unawaited(quickAdd.refresh());
+    unawaited(services.quickAdd.refresh());
     await showQuickAddSheet(
       context,
       projects: projects,
-      draftStore: EditorDrafts(widget.repository.db),
+      draftStore: EditorDrafts(services.repository.db),
       // Only an explicit project (adding from inside one); never the last
       // project used (build 356).
       projectId: projectId,
@@ -650,11 +590,6 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => _buildShell(context);
-
-  late final aiActions = AiCaptureActions(
-    repository: widget.repository,
-    agenda: agendaService,
-  );
 
   /// [setState] for the shell's `part` extensions, which may not call the
   /// protected member directly.

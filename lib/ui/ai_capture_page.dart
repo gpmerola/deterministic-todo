@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../domain/agenda.dart';
 import '../domain/ai_capture.dart';
+import '../domain/clock.dart';
 import '../domain/task.dart';
 import '../services/ai_settings.dart';
 import 'views/agenda_event_editor.dart';
@@ -187,7 +188,7 @@ class _AiCapturePageState extends State<AiCapturePage> {
                         onPressed: () => setDialogState(() => date = null),
                       ),
                 onTap: () async {
-                  final today = DateTime.now();
+                  final today = AppClock.now();
                   final picked = await showDatePicker(
                     context: dialogContext,
                     initialDate: date?.asLocalDate ?? today,

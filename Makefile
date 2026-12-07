@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-sql
+check: test-tools check-docs check-clock check-features check-ci check-migrations check-sql
 	flutter analyze
 	flutter test
 
@@ -11,9 +11,39 @@ check-once:
 check-generated:
 	dart run build_runner build
 	git diff --exit-code -- lib/data/local/database.g.dart
+	$(MAKE) schema-dump
+	git diff --exit-code -- drift_schemas test/generated_migrations
+
+# Records the schema of the current schemaVersion and regenerates the classes
+# used by test/migrations/schema_history_test.dart. Run it after every change
+# of schemaVersion and commit the result; earlier versions are never rewritten.
+.PHONY: schema-dump
+schema-dump:
+	dart run drift_dev schema dump lib/data/local/database.dart drift_schemas/
+	SCHEMA_OUT=$(CURDIR)/drift_schemas/sqlite flutter test test/migrations/dump_current_schema.dart
+	dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 
 check-docs:
 	python3 tools/check_docs.py
+
+# One Flutter version (.flutter-version) for this Mac and every workflow;
+# actions pinned by commit SHA; Dependabot configured.
+.PHONY: check-ci
+check-ci:
+	python3 tools/check_ci.py --local
+
+# DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
+.PHONY: check-migrations
+check-migrations:
+	python3 tools/supabase_migrations.py check
+
+.PHONY: check-features
+check-features:
+	python3 tools/check_feature_boundaries.py
+
+.PHONY: check-clock
+check-clock:
+	python3 tools/check_clock.py
 
 test-tools:
 	python3 -m unittest discover -s tools -p 'test_*.py'
@@ -33,6 +63,20 @@ todo-test-remote:
 todo-test-ci:
 	gh workflow run publish-todo-test-fast.yml --ref $$(git branch --show-current)
 
+# Optional features compiled out: the app still builds its screens, the
+# Semble entry is gone and its background check does nothing.
+.PHONY: check-flags-off
+check-flags-off:
+	flutter test --dart-define=SEMBLE=false --dart-define=H96_REMOTE=false test/feature_flags_off_test.dart
+
+# The whole suite again where the civil day differs from UTC, plus the
+# calendar edge tests where March and October really change the clock.
+.PHONY: check-timezones
+check-timezones:
+	TZ=Europe/London flutter test test/clock_calendar_edges_test.dart test/civil_day_clock_test.dart
+	TZ=America/New_York flutter test
+	TZ=Australia/Sydney flutter test
+
 .PHONY: check-sql
 check-sql:
 	npm ci --prefix tools/sql-tests --ignore-scripts --no-audit --no-fund
@@ -43,6 +87,8 @@ check-sql:
 	node tools/sql-tests/agenda_requests.mjs
 	node tools/sql-tests/second_brain.mjs
 	node tools/sql-tests/todo_cloud_backups.mjs
+	node tools/sql-tests/todo_cloud_backup_tiers.mjs
+	node tools/sql-tests/schema_migrations.mjs
 	node tools/sql-tests/user_preferences.mjs
 	node tools/sql-tests/agent_api.mjs
 

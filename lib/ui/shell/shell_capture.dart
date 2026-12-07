@@ -17,9 +17,9 @@ extension _ShellCapture on _TaskShellState {
       return;
     }
     // Calendar colours for the proposal cards, even before Agenda opened.
-    if (agendaService.lastCalendars == null &&
-        await agendaService.access() == AgendaAccess.granted) {
-      await agendaService.calendars();
+    if (services.agendaService.lastCalendars == null &&
+        await services.agendaService.access() == AgendaAccess.granted) {
+      await services.agendaService.calendars();
     }
     if (!mounted) return;
     final created = await Navigator.of(context).push<int>(
@@ -28,22 +28,23 @@ extension _ShellCapture on _TaskShellState {
         builder: (_) => AiCapturePage(
           client: AiClient(settings),
           providerLabel: config.provider.label,
-          loadContext: aiActions.context,
-          create: aiActions.create,
+          loadContext: services.aiActions.context,
+          create: services.aiActions.create,
           calendarColors: {
             for (final calendar
-                in agendaService.lastCalendars ?? const <AgendaCalendar>[])
+                in services.agendaService.lastCalendars ??
+                    const <AgendaCalendar>[])
               calendar.id: parseCalendarColor(calendar.colorHex),
           },
         ),
       ),
     );
     if (created == null || created == 0 || !mounted) return;
-    unawaited(agendaSync?.changed());
+    unawaited(services.agendaSync?.changed());
     if (isAndroidPlatform) {
-      unawaited(AgendaReminders(agendaService).foreground());
+      unawaited(AgendaReminders(services.agendaService).foreground());
     }
-    final batch = aiActions.lastCreated;
+    final batch = services.aiActions.lastCreated;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 8),
@@ -61,7 +62,7 @@ extension _ShellCapture on _TaskShellState {
   /// Removes one ✨ batch: tasks go to the trash (recoverable), events are
   /// deleted from their calendar.
   Future<void> _undoAiCreation(AiCreatedBatch batch) async {
-    final failed = await aiActions.undo(batch);
+    final failed = await services.aiActions.undo(batch);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -77,17 +78,18 @@ extension _ShellCapture on _TaskShellState {
   /// Agenda flows built from what the service already knows, so search can
   /// open the same event detail as the Agenda.
   AgendaEventFlows _agendaFlows() {
-    final calendars = agendaService.lastCalendars ?? const <AgendaCalendar>[];
+    final calendars =
+        services.agendaService.lastCalendars ?? const <AgendaCalendar>[];
     return AgendaEventFlows(
-      service: agendaService,
+      service: services.agendaService,
       calendars: calendars,
       hidden: hiddenAgendaCalendars(
         calendars,
-        agendaService.lastChoices ?? const {},
-        hideHolidays:
-            (agendaService.lastFilter ?? AgendaFilter.none).hideHolidays,
+        services.agendaService.lastChoices ?? const {},
+        hideHolidays: (services.agendaService.lastFilter ?? AgendaFilter.none)
+            .hideHolidays,
       ),
-      zone: agendaService.lastZoneLabel,
+      zone: services.agendaService.lastZoneLabel,
       onOpenTask: _openTaskById,
       onCreateTask: _createLinkedTask,
     );
@@ -100,8 +102,8 @@ extension _ShellCapture on _TaskShellState {
     CivilDate date,
     String notes,
   ) async {
-    final db = widget.repository.db;
-    final id = await widget.repository.create(
+    final db = services.repository.db;
+    final id = await services.repository.create(
       title,
       showDate: date.toString(),
       notes: notes,
@@ -110,25 +112,25 @@ extension _ShellCapture on _TaskShellState {
       db.tasks,
     )..where((t) => t.id.equals(id))).getSingle();
     await AgendaTaskLinks(db).setShown(task, true);
-    unawaited(agendaSync?.changed());
+    unawaited(services.agendaSync?.changed());
     if (isAndroidPlatform) {
-      unawaited(AgendaReminders(agendaService).foreground());
+      unawaited(AgendaReminders(services.agendaService).foreground());
     }
   }
 
   Future<void> _showUniversalCommand() => showSearch<void>(
     context: context,
     delegate: TaskSearchDelegate(
-      widget.repository,
-      searchEvents: _agendaAvailable
+      services.repository,
+      searchEvents: services.agendaAvailable
           ? (text) async {
               try {
-                final results = await agendaService.searchEvents(
+                final results = await services.agendaService.searchEvents(
                   text,
-                  DateTime.now(),
+                  AppClock.now(),
                 );
                 // Zone for the detail sheet, as in the Agenda.
-                await agendaService.deviceZoneLabel();
+                await services.agendaService.deviceZoneLabel();
                 return results;
               } catch (_) {
                 return const [];
@@ -139,7 +141,7 @@ extension _ShellCapture on _TaskShellState {
       tileBuilder: (task) => TaskTile(
         key: ValueKey('search-${task.id}'),
         task: task,
-        repository: widget.repository,
+        repository: services.repository,
       ),
       onNavigate: (destination) {
         _navigateTo(destination);
@@ -151,7 +153,7 @@ extension _ShellCapture on _TaskShellState {
           projectsByName: const {},
         );
         final parsed = parsePlannedQuickTask(metadata.text);
-        await widget.repository.create(
+        await services.repository.create(
           parsed.title,
           showDate: parsed.showDate!.toString(),
           recurrence: parsed.recurrence,

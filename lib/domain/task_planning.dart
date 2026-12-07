@@ -1,3 +1,4 @@
+import 'clock.dart';
 import 'quick_add_parser.dart';
 import 'task.dart';
 
@@ -6,7 +7,7 @@ import 'task.dart';
 /// Quick creation defaults to today. The editor can explicitly keep no date;
 /// import and sync pipelines preserve the stored dates unchanged.
 QuickTaskDraft parsePlannedQuickTask(String input, {DateTime? now}) {
-  final reference = now ?? DateTime.now();
+  final reference = now ?? AppClock.now();
   final today = CivilDate.fromDateTime(reference);
   try {
     final parsed = const QuickAddParser().parse(input, now: reference);
@@ -21,7 +22,7 @@ QuickTaskDraft parsePlannedQuickTask(String input, {DateTime? now}) {
 }
 
 CivilDate? plannedEditorDate(String input, {DateTime? now}) {
-  final reference = now ?? DateTime.now();
+  final reference = now ?? AppClock.now();
   final value = input.trim();
   if (value.isEmpty) return null;
   try {

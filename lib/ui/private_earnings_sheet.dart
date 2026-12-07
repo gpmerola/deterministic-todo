@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../domain/clock.dart';
 import '../domain/private_earnings.dart';
 import '../services/private_earnings_service.dart';
 
@@ -9,7 +10,7 @@ class PrivateEarningsSheet extends StatefulWidget {
     required this.service,
     DateTime Function()? now,
     super.key,
-  }) : now = now ?? DateTime.now;
+  }) : now = now ?? AppClock.now;
   final PrivateEarningsService service;
   final DateTime Function() now;
 

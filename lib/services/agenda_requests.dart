@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/agenda.dart';
 import '../domain/agenda_request.dart';
+import '../domain/clock.dart';
 import 'agenda_service.dart';
 
 /// Why the phone refused a request; shown on the web as is.
@@ -18,7 +19,7 @@ class AgendaRequestProcessor {
     required this.service,
     required this.client,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
 
   /// Resume can fire often; one check per minute is enough.
   static const minInterval = Duration(minutes: 1);

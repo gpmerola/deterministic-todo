@@ -6,6 +6,8 @@ class DataHealthView extends StatefulWidget {
     this.syncService,
     this.backups,
     this.onDisconnect,
+    this.serverMigrations,
+    this.integrityCheck = quickCheck,
     super.key,
   });
 
@@ -16,6 +18,14 @@ class DataHealthView extends StatefulWidget {
   final Future<void> Function()? onDisconnect;
 
   final AutoBackupService? backups;
+
+  /// Reads the server's migration registry once when the sheet opens. Null
+  /// without an account: the row is not shown.
+  final Future<ServerMigrationStatus?> Function()? serverMigrations;
+
+  /// «Verifica ora»; only tests replace it.
+  final IntegrityCheck integrityCheck;
+
   @override
   State<DataHealthView> createState() => _DataHealthViewState();
 }
@@ -25,6 +35,9 @@ class _DataHealthViewState extends State<DataHealthView> {
   SyncService? get syncService => widget.syncService;
   bool get showAutomatic => isAndroidPlatform || widget.backups != null;
   late var snapshotFuture = _snapshot();
+  late final Future<ServerMigrationStatus?>? migrationsFuture = widget
+      .serverMigrations
+      ?.call();
 
   Future<
     ({
@@ -33,6 +46,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       int pending,
       String? backup,
       AutoBackupStatus? auto,
+      ({DateTime? okAt, DateTime? failedAt}) integrity,
     })
   >
   _snapshot() async {
@@ -44,6 +58,7 @@ class _DataHealthViewState extends State<DataHealthView> {
         ? await (widget.backups ?? AutoBackupService(repository.db)).status()
         : null;
     return (
+      integrity: await BackupIntegrityGate.status(repository.db),
       auto: automatic,
       tasks: counts.tasks,
       projects: counts.projects,
@@ -52,9 +67,49 @@ class _DataHealthViewState extends State<DataHealthView> {
     );
   }
 
+  bool verifying = false;
+
+  /// «Verifica ora» inside the integrity row; absent on the Web.
+  Widget? _verifyAction() => isWebPlatform
+      ? null
+      : TextButton(
+          key: const ValueKey('health-integrity-verify'),
+          onPressed: verifying ? null : _verifyIntegrity,
+          child: Text(verifying ? 'Verifica…' : 'Verifica ora'),
+        );
+
+  /// `PRAGMA quick_check` on request: reads the database, creates no copy.
+  Future<void> _verifyIntegrity() async {
+    if (verifying) return;
+    setState(() => verifying = true);
+    final result = await BackupIntegrityGate.verifyNow(
+      repository.db,
+      check: widget.integrityCheck,
+    );
+    if (!mounted) return;
+    setState(() => verifying = false);
+    unawaited(_refresh());
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(switch (result) {
+          DatabaseIntegrity.ok => 'Database integro.',
+          DatabaseIntegrity.failed =>
+            'Controllo non superato: esporta un JSON e ripristina una copia.',
+          DatabaseIntegrity.skipped =>
+            'Controllo non disponibile su questo dispositivo.',
+        }),
+        showCloseIcon: true,
+      ),
+    );
+  }
+
   Future<void> _refresh() async {
     final next = _snapshot();
-    setState(() => snapshotFuture = next);
+    // A block body: an arrow would return the Future to setState, which
+    // asserts in debug builds.
+    setState(() {
+      snapshotFuture = next;
+    });
     try {
       await next;
     } on Object {
@@ -205,21 +260,69 @@ class _DataHealthViewState extends State<DataHealthView> {
                   title: 'Dati locali',
                   value: '${data.tasks} attività · ${data.projects} progetti',
                 ),
+                if (BackupIntegrityGate.failing(data.integrity))
+                  _HealthRow(
+                    key: const ValueKey('health-integrity-failed'),
+                    ok: false,
+                    icon: Icons.report_problem_outlined,
+                    title: 'Database locale da controllare',
+                    value:
+                        'Controllo non superato il '
+                        '${_date(data.integrity.failedAt)} · nessuna nuova '
+                        'copia: quelle precedenti restano. Esporta un JSON e '
+                        'ripristina una copia.',
+                    action: _verifyAction(),
+                  )
+                else if (data.integrity.okAt != null)
+                  _HealthRow(
+                    key: const ValueKey('health-integrity-ok'),
+                    ok: true,
+                    icon: Icons.fact_check_outlined,
+                    title: 'Integrità del database',
+                    value: 'Verificata il ${_date(data.integrity.okAt)}',
+                    action: _verifyAction(),
+                  )
+                // Never checked yet. The browser's SQLite has no file to
+                // walk, so there is nothing to offer there.
+                else if (!isWebPlatform)
+                  _HealthRow(
+                    key: const ValueKey('health-integrity-never'),
+                    ok: true,
+                    icon: Icons.fact_check_outlined,
+                    title: 'Integrità del database',
+                    value: 'Non ancora verificata',
+                    action: _verifyAction(),
+                  ),
+                if (migrationsFuture != null)
+                  FutureBuilder(
+                    future: migrationsFuture,
+                    builder: (context, migrations) {
+                      final status = migrations.data;
+                      if (status == null) return const SizedBox.shrink();
+                      return _HealthRow(
+                        key: const ValueKey('health-server-migrations'),
+                        ok: status.ok,
+                        icon: Icons.dns_outlined,
+                        title: 'Funzioni del server',
+                        value: status.label,
+                      );
+                    },
+                  ),
                 _HealthRow(
                   ok:
                       data.backup != null ||
-                      (data.auto?.healthy(DateTime.now()) ?? false),
+                      (data.auto?.healthy(AppClock.now()) ?? false),
                   icon: Icons.backup_outlined,
                   title: 'Ultimo backup',
                   value: data.backup != null
                       ? 'Esportazione manuale: ${_date(DateTime.tryParse(data.backup!))}'
-                      : (data.auto?.healthy(DateTime.now()) ?? false)
+                      : (data.auto?.healthy(AppClock.now()) ?? false)
                       ? 'Copia automatica disponibile'
                       : 'Nessuna copia verificata disponibile',
                 ),
                 if (showAutomatic) ...[
                   _HealthRow(
-                    ok: data.auto?.healthy(DateTime.now()) ?? false,
+                    ok: data.auto?.healthy(AppClock.now()) ?? false,
                     icon: Icons.enhanced_encryption_outlined,
                     title: 'Backup automatico cifrato',
                     value: data.auto?.unavailable == true
@@ -241,6 +344,18 @@ class _DataHealthViewState extends State<DataHealthView> {
                     subtitle: Text(_date(data.auto?.createdAt)),
                   ),
                 ],
+                ValueListenableBuilder<LastExit?>(
+                  valueListenable: LastExitMonitor.latest,
+                  builder: (context, exit, _) => exit == null
+                      ? const SizedBox.shrink()
+                      : _HealthRow(
+                          key: const ValueKey('health-last-exit'),
+                          ok: !exit.abnormal,
+                          icon: Icons.power_settings_new,
+                          title: 'Ultima chiusura dell\'app',
+                          value: '${exit.label} · ${_date(exit.at)}',
+                        ),
+                ),
                 FutureBuilder<PackageInfo>(
                   future: appPackageInfo(),
                   builder: (context, package) => _HealthRow(
@@ -331,9 +446,12 @@ class _HealthRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.value,
+    this.action,
     super.key,
   });
 
+  /// Shown before the status icon.
+  final Widget? action;
   final bool ok;
   final IconData icon;
   final String title;
@@ -344,9 +462,15 @@ class _HealthRow extends StatelessWidget {
     leading: Icon(icon),
     title: Text(title),
     subtitle: Text(value),
-    trailing: Icon(
-      ok ? Icons.check_circle : Icons.error_outline,
-      color: ok ? Colors.green : Theme.of(context).colorScheme.error,
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?action,
+        Icon(
+          ok ? Icons.check_circle : Icons.error_outline,
+          color: ok ? Colors.green : Theme.of(context).colorScheme.error,
+        ),
+      ],
     ),
   );
 }

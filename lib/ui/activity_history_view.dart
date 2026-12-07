@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/local/database.dart';
 import '../data/sync/task_sync_writer.dart';
 import '../data/task_repository.dart';
+import '../domain/clock.dart';
 
 class ActivityHistoryView extends StatefulWidget {
   const ActivityHistoryView({
@@ -100,7 +101,7 @@ class _ActivityHistoryViewState extends State<ActivityHistoryView> {
       final content = jsonEncode({
         'schema': 1,
         'scope': 'local_device',
-        'exported_at': DateTime.now().toUtc().toIso8601String(),
+        'exported_at': AppClock.nowUtc().toIso8601String(),
         'revisions': all.map((r) => r.toJson()).toList(),
       });
       await SharePlus.instance.share(

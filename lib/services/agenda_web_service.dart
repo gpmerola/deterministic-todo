@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/agenda.dart';
 import '../domain/agenda_request.dart';
+import '../domain/clock.dart';
 import '../domain/task.dart' show CivilDate;
 import '../domain/text_fold.dart';
 import 'agenda_service.dart';
@@ -160,7 +161,7 @@ class WebAgendaService extends AgendaService {
     if (id == null) return lastZoneLabel = null;
     return lastZoneLabel = zoneLabel(
       id,
-      DateTime.now().timeZoneOffset.inSeconds,
+      AppClock.now().timeZoneOffset.inSeconds,
     );
   }
 

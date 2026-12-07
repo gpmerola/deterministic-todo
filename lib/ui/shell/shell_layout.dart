@@ -35,7 +35,7 @@ extension _ShellLayout on _TaskShellState {
               AppSection.today,
               AppSection.upcoming,
               AppSection.projects,
-              if (_agendaAvailable) AppSection.agenda,
+              if (services.agendaAvailable) AppSection.agenda,
             ];
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -149,7 +149,7 @@ extension _ShellLayout on _TaskShellState {
                           actions: [
                             // Steps only in Today: five actions cut the
                             // title elsewhere ("Prossi…", build 217).
-                            if (widget.enablePlatformServices &&
+                            if (services.enablePlatformServices &&
                                 isAndroidPlatform &&
                                 navigation.section == AppSection.today)
                               Padding(
@@ -168,13 +168,13 @@ extension _ShellLayout on _TaskShellState {
                                 ),
                               ),
                             // Isolated feature (docs/architecture/H96_REMOTE.md).
-                            if (widget.enablePlatformServices &&
+                            if (services.enablePlatformServices &&
                                 navigation.section == AppSection.today)
                               const H96RemoteAction(),
-                            if (widget.syncService != null)
+                            if (services.syncService != null)
                               SyncStatusAction(
-                                service: widget.syncService!,
-                                repository: widget.repository,
+                                service: services.syncService!,
+                                repository: services.repository,
                               ),
                             if (navigation.section != AppSection.settings) ...[
                               // ✨ removed from the bar at the user's request
@@ -182,7 +182,7 @@ extension _ShellLayout on _TaskShellState {
                               // is offered.
                               if (navigation.section == AppSection.upcoming)
                                 UpcomingDateJump(
-                                  today: dayClock.today,
+                                  today: services.dayClock.today,
                                   selected:
                                       navigation.selectedUpcomingDate == null
                                       ? null

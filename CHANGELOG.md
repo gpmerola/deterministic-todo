@@ -2,6 +2,75 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.143.0 (build 359) · Verifica dell'integrità su richiesta
+
+- Salute dati ha il pulsante «Verifica ora» nella riga «Integrità del
+  database»: esegue
+  subito lo stesso controllo che precede le copie automatiche e mostra
+  l'esito. Legge soltanto: non crea e non ruota copie. Sul Web non compare.
+- Corretto: in Salute dati l'aggiornamento con trascinamento generava un
+  errore interno nelle sole build di sviluppo.
+- Interno: la CI controlla tutti i workflow con actionlint, prova l'app con
+  Semble e Telecomando TV spenti, e la release coordinata ha una prova a
+  vuoto (`PROVA`) che compila e verifica tutto senza pubblicare.
+- Corretto nella release: il controllo che la copia universale non contenga
+  librerie x86 non poteva fallire; ora interrompe la build. Trovato da
+  actionlint.
+
+## 2.142.0 (build 358) · Struttura interna più solida
+
+Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
+
+- Interno: lo schema del database locale di ogni versione, dalla 1 alla 11,
+  è archiviato in `drift_schemas/` e i test migrano da ciascuna versione
+  alla corrente controllando righe, tabelle, indici e trigger. Cambiare lo
+  schema senza nuova versione o senza archiviarla fa fallire i controlli.
+- Interno: le decisioni del sync (quando controllare, ritentare, fermarsi in
+  background e ripartire) sono ora una macchina a stati separata dalla rete
+  e provata da sola; nessun cambiamento nel modo in cui i dati vengono
+  inviati o ricevuti.
+- Interno: i servizi dell'app sono costruiti in un solo punto
+  (`AppServices`) e forniti alle schermate; la schermata principale tiene
+  soltanto lo stato dell'interfaccia.
+- Interno: tutto il codice Semble è in una cartella sola con un'unica porta
+  verso il Calendario, controllata automaticamente. Nessun cambiamento in
+  schermate, preferenze, cache o chiave salvata.
+- Salute dati mostra «Funzioni del server»: dice se il server ha tutte le
+  migrazioni che questa versione si aspetta, quali mancano o se il registro
+  non è ancora installato. Una sola lettura all'apertura, solo con account.
+  Usa la migrazione `202612060002_schema_migrations.sql`, applicata a mano
+  il 6 dicembre 2026 ([procedura](docs/operations/SUPABASE_MIGRATIONS.md)): crea il
+  registro delle migrazioni applicate, con righe retroattive solo per ciò che
+  trova davvero nel database. Da ora ogni migrazione si registra da sola e
+  `make check` lo impone.
+
+## 2.141.0 (build 357) · Diagnostica degli errori e copie più sicure
+
+- Gli errori non previsti dell'app finiscono nella diagnostica locale con il
+  solo tipo dell'errore e poche righe di stack, mai con testo scritto da te.
+- Salute dati mostra «Ultima chiusura dell'app»: se Android ha chiuso Todo
+  per un errore, un blocco o poca memoria, lo vedi con data e ora
+  (Android 11 o successivo).
+- Quando un'operazione del Calendario non riesce, la diagnostica registra il
+  tipo di errore e il codice tecnico; i messaggi a schermo non cambiano.
+- Prima di ogni copia automatica, sul telefono o nel cloud, Todo controlla
+  che il database sia integro. Se non lo è non crea copie nuove e non tocca
+  quelle esistenti, e Salute dati mostra «Database locale da controllare».
+- Backup nel cloud a scaglioni: 7 copie giornaliere, 4 settimanali e 6
+  mensili al posto delle ultime 14, cioè circa sei mesi di storia nello
+  stesso spazio. Serve la migrazione `202612060001_todo_cloud_backup_tiers.sql`
+  ([istruzioni](docs/operations/SUPABASE_MIGRATIONS.md)), applicata il 6
+  dicembre 2026; senza di essa tutto continua come prima.
+- Interno: la versione di Flutter sta in un solo file (`.flutter-version`)
+  letto da tutti i workflow e controllato da `make check`; le azioni GitHub
+  sono fissate al commit e Dependabot propone ogni settimana aggiornamenti
+  raggruppati di azioni e pacchetti, senza unirli da solo.
+- Interno: l'app legge l'ora da un solo orologio sostituibile nei test
+  (`AppClock`); `make check` rifiuta `DateTime.now()` altrove. I test girano
+  anche con i fusi di New York e Sydney e coprono il cambio dell'ora di marzo
+  e ottobre e il 29 febbraio. Corretti due test che dipendevano dalla data
+  reale e dal fuso del computer.
+
 ## 2.140.1 (build 356) · Nuove attività senza progetto implicito
 
 - Correzione: la creazione rapida ricordava l'ultimo progetto usato e ci
