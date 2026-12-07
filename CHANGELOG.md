@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.144.0 (build 360) · Via l'importazione da Todoist
+
+- Rimosse da Impostazioni → Dati e manutenzione le voci «Importa da Todoist»
+  e «Verifica con export Todoist»: la migrazione è conclusa. Attività,
+  progetti, sezioni e link già importati restano invariati; nessuna modifica
+  al database locale o al server, e i backup JSON restano ripristinabili.
+- Interno: circa 1.100 righe di codice e 500 di test in meno. Il codice resta
+  nel tag `archive/todoist-import-b359`.
+
 ## 2.143.0 (build 359) · Verifica dell'integrità su richiesta
 
 - Salute dati ha il pulsante «Verifica ora» nella riga «Integrità del

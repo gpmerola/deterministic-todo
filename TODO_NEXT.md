@@ -96,7 +96,6 @@ Nessuna azione finché non emerge un problema.
 - Opzione sincronizzata «Mostra in agenda» (colonna + migrazione Supabase).
 - Rimuovere `due_date` da Supabase solo con migrazione approvata.
 - RPC Supabase transazionale prima di un «cancella tutto» cloud + dispositivo.
-- Commenti, allegati, etichette, sotto-attività Todoist solo se negli export.
 - Revoca remota del singolo dispositivo.
 - Backup automatico anche fuori dal telefono (es. Supabase cifrato): oggi
   Documenti/Todo backup, copiabile dall'utente.

@@ -15,7 +15,7 @@ I tre valori continuano a essere scritti perché i client precedenti alla 189
 `legacyOpenStatus` in `lib/domain/task_planning.dart` li proietta dalla data al
 momento della scrittura: senza data `inbox`, fino a oggi `available`, nel futuro
 `scheduled`. È l'unico punto che li calcola; lo usano creazione, editor,
-riapertura dopo il completamento, occorrenze ricorrenti e import Todoist.
+riapertura dopo il completamento e occorrenze ricorrenti.
 
 - `updateDetails` riproietta lo stato solo se la data cambia davvero: salvare
   altri campi non genera un intento sul campo `status`.
@@ -49,10 +49,9 @@ nei dati e nel protocollo.
 L'Inbox è l'insieme delle attività aperte senza data e senza progetto, mostrate
 in Oggi. Nessun comportamento dipende più dal nome di un progetto.
 
-- **Import Todoist**: il progetto con il flag Todoist `inbox_project` (o
-  `is_inbox_project`) non viene creato; le sue attività restano senza progetto e
-  le sue sezioni non vengono importate. Un progetto chiamato "Inbox" senza il
-  flag è un progetto normale.
+- **Import Todoist**: rimosso nella build 360 (tag
+  `archive/todoist-import-b359`). Un progetto chiamato "Inbox" è un progetto
+  normale.
 - **Dati esistenti**: il vecchio progetto "Inbox" importato prima della 189
   appare ora tra i progetti. **Azioni progetto → Sposta in Inbox**, dopo
   conferma, toglie progetto e sezione a tutte le sue attività non eliminate e
@@ -167,7 +166,7 @@ più l'intera shell e notifica solo se passi o obiettivo cambiano.
 ## Verifica
 
 - `test/task_planning_view_test.dart`: viste, proiezione dello stato,
-  riapertura, Sposta in Inbox con annullamento, flag Todoist.
+  riapertura, Sposta in Inbox con annullamento.
 - `test/task_views_test.dart`: ordinamento, Oggi, Prossime, mezzanotte.
 - `test/civil_day_clock_test.dart`: un solo timer, recupero dopo sospensione.
 - `test/sync_foreground_test.dart`: ricerca in SQLite, ordine, limite, `%`.

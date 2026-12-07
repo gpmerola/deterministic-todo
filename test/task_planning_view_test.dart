@@ -4,7 +4,6 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/domain/task_planning.dart';
-import 'package:deterministic_todo/services/todoist_import_service.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -192,44 +191,5 @@ void main() {
       db.projects,
     )..where((r) => r.id.equals(project))).getSingle();
     expect(restored.isArchived, isFalse);
-  });
-
-  test('import Todoist usa il flag inbox_project, non il nome', () async {
-    const service = TodoistImportService();
-    final plan = service.plan(
-      jsonEncode({
-        'projects': [
-          {'id': 'inbox', 'name': 'Posta', 'inbox_project': true},
-          {'id': 'p1', 'name': 'Inbox'},
-        ],
-        'sections': [
-          {'id': 's-inbox', 'project_id': 'inbox', 'name': 'Sezione'},
-        ],
-        'items': [
-          {
-            'id': 'i1',
-            'content': 'Dalla Inbox',
-            'priority': 1,
-            'project_id': 'inbox',
-            'section_id': 's-inbox',
-          },
-          {
-            'id': 'i2',
-            'content': 'Dal progetto',
-            'priority': 1,
-            'project_id': 'p1',
-          },
-        ],
-      }),
-    );
-    expect(plan.projects.map((p) => p.name), ['Inbox']);
-    expect(plan.sections, isEmpty);
-    await service.importPlan(plan: plan, db: db, deviceId: 'fixture');
-    final tasks = {
-      for (final task in await db.select(db.tasks).get()) task.title: task,
-    };
-    expect(tasks['Dalla Inbox']!.projectId, isNull);
-    expect(tasks['Dalla Inbox']!.sectionId, isNull);
-    expect(tasks['Dal progetto']!.projectId, plan.projects.single.id);
   });
 }

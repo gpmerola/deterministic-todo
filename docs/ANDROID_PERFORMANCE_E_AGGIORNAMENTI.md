@@ -55,9 +55,8 @@ Il client 1.0.4 interroga l’ABI tramite il plugin OTA e seleziona la voce esat
 
 Il bootstrap apre Drift su un isolate nativo in background e attiva WAL. Dalla 2.8.0 non registra plugin di notifiche o fusi, non richiede i relativi permessi e non installa receiver al riavvio.
 
-La preparazione di un import Todoist usa `compute`: parsing JSON, validazione e
-normalizzazione non competono con il frame UI su Android. Le scritture Drift
-restano transazionali sul database e il Web conserva lo stesso contratto.
+L'import Todoist, che preparava il proprio piano con `compute`, è stato rimosso
+nella build 360 (tag `archive/todoist-import-b359`).
 
 Il controllo aggiornamenti parte dopo il primo frame, non blocca la UI e memorizza `last_update_check_us` in `app_settings`. I controlli automatici successivi sono saltati per sei ore. Il controllo manuale nelle Impostazioni ignora intenzionalmente questo limite.
 

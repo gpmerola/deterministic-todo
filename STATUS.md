@@ -4,6 +4,10 @@ Aggiornato il 7 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 7 dicembre 2026, branch `agent/remove-unused`, build 360 (2.144.0), non
+  stabile: rimossa l'importazione da Todoist con la relativa verifica (codice
+  nel tag `archive/todoist-import-b359`); dati, schema e server invariati.
+  `make check` verde con 789 test, `make check-generated` verde.
 - 7 dicembre 2026, build 359 (2.143.0), **stabile pubblicata** da `main`
   (commit `0897582`, PR 21 unita): «Verifica ora» per l'integrità in Salute
   dati, actionlint e prova con Semble e Telecomando spenti in CI, prova a

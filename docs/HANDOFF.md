@@ -16,7 +16,7 @@ ordinario.
 
 Tre aree:
 
-1. **Todo** — attività, progetti, sezioni, ricorrenze, import Todoist.
+1. **Todo** — attività, progetti, sezioni, ricorrenze (import Todoist rimosso nella build 360, tag `archive/todoist-import-b359`).
    Contratti: [pianificazione e viste](architecture/TODO_PLANNING_MODEL.md),
    [sincronizzazione e storico](architecture/TODO_SYNC_AND_HISTORY.md),
    [sync compatta](architecture/TODO_SYNC_PERFORMANCE.md),

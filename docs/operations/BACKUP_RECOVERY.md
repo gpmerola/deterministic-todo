@@ -3,7 +3,7 @@
 ## Dati utente
 
 Il backup completo è l'export JSON dall'app. CSV non conserva tutti i metadati.
-Prima di reset, reimport Todoist o manutenzione Supabase esportare JSON e
+Prima di reset o manutenzione Supabase esportare JSON e
 verificare che il file sia leggibile. Non inserirlo nel repository.
 
 Dalla build 330 ogni telefono Android collegato a Supabase salva anche una copia

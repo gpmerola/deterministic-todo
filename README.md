@@ -77,7 +77,6 @@ Puoi assegnarle di nuovo una data dal pulsante **Data**.
 - priorità P1–P4 con ordinamento automatico;
 - Undo e Cestino per attività, progetti e sezioni;
 - descrizioni e link Todoist leggibili senza URL estesi;
-- import Todoist incrementale oppure **Sostituisci** solo per i dati Todoist;
 - backup JSON versionato con attività, progetti, sezioni e preferenze Todo;
 - su Android, backup automatico settimanale cifrato in Documenti/Todo backup,
   apribile altrove con il codice di ripristino;
@@ -198,26 +197,13 @@ distanza e calorie stimate, export Drive) è archiviato nel tag
 dal telefono; dettagli e ripristino del codice in
 [Movimento archiviato](docs/archive/MOVIMENTO.md).
 
-## Import e reimport Todoist
+## Dati importati da Todoist
 
-Da **Impostazioni → Dati e manutenzione → Importa da Todoist** seleziona il JSON
-più recente.
-
-- **Aggiorna** aggiunge e aggiorna i record Todoist senza duplicati.
-- **Sostituisci** ricostruisce progetti, sezioni e attività provenienti da
-  Todoist, eliminando quelle assenti dal nuovo export. Le task create
-  direttamente nell’app restano intatte.
-
-Titolo, descrizione, link Markdown, progetto, sezione, priorità, data civile e
-ricorrenza sono conservati.
-
-**Verifica** (dalla build 256), dopo l'import oppure da **Verifica con export
-Todoist** in sola lettura: confronta l'export con il database del dispositivo
-e mostra soltanto conteggi (progetti, sezioni, attività attive, date,
-ricorrenze, descrizioni, link, priorità, campi diversi, righe Todoist in più,
-attività create nell'app). Nessun titolo o ID compare nel report, che si può
-copiare per confrontare Android e browser con lo stesso file. Commenti, allegati, filtri, reminder e sotto-attività
-non sono ancora modellati.
+L'importazione da Todoist e la verifica con il suo export sono state rimosse
+nella build 360: la migrazione è conclusa. Attività, progetti, sezioni e link
+già importati restano invariati e i backup JSON che li contengono restano
+ripristinabili. Il codice è recuperabile dal tag
+`archive/todoist-import-b359`.
 
 ## Sincronizzazione Supabase
 

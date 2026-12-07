@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show QueryRow;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -53,8 +52,6 @@ import 'services/platform_runtime_native.dart'
     if (dart.library.js_interop) 'services/platform_runtime_web.dart';
 import 'services/private_earnings_service.dart';
 import 'services/run_tracker_service.dart';
-import 'services/todoist_import_service.dart';
-import 'services/todoist_import_verification.dart';
 import 'ui/activity_history_view.dart';
 import 'ui/ai_capture_page.dart';
 import 'ui/ai_settings_view.dart';
