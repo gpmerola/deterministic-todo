@@ -209,7 +209,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       if (!mounted || !services.enablePlatformServices) return;
       _runForegroundJobs(initial: true);
     });
-    if (services.enablePlatformServices && !isPlayDistribution) {
+    if (services.enablePlatformServices) {
       updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
         if (appIsForeground) {
           unawaited(

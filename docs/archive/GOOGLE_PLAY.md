@@ -1,4 +1,59 @@
-# Distribuzione Google Play
+# Distribuzione Google Play (archiviata dalla build 361)
+
+**Stato.** Il 7 dicembre 2026 l'utente ha chiesto di togliere il canale Google
+Play, conservando il modo di ripristinarlo. Dalla build 361 (2.144.0) il
+repository non compila più il flavor `play`, non genera l'AAB e non carica
+nulla su Play. L'ultima versione accettata nel track `internal` è la 2.143.0
+(build 359). Il resto di questo documento descrive il canale com'era e resta
+valido come riferimento.
+
+Non è stato toccato nulla fuori dal repository: l'app in Play Console, il
+track interno, la lista dei tester, Play App Signing, l'account di servizio e
+il secret `PLAY_SERVICE_ACCOUNT_JSON` dell'environment GitHub
+`android-release` esistono ancora. Sul Galaxy la build Play resta installata e
+`disabled-user` ([ANDROID_DEV_CHANNEL](../operations/ANDROID_DEV_CHANNEL.md)):
+non riceverà più aggiornamenti, ma conserva i suoi dati e non va disinstallata
+senza una decisione esplicita.
+
+## Ripristino
+
+Tutto il codice del canale è nel tag `archive/google-play-b360`.
+
+1. Elencare ciò che è stato tolto:
+   `git diff --stat archive/google-play-b360 <commit di rimozione> -- android lib test .github`.
+2. Riportare dal tag, adattandoli al codice corrente:
+   - `android/app/build.gradle.kts`: il flavor `create("play")` nella
+     dimensione `distribution` e la dipendenza
+     `"playImplementation"("com.google.android.play:app-update:2.1.0")`;
+   - `android/app/src/play/` (manifest che rimuove
+     `REQUEST_INSTALL_PACKAGES` e `MainActivity.kt` con il canale
+     `app.deterministic.todo/play_update`);
+   - `lib/services/play_update_service.dart` e
+     `test/play_update_service_test.dart`;
+   - in `lib/ui/shell/app_update_flow.dart` la costante `isPlayDistribution`
+     (`DISTRIBUTION_CHANNEL == 'play'`), `_checkPlayUpdate` e
+     `_openPlayStoreListing`; in `lib/main.dart` l'esclusione del timer di
+     aggiornamento; in `lib/ui/settings_view.dart` la voce «Aggiorna da Google
+     Play»;
+   - in `.github/workflows/publish-android-release.yml` i job `build-play` e
+     `publish-google-play`, il passo «Download staged Play bundle» di
+     `publish-android` e le due voci nelle liste `needs`; entrambi i job che
+     pubblicano devono avere `if: inputs.confirmation == 'PUBBLICA'`.
+3. Comando di build: `flutter build appbundle --release --flavor play
+   --dart-define=DISTRIBUTION_CHANNEL=play
+   --dart-define-from-file=supabase/config.json`.
+4. Il `versionCode` deve superare l'ultimo accettato da Play (359 al momento
+   dell'archiviazione): Play rifiuta un numero già usato.
+5. Verificare che il secret `PLAY_SERVICE_ACCOUNT_JSON` esista ancora e che
+   l'account di servizio abbia accesso all'app; provare prima con la conferma
+   `PROVA`, che compila senza pubblicare.
+6. La firma Play (Play App Signing) è diversa da quella degli APK diretti: non
+   sono intercambiabili in-place, come spiegato sotto.
+
+Per chiudere del tutto il canale, invece, servono azioni manuali dell'utente:
+eliminare il secret da GitHub, revocare l'account di servizio in Google Cloud e
+ritirare l'app da Play Console. Nessuna è stata fatta.
+
 
 ## Stato
 

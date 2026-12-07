@@ -60,7 +60,8 @@ nella build 360 (tag `archive/todoist-import-b359`).
 
 Il controllo aggiornamenti parte dopo il primo frame, non blocca la UI e memorizza `last_update_check_us` in `app_settings`. I controlli automatici successivi sono saltati per sei ore. Il controllo manuale nelle Impostazioni ignora intenzionalmente questo limite.
 
-Dal flavor Play 2.16.14 il controllo usa `Play App Update 2.1.0` e il flusso
+Storico, fino alla build 360 (canale Play archiviato in
+`docs/archive/GOOGLE_PLAY.md`): dal flavor Play 2.16.14 il controllo usava `Play App Update 2.1.0` e il flusso
 flessibile ufficiale: il prompt compare soltanto se Google Play conferma una
 versione più recente, il download non blocca l'app e l'installazione si completa
 quando il pacchetto è pronto. La dipendenza è `playImplementation`, quindi APK

@@ -360,17 +360,11 @@ class SettingsView extends StatelessWidget {
         future: appPackageInfo(),
         builder: (context, snapshot) => ListTile(
           leading: const Icon(Icons.system_update_outlined),
-          title: Text(
-            isPlayDistribution
-                ? 'Aggiorna da Google Play'
-                : 'Controlla aggiornamenti',
-          ),
+          title: const Text('Controlla aggiornamenti'),
           subtitle: Text(
             snapshot.hasData
                 ? 'Versione ${snapshot.requireData.version} '
                       '(${snapshot.requireData.buildNumber})'
-                : isPlayDistribution
-                ? 'Apri la scheda Google Play'
                 : 'Verifica la release pubblica più recente',
           ),
           trailing: const Icon(Icons.chevron_right),

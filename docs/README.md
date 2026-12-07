@@ -40,7 +40,7 @@ Ogni estrazione futura deve preservare test e comportamento pubblico.
 ## Operazioni
 
 - [Release coordinata](operations/RELEASE.md)
-- [Google Play](operations/GOOGLE_PLAY.md)
+- [Google Play, canale archiviato dalla build 361](archive/GOOGLE_PLAY.md)
 - [ADB (USB e Debug wireless) e diagnostica Movimento](operations/ADB_WIFI.md)
 - [Web](operations/WEB.md)
 - [Backup e recovery](operations/BACKUP_RECOVERY.md)

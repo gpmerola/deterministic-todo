@@ -120,9 +120,9 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
   ([ADB_WIFI](operations/ADB_WIFI.md),
   [ANDROID_DEV_CHANNEL](operations/ANDROID_DEV_CHANNEL.md)). La build Play 121
   resta installata ma `disabled-user`: non riattivarla né disinstallarla.
-- Release stabile (Web, APK diretti, Play interno) solo dopo conferma
+- Release stabile (Web e APK diretti; Play archiviato dalla build 361) solo dopo conferma
   `PUBBLICA`: [RELEASE](operations/RELEASE.md),
-  [GOOGLE_PLAY](operations/GOOGLE_PLAY.md), [WEB](operations/WEB.md).
+  [GOOGLE_PLAY](archive/GOOGLE_PLAY.md), [WEB](operations/WEB.md).
 - Performance e aggiornamenti:
   [ANDROID_PERFORMANCE_E_AGGIORNAMENTI](ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
 

@@ -283,9 +283,8 @@ Ogni modifica funzionale verificata incrementa versione e build.
 - Il browser riceve la versione nuova senza installer.
 
 La build Android diretta controlla gli aggiornamenti all’avvio e ogni sei ore
-mentre è in primo piano. La build Google Play interroga l’API ufficiale dopo il
-primo frame e al ritorno in primo piano: se esiste una nuova versione, mostra il
-prompt flessibile dello Store senza interrompere l’uso. Il controllo manuale è
+mentre è in primo piano. Dalla build 361 il canale Google Play non è più pubblicato
+([archivio e ripristino](docs/archive/GOOGLE_PLAY.md)). Il controllo manuale è
 disponibile nelle Impostazioni. Il browser aggiorna la pagina direttamente dal
 sito.
 
