@@ -13,6 +13,9 @@ Cronologia delle modifiche distribuite, dalla più recente.
 - Interno: la CI controlla tutti i workflow con actionlint, prova l'app con
   Semble e Telecomando TV spenti, e la release coordinata ha una prova a
   vuoto (`PROVA`) che compila e verifica tutto senza pubblicare.
+- Corretto nella release: il controllo che la copia universale non contenga
+  librerie x86 non poteva fallire; ora interrompe la build. Trovato da
+  actionlint.
 
 ## 2.142.0 (build 358) · Struttura interna più solida
 

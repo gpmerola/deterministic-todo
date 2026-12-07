@@ -58,9 +58,11 @@ jobs:
           BUILD=${PACKAGE_VERSION##*+}
           test -n "$VERSION"
           test "$BUILD" -gt 0
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "dev_build=$((2000 + BUILD))" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "build=$BUILD"
+            echo "dev_build=$((2000 + BUILD))"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Fast channel checks
         run: |

@@ -313,7 +313,10 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             unzip -l "$UNIVERSAL" | grep -q "lib/$abi/libflutter.so"
           done
-          ! unzip -l "$UNIVERSAL" | grep -q 'lib/x86/'
+          if unzip -l "$UNIVERSAL" | grep -q 'lib/x86/'; then
+            echo "The universal fallback must not carry x86 libraries" >&2
+            exit 1
+          fi
           python3 tools/check_release_budgets.py \
             build/app/outputs/flutter-apk/app-arm64-v8a-direct-release.apk \
             build/app/outputs/flutter-apk/app-armeabi-v7a-direct-release.apk \
