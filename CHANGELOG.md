@@ -2,6 +2,25 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.145.0 (build 361) · Meno funzioni, una pagina di manutenzione
+
+- Rimossa la cattura con AI «✨ Scrivi o detta» (mai usata): pagina, voce nel
+  menu «Altro» del Calendario e menu «Eventi creati da ✨ in». Restano
+  **Impostazioni → Assistente AI** con la chiave nel Keystore, il client del
+  fornitore e l'API per agenti esterni, per usi futuri. Codice nel tag
+  `archive/ai-capture-b360`.
+- **Impostazioni → Manutenzione** riunisce in una pagina con tre schede
+  «Senza data», «Storico» e «Sincronizzazione»; spariscono le voci separate
+  «Attività senza data» e «Storico attività». Il pulsante cloud apre la
+  scheda Sincronizzazione. Il Cestino resta separato, lo storico di una
+  singola attività resta nell'editor.
+- Rimosso il canale Google Play: niente più flavor `play`, pacchetto AAB e
+  caricamento nel track interno; la release stabile pubblica Web e APK
+  diretti. Nulla è stato toccato in Play Console, nei secret o sul telefono.
+  Stato e procedura di ripristino in `docs/archive/GOOGLE_PLAY.md`, codice
+  nel tag `archive/google-play-b360`.
+- Nessuna modifica a database locale, server o backup.
+
 ## 2.144.0 (build 360) · Via l'importazione da Todoist
 
 - Rimosse da Impostazioni → Dati e manutenzione le voci «Importa da Todoist»

@@ -4,6 +4,15 @@ Aggiornato il 7 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 7 dicembre 2026, branch `agent/remove-unused`, build 361 (2.145.0), non
+  stabile: rimossi cattura con AI (chiave, client e API per agenti restano),
+  canale Google Play (archiviato in `docs/archive/GOOGLE_PLAY.md`) e voci
+  separate di manutenzione, ora riunite in **Impostazioni → Manutenzione**.
+  Sul server non esiste una funzione Todoist da eliminare: la migrazione
+  `202608040002_todoist_import.sql` crea progetti, sezioni e funzioni di
+  merge in uso. La scelta su quale copia di sicurezza togliere è in attesa di
+  conferma diretta dell'utente. `make check` verde con 779 test,
+  `make check-generated` e `make check-flags-off` verdi.
 - 7 dicembre 2026, branch `agent/remove-unused`, build 360 (2.144.0), non
   stabile: rimossa l'importazione da Todoist con la relativa verifica (codice
   nel tag `archive/todoist-import-b359`); dati, schema e server invariati.
