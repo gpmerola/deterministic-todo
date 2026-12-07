@@ -10,8 +10,8 @@ fondo.
   separate di manutenzione, ora riunite in **Impostazioni → Manutenzione**.
   Sul server non esiste una funzione Todoist da eliminare: la migrazione
   `202608040002_todoist_import.sql` crea progetti, sezioni e funzioni di
-  merge in uso. La scelta su quale copia di sicurezza togliere è in attesa di
-  conferma diretta dell'utente. `make check` verde con 779 test,
+  merge in uso. Le tre copie di sicurezza (locale settimanale, cloud, export
+  JSON) restano tutte: scelta dell'utente riferita il 7 dicembre. `make check` verde con 779 test,
   `make check-generated` e `make check-flags-off` verdi. Prova a vuoto
   della release senza Play verde
   ([47732414754](https://github.com/gpmerola/deterministic-todo/actions/runs/47732414754)).
