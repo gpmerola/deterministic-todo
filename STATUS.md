@@ -12,7 +12,11 @@ fondo.
   `202608040002_todoist_import.sql` crea progetti, sezioni e funzioni di
   merge in uso. La scelta su quale copia di sicurezza togliere è in attesa di
   conferma diretta dell'utente. `make check` verde con 779 test,
-  `make check-generated` e `make check-flags-off` verdi.
+  `make check-generated` e `make check-flags-off` verdi. Prova a vuoto
+  della release senza Play verde
+  ([47732414754](https://github.com/gpmerola/deterministic-todo/actions/runs/47732414754)).
+  Todo Test 2361 pubblicato sul manifest rolling: non installato né provato
+  sul dispositivo (Galaxy senza ADB).
 - 7 dicembre 2026, branch `agent/remove-unused`, build 360 (2.144.0), non
   stabile: rimossa l'importazione da Todoist con la relativa verifica (codice
   nel tag `archive/todoist-import-b359`); dati, schema e server invariati.
