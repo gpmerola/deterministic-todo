@@ -495,7 +495,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Attività senza data'));
+    await tester.tap(find.byKey(const ValueKey('settings-maintenance')));
     await tester.pumpAndSettle();
 
     expect(find.text('Inbox da ripulire'), findsOneWidget);

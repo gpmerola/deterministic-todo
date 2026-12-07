@@ -385,17 +385,16 @@ class SettingsView extends StatelessWidget {
         onTap: showCompleted,
       ),
       ListTile(
-        leading: const Icon(Icons.inbox_outlined),
-        title: const Text('Attività senza data'),
+        key: const ValueKey('settings-maintenance'),
+        leading: const Icon(Icons.build_outlined),
+        title: const Text('Manutenzione'),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (_) => UndatedTasksView(
-            repository: repository,
-            syncService: syncService,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MaintenanceView(
+              repository: repository,
+              syncService: syncService,
+            ),
           ),
         ),
       ),
@@ -512,15 +511,6 @@ class SettingsView extends StatelessWidget {
               title: const Text('Backup nel cloud'),
               onTap: () => _showCloudBackups(context, cloudBackup!),
             ),
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('Storico attività'),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ActivityHistoryView(repository: repository),
-              ),
-            ),
-          ),
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
             title: const Text('Esporta diagnostica'),

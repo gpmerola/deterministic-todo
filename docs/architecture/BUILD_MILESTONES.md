@@ -11,8 +11,8 @@ del telefono; GPS, Amazfit, Health Connect e diagnostica Movimento sono
 [archiviati](../archive/MOVIMENTO.md) per ridurre peso e consumo di batteria.
 
 Dalla build 172 la sincronizzazione applica solo i campi modificati e impedisce
-che il cambio di giorno ripubblichi copie vecchie. **Impostazioni → Dati e
-manutenzione → Storico attività** conserva 90 giorni di revisioni locali,
+che il cambio di giorno ripubblichi copie vecchie. **Impostazioni →
+Manutenzione → Storico** (dalla build 361) conserva 90 giorni di revisioni locali,
 consultabili, esportabili e ripristinabili per singola attività. Architettura,
 privacy e limiti: [sincronizzazione e storico](TODO_SYNC_AND_HISTORY.md).
 

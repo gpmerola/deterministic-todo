@@ -4,11 +4,15 @@ class UndatedTasksView extends StatelessWidget {
   const UndatedTasksView({
     required this.repository,
     this.syncService,
+    this.embedded = false,
     super.key,
   });
 
   final TaskRepository repository;
   final SyncService? syncService;
+
+  /// Inside Manutenzione: fills the tab, no title and no close button.
+  final bool embedded;
 
   Future<void> _delete(BuildContext context, Task task) async {
     final confirmed = await showDialog<bool>(
@@ -66,7 +70,7 @@ class UndatedTasksView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * 0.82,
+    height: embedded ? null : MediaQuery.sizeOf(context).height * 0.82,
     child: StreamBuilder<List<Task>>(
       stream: repository.watchUndatedActive(),
       builder: (context, snapshot) {
@@ -74,25 +78,28 @@ class UndatedTasksView extends StatelessWidget {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+              padding: EdgeInsets.fromLTRB(16, embedded ? 8 : 0, 8, 8),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Attività senza data',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
+                    child: embedded
+                        ? Text('${tasks.length} senza data')
+                        : Text(
+                            'Attività senza data',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                   ),
                   if (tasks.isNotEmpty)
                     TextButton(
                       onPressed: () => _deleteAll(context, tasks),
                       child: const Text('Rimuovi tutte'),
                     ),
-                  IconButton(
-                    tooltip: 'Chiudi',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
+                  if (!embedded)
+                    IconButton(
+                      tooltip: 'Chiudi',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
                 ],
               ),
             ),

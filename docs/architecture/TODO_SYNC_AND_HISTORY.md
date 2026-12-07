@@ -314,8 +314,10 @@ e snapshot prima/dopo. Gli invii aggiungono operation ID e fasi distinte:
 `sync_attempt`, `sync_accepted`, `sync_confirmed`, `sync_conflict`.
 I tentativi non sono presentati come modifiche sicuramente accettate dal server.
 
-Lo storico è consultabile in **Impostazioni → Dati e manutenzione → Storico
-attività**, oppure **editor → Altre azioni → Storico attività** per una singola
+Dalla build 361 **Impostazioni → Manutenzione** riunisce in una pagina con
+tre schede «Senza data», «Storico» e «Sincronizzazione» (la coda in attesa,
+aperta anche dal pulsante cloud; senza account le schede sono due). Il
+Cestino resta separato. Lo storico è consultabile lì, oppure **editor → Altre azioni → Storico attività** per una singola
 attività. La lista carica 50 revisioni per pagina con cursore sequenziale. Il
 dettaglio mostra i campi cambiati. Per le attività, **Usa la versione precedente**
 o **successiva** richiede una conferma e crea una nuova modifica sincronizzabile;

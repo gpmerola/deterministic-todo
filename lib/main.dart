@@ -89,6 +89,7 @@ import 'ui/views/upcoming_view.dart';
 export 'ui/shell/sync_lifecycle.dart';
 
 part 'ui/data_health_view.dart';
+part 'ui/maintenance_view.dart';
 part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';

@@ -101,9 +101,10 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
 
   void _openIssues() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SyncIssuesView(
+      builder: (_) => MaintenanceView(
         repository: widget.repository,
-        service: widget.service,
+        syncService: widget.service,
+        initial: MaintenanceTab.sync,
       ),
     ),
   );
