@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show QueryRow;
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -31,10 +30,8 @@ import 'domain/task_planning.dart';
 import 'features/h96_remote/h96_remote.dart';
 import 'features/semble/semble.dart';
 import 'services/agenda_reminders.dart';
-import 'services/agenda_service.dart';
 import 'services/agenda_tasks.dart';
 import 'services/agenda_urgent_visits.dart';
-import 'services/ai_capture_actions.dart';
 import 'services/ai_settings.dart';
 import 'services/app_package_info.dart';
 import 'services/app_runtime.dart';
@@ -53,10 +50,7 @@ import 'services/platform_runtime_native.dart'
     if (dart.library.js_interop) 'services/platform_runtime_web.dart';
 import 'services/private_earnings_service.dart';
 import 'services/run_tracker_service.dart';
-import 'services/todoist_import_service.dart';
-import 'services/todoist_import_verification.dart';
 import 'ui/activity_history_view.dart';
-import 'ui/ai_capture_page.dart';
 import 'ui/ai_settings_view.dart';
 import 'ui/app_section.dart';
 import 'ui/app_undo.dart';
@@ -95,6 +89,7 @@ import 'ui/views/upcoming_view.dart';
 export 'ui/shell/sync_lifecycle.dart';
 
 part 'ui/data_health_view.dart';
+part 'ui/maintenance_view.dart';
 part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
@@ -214,7 +209,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       if (!mounted || !services.enablePlatformServices) return;
       _runForegroundJobs(initial: true);
     });
-    if (services.enablePlatformServices && !isPlayDistribution) {
+    if (services.enablePlatformServices) {
       updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
         if (appIsForeground) {
           unawaited(

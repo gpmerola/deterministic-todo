@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Text of a picked JSON file (backup or Todoist export).
+/// Text of a picked JSON backup file.
 ///
 /// Exports are written as UTF-8. Decoding bytes one per character (Latin-1)
 /// turned every accented letter into two wrong ones; a leading BOM, added by

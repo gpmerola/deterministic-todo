@@ -16,7 +16,7 @@ ordinario.
 
 Tre aree:
 
-1. **Todo** — attività, progetti, sezioni, ricorrenze, import Todoist.
+1. **Todo** — attività, progetti, sezioni, ricorrenze (import Todoist rimosso nella build 360, tag `archive/todoist-import-b359`).
    Contratti: [pianificazione e viste](architecture/TODO_PLANNING_MODEL.md),
    [sincronizzazione e storico](architecture/TODO_SYNC_AND_HISTORY.md),
    [sync compatta](architecture/TODO_SYNC_PERFORMANCE.md),
@@ -37,7 +37,8 @@ normale. Codice e contratto nel tag `archive/admin-sessions-b267`.
 
 Funzioni accessorie: telecomando TV H96 Max e luce WiZ, dalle icone in Oggi
 ([H96_REMOTE](architecture/H96_REMOTE.md)),
-assistente ✨ ([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
+chiave del fornitore AI, senza funzioni che la usino dalla build 361
+([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
 copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md))
 e API per agenti esterni, REST e MCP, senza telefono
 ([AGENT_API](architecture/AGENT_API.md)).
@@ -78,7 +79,7 @@ e API per agenti esterni, REST e MCP, senza telefono
   da `services`; i flussi sono `part` in `ui/shell/` come
   estensioni dello stato: `todo_app.dart` (tema), `shell_layout.dart`
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
-  selezionata e riquadri attività), `shell_capture.dart` (✨ e ricerca),
+  selezionata e riquadri attività), `shell_capture.dart` (attività collegate agli eventi e ricerca),
   `shell_maintenance.dart` (manutenzione giornaliera). Le estensioni usano
   `_update` al posto di `setState`. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in
@@ -119,9 +120,9 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
   ([ADB_WIFI](operations/ADB_WIFI.md),
   [ANDROID_DEV_CHANNEL](operations/ANDROID_DEV_CHANNEL.md)). La build Play 121
   resta installata ma `disabled-user`: non riattivarla né disinstallarla.
-- Release stabile (Web, APK diretti, Play interno) solo dopo conferma
+- Release stabile (Web e APK diretti; Play archiviato dalla build 361) solo dopo conferma
   `PUBBLICA`: [RELEASE](operations/RELEASE.md),
-  [GOOGLE_PLAY](operations/GOOGLE_PLAY.md), [WEB](operations/WEB.md).
+  [GOOGLE_PLAY](archive/GOOGLE_PLAY.md), [WEB](operations/WEB.md).
 - Performance e aggiornamenti:
   [ANDROID_PERFORMANCE_E_AGGIORNAMENTI](ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
 

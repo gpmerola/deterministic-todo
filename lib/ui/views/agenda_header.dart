@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/agenda_service.dart';
 
 /// One compact row: view mode, new event, notices and the Altro menu with
-/// calendars, assistant, search and settings (the app bar is hidden in
+/// calendars, search and settings (the app bar is hidden in
 /// Agenda to give the days more room). The Today icon and the "16/32"
 /// calendar count were removed as clutter (build 306).
 class AgendaHeader extends StatelessWidget {
@@ -15,7 +15,6 @@ class AgendaHeader extends StatelessWidget {
     required this.onChoose,
     this.onSearch,
     this.onSettings,
-    this.onCapture,
     this.onCreate,
     this.onPinCalendar,
     this.failures = 0,
@@ -40,7 +39,6 @@ class AgendaHeader extends StatelessWidget {
   /// Web changes the phone could not apply.
   final int failures;
   final VoidCallback? onFailures;
-  final VoidCallback? onCapture;
   final VoidCallback? onCreate;
   final VoidCallback? onPinCalendar;
   final bool loading;
@@ -168,10 +166,9 @@ class AgendaHeader extends StatelessWidget {
                 ),
               ),
             ),
-          // The assistant (build 299) and the calendars (build 306) live
+          // The calendars (build 306) live
           // here, to keep the row short.
           if (onChoose != null ||
-              onCapture != null ||
               onSearch != null ||
               onSettings != null ||
               onBackup != null ||
@@ -182,7 +179,6 @@ class AgendaHeader extends StatelessWidget {
               tooltip: 'Altro',
               onSelected: (value) {
                 if (value == 'calendars') onChoose?.call();
-                if (value == 'capture') onCapture?.call();
                 if (value == 'search') onSearch?.call();
                 if (value == 'settings') onSettings?.call();
                 if (value == 'backup') onBackup?.call();
@@ -201,16 +197,6 @@ class AgendaHeader extends StatelessWidget {
                         color: filtered ? theme.colorScheme.primary : null,
                       ),
                       title: const Text('Calendari e filtri'),
-                    ),
-                  ),
-                if (onCapture != null)
-                  const PopupMenuItem(
-                    key: ValueKey('agenda-ai-capture'),
-                    value: 'capture',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.auto_awesome),
-                      title: Text('Assistente: scrivi o detta'),
                     ),
                   ),
                 if (onReminders != null)

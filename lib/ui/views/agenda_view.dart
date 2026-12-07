@@ -40,7 +40,6 @@ class AgendaView extends StatefulWidget {
     this.onCreateTask,
     this.onSearch,
     this.onSettings,
-    this.onCapture,
     this.onChanged,
     this.onPinCalendar,
     this.launch,
@@ -57,7 +56,6 @@ class AgendaView extends StatefulWidget {
   final Future<void> Function()? onPinCalendar;
 
   /// Opens the ✨ assistant; the Agenda reloads afterwards.
-  final Future<void> Function()? onCapture;
 
   final AgendaService service;
 
@@ -691,12 +689,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       onPinCalendar: widget.onPinCalendar,
       onSearch: widget.onSearch,
       onSettings: widget.onSettings,
-      onCapture: widget.onCapture == null
-          ? null
-          : () async {
-              await widget.onCapture!();
-              await _load();
-            },
     );
     final body = mode == AgendaViewMode.threeDays
         ? AgendaWeekView(

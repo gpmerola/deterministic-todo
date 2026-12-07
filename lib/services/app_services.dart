@@ -9,7 +9,6 @@ import '../ui/shell/foreground_jobs.dart';
 import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
-import 'ai_capture_actions.dart';
 import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
 import 'cloud_backup_service.dart';
@@ -75,11 +74,6 @@ final class AppServices {
   late final AgendaService agendaService = isAndroidPlatform
       ? AgendaService(repository.db)
       : WebAgendaService(repository.db, syncClient!);
-
-  late final aiActions = AiCaptureActions(
-    repository: repository,
-    agenda: agendaService,
-  );
 
   /// Encrypted weekly snapshot; Android Keystore only, never on the Web.
   late final AutoBackupService? autoBackup =

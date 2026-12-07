@@ -23,7 +23,8 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 ## Android: leggerezza e aggiornamenti
 
 - Sul Galaxy S21 il canale operativo di sviluppo è **Todo Test**, package
-  `.dev`, aggiornato via ADB con firma diretta stabile. La build Google Play è
+  `.dev`, aggiornato via ADB con firma diretta stabile. La build Google Play
+  (canale archiviato dalla build 361, `docs/archive/GOOGLE_PLAY.md`) è
   un fallback installato ma disabilitato e non va riattivato, disinstallato o
   usato per Movimento senza seguire
   `docs/operations/ANDROID_DEV_CHANNEL.md`. Un solo package alla volta può
@@ -36,7 +37,7 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
   quando il Mac non può compilare. Non ricreare manualmente questa logica.
 - Un push funzionale su un branch `agent/**` avvia il canale rapido Todo Test:
   controlli mirati, APK arm64 `.dev` e manifest rolling dedicato. La release
-  stabile coordinata (Play, Web, APK direct e tutte le ABI) è manuale e richiede
+  stabile coordinata (Web, APK direct e tutte le ABI) è manuale e richiede
   conferma `PUBBLICA`. macOS e Windows nativi non sono target supportati. Non
   riutilizzare mai una versione Android già pubblicata e non affidarsi al solo
   artefatto CI, che non alimenta l'updater.
@@ -48,7 +49,8 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - Gli aggiornamenti devono essere seamless: controllo non bloccante e limitato nel tempo, download interno all’app, progresso visibile, verifica SHA-256 e una sola conferma Android finale. Non reindirizzare normalmente l’utente a una pagina GitHub.
 - Ogni canale deve conservare la propria linea di firma stabile. Google Play App
   Signing e APK diretto non sono intercambiabili in-place: non proporre l'APK
-  GitHub a un dispositivo installato da Play. Prima della pubblicazione
+  GitHub a un dispositivo installato da Play. Il canale Play non si
+  reintroduce senza una decisione esplicita dell'utente. Prima della pubblicazione
   verificare che CI, manifest, `versionCode`, hash, canale e firma siano coerenti.
 - Non aggiungere polling frequente, timer non necessari, inizializzazioni pesanti all’avvio o query che caricano cronologie non visibili. Preferire lavoro differito, stream persistenti e query SQLite filtrate/indicizzate.
 - Prima di rendere una release `latest`, verificare che la versione attualmente installata possa raggiungerla. Conservare un fallback universale soltanto quando serve a una transizione.

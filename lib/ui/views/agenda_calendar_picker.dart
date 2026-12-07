@@ -54,7 +54,7 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
   late bool hideUnanswered = widget.filter.hideUnanswered;
   late bool hideHolidays = widget.filter.hideHolidays;
   late String? eventCalendarId = widget.eventCalendarId;
-  late String? aiEventCalendarId = widget.aiEventCalendarId;
+  late final String? aiEventCalendarId = widget.aiEventCalendarId;
   late final List<String> words = [...widget.filter.hiddenWords];
   late final List<HiddenAgendaEvent> hiddenEvents = [
     ...widget.filter.hiddenEvents,
@@ -200,38 +200,8 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
             onChanged: (value) => setState(() => eventCalendarId = value),
           ),
         ),
-      if (writable.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: DropdownButtonFormField<String?>(
-            key: const ValueKey('agenda-ai-event-calendar'),
-            initialValue: writable.any((c) => c.id == aiEventCalendarId)
-                ? aiEventCalendarId
-                : null,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Eventi creati da ✨ in',
-            ),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Come i nuovi eventi'),
-              ),
-              for (final calendar in writable)
-                DropdownMenuItem<String?>(
-                  value: calendar.id,
-                  child: Text(
-                    calendar.accountName.isEmpty ||
-                            calendar.accountName == calendar.name
-                        ? calendar.name
-                        : '${calendar.name} · ${calendar.accountName}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (value) => setState(() => aiEventCalendarId = value),
-          ),
-        ),
+      // The ✨ calendar choice lost its menu with the capture (build 361);
+      // the stored value still travels through backups and the Web copy.
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Text('Filtri', style: theme.textTheme.labelLarge),

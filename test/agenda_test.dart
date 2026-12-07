@@ -1121,14 +1121,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Personale · me@example.com').last);
     await tester.pumpAndSettle();
-    // A separate calendar for ✨ events, distinct from the + one.
-    await tester.tap(find.byKey(const ValueKey('agenda-ai-event-calendar')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('op').last);
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Applica'));
     await tester.pumpAndSettle();
-    expect(picked, ['me', 'op']);
+    // The ✨ calendar has no menu since build 361: it passes through.
+    expect(picked, ['me', null]);
   });
 
   test('fuso e nomi brevi per l intestazione e le proposte', () {

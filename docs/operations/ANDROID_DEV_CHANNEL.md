@@ -14,7 +14,7 @@ Android.
 Dal 21 agosto 2026 Todo Test è l'unica app da aprire. Dalla build 190 l'unica
 raccolta Movimento rimasta è il conteggio passi; monitor passivo, diagnostica
 intensiva, GPS, Health Connect, Drive e Bip U sono
-[archiviati](../archive/MOVIMENTO.md) e le sezioni che li citano sono storiche. La build Play non va disinstallata: conserva database, configurazione e
+[archiviati](../archive/MOVIMENTO.md) e le sezioni che li citano sono storiche. Dalla build 361 il canale Play non riceve più versioni ([archivio](../archive/GOOGLE_PLAY.md)): la build installata resta ferma alla sua versione. La build Play non va disinstallata: conserva database, configurazione e
 Keystore storici ed è un rollback recuperabile.
 
 ## Scopo
@@ -113,7 +113,8 @@ Dalla build 129 Todo Test usa il manifest rolling dedicato:
 Ogni push sul branch operativo costruisce soltanto l'APK arm64 necessario al
 Galaxy S21 e lo pubblica nella prerelease `todo-test-latest`. La pipeline
 stabile non parte più automaticamente: richiede `workflow_dispatch` e la
-conferma `PUBBLICA`, poi costruisce Web, Google Play, APK direct e tutte le ABI.
+conferma `PUBBLICA`, poi costruisce Web, APK direct e tutte le ABI (Google
+Play fino alla build 360).
 La build 128 è l'unico ponte che permette alla vecchia 126 di passare dal
 manifest stabile a quello rapido.
 

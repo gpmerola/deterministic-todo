@@ -21,10 +21,6 @@ android {
             dimension = "distribution"
             resValue("string", "app_name", "Deterministic Todo")
         }
-        create("play") {
-            dimension = "distribution"
-            resValue("string", "app_name", "Deterministic Todo")
-        }
         create("dev") {
             dimension = "distribution"
             applicationIdSuffix = if (todoValidation) ".dev.validation" else ".dev"
@@ -90,7 +86,6 @@ dependencies {
     implementation(project(":runtracker"))
     implementation(project(":h96remote"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    "playImplementation"("com.google.android.play:app-update:2.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }

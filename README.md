@@ -33,7 +33,7 @@ URL web previsto:
 `https://gpmerola.github.io/deterministic-todo/`
 
 Le attività storiche rimaste senza data e non assegnate a un progetto sono
-gestibili da **Impostazioni → Attività senza data**. Possono essere rimosse
+gestibili da **Impostazioni → Manutenzione → Senza data**. Possono essere rimosse
 singolarmente o tutte insieme; la cancellazione viene sincronizzata e resta
 recuperabile dal Cestino finché questo non viene svuotato esplicitamente.
 
@@ -77,7 +77,6 @@ Puoi assegnarle di nuovo una data dal pulsante **Data**.
 - priorità P1–P4 con ordinamento automatico;
 - Undo e Cestino per attività, progetti e sezioni;
 - descrizioni e link Todoist leggibili senza URL estesi;
-- import Todoist incrementale oppure **Sostituisci** solo per i dati Todoist;
 - backup JSON versionato con attività, progetti, sezioni e preferenze Todo;
 - su Android, backup automatico settimanale cifrato in Documenti/Todo backup,
   apribile altrove con il codice di ripristino;
@@ -119,7 +118,7 @@ Google e gli account Microsoft 365 configurati nelle app di sistema. Offre
 2 settimane, settimana e 3 giorni; toccando un giorno si apre la sua
 giornata. Mese, 3 settimane ed Elenco sono stati tolti nella build 299 su
 richiesta dell'utente: una vista salvata fra queste passa una volta a
-4 settimane. L'Assistente ✨ e «Calendari e filtri» sono nel menu «Altro»
+4 settimane. «Calendari e filtri» è nel menu «Altro»
 (dalla build 306 l'intestazione non ha più l'icona Oggi né il contatore dei
 calendari); nella scheda di un evento
 restano in vista Partecipa, Modifica ed Elimina, il resto è sotto «⋯»; nel
@@ -198,26 +197,13 @@ distanza e calorie stimate, export Drive) è archiviato nel tag
 dal telefono; dettagli e ripristino del codice in
 [Movimento archiviato](docs/archive/MOVIMENTO.md).
 
-## Import e reimport Todoist
+## Dati importati da Todoist
 
-Da **Impostazioni → Dati e manutenzione → Importa da Todoist** seleziona il JSON
-più recente.
-
-- **Aggiorna** aggiunge e aggiorna i record Todoist senza duplicati.
-- **Sostituisci** ricostruisce progetti, sezioni e attività provenienti da
-  Todoist, eliminando quelle assenti dal nuovo export. Le task create
-  direttamente nell’app restano intatte.
-
-Titolo, descrizione, link Markdown, progetto, sezione, priorità, data civile e
-ricorrenza sono conservati.
-
-**Verifica** (dalla build 256), dopo l'import oppure da **Verifica con export
-Todoist** in sola lettura: confronta l'export con il database del dispositivo
-e mostra soltanto conteggi (progetti, sezioni, attività attive, date,
-ricorrenze, descrizioni, link, priorità, campi diversi, righe Todoist in più,
-attività create nell'app). Nessun titolo o ID compare nel report, che si può
-copiare per confrontare Android e browser con lo stesso file. Commenti, allegati, filtri, reminder e sotto-attività
-non sono ancora modellati.
+L'importazione da Todoist e la verifica con il suo export sono state rimosse
+nella build 360: la migrazione è conclusa. Attività, progetti, sezioni e link
+già importati restano invariati e i backup JSON che li contengono restano
+ripristinabili. Il codice è recuperabile dal tag
+`archive/todoist-import-b359`.
 
 ## Sincronizzazione Supabase
 
@@ -297,9 +283,8 @@ Ogni modifica funzionale verificata incrementa versione e build.
 - Il browser riceve la versione nuova senza installer.
 
 La build Android diretta controlla gli aggiornamenti all’avvio e ogni sei ore
-mentre è in primo piano. La build Google Play interroga l’API ufficiale dopo il
-primo frame e al ritorno in primo piano: se esiste una nuova versione, mostra il
-prompt flessibile dello Store senza interrompere l’uso. Il controllo manuale è
+mentre è in primo piano. Dalla build 361 il canale Google Play non è più pubblicato
+([archivio e ripristino](docs/archive/GOOGLE_PLAY.md)). Il controllo manuale è
 disponibile nelle Impostazioni. Il browser aggiorna la pagina direttamente dal
 sito.
 

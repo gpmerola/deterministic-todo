@@ -26,7 +26,7 @@ Gli UUID rimangono stabili. Le righe locali con versione uguale o superiore
 rimangono invariate; le preferenze trasferibili del file vengono applicate.
 Task/progetti/sezioni importati producono intenti `replace`, perché il ripristino
 è una scelta esplicita dell'utente. I trigger SQLite riconoscono la provenienza
-`backup_import`; l'import Todoist conserva il proprio comportamento. Un secondo
+`backup_import` (l'import Todoist è stato rimosso nella build 360). Un secondo
 import dello stesso file non duplica righe o intenti. Le relazioni preesistenti
 mancanti nei backup vecchi non vengono ricostruite con dati inventati.
 

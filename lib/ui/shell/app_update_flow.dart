@@ -8,15 +8,12 @@ import '../../domain/clock.dart';
 import '../../services/diagnostic_log_service.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
-import '../../services/play_update_service.dart';
 import '../../services/update_service.dart';
-
-const isPlayDistribution =
-    String.fromEnvironment('DISTRIBUTION_CHANNEL') == 'play';
 
 /// Update check and installation, owned by the shell but independent of its
 /// state. Automatic checks are rate limited by [isDue]; each channel keeps
-/// its own signing line (Play in-app update or direct APK with SHA-256).
+/// its own signing line (direct APK with SHA-256; the Play channel was
+/// removed in build 361, see docs/archive/GOOGLE_PLAY.md).
 class AppUpdateFlow {
   static const automaticInterval = Duration(hours: 6);
 
@@ -33,10 +30,6 @@ class AppUpdateFlow {
           (isWebPlatform ? webInterval : automaticInterval);
 
   Future<void> check(BuildContext context, {bool automatic = false}) async {
-    if (isPlayDistribution) {
-      await _checkPlayUpdate(context, automatic: automatic);
-      return;
-    }
     if (isWebPlatform) {
       await _checkWebRelease(context);
       return;
@@ -157,76 +150,6 @@ class AppUpdateFlow {
       );
     } finally {
       _checking = false;
-    }
-  }
-
-  Future<void> _checkPlayUpdate(
-    BuildContext context, {
-    required bool automatic,
-  }) async {
-    if (_checking) return;
-    _checking = true;
-    _lastCheck = AppClock.now();
-    final elapsed = Stopwatch()..start();
-    var status = PlayUpdateStatus.error;
-    try {
-      status = await PlayUpdateService().check(startIfAvailable: true);
-      if (!automatic && context.mounted) {
-        if (status == PlayUpdateStatus.unavailable) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('L’app è aggiornata'),
-              showCloseIcon: true,
-            ),
-          );
-        } else if (status == PlayUpdateStatus.available ||
-            status == PlayUpdateStatus.unsupported ||
-            status == PlayUpdateStatus.error) {
-          await _openPlayStoreListing(context);
-        }
-      }
-    } finally {
-      elapsed.stop();
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'update_check',
-          level: status == PlayUpdateStatus.error ? 'warning' : 'info',
-          fields: {
-            'channel': 'play',
-            'result': status.name,
-            'automatic': automatic,
-            'duration_ms': elapsed.elapsedMilliseconds,
-          },
-        ),
-      );
-      _checking = false;
-    }
-  }
-
-  Future<void> _openPlayStoreListing(BuildContext context) async {
-    const packageName = 'app.deterministic.todo.deterministic_todo';
-    final marketUri = Uri.parse('market://details?id=$packageName');
-    final webUri = Uri.https('play.google.com', '/store/apps/details', {
-      'id': packageName,
-    });
-    try {
-      if (await launchUrl(marketUri, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on Object {
-      // Alcuni dispositivi non espongono lo schema market://.
-    }
-    final opened = await launchUrl(
-      webUri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossibile aprire Google Play'),
-          showCloseIcon: true,
-        ),
-      );
     }
   }
 

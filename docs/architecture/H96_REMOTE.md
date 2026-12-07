@@ -118,7 +118,7 @@ Rimuovere del tutto:
    `lib/ui/shell/shell_layout.dart` il blocco `H96RemoteAction` (icona in
    Oggi);
 3. togliere `H96RemoteChannel.register(...)` dai tre `MainActivity.kt`
-   (`direct`, `dev`, `play`);
+   (`direct`, `dev`);
 4. togliere `include(":h96remote")` da `android/settings.gradle.kts` e
    `implementation(project(":h96remote"))` da `android/app/build.gradle.kts`.
 

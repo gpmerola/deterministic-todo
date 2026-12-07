@@ -16,10 +16,14 @@ class ActivityHistoryView extends StatefulWidget {
   const ActivityHistoryView({
     required this.repository,
     this.entityId,
+    this.embedded = false,
     super.key,
   });
   final TaskRepository repository;
   final String? entityId;
+
+  /// Inside Manutenzione: the page already has its bar.
+  final bool embedded;
   @override
   State<ActivityHistoryView> createState() => _ActivityHistoryViewState();
 }
@@ -141,59 +145,67 @@ class _ActivityHistoryViewState extends State<ActivityHistoryView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Storico attività'),
-      actions: [
-        IconButton(
-          onPressed: () => _load(refresh: true),
-          tooltip: 'Aggiorna',
-          icon: const Icon(Icons.refresh),
+  Widget build(BuildContext context) {
+    final actions = [
+      IconButton(
+        onPressed: () => _load(refresh: true),
+        tooltip: 'Aggiorna',
+        icon: const Icon(Icons.refresh),
+      ),
+      IconButton(
+        onPressed: _export,
+        tooltip: 'Esporta storico',
+        icon: const Icon(Icons.ios_share),
+      ),
+    ];
+    if (widget.embedded) return _list(actions);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Storico attività'), actions: actions),
+      body: _list(const []),
+    );
+  }
+
+  Widget _list(List<Widget> actions) => ListView(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text('Ultimi 90 giorni su questo dispositivo'),
+            ),
+            ...actions,
+          ],
         ),
-        IconButton(
-          onPressed: _export,
-          tooltip: 'Esporta storico',
-          icon: const Icon(Icons.ios_share),
+      ),
+      for (final row in rows)
+        ListTile(
+          leading: Icon(
+            row.source == 'sync_conflict' ? Icons.warning_amber : Icons.history,
+          ),
+          title: Text(
+            _title(row),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text('${_time(row.recordedAt)} · ${_source(row.source)}'),
+          onTap: () => _details(row),
         ),
-      ],
-    ),
-    body: ListView(
-      children: [
+      if (rows.isEmpty && !loading && !failed)
         const Padding(
           padding: EdgeInsets.all(16),
-          child: Text('Ultimi 90 giorni su questo dispositivo'),
+          child: Text('Nessuna modifica registrata.'),
         ),
-        for (final row in rows)
-          ListTile(
-            leading: Icon(
-              row.source == 'sync_conflict'
-                  ? Icons.warning_amber
-                  : Icons.history,
-            ),
-            title: Text(
-              _title(row),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text('${_time(row.recordedAt)} · ${_source(row.source)}'),
-            onTap: () => _details(row),
-          ),
-        if (rows.isEmpty && !loading && !failed)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Nessuna modifica registrata.'),
-          ),
-        if (failed)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Lettura non riuscita. Riprova.'),
-          ),
-        if (loading)
-          const Center(child: CircularProgressIndicator())
-        else if (more || failed)
-          TextButton(onPressed: _load, child: const Text('Carica altre')),
-      ],
-    ),
+      if (failed)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('Lettura non riuscita. Riprova.'),
+        ),
+      if (loading)
+        const Center(child: CircularProgressIndicator())
+      else if (more || failed)
+        TextButton(onPressed: _load, child: const Text('Carica altre')),
+    ],
   );
 }
 

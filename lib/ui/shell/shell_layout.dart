@@ -177,9 +177,6 @@ extension _ShellLayout on _TaskShellState {
                                 repository: services.repository,
                               ),
                             if (navigation.section != AppSection.settings) ...[
-                              // ✨ removed from the bar at the user's request
-                              // (build 337); still reachable where onCapture
-                              // is offered.
                               if (navigation.section == AppSection.upcoming)
                                 UpcomingDateJump(
                                   today: services.dayClock.today,

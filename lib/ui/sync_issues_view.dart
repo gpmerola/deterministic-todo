@@ -11,10 +11,14 @@ class SyncIssuesView extends StatefulWidget {
   const SyncIssuesView({
     required this.repository,
     required this.service,
+    this.embedded = false,
     super.key,
   });
   final TaskRepository repository;
   final SyncService service;
+
+  /// Inside Manutenzione: the page already has its bar.
+  final bool embedded;
 
   @override
   State<SyncIssuesView> createState() => _SyncIssuesViewState();
@@ -32,101 +36,103 @@ class _SyncIssuesViewState extends State<SyncIssuesView> {
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sincronizzazione')),
-    body: StreamBuilder<List<QueryRow>>(
-      key: ValueKey(offset),
-      stream: rows,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
-            child: TextButton(
-              onPressed: () => _page(offset),
-              child: const Text('Elenco non disponibile · Riprova'),
+  Widget build(BuildContext context) => widget.embedded
+      ? _body()
+      : Scaffold(
+          appBar: AppBar(title: const Text('Sincronizzazione')),
+          body: _body(),
+        );
+
+  Widget _body() => StreamBuilder<List<QueryRow>>(
+    key: ValueKey(offset),
+    stream: rows,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(
+          child: TextButton(
+            onPressed: () => _page(offset),
+            child: const Text('Elenco non disponibile · Riprova'),
+          ),
+        );
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final result = snapshot.requireData;
+      final groups = result.take(pageSize);
+      return ListView(
+        children: [
+          const ListTile(
+            title: Text('Le modifiche sono salvate su questo dispositivo.'),
+            subtitle: Text(
+              'Un elemento in conflitto non blocca gli altri. Apri lo storico per confrontare le versioni e scegliere.',
             ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final result = snapshot.requireData;
-        final groups = result.take(pageSize);
-        return ListView(
-          children: [
-            const ListTile(
-              title: Text('Le modifiche sono salvate su questo dispositivo.'),
-              subtitle: Text(
-                'Un elemento in conflitto non blocca gli altri. Apri lo storico per confrontare le versioni e scegliere.',
-              ),
-            ),
-            for (final row in groups)
-              Builder(
-                builder: (context) {
-                  final error = row.readNullable<String>('last_error');
-                  return ListTile(
-                    leading: Icon(
-                      error == null
-                          ? Icons.cloud_upload_outlined
-                          : Icons.sync_problem,
-                    ),
-                    title: Text(row.read<String>('entity_label')),
-                    subtitle: Text(
-                      error == 'intent_conflict'
-                          ? 'Serve una scelta'
-                          : error == 'purged_entity'
-                          ? 'Eliminato definitivamente su un altro dispositivo'
-                          : error == 'server_rejected'
-                          ? 'Rifiutato dal server: verrà ritentato senza bloccare gli altri'
-                          : 'Da sincronizzare',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ActivityHistoryView(
-                          repository: widget.repository,
-                          entityId: row.read<String>('entity_id'),
-                        ),
+          ),
+          for (final row in groups)
+            Builder(
+              builder: (context) {
+                final error = row.readNullable<String>('last_error');
+                return ListTile(
+                  leading: Icon(
+                    error == null
+                        ? Icons.cloud_upload_outlined
+                        : Icons.sync_problem,
+                  ),
+                  title: Text(row.read<String>('entity_label')),
+                  subtitle: Text(
+                    error == 'intent_conflict'
+                        ? 'Serve una scelta'
+                        : error == 'purged_entity'
+                        ? 'Eliminato definitivamente su un altro dispositivo'
+                        : error == 'server_rejected'
+                        ? 'Rifiutato dal server: verrà ritentato senza bloccare gli altri'
+                        : 'Da sincronizzare',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ActivityHistoryView(
+                        repository: widget.repository,
+                        entityId: row.read<String>('entity_id'),
                       ),
                     ),
-                  );
-                },
-              ),
-            if (groups.isEmpty)
-              ListTile(
-                title: Text(
-                  offset == 0
-                      ? 'Nessuna modifica in attesa'
-                      : 'Nessun altro elemento',
-                ),
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: offset == 0
-                      ? null
-                      : () => _page(offset - pageSize),
-                  child: const Text('Precedenti'),
-                ),
-                Text('Pagina ${offset ~/ pageSize + 1}'),
-                TextButton(
-                  onPressed: result.length > pageSize
-                      ? () => _page(offset + pageSize)
-                      : null,
-                  child: const Text('Successivi'),
-                ),
-              ],
+                  ),
+                );
+              },
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: OutlinedButton(
-                onPressed: () => widget.service.sync(),
-                child: const Text('Controlla sincronizzazione'),
+          if (groups.isEmpty)
+            ListTile(
+              title: Text(
+                offset == 0
+                    ? 'Nessuna modifica in attesa'
+                    : 'Nessun altro elemento',
               ),
             ),
-          ],
-        );
-      },
-    ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                onPressed: offset == 0 ? null : () => _page(offset - pageSize),
+                child: const Text('Precedenti'),
+              ),
+              Text('Pagina ${offset ~/ pageSize + 1}'),
+              TextButton(
+                onPressed: result.length > pageSize
+                    ? () => _page(offset + pageSize)
+                    : null,
+                child: const Text('Successivi'),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: OutlinedButton(
+              onPressed: () => widget.service.sync(),
+              child: const Text('Controlla sincronizzazione'),
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
