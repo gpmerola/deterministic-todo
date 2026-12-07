@@ -118,7 +118,7 @@ Google e gli account Microsoft 365 configurati nelle app di sistema. Offre
 2 settimane, settimana e 3 giorni; toccando un giorno si apre la sua
 giornata. Mese, 3 settimane ed Elenco sono stati tolti nella build 299 su
 richiesta dell'utente: una vista salvata fra queste passa una volta a
-4 settimane. L'Assistente ✨ e «Calendari e filtri» sono nel menu «Altro»
+4 settimane. «Calendari e filtri» è nel menu «Altro»
 (dalla build 306 l'intestazione non ha più l'icona Oggi né il contatore dei
 calendari); nella scheda di un evento
 restano in vista Partecipa, Modifica ed Elimina, il resto è sotto «⋯»; nel

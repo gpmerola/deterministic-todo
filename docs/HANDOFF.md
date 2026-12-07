@@ -37,7 +37,8 @@ normale. Codice e contratto nel tag `archive/admin-sessions-b267`.
 
 Funzioni accessorie: telecomando TV H96 Max e luce WiZ, dalle icone in Oggi
 ([H96_REMOTE](architecture/H96_REMOTE.md)),
-assistente ✨ ([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
+chiave del fornitore AI, senza funzioni che la usino dalla build 361
+([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
 copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md))
 e API per agenti esterni, REST e MCP, senza telefono
 ([AGENT_API](architecture/AGENT_API.md)).
@@ -78,7 +79,7 @@ e API per agenti esterni, REST e MCP, senza telefono
   da `services`; i flussi sono `part` in `ui/shell/` come
   estensioni dello stato: `todo_app.dart` (tema), `shell_layout.dart`
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
-  selezionata e riquadri attività), `shell_capture.dart` (✨ e ricerca),
+  selezionata e riquadri attività), `shell_capture.dart` (attività collegate agli eventi e ricerca),
   `shell_maintenance.dart` (manutenzione giornaliera). Le estensioni usano
   `_update` al posto di `setState`. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in

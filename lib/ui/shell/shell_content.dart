@@ -39,7 +39,6 @@ extension _ShellContent on _TaskShellState {
             onOpenTask: _openTaskById,
             onCreateTask: _createLinkedTask,
             onSearch: _showUniversalCommand,
-            onCapture: isAndroidPlatform ? _openAiCapture : null,
             onSettings: () => _navigateTo(AppSection.settings),
             onChanged: () {
               unawaited(services.agendaSync?.changed());

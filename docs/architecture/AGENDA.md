@@ -281,8 +281,8 @@ funzioni»). Scelte confermate da lui: la vista 4 settimane resta; via
   `orOffered`, quindi una vista tolta diventa 4 settimane una sola volta; il
   ripristino di un backup fa lo stesso. I renderer restano nel codice (test e
   griglia condivisa con 4 settimane).
-- **Barra.** L'Assistente ✨ (`agenda-ai-capture`) è una voce del menu
-  «Altro»; restano Vista, Oggi, +, Calendari e Altro.
+- **Barra.** Restano Vista, Oggi, +, Calendari e Altro (l'Assistente ✨ è
+  stato rimosso nella build 361).
 - **Scheda evento.** In vista Partecipa, Modifica ed Elimina; Modifica solo
   in Todo, Nascondi, Preparare, Follow-up e Apri nel calendario sono nel menu
   `agenda-sheet-more`, con le stesse azioni di prima.
