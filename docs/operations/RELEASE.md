@@ -8,6 +8,29 @@
 - secret Android e `RELEASE_REPO_TOKEN` configurati;
 - working tree senza segreti o artefatti generati.
 
+## Prova a vuoto
+
+Avviando `Publish Android and Web Release` con la conferma `PROVA` al posto
+di `PUBBLICA` girano `prepare`, `verify`, `android-tests` e le tre
+compilazioni (bundle Play, APK diretti, Web) con firma e controlli veri; i
+job che pubblicano (`deploy-web`, `publish-android`, `publish-google-play`,
+`verify-release-parity`) richiedono ciascuno `PUBBLICA` e vengono saltati.
+Non tocca Play, Pages né la release GitHub e non consuma il numero di
+versione. Funziona da qualunque branch `agent/**`, perché non usa
+l'environment `github-pages`.
+
+```sh
+gh workflow run publish-android-release.yml --ref <branch> -f confirmation=PROVA
+```
+
+La pubblicazione vera parte da un branch ammesso dall'environment
+`github-pages` (oggi `main` e pochi branch elencati nelle sue policy): un
+branch `agent/**` nuovo va prima unito a `main`.
+
+Ogni pull request esegue inoltre `actionlint` su tutti i workflow, compresi
+quelli che girano solo il giorno della release (job `actionlint` in
+`verify.yml`, binario ufficiale verificato con SHA-256).
+
 ## Flusso canonico
 
 1. Eseguire formatter, generazione Drift, analisi e test.

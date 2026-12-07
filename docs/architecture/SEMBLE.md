@@ -66,7 +66,10 @@ Il modulo può dipendere dal resto dell'app (modello del Calendario,
   bordi ambra o proposte di blocco;
 - `SembleConflicts.check` termina subito: nessuna notifica di conflitto.
 
-Il valore predefinito è `true` e nessuna build distribuita lo cambia. Con
+Il valore predefinito è `true` e nessuna build distribuita lo cambia.
+`make check-flags-off` (anche in CI) prova l'app con `SEMBLE=false` e
+`H96_REMOTE=false`: avvio, Impostazioni senza la voce Semble, controllo dei
+conflitti che non legge nulla. Con
 l'interruttore spento i dati restano dove sono e tornano visibili
 riaccendendolo.
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Scrivi PUBBLICA per confermare la release coordinata'
+        description: 'PUBBLICA per la release coordinata; PROVA per una prova a vuoto che compila e verifica tutto senza pubblicare nulla'
         required: true
         type: string
 
@@ -21,8 +21,10 @@ jobs:
   # Fast gate (build 354): version checks only, so builds start at once and
   # run alongside the full verification; nothing is published until both
   # have passed.
+  # PROVA (build 359) runs prepare, verify, android-tests and the three
+  # builds, then stops: every job that publishes requires PUBBLICA itself.
   prepare:
-    if: inputs.confirmation == 'PUBBLICA'
+    if: inputs.confirmation == 'PUBBLICA' || inputs.confirmation == 'PROVA'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -361,6 +363,7 @@ jobs:
 
   deploy-web:
     needs: [prepare, verify, android-tests, build-web, build-android]
+    if: inputs.confirmation == 'PUBBLICA'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -394,6 +397,7 @@ jobs:
 
   publish-android:
     needs: [prepare, verify, android-tests, build-play, build-android, deploy-web]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     environment: android-release
     env:
@@ -436,6 +440,7 @@ jobs:
 
   publish-google-play:
     needs: [prepare, verify, android-tests, build-play]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: android-release
@@ -462,6 +467,7 @@ jobs:
 
   verify-release-parity:
     needs: [prepare, verify, android-tests, deploy-web, publish-android, publish-google-play]
+    if: inputs.confirmation == 'PUBBLICA'
     runs-on: ubuntu-latest
     steps:
       - name: Compare public Android and web identities

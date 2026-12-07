@@ -163,4 +163,103 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     await db.close();
   });
+
+  group('verifyNow', () {
+    late AppDatabase db;
+    setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('a healthy database is recorded and reported as ok', () async {
+      final result = await BackupIntegrityGate.verifyNow(
+        db,
+        now: () => DateTime.utc(2026, 12, 7, 8),
+      );
+      expect(result, DatabaseIntegrity.ok);
+      final status = await BackupIntegrityGate.status(db);
+      expect(status.okAt, DateTime.utc(2026, 12, 7, 8));
+      expect(status.failedAt, isNull);
+    });
+
+    test('a failure is recorded and returned, never thrown', () async {
+      final result = await BackupIntegrityGate.verifyNow(
+        db,
+        check: (_) async => DatabaseIntegrity.failed,
+        now: () => DateTime.utc(2026, 12, 7, 8),
+      );
+      expect(result, DatabaseIntegrity.failed);
+      final status = await BackupIntegrityGate.status(db);
+      expect(BackupIntegrityGate.failing(status), isTrue);
+    });
+
+    test('skipped records nothing', () async {
+      final result = await BackupIntegrityGate.verifyNow(
+        db,
+        check: (_) async => DatabaseIntegrity.skipped,
+      );
+      expect(result, DatabaseIntegrity.skipped);
+      final status = await BackupIntegrityGate.status(db);
+      expect(status.okAt, isNull);
+      expect(status.failedAt, isNull);
+    });
+  });
+
+  testWidgets('Verifica ora runs the check once and shows the outcome', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repository = TaskRepository(db, deviceId: 'test-device');
+    var checks = 0;
+    var outcome = DatabaseIntegrity.ok;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DataHealthView(
+            repository: repository,
+            integrityCheck: (_) async {
+              checks++;
+              return outcome;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    const verify = ValueKey('health-integrity-verify');
+    const ok = ValueKey('health-integrity-ok');
+    const failed = ValueKey('health-integrity-failed');
+    expect(checks, 0, reason: 'never on opening');
+    expect(find.byKey(ok, skipOffstage: false), findsNothing);
+
+    Future<void> tapVerify() async {
+      await tester.scrollUntilVisible(find.byKey(verify), 200);
+      await tester.tap(find.byKey(verify));
+      // The check, the write of its outcome and the reload are real I/O.
+      for (var i = 0; i < 14; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await tapVerify();
+    expect(checks, 1);
+    expect(find.text('Database integro.'), findsOneWidget);
+    expect(find.byKey(ok, skipOffstage: false), findsOneWidget);
+    // No copy was created by the check.
+    final settings = await tester.runAsync(
+      () => db.select(db.appSettings).get(),
+    );
+    final backups = settings!.where((row) => row.key.contains('backup'));
+    expect(backups, isEmpty);
+
+    outcome = DatabaseIntegrity.failed;
+    await tester.pump(const Duration(seconds: 5));
+    await tapVerify();
+    expect(checks, 2);
+    expect(find.byKey(failed, skipOffstage: false), findsOneWidget);
+    expect(find.byKey(ok, skipOffstage: false), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
 }

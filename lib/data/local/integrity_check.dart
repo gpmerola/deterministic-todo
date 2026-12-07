@@ -84,6 +84,28 @@ abstract final class BackupIntegrityGate {
     throw const DatabaseIntegrityException();
   }
 
+  /// The same check on request (Salute dati, «Verifica ora»): records the
+  /// outcome like [ensure] and returns it instead of throwing. No copy is
+  /// created or rotated.
+  static Future<DatabaseIntegrity> verifyNow(
+    AppDatabase db, {
+    IntegrityCheck check = quickCheck,
+    DateTime Function() now = AppClock.nowUtc,
+  }) async {
+    DatabaseIntegrity? seen;
+    try {
+      await ensure(
+        db,
+        purpose: 'manual_check',
+        check: (db) async => seen = await check(db),
+        now: now,
+      );
+    } on DatabaseIntegrityException {
+      return DatabaseIntegrity.failed;
+    }
+    return seen ?? DatabaseIntegrity.skipped;
+  }
+
   /// For Salute dati: null when no check has run yet (always on the Web).
   static Future<({DateTime? okAt, DateTime? failedAt})> status(
     AppDatabase db,

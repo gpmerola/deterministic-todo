@@ -4,6 +4,10 @@ Aggiornato il 6 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
+- 7 dicembre 2026, branch `agent/audit-hardening`, build 359 (2.143.0):
+  «Verifica ora» per l'integrità in Salute dati, actionlint e prova con
+  Semble e Telecomando spenti in CI, prova a vuoto `PROVA` della release.
+  Esiti di consegna e release nelle righe aggiunte sotto questa.
 - 6 dicembre 2026, branch `agent/audit-hardening`, build 358 (2.142.0), non
   ancora stabile, nessun cambiamento di comportamento salvo la riga «Funzioni
   del server» in Salute dati: storico degli schemi Drift 1–11 con test di

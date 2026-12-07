@@ -63,6 +63,12 @@ todo-test-remote:
 todo-test-ci:
 	gh workflow run publish-todo-test-fast.yml --ref $$(git branch --show-current)
 
+# Optional features compiled out: the app still builds its screens, the
+# Semble entry is gone and its background check does nothing.
+.PHONY: check-flags-off
+check-flags-off:
+	flutter test --dart-define=SEMBLE=false --dart-define=H96_REMOTE=false test/feature_flags_off_test.dart
+
 # The whole suite again where the civil day differs from UTC, plus the
 # calendar edge tests where March and October really change the clock.
 .PHONY: check-timezones

@@ -145,6 +145,12 @@ la v1: funziona quindi prima e dopo l'applicazione della migrazione. Test:
 `tools/sql-tests/todo_cloud_backup_tiers.mjs`. Applicazione:
 [SUPABASE_MIGRATIONS](../operations/SUPABASE_MIGRATIONS.md).
 
+**Verifica su richiesta (build 359).** In Salute dati «Verifica ora», nella riga
+«Integrità del database», chiama `BackupIntegrityGate.verifyNow`: stesso
+`PRAGMA quick_check`, stesso esito registrato (`db_integrity_ok_at` o
+`db_integrity_failed_at`), nessuna copia creata o ruotata. Sul Web il
+pulsante non compare.
+
 **Controllo di integrità (build 357).** Prima di ogni copia, locale cifrata o
 nel cloud, automatica o da «Crea ora», il client esegue `PRAGMA quick_check`
 sul database SQLite (`lib/data/local/integrity_check.dart`). Se il controllo

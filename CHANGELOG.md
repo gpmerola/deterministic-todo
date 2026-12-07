@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.143.0 (build 359) · Verifica dell'integrità su richiesta
+
+- Salute dati ha il pulsante «Verifica ora» nella riga «Integrità del
+  database»: esegue
+  subito lo stesso controllo che precede le copie automatiche e mostra
+  l'esito. Legge soltanto: non crea e non ruota copie. Sul Web non compare.
+- Corretto: in Salute dati l'aggiornamento con trascinamento generava un
+  errore interno nelle sole build di sviluppo.
+- Interno: la CI controlla tutti i workflow con actionlint, prova l'app con
+  Semble e Telecomando TV spenti, e la release coordinata ha una prova a
+  vuoto (`PROVA`) che compila e verifica tutto senza pubblicare.
+
 ## 2.142.0 (build 358) · Struttura interna più solida
 
 Nessun cambiamento visibile nel comportamento: stessi dati, stesse schermate.
