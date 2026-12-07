@@ -1,13 +1,27 @@
 # Stato corrente
 
-Aggiornato il 6 dicembre 2026. Solo esiti validi oggi; la cronologia delle
+Aggiornato il 7 dicembre 2026. Solo esiti validi oggi; la cronologia delle
 versioni è in [CHANGELOG](CHANGELOG.md), gli esiti più vecchi negli archivi in
 fondo.
 
-- 7 dicembre 2026, branch `agent/audit-hardening`, build 359 (2.143.0):
-  «Verifica ora» per l'integrità in Salute dati, actionlint e prova con
-  Semble e Telecomando spenti in CI, prova a vuoto `PROVA` della release.
-  Esiti di consegna e release nelle righe aggiunte sotto questa.
+- 7 dicembre 2026, build 359 (2.143.0), **stabile pubblicata** da `main`
+  (commit `0897582`, PR 21 unita): «Verifica ora» per l'integrità in Salute
+  dati, actionlint e prova con Semble e Telecomando spenti in CI, prova a
+  vuoto `PROVA` della release. Controlli: `make check` verde con 800 test,
+  `make check-generated` e `make check-flags-off` verdi, CI Verify e
+  actionlint verdi su `26440d1`, prova a vuoto verde due volte con tutti i
+  job di pubblicazione saltati. Release
+  [47725549592](https://github.com/gpmerola/deterministic-todo/actions/runs/47725549592)
+  verde in ogni job. Disponibile: `release-info.json` Web e manifest Android
+  `v2.143.0` riportano versione 2.143.0, build 359 e lo stesso commit; i
+  quattro APK del manifest hanno SHA-256 uguale al digest degli asset
+  pubblicati; Play ha accettato il bundle nel track interno. Installato e
+  provato: solo Todo Test 2359 sul Galaxy via ADB, dati preservati (1318
+  attività, 6 progetti), «Integrità del database» passata da «Non ancora
+  verificata» a «Verificata il 7 dic, 00:45». Non provati su dispositivo:
+  l'aggiornamento dell'APK diretto stabile e della build Play (sul Galaxy la
+  build Play resta disabilitata), la Web pubblicata oltre a
+  `release-info.json`.
 - 6 dicembre 2026, branch `agent/audit-hardening`, build 358 (2.142.0), non
   ancora stabile, nessun cambiamento di comportamento salvo la riga «Funzioni
   del server» in Salute dati: storico degli schemi Drift 1–11 con test di
