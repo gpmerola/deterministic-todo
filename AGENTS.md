@@ -77,7 +77,7 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.
 
-Il riferimento operativo per performance e release Android è `docs/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md`.
+Il riferimento operativo per performance e release Android è `docs/operations/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md`.
 Il comando locale canonico è `make check`; `make check-generated` verifica
 separatamente che il codice Drift generato sia aggiornato.
 

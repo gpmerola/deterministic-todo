@@ -37,8 +37,9 @@ normale. Codice e contratto nel tag `archive/admin-sessions-b267`.
 
 Funzioni accessorie: telecomando TV H96 Max e luce WiZ, dalle icone in Oggi
 ([H96_REMOTE](architecture/H96_REMOTE.md)),
+Semble ([SEMBLE](architecture/SEMBLE.md)),
 chiave del fornitore AI, senza funzioni che la usino dalla build 361
-([AI_ASSISTANT](architecture/AI_ASSISTANT.md))
+([AI_ASSISTANT](architecture/AI_ASSISTANT.md)),
 copia privata su Drive ([SECOND_BRAIN](operations/SECOND_BRAIN.md))
 e API per agenti esterni, REST e MCP, senza telefono
 ([AGENT_API](architecture/AGENT_API.md)).
@@ -64,7 +65,7 @@ e API per agenti esterni, REST e MCP, senza telefono
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
 - `lib/features/semble/` — tutto Semble (dominio, servizi, UI), raggiunto dal
   resto dell'app solo tramite `semble.dart`; flag `SEMBLE`
-  ([confini](architecture/SEMBLE.md)). `make check` rifiuta altri import.
+  ([confini e comportamento](architecture/SEMBLE.md)). `make check` rifiuta altri import.
 - `lib/domain/agenda.dart` — modello e unione del Calendario; link a
   riunioni e Maps in `agenda_links.dart`, impaginazione giornaliera in
   `agenda_timeline.dart` (riesportati da `agenda.dart`).
@@ -81,7 +82,8 @@ e API per agenti esterni, REST e MCP, senza telefono
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
   selezionata e riquadri attività), `shell_capture.dart` (attività collegate agli eventi e ricerca),
   `shell_maintenance.dart` (manutenzione giornaliera). Le estensioni usano
-  `_update` al posto di `setState`. Stato navigazione in
+  `_update` al posto di `setState`. Un flusso nuovo va in uno di questi
+  `part`, non di nuovo in `main.dart`. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in
   `services/quick_add_service.dart`. Calendario: orchestrazione in
   `ui/views/agenda_view.dart`, filtri, header ed elenco in moduli separati
@@ -106,6 +108,9 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
 
 ## Consegna
 
+- Repository sorgente `gpmerola/deterministic-todo`; release Android
+  `gpmerola/deterministic-todo-releases`. Versioni distribuite e stato del
+  Galaxy: [STATUS](../STATUS.md).
 - `make check` (analisi, test Flutter, strumenti, link documentazione, SQL) e
   `make check-generated` prima di ogni commit funzionale.
   `make check-timezones` ripete i test con i fusi di Londra, New York e
@@ -124,7 +129,7 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
   `PUBBLICA`: [RELEASE](operations/RELEASE.md),
   [GOOGLE_PLAY](archive/GOOGLE_PLAY.md), [WEB](operations/WEB.md).
 - Performance e aggiornamenti:
-  [ANDROID_PERFORMANCE_E_AGGIORNAMENTI](ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
+  [ANDROID_PERFORMANCE_E_AGGIORNAMENTI](operations/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
 
 ## Segreti e dati sensibili
 
@@ -138,7 +143,7 @@ firma e token restano segreti.
 ## Ripresa consigliata
 
 1. Leggere `AGENTS.md`, `TODO_NEXT.md` e questo file; controllare `git status -sb`.
-2. Le voci aperte più utili sono i riscontri dell'utente sul Galaxy e la
-   le voci con l'utente elencate in `TODO_NEXT.md`.
+2. Le voci aperte più utili sono i collaudi con l'utente sul Galaxy elencati
+   in `TODO_NEXT.md`.
 3. Ogni modifica funzionale: versione/build in `pubspec.yaml`, CHANGELOG,
    STATUS, `make check`, `make todo-test` e prova sul Galaxy.

@@ -4,270 +4,177 @@ Nome visibile «Calendario» dalla build 233. Identificatori di dominio, canali,
 chiavi SQLite e contratti Supabase restano `agenda`: nessuna migrazione dati
 legata alla rinomina.
 
+In testa fonte dei dati e contratto; seguono le sezioni per funzione, con la
+build che le ha introdotte, e in fondo codice e test. Disponibilità, blocchi,
+bordo ambra e avvisi Semble sono in [SEMBLE](SEMBLE.md#comportamento-nel-calendario).
 
-## Semble nel browser — build 326
+## Fonte dei dati
 
-- `sembleSupported` (in `platform_runtime_*`) è vero su Android e sul web.
-  Impostazioni → Semble, il refresh di `SembleLayer` dopo il caricamento del
-  Calendario e i blocchi («+ → Semble», «Blocca in Semble») ne dipendono; i
-  blocchi non escludono più `writesViaPhone`, perché sono chiamate dirette a
-  Semble e non scrivono eventi nel telefono.
-- Sul web `SembleSettings` usa `flutter_secure_storage_web`: chiave e cache
-  restano nel browser, cifrate con WebCrypto, mai nell'account o in Supabase.
-  È meno protetto del Keystore (chi controlla quel profilo del browser può
-  leggerla); «Elimina chiave» la cancella da quel solo browser.
-- L'API `open.semble.io/graphql` risponde con `access-control-allow-origin: *`
-  e accetta `x-token` (verificato il 7 novembre 2026). Il link iCal non è
-  offerto sul web: `api.heydoc.co.uk`, dominio del feed, non invia
-  intestazioni CORS (verificato sulla radice, non sul feed privato).
+L'agenda legge il **calendario di sistema Android** (`CalendarContract`). Il
+plugin `device_calendar_plus`, già usato per l'esportazione, gestisce permesso,
+elenco calendari e apertura degli eventi. Dalla build 196 gli eventi arrivano da
+`AgendaChannel`, nativo: una sola query `Instances` per intervallo, con solo le
+colonne necessarie. Il plugin eseguiva due query extra per ogni evento
+(partecipanti e promemoria) e trasferiva le descrizioni HTML complete degli
+inviti. Le descrizioni sono ridotte in Java ai soli URL Teams, Zoom e Meet. Vi compaiono
+tutti gli account che il telefono sincronizza: Google e qualsiasi account
+Exchange o Outlook per cui l'app Outlook ha attivo **Sincronizza calendari**.
+Todo non autentica nessun account e non contatta Microsoft o Google.
 
-## Disponibilità sopra un'indisponibilità — build 355
+Se un'organizzazione vieta via Intune la copia del calendario sul telefono,
+quell'account non compare; non esiste un aggiramento lato app.
 
-- Prima la nuova disponibilità si aggiungeva accanto all'indisponibilità
-  dello stesso giorno, che in Semble prevale: il giorno restava bloccato.
-  Ora `createSembleBlock(available: true)` legge le regole del giorno e
-  `planAvailabilityOver` (`lib/features/semble/domain/semble_replace.dart`) decide: ogni
-  indisponibilità di un solo giorno che si sovrappone all'orario scelto
-  viene tolta e le sue parti fuori dall'orario sono ricreate (tipo Other),
-  così si apre solo la finestra scelta. Ordine: disponibilità, parti da
-  conservare, rimozione; un errore a metà lascia il giorno bloccato, mai
-  aperto più del voluto.
-- Blocchi ricorrenti o di più giorni (ferie, orario settimanale) non sono
-  mai tolti: l'avviso dice di toglierli da Semble.
-- «Annulla» toglie disponibilità e parti ricreate e rimette ogni
-  indisponibilità rimossa con lo stesso orario, tipo Other (tipo e commento
-  originali non tornano). Test: `test/semble_replace_test.dart`,
-  `test/semble_block_test.dart`.
+## Contratto
 
-## Disponibilità e blocchi singoli — build 323
-
-- `createUnavailability(available: true)` manda `unavailability: false` e
-  nessun `unavailabilityType`: una disponibilità in più di un giorno. Il
-  modulo «+ → Semble» sceglie tra le due; `SembleTodoBlock.available` lo
-  ricorda.
-- `SembleLayer.oneOffRules(today)` restituisce le regole senza ricorrenza
-  non finite; Impostazioni → Semble le elenca con i blocchi di Todo non
-  ancora letti e permette `deleteAvailability` dopo conferma. Le regole
-  ricorrenti (orario settimanale della clinica) non sono mai offerte per la
-  rimozione.
-
-## Bordo ambra tolto stabile — build 322
-
-- `sembleOverlapKey` è ora `k:` + SHA-256 di `AgendaEntry.key` (titolo,
-  inizio, fine, giornata intera): l'`EVENT_ID` del provider cambia quando
-  alcuni adattatori (Outlook, Exchange) risincronizzano, e la chiave
-  `instanceId|inizio` delle build 307–321 non trovava più l'evento.
-  `sembleLegacyOverlapKey` resta accettata in lettura; togliere l'esclusione
-  rimuove entrambe. `sembleConflictPlan` usa la stessa chiave per l'id della
-  notifica, quindi niente secondo avviso dopo una risincronizzazione (un solo
-  avviso ripetuto può comparire al passaggio alla 322).
-
-## Slot liberi Semble — build 318
-
-- `SembleClient.slots` legge `availabilitySlots` (`startLocal`/`endLocal`,
-  ora di Londra, `sembleLocalTime`) per oggi + 28 giorni, dopo ogni lettura
-  riuscita delle regole. `SembleLayer._bandsOf` sostituisce, nei giorni
-  coperti, le fasce verdi delle regole con gli slot uniti
-  (`sembleSlotBands`); le indisponibilità restano dalle regole. Senza slot
-  (errore, giorni oltre la finestra, chiave rifiutata) il verde resta quello
-  delle regole. Bordo ambra e avvisi seguono lo stesso verde in app. Dalla
-  build 321 gli slot letti sono salvati (`semble_slots_cache`, solo istanti)
-  e `SembleConflicts.check` li passa a `sembleConflicts`, che nei giorni
-  coperti usa `sembleSlotBands`.
-- Verifica con lo script Apps Script del 3 novembre 2026: 12 slot in 7
-  giorni, campi `startLocal`, `endLocal`, `user`, `room`.
-
-## Blocchi Semble rimovibili — build 317
-
-- `createSembleBlock` salva in `SembleSettings.todoBlocks` (Keystore,
-  `semble_todo_blocks`) id, giorno e orari di Londra del blocco creato;
-  l'Annulla lo toglie. Impostazioni → Semble li elenca con «Rimuovi»
-  (`deleteUnavailability` dopo conferma, poi `SembleLayer.reset`).
-- Dopo ogni lettura riuscita delle regole `pruneTodoBlocks` elimina i
-  blocchi finiti e quelli della finestra letta il cui id non è più tra le
-  regole (tolti in Semble). `clear()` svuota l'elenco.
-- Permessi della chiave del 2 novembre 2026 verificati con uno script Apps
-  Script: `createAvailability` e `deleteAvailability` ammessi; prenotazioni,
-  task, pazienti e fatture solo letti dove permesso o negati.
-
-## Semble senza chiave — build 312–314
-
-- **Fonti.** `SembleLayer.refresh` prova nell'ordine: API con la chiave
-  (regole e, con il cognome, prenotazioni); per le prenotazioni il link
-  iCal (`SembleIcalClient`, una GET senza `x-token`, `parseSembleIcal` in
-  `features/semble/domain/semble_ical.dart`); altrimenti nessuna prenotazione diretta
-  (`google`, build 313): restano gli eventi del calendario Google «Semble»,
-  che uno script Apps Script dell'utente riempie dal feed iCal ogni 30
-  minuti (verificato il 30 ottobre 2026: calendario di proprietà, eventi
-  senza UID del feed). Le regole invece vengono dall'ultima lettura salvata.
-  `bookingsSource` (`api`, `ical`, `google`, `none`),
-  `googleCalendarVisible` (dall'ultimo `adjustEntries`), `rulesFromCache`,
-  `rulesSavedAt`, `bookingsSavedAt` e `icalFailure` alimentano Impostazioni
-  → Semble.
-- **Dati salvati.** `SembleSettings` (Keystore, mai in backup, log o
-  Supabase): `semble_rules_cache` ora con `savedAt` (facoltativo: le cache
-  precedenti restano leggibili) e `semble_ical_link`. `clear()` elimina
-  chiave e cache ma non il link, che è la riserva senza chiave.
-  `semble_bookings_cache`, scritto solo dalla build 312, viene eliminato al
-  primo `refresh` della 313: una prenotazione vecchia poteva mostrare una
-  visita annullata.
-- **iCal.** Solo `https` (`webcal` convertito). Tempi con `Z` sono istanti;
-  con `TZID` o senza fuso sono ora di Londra (`londonWallClock`). Giornate
-  intere ignorate, `STATUS:CANCELLED` diventa visita annullata, fine
-  mancante da `DURATION`, dai minuti del titolo o 15 minuti. Le RRULE non
-  sono espanse: le prenotazioni Semble sono singole. Le visite passano da
-  `sembleAdjustEntries`, quindi la copia del calendario Google le nasconde
-  allo stesso minuto.
-- **Come lo script (build 314).** Lo script Apps Script dell'utente
-  (`syncSemble`, ogni 30 minuti, scrive nel calendario «Semble» dedicato)
-  scarta `IGNORA` e rinomina con `RINOMINA`/`pulisciTitolo`;
-  `sembleIcalIgnored` e `sembleIcalTitle` ne sono la copia in Dart, con
-  test. Con `bookingsSource == ical` l'adattatore riceve `feedUntil`: le
-  copie future del calendario Semble prima di quella data senza prenotazione
-  viva allo stesso minuto sono nascoste solo nella vista, al massimo
-  `sembleMaxStaleCopies` (5, come `MAX_CANCELLAZIONI`); oltre, nessuna.
-  Presuppone che il calendario «Semble» contenga solo eventi dello script.
-- **Ritmo.** La lettura è limitata per tentativo (15 minuti, stessa
-  giornata), non più solo per successo: una chiave rifiutata non genera una
-  richiesta a ogni apertura del Calendario. Il trascinamento forza.
-- **Scritture.** `canBlock` è falso con la chiave rifiutata; nessuna
-  scrittura passa dal link iCal.
-
-## Inviti e bordo ambra per singolo evento — build 307
-
-- **Inviti senza risposta.** `sembleOverlaps` conta anche gli eventi
-  `unanswered` (`agendaBusyMinutes(unanswered: true)`): un invito Teams in
-  orario prenotabile ha bordo e notifica. `bandsFor` continua a escluderli,
-  quindi la fascia verde libera non cambia.
-- **Bordo tolto a mano.** «⋯ → Togli il bordo ambra» salva
-  `sembleOverlapKey` (`instanceId|inizio ms`) con scadenza alla fine
-  dell'evento in `SembleSettings.ignoredOverlaps` (Keystore, mai in backup
-  o Supabase). `SembleLayer.overlapsFor` le esclude salvo `includeIgnored`,
-  `SembleConflicts.check` non le notifica, «Rimetti il bordo ambra» le
-  toglie. Un cambio d'orario cambia la chiave e il bordo torna. Nessuna
-  scrittura in Semble.
-
-## Dalla notifica alla scheda, codice Semble riordinato — build 306
-
-- **Tocco sulla notifica.** `AgendaSembleConflicts.java` aggiunge all'intent
-  `OPEN_CALENDAR` solo l'istante d'inizio del primo evento e se è l'unico.
-  `CalendarLaunchRequest` lo conserva fino a `consumeLaunch`, che risponde
-  false, true o `{start, single}`. In Dart `CalendarLaunch` arriva ad
-  `AgendaView.launch` (un `ValueNotifier` della shell, consumato una volta):
-  dopo il primo caricamento e `SembleLayer.refresh`, la vista legge il
-  giorno e apre la scheda dell'evento non visita che inizia in quell'istante,
-  altrimenti il giorno.
-- **Intestazione.** Restano vista, + e menu «Altro»; il selettore calendari
-  è la prima voce del menu (icona filtro accesa se qualcosa è nascosto).
-  Nessun pulsante Oggi: nelle griglie si torna con uno scorrimento, nel
-  giorno il pulsante resta quando non si è su oggi.
-- **Mese per mese (build 354).** Due frecce doppie nell'intestazione
-  («Mese prima», «Mese dopo») saltano di un mese in ogni vista, Web e
-  Android; lo scorrimento resta di una pagina. 3 giorni e Settimana aprono
-  la pagina che contiene il giorno 1; 2 e 4 settimane contano come il mese
-  con più giorni visibili e aprono la griglia che mostra di più il mese
-  scelto. Salto immediato, senza animazione, per non caricare le pagine
-  intermedie. Logica pura in `agenda_month_jump.dart`, test in
-  `test/agenda_month_jump_test.dart`.
-- **Viste.** `AgendaViewMode` ha solo 3 giorni, settimana, 2 e 4 settimane;
-  `AgendaViewMode.parse` porta a 4 settimane i nomi tolti o sconosciuti
-  (preferenza v4, v3, v2 e backup). Il loader non legge più giorni: lo fanno
-  le viste. Le parti comuni delle griglie sono in `agenda_chip.dart`.
-- **Semble.** Tutto in `lib/features/semble/` ([confini](SEMBLE.md)).
-  `semble_service.dart` riesporta `semble_client.dart` (tutte le
-  operazioni ammesse elencate in un punto), `semble_settings.dart` e
-  `semble_layer.dart`. Le conversioni ora di Londra ↔ istante
-  (`londonWallClock`, `londonDigitsOf`, `sembleBlockFor`, `sembleZoneShift`)
-  sono in `features/semble/domain/semble_time.dart`, con test sui due cambi d'ora.
-
-## Avviso in background per eventi in orario Semble — build 304
-
-Richiesta dell'utente: sapere degli eventi importati da soli (Teams, KCL)
-che cadono in un orario prenotabile mentre l'app non è aperta.
-
-- **Quando.** Nessun nuovo job né polling: `runAgendaBackground('reminders')`
-  e `AgendaPhoneSync.background('reminders')` chiamano
-  `SembleConflicts.check()` dopo `AgendaReminders.refresh()`. Il job parte
-  quando il provider calendario cambia (fingerprint dei prossimi 8 giorni)
-  e una volta al giorno; serve quindi che i promemoria siano attivi.
-  Nell'engine dell'app il controllo salta se l'app è in primo piano: il
-  bordo ambra si vede già e il registro non viene consumato. Dalla build
-  305 parte anche quando l'app passa in background (una volta per uscita),
-  così un evento creato o visto in Todo viene notificato senza attendere un
-  altro cambiamento del calendario.
-- **Dati.** Nessuna chiamata a Semble: ogni lettura riuscita salva in
-  `SembleSettings` (Keystore) regole e finestra (`SembleRule.toJson`, solo
-  date e orari). `sembleConflicts` cerca nei prossimi 14 giorni, entro la
-  finestra, gli eventi non finiti, non visite (calendario Semble o
-  prenotazione), bloccabili in un giorno di Londra e sovrapposti a una
-  fascia disponibile. Calendari nascosti esclusi.
-- **Notifica.** `notifySembleConflicts` passa solo hash
-  (`semble|instanceId|start`), inizio e fine. `AgendaSembleConflicts.java`
-  tiene il registro con scadenza alla fine dell'evento, una notifica
-  riassuntiva (giorno e ora per un evento, il numero per più eventi),
-  visibilità privata, tocco su `OPEN_CALENDAR`. Interruttore
-  `semble_conflict_alerts` in Impostazioni → Semble; «Elimina chiave» toglie
-  anche cache e preferenza.
-
-## Proposta alla creazione e visite annullate — build 303
-
-- **Alla creazione.** Dopo il salvataggio dal modulo, se l'evento (non in
-  un calendario nascosto) supera `_canSembleBlock`, al posto del semplice
-  «Evento salvato» compare uno snackbar di 10 secondi (`persist: false`)
-  con «Blocca in Semble»: è lo stesso `perform(sembleBlock)` della scheda.
-- **Annullate.** `sembleAdjustEntries` aggiunge ogni prenotazione con
-  `deleted` la cui fine è dopo `now`, senza una prenotazione viva né un
-  evento allo stesso minuto, con id `semble-booking:cancelled:<ms>` e titolo
-  «Annullata · tipo». `isSembleCancelled` la esclude da
-  `agendaBusyMinutes` (lo slot torna verde), dai gruppi di visite e dai
-  conflitti rossi; è una visita per `sembleOverlaps`. Giornata, settimane e
-  griglie la disegnano vuota, sbiadita e barrata; la scheda Semble dice che
-  l'orario è di nuovo libero. Nessun dato del paziente.
-
-## Bordo ambra solo sul futuro — build 302
-
-Su richiesta dell'utente `SembleLayer.overlapsFor` passa `now` a
-`sembleOverlaps`, che salta gli eventi con fine non successiva: un evento
-passato non ha più bordo ambra né pulsante «Blocca in Semble». Il calcolo
-avviene a ogni disegno, senza timer: un evento che finisce mentre la vista è
-aperta perde il bordo al ridisegno successivo.
-
-## Blocco dagli eventi ambra e niente barretta — build 301
-
-- **Un tocco.** `AgendaEventFlows._canSembleBlock`: evento a orario, non
-  attività, in un solo giorno di Londra (`sembleBlockFor`), con
-  `SembleLayer.canBlock` e almeno una sovrapposizione da `overlapsFor`. La
-  scheda mostra allora il pulsante pieno «Blocca in Semble»
-  (`agenda-sheet-semble-block`, `AgendaEventAction.sembleBlock`), che è la
-  conferma esplicita e chiama `createSembleBlock` sull'intero orario
-  dell'evento (Other, senza commento, Annulla per 8 secondi). Dopo la
-  rilettura la fascia è indisponibile: bordo e pulsante spariscono, quindi
-  un secondo tocco non crea un doppione.
-- **Griglie.** Su richiesta dell'utente («clutter») `AgendaSembleStrip` è
-  stata tolta: le celle di 2 e 4 settimane non hanno più la barretta né i
-  5 dp in meno; restano il bordo ambra e le fasce nelle viste orarie. La
-  legenda delle Impostazioni usa `SemblePalette.legend*`.
-
-## Ritocchi Semble — build 300
-
-- **Gruppi nelle griglie.** In 2 e 4 settimane `AgendaDayCell` passa
-  `onTap: onDay` a `CalendarVisitGroup`: il tocco apre la giornata, dove il
-  gruppo si espande nelle visite. Giorno, Settimana e 3 giorni invariati.
-- **Blocco.** `createUnavailability` usa per default `other` e invia
-  `comment` solo se passato; Todo non lo passa. Il modulo non mostra tipi.
-  Lo snackbar «Bloccato in Semble» ha `persist: false` (con un'azione
-  Flutter lo terrebbe fino alla chiusura).
-- **Eventi in orario prenotabile.** `sembleOverlaps` restituisce gli id
-  degli eventi a orario, non attività né inviti senza risposta, che non sono
-  visite (prenotazione Semble o calendario Semble, ricordati da
-  `adjustEntries`) e toccano una fascia disponibile prima del taglio degli
-  occupati. Giornata e settimane li bordano d'ambra
-  (`SemblePalette.overlap`), le griglie con una riga ambra a sinistra; il
-  conflitto fra eventi resta rosso e prevale.
-- **Palette.** `SemblePalette` riunisce i colori: visite (il calendario
-  Semble prende `visit` al posto del colore di sistema), disponibilità,
-  bordo, indisponibilità, legenda delle Impostazioni e ambra, con varianti per
-  il tema scuro.
+- **Scrittura solo esplicita.** Toccare un evento apre un dettaglio (build 201)
+  con orario, fuso, luogo, calendario, «Partecipa» e le azioni **Modifica**,
+  **Elimina** e **Apri nel calendario** (`showEventModal`). Modifica ed
+  eliminazione compaiono solo se il calendario è scrivibile e sei tu
+  l'organizzatore (`IS_ORGANIZER`). Gli inviti di altri si cambiano dal
+  calendario di chi li organizza, altrimenti la loro sincronizzazione
+  sovrascriverebbe la modifica. Per un evento ricorrente si sceglie **Solo
+  questa** occorrenza (`updateEvent`/`deleteEvent` con l'id d'istanza) o
+  **Tutta la serie** (`updateRecurring`/`deleteRecurring` con
+  `EventSpan.allEvents`: la serie si sposta dello stesso scarto
+  dell'occorrenza). L'eliminazione singola chiede conferma. Il modulo di
+  modifica rilegge l'evento completo con `getEvent`, note comprese, e non
+  permette di cambiare calendario. Dalla build 199 si possono **creare** eventi: con il pulsante
+  **+** dell'Agenda o della vista giorno, oppure toccando uno spazio libero
+  nella vista giorno, che preimposta la mezz'ora toccata. Il modulo chiede
+  titolo, calendario, giornata intera o orari (un'ora di default), luogo e note
+  facoltativi. L'evento è scritto nel calendario scelto con il plugin
+  (`createEvent`) e con il fuso IANA del sistema; lo carica online la
+  sincronizzazione dell'account (Google o Outlook). Sono proposti solo i
+  calendari modificabili. Quello preselezionato è l'ultimo usato
+  (`app_settings.agenda_last_event_calendar`, locale). In mancanza, un
+  primario Google mostrato nell'Agenda: il telefono ha più account Google,
+  ognuno con il proprio primario, e dalla build 200 quelli nascosti
+  nell'Agenda vengono saltati. Poi qualsiasi calendario mostrato, poi un
+  primario Google, poi il primo modificabile. Gli eventi creati non entrano in SQLite Todo né in Supabase.
+- **Solo locale.** Eventi, titoli, luoghi e descrizioni non vengono salvati in
+  SQLite (salvo titolo e inizio degli eventi nascosti in Todo, dalla
+  226), nei log, nei backup o su Supabase: possono contenere dati clinici.
+  Eccezioni scelte dall'utente: la copia per il Web (build 212) e il backup
+  del calendario di Todo e delle scelte (build 227). È
+  salvata soltanto la scelta dei calendari in
+  `app_settings.agenda_calendar_choices`, una mappa `{id: mostrato}`. La build
+  191 usava `agenda_hidden_calendars`, letta una volta come "nascosti". Gli ID
+  sono locali al dispositivo e non vengono sincronizzati.
+- **Fuso orario (build 201).** Il fuso riconosciuto è sempre visibile come
+  identificatore IANA con lo scarto da UTC, per esempio «Europe/London ·
+  UTC+1». Compare sotto l'intestazione dell'Agenda, sotto la data della vista
+  giorno, nel dettaglio e nel modulo dell'evento. Lo fornisce
+  `AgendaChannel.deviceZone` (`ZoneId.systemDefault()`), mai abbreviazioni, e
+  viene riletto a ogni caricamento e al rientro in primo piano: in viaggio
+  segue il telefono. Tutti gli orari sono mostrati in quel fuso. Se il fuso
+  proprio dell'evento (`EVENT_TIMEZONE`) ha in quel momento uno scarto
+  diverso, il dettaglio aggiunge «Orario originale 13:00–14:00 Europe/Rome»,
+  calcolato in Java. I nuovi eventi usano il fuso del sistema. Se Android non
+  lo riconosce, l'interfaccia lo dice invece di indovinare.
+- **Settimana (build 203).** Sette colonne con le ore in scala (48 dp per
+  ora), come la vista giorno: i buchi liberi della settimana si vedono a
+  colpo d'occhio. Gli eventi di giornata intera e le attività stanno in una
+  fascia in alto (al massimo due righe, poi «+N»). Scorrendo in orizzontale si
+  cambia settimana, da un anno indietro a tre avanti. Toccando un evento si apre
+  il dettaglio, toccando l'intestazione di un giorno la vista giorno, toccando
+  uno spazio libero un nuovo evento alla mezz'ora toccata.
+- **Mese a schermo intero (build 205; opzionale dalla 231).** Ogni mese occupa tutta
+  l'altezza: le righe (5 o 6 settimane, dal lunedì) si dividono lo spazio e
+  ogni giorno mostra tutte le voci che ci stanno, poi «+N». I giorni dei mesi
+  vicini completano le settimane; dalla 238 è distinto solo il numero giorno. Dalla build 206 si cambia mese
+  scorrendo di lato, come in Settimana e Giorno; lo stesso vale per la vista
+  2 settimane. L'intervallo va da un anno indietro a tre avanti. La preferenza della vista ha una
+  nuova chiave (`agenda_view_mode_v2`), così una scelta «2 settimane» salvata
+  in precedenza non sostituisce il nuovo predefinito. Nell'Agenda la barra di
+  navigazione in basso è più bassa (56 dp, etichetta solo sulla voce
+  attiva), il **+** è piccolo e la riga in alto misura 36 dp.
+- **Spazio ai giorni (build 204).** Nell'Agenda la barra superiore dell'app
+  (anello passi, sincronizzazione, ricerca, impostazioni) è nascosta. Sopra i
+  giorni resta una sola riga di 40 dp con il menu della vista (Settimana,
+  2 settimane, Mese, Elenco), **Oggi**, il fuso riconosciuto, i calendari
+  (icona e conteggio) e **⋮** con Cerca e Impostazioni. Intervalli di date e
+  giorni della settimana usano caratteri e margini più piccoli. Dalla build
+  219 il fuso delle griglie sta a destra del titolo del periodo, perché
+  nella riga veniva tagliato («Londo…»); l'Elenco lo tiene nella riga. La
+  barra in basso è la stessa di tutte le sezioni.
+- **Celle (build 203; orario dalla 204; due righe dalla 219).** Nelle viste
+  2 settimane e Mese gli eventi di giornata intera hanno lo sfondo del
+  colore del calendario. Quelli con orario mostrano l'ora d'inizio compatta
+  («9», «16:30»: `compactTime`) in grassetto nel colore del calendario e,
+  sotto, il titolo su tutta la larghezza. Prima stavano sulla stessa riga e
+  il titolo restava di 4–5 lettere. Le attività hanno una casella di
+  spunta. Nel tema scuro i colori dei calendari sono smorzati
+  (`agenda_colors.dart`); nella settimana i titoli vanno a capo solo tra le
+  parole (`agenda_word_wrap.dart`). L'aspetto di Settimana e 3 giorni è
+  bloccato da immagini di riferimento (`test/agenda_week_golden_test.dart`,
+  build 270), generate su macOS: le verifica `make check` sul Mac, mentre
+  la CI Linux le salta perché vi rasterizza il testo in modo diverso.
+- **2 settimane (build 201, predefinita).** Due settimane dal lunedì riempiono
+  lo schermo, così ogni giorno ha spazio per più eventi, con l'ora d'inizio
+  davanti al titolo. Scorrendo in verticale si passa alla quindicina
+  successiva o precedente, fino a 6 mesi indietro e 3 anni avanti. Ogni giorno
+  mostra tutti gli eventi che ci stanno, oppure «+N». **Mese** ed **Elenco**
+  restano selezionabili; la scelta è salvata.
+- **Viste.** Dalla build 194 alla 200 la vista predefinita era **Mese**: griglie mensili
+  con lunedì come primo giorno, da 12 mesi indietro a 36 avanti, che scorrono in
+  verticale come in Google Calendar. Ogni cella mostra fino a tre eventi colorati
+  dal calendario, o due più «+N»; i giorni passati mantengono testo a piena opacità dalla 238. Toccare un
+  giorno apre il dettaglio con orari, luoghi e pulsante riunione. **Oggi**
+  riporta al mese corrente. **Elenco** è la vista per giorni delle build
+  191–193. La scelta è salvata in `app_settings.agenda_view_mode`.
+- **Cache in memoria.** Calendari, scelte, vista e intervalli letti restano in
+  memoria per la sessione dell'app (al massimo 64 intervalli, mai su disco).
+  Riaprendo l'Agenda la vista li mostra subito e li rilegge in background; un
+  mese già visibile non si svuota durante la rilettura.
+- **Lettura su richiesta.** Nessun polling né worker. Nella vista Mese ogni mese
+  interroga il provider solo quando viene costruito sullo schermo, e il
+  risultato resta in memoria finché la vista non si ricarica. Si ricarica
+  all'apertura, al ritorno in primo piano mentre è visibile, al
+  pull-to-refresh e al cambio di calendari. L'Elenco parte da 14 giorni e cresce
+  di 14 alla volta.
+- **Calendari.** Sono elencati tutti, ordinati per account e nome. Una scelta
+  esplicita in **Calendari** prevale; altrimenti vale la visibilità impostata
+  nell'app calendario del telefono, quindi i calendari che il telefono nasconde
+  (festività, account secondari) partono spenti ma si possono accendere.
+- **Duplicati.** Lo stesso evento presente in più calendari (titolo uguale senza
+  distinzione di maiuscole e spazi finali, stesso inizio, fine e flag giornata
+  intera) appare una volta. Il colore viene dal primo calendario nell'ordine
+  sopra, e sotto il titolo sono elencati tutti i calendari di provenienza.
+- **Annullati.** Le occorrenze con stato `canceled` non sono mostrate.
+- **Filtri (build 197).** Si impostano in **Calendari** e sono salvati in
+  `app_settings.agenda_filter`, solo sul dispositivo. **Nascondi inviti senza
+  risposta** esclude le occorrenze con `SELF_ATTENDEE_STATUS = INVITED`, cioè
+  gli eventi tratteggiati di Outlook (broadcast e simili). Gli inviti accettati,
+  provvisori o creati da te restano. **Nascondi eventi che contengono…**
+  esclude i titoli che contengono una delle parole, senza distinguere le
+  maiuscole. Con il libero/occupato SLaM pubblicato su Google i blocchi senza
+  risposta hanno titolo «Tentative»: la parola «Tentative» li nasconde. I filtri
+  si applicano prima dell'unione dei duplicati; con un filtro attivo l'icona di
+  **Calendari** diventa un imbuto.
+- **Vista giorno (build 197).** Toccare un giorno nella vista Mese apre una
+  pagina con le 24 ore in scala (64 dp per ora), così i vuoti tra gli impegni
+  sono proporzionali. Gli eventi sovrapposti vanno in colonne affiancate, con
+  durata minima visibile di 20 minuti; gli eventi a cavallo della mezzanotte
+  sono tagliati al giorno; quelli di giornata intera stanno in alto. La pagina
+  si apre poco prima del primo impegno, oppure intorno all'ora attuale se il
+  giorno è vuoto. Oggi ha una linea dell'ora corrente (Giorno, 3 giorni,
+  Settimana): dalla build 283 `AgendaNowTick` la ridisegna da sola a ogni nuovo
+  minuto con un timer allineato al minuto, attivo solo in primo piano, e la
+  rilegge subito al ritorno in primo piano (anche sul Web, scheda di nuovo
+  visibile); si ricostruisce solo la linea, non la griglia. Il cambio di giorno
+  resta a `CivilDayClock`. Scorrendo in orizzontale
+  si passa al giorno precedente o successivo. Un blocco di almeno un'ora mostra
+  «Partecipa · Teams/Zoom/Meet». Il calcolo è `layoutDayTimeline`, puro e
+  testato.
+- **Riunioni online.** Il primo link Teams (`teams.microsoft.com/l/meetup-join`,
+  `teams.microsoft.com/meet`, `teams.live.com/meet`), Zoom (`*.zoom.us/j/`) o
+  Google Meet trovato in URL, luogo o descrizione diventa un pulsante che apre
+  l'app esterna.
+- **Giorni.** Un evento compare in ogni giorno civile che interseca (fine
+  esclusa); un evento di durata zero compare nel giorno di inizio. Prima gli
+  eventi di giornata intera, poi per inizio, fine, titolo e ID occorrenza. Gli
+  eventi a cavallo della mezzanotte mostrano «dalle 22:00» o «fino 02:00».
+- **Piattaforme.** Solo Android. Sul Web la sezione non è mostrata.
 
 ## Calendario più semplice — build 299
 
@@ -291,71 +198,6 @@ funzioni»). Scelte confermate da lui: la vista 4 settimane resta; via
   (`agenda-event-more`). Restano aperti modificando un evento, con una
   proposta che ha luogo o note, con una bozza ripristinata che li usa e
   quando il calendario predefinito manca.
-
-## Disponibilità Semble — build 285
-
-Richiesta dell'utente (22 ottobre 2026): vedere nel Calendario le fasce di
-disponibilità impostate in Semble, il gestionale della clinica privata. Primo
-passo in **sola lettura**, Semble → Todo.
-
-- **Cosa si vede.** Nelle viste Giorno, 3 giorni e Settimana
-  `AgendaSembleBands` disegna dietro agli eventi una tinta verde con bordo a
-  sinistra dove la regola rende prenotabili, e righe grigie dove una
-  indisponibilità blocca l'orario. Le indisponibilità fuori dalle fasce
-  disponibili restano visibili (per esempio una sera bloccata). Le fasce
-  ignorano i tocchi: toccare uno spazio libero crea ancora un evento.
-- **Spazi liberi (build 287).** Su richiesta dell'utente il verde mostra
-  solo il tempo prenotabile e libero: `sembleFreeBands` sottrae alle fasce
-  disponibili i minuti di `agendaBusyMinutes`, cioè gli eventi già filtrati
-  e uniti della giornata con orario, esclusi giornata intera, attività Todo
-  e inviti senza risposta (contorno tratteggiato). Gli eventi a cavallo
-  della mezzanotte sono tagliati al giorno. Vale per fasce e barretta; le
-  indisponibilità non cambiano. Calcolo solo in memoria a ogni disegno.
-- **4 settimane e Mese (build 286, tolta nella 301).** Su richiesta dell'utente, che usa
-  soprattutto le 4 settimane: `AgendaSembleStrip` disegna sotto la data di
-  ogni `AgendaDayCell` una barretta di 4 dp che va dalle 07:00 (bordo
-  sinistro) a mezzanotte (bordo destro), verde per le fasce prenotabili e
-  grigia per quelle bloccate; la descrizione testuale degli orari è nella
-  semantica. Solo i giorni con fasce perdono 5 dp per gli eventi; gli altri
-  restano identici. Elenco, ricerca, ✨ e copia per il Web non mostrano
-  Semble.
-- **Appuntamenti.** Le prenotazioni arrivano già dal calendario Google
-  alimentato dal feed iCal di Semble (script Apps Script esterno all'app) e
-  sono eventi normali: il livello Semble non legge né duplica appuntamenti.
-  Sono regole configurate, non la prova che uno slot sia libero.
-- **Dati.** `lib/features/semble/domain/semble_availability.dart`, puro: `SembleRule`
-  (ricorrenza `daily`/`weekly` con `interval` e `daysOfTheWeek` 0 = domenica,
-  date di inizio e fine, `exclusions`) e `sembleBandsFor`, che unisce le
-  disponibilità e vi sottrae le indisponibilità. Forme sconosciute (altre
-  frequenze, orari non validi) sono scartate, mai indovinate.
-- **Rete.** `lib/features/semble/services/semble_service.dart`: `POST
-  https://open.semble.io/graphql` con header `x-token`. Le sole operazioni
-  inviate sono `query { __typename }` (verifica della chiave) e
-  `availabilityRules(userIds, dateRange, pagination)` con i campi `id`,
-  `unavailability`, date, orari, `exclusions` e `recurrence`. Mai mutazioni
-  (`createAvailability`, `updateAvailability`, `deleteAvailability`), mai
-  `room { … }` (vietato alla chiave, permesso `settingsGeneral`), mai
-  `comment`, che può contenere nomi. Se lo schema rifiuta `exclusions`
-  come scalare la lettura è ripetuta senza. Errori GraphQL con HTTP 200
-  sono classificati (`UNAUTHENTICATED`, `FORBIDDEN`) e non registrati.
-- **Quando legge.** `SembleLayer.shared` legge da 7 giorni prima a 92 giorni
-  dopo oggi al caricamento del Calendario (avvio, ritorno in primo piano),
-  al massimo ogni 15 minuti; pull-to-refresh e cambi di calendari forzano
-  la lettura. Pagine da 50, al massimo 10. Nessun polling, job o cache su
-  disco: le regole restano in memoria per la sessione. Fuori dalla finestra
-  letta non si disegna nulla, per non mostrare un quadro incompleto.
-- **Fuso.** Le regole sono orari civili della clinica (`Europe/London`). Se
-  il telefono è in un altro fuso il livello è nascosto e Impostazioni lo
-  dice, invece di mostrare fasce spostate.
-- **Chiave.** Impostazioni → Semble: chiave e User ID nel Keystore Android
-  (`flutter_secure_storage`), come la chiave dell'assistente. Mai in SQLite,
-  backup, log, Supabase o repository. «Verifica e salva» non salva una chiave
-  rifiutata; si può spegnere il livello o eliminare la chiave. La chiave è
-  stata creata da un Manager della clinica: revocarla si fa in Semble.
-- **Test.** `test/semble_availability_test.dart`: espansione delle regole,
-  sottrazione, esclusioni, intervallo, query senza mutazioni/stanza/commenti,
-  paginazione, classificazione degli errori, finestra e fuso, schermata
-  Impostazioni.
 
 ## Promemoria locali — build 245
 
@@ -675,174 +517,6 @@ JDK 17 e firma Todo Test locale. Esito atteso: `Agenda native provider smoke:
 PASS`; un fallimento non autorizza cancellazioni dei calendari. Il package Todo Test ordinario non viene sostituito.
 Restano distinti il test sintetico e il ripristino di serie reali su un telefono
 vuoto, che richiede un collaudo dedicato senza alterare i calendari personali.
-
-## Fonte dei dati
-
-L'agenda legge il **calendario di sistema Android** (`CalendarContract`). Il
-plugin `device_calendar_plus`, già usato per l'esportazione, gestisce permesso,
-elenco calendari e apertura degli eventi. Dalla build 196 gli eventi arrivano da
-`AgendaChannel`, nativo: una sola query `Instances` per intervallo, con solo le
-colonne necessarie. Il plugin eseguiva due query extra per ogni evento
-(partecipanti e promemoria) e trasferiva le descrizioni HTML complete degli
-inviti. Le descrizioni sono ridotte in Java ai soli URL Teams, Zoom e Meet. Vi compaiono
-tutti gli account che il telefono sincronizza: Google e qualsiasi account
-Exchange o Outlook per cui l'app Outlook ha attivo **Sincronizza calendari**.
-Todo non autentica nessun account e non contatta Microsoft o Google.
-
-Se un'organizzazione vieta via Intune la copia del calendario sul telefono,
-quell'account non compare; non esiste un aggiramento lato app.
-
-## Contratto
-
-- **Scrittura solo esplicita.** Toccare un evento apre un dettaglio (build 201)
-  con orario, fuso, luogo, calendario, «Partecipa» e le azioni **Modifica**,
-  **Elimina** e **Apri nel calendario** (`showEventModal`). Modifica ed
-  eliminazione compaiono solo se il calendario è scrivibile e sei tu
-  l'organizzatore (`IS_ORGANIZER`). Gli inviti di altri si cambiano dal
-  calendario di chi li organizza, altrimenti la loro sincronizzazione
-  sovrascriverebbe la modifica. Per un evento ricorrente si sceglie **Solo
-  questa** occorrenza (`updateEvent`/`deleteEvent` con l'id d'istanza) o
-  **Tutta la serie** (`updateRecurring`/`deleteRecurring` con
-  `EventSpan.allEvents`: la serie si sposta dello stesso scarto
-  dell'occorrenza). L'eliminazione singola chiede conferma. Il modulo di
-  modifica rilegge l'evento completo con `getEvent`, note comprese, e non
-  permette di cambiare calendario. Dalla build 199 si possono **creare** eventi: con il pulsante
-  **+** dell'Agenda o della vista giorno, oppure toccando uno spazio libero
-  nella vista giorno, che preimposta la mezz'ora toccata. Il modulo chiede
-  titolo, calendario, giornata intera o orari (un'ora di default), luogo e note
-  facoltativi. L'evento è scritto nel calendario scelto con il plugin
-  (`createEvent`) e con il fuso IANA del sistema; lo carica online la
-  sincronizzazione dell'account (Google o Outlook). Sono proposti solo i
-  calendari modificabili. Quello preselezionato è l'ultimo usato
-  (`app_settings.agenda_last_event_calendar`, locale). In mancanza, un
-  primario Google mostrato nell'Agenda: il telefono ha più account Google,
-  ognuno con il proprio primario, e dalla build 200 quelli nascosti
-  nell'Agenda vengono saltati. Poi qualsiasi calendario mostrato, poi un
-  primario Google, poi il primo modificabile. Gli eventi creati non entrano in SQLite Todo né in Supabase.
-- **Solo locale.** Eventi, titoli, luoghi e descrizioni non vengono salvati in
-  SQLite (salvo titolo e inizio degli eventi nascosti in Todo, dalla
-  226), nei log, nei backup o su Supabase: possono contenere dati clinici.
-  Eccezioni scelte dall'utente: la copia per il Web (build 212) e il backup
-  del calendario di Todo e delle scelte (build 227). È
-  salvata soltanto la scelta dei calendari in
-  `app_settings.agenda_calendar_choices`, una mappa `{id: mostrato}`. La build
-  191 usava `agenda_hidden_calendars`, letta una volta come "nascosti". Gli ID
-  sono locali al dispositivo e non vengono sincronizzati.
-- **Fuso orario (build 201).** Il fuso riconosciuto è sempre visibile come
-  identificatore IANA con lo scarto da UTC, per esempio «Europe/London ·
-  UTC+1». Compare sotto l'intestazione dell'Agenda, sotto la data della vista
-  giorno, nel dettaglio e nel modulo dell'evento. Lo fornisce
-  `AgendaChannel.deviceZone` (`ZoneId.systemDefault()`), mai abbreviazioni, e
-  viene riletto a ogni caricamento e al rientro in primo piano: in viaggio
-  segue il telefono. Tutti gli orari sono mostrati in quel fuso. Se il fuso
-  proprio dell'evento (`EVENT_TIMEZONE`) ha in quel momento uno scarto
-  diverso, il dettaglio aggiunge «Orario originale 13:00–14:00 Europe/Rome»,
-  calcolato in Java. I nuovi eventi usano il fuso del sistema. Se Android non
-  lo riconosce, l'interfaccia lo dice invece di indovinare.
-- **Settimana (build 203).** Sette colonne con le ore in scala (48 dp per
-  ora), come la vista giorno: i buchi liberi della settimana si vedono a
-  colpo d'occhio. Gli eventi di giornata intera e le attività stanno in una
-  fascia in alto (al massimo due righe, poi «+N»). Scorrendo in orizzontale si
-  cambia settimana, da un anno indietro a tre avanti. Toccando un evento si apre
-  il dettaglio, toccando l'intestazione di un giorno la vista giorno, toccando
-  uno spazio libero un nuovo evento alla mezz'ora toccata.
-- **Mese a schermo intero (build 205; opzionale dalla 231).** Ogni mese occupa tutta
-  l'altezza: le righe (5 o 6 settimane, dal lunedì) si dividono lo spazio e
-  ogni giorno mostra tutte le voci che ci stanno, poi «+N». I giorni dei mesi
-  vicini completano le settimane; dalla 238 è distinto solo il numero giorno. Dalla build 206 si cambia mese
-  scorrendo di lato, come in Settimana e Giorno; lo stesso vale per la vista
-  2 settimane. L'intervallo va da un anno indietro a tre avanti. La preferenza della vista ha una
-  nuova chiave (`agenda_view_mode_v2`), così una scelta «2 settimane» salvata
-  in precedenza non sostituisce il nuovo predefinito. Nell'Agenda la barra di
-  navigazione in basso è più bassa (56 dp, etichetta solo sulla voce
-  attiva), il **+** è piccolo e la riga in alto misura 36 dp.
-- **Spazio ai giorni (build 204).** Nell'Agenda la barra superiore dell'app
-  (anello passi, sincronizzazione, ricerca, impostazioni) è nascosta. Sopra i
-  giorni resta una sola riga di 40 dp con il menu della vista (Settimana,
-  2 settimane, Mese, Elenco), **Oggi**, il fuso riconosciuto, i calendari
-  (icona e conteggio) e **⋮** con Cerca e Impostazioni. Intervalli di date e
-  giorni della settimana usano caratteri e margini più piccoli. Dalla build
-  219 il fuso delle griglie sta a destra del titolo del periodo, perché
-  nella riga veniva tagliato («Londo…»); l'Elenco lo tiene nella riga. La
-  barra in basso è la stessa di tutte le sezioni.
-- **Celle (build 203; orario dalla 204; due righe dalla 219).** Nelle viste
-  2 settimane e Mese gli eventi di giornata intera hanno lo sfondo del
-  colore del calendario. Quelli con orario mostrano l'ora d'inizio compatta
-  («9», «16:30»: `compactTime`) in grassetto nel colore del calendario e,
-  sotto, il titolo su tutta la larghezza. Prima stavano sulla stessa riga e
-  il titolo restava di 4–5 lettere. Le attività hanno una casella di
-  spunta. Nel tema scuro i colori dei calendari sono smorzati
-  (`agenda_colors.dart`); nella settimana i titoli vanno a capo solo tra le
-  parole (`agenda_word_wrap.dart`). L'aspetto di Settimana e 3 giorni è
-  bloccato da immagini di riferimento (`test/agenda_week_golden_test.dart`,
-  build 270), generate su macOS: le verifica `make check` sul Mac, mentre
-  la CI Linux le salta perché vi rasterizza il testo in modo diverso.
-- **2 settimane (build 201, predefinita).** Due settimane dal lunedì riempiono
-  lo schermo, così ogni giorno ha spazio per più eventi, con l'ora d'inizio
-  davanti al titolo. Scorrendo in verticale si passa alla quindicina
-  successiva o precedente, fino a 6 mesi indietro e 3 anni avanti. Ogni giorno
-  mostra tutti gli eventi che ci stanno, oppure «+N». **Mese** ed **Elenco**
-  restano selezionabili; la scelta è salvata.
-- **Viste.** Dalla build 194 alla 200 la vista predefinita era **Mese**: griglie mensili
-  con lunedì come primo giorno, da 12 mesi indietro a 36 avanti, che scorrono in
-  verticale come in Google Calendar. Ogni cella mostra fino a tre eventi colorati
-  dal calendario, o due più «+N»; i giorni passati mantengono testo a piena opacità dalla 238. Toccare un
-  giorno apre il dettaglio con orari, luoghi e pulsante riunione. **Oggi**
-  riporta al mese corrente. **Elenco** è la vista per giorni delle build
-  191–193. La scelta è salvata in `app_settings.agenda_view_mode`.
-- **Cache in memoria.** Calendari, scelte, vista e intervalli letti restano in
-  memoria per la sessione dell'app (al massimo 64 intervalli, mai su disco).
-  Riaprendo l'Agenda la vista li mostra subito e li rilegge in background; un
-  mese già visibile non si svuota durante la rilettura.
-- **Lettura su richiesta.** Nessun polling né worker. Nella vista Mese ogni mese
-  interroga il provider solo quando viene costruito sullo schermo, e il
-  risultato resta in memoria finché la vista non si ricarica. Si ricarica
-  all'apertura, al ritorno in primo piano mentre è visibile, al
-  pull-to-refresh e al cambio di calendari. L'Elenco parte da 14 giorni e cresce
-  di 14 alla volta.
-- **Calendari.** Sono elencati tutti, ordinati per account e nome. Una scelta
-  esplicita in **Calendari** prevale; altrimenti vale la visibilità impostata
-  nell'app calendario del telefono, quindi i calendari che il telefono nasconde
-  (festività, account secondari) partono spenti ma si possono accendere.
-- **Duplicati.** Lo stesso evento presente in più calendari (titolo uguale senza
-  distinzione di maiuscole e spazi finali, stesso inizio, fine e flag giornata
-  intera) appare una volta. Il colore viene dal primo calendario nell'ordine
-  sopra, e sotto il titolo sono elencati tutti i calendari di provenienza.
-- **Annullati.** Le occorrenze con stato `canceled` non sono mostrate.
-- **Filtri (build 197).** Si impostano in **Calendari** e sono salvati in
-  `app_settings.agenda_filter`, solo sul dispositivo. **Nascondi inviti senza
-  risposta** esclude le occorrenze con `SELF_ATTENDEE_STATUS = INVITED`, cioè
-  gli eventi tratteggiati di Outlook (broadcast e simili). Gli inviti accettati,
-  provvisori o creati da te restano. **Nascondi eventi che contengono…**
-  esclude i titoli che contengono una delle parole, senza distinguere le
-  maiuscole. Con il libero/occupato SLaM pubblicato su Google i blocchi senza
-  risposta hanno titolo «Tentative»: la parola «Tentative» li nasconde. I filtri
-  si applicano prima dell'unione dei duplicati; con un filtro attivo l'icona di
-  **Calendari** diventa un imbuto.
-- **Vista giorno (build 197).** Toccare un giorno nella vista Mese apre una
-  pagina con le 24 ore in scala (64 dp per ora), così i vuoti tra gli impegni
-  sono proporzionali. Gli eventi sovrapposti vanno in colonne affiancate, con
-  durata minima visibile di 20 minuti; gli eventi a cavallo della mezzanotte
-  sono tagliati al giorno; quelli di giornata intera stanno in alto. La pagina
-  si apre poco prima del primo impegno, oppure intorno all'ora attuale se il
-  giorno è vuoto. Oggi ha una linea dell'ora corrente (Giorno, 3 giorni,
-  Settimana): dalla build 283 `AgendaNowTick` la ridisegna da sola a ogni nuovo
-  minuto con un timer allineato al minuto, attivo solo in primo piano, e la
-  rilegge subito al ritorno in primo piano (anche sul Web, scheda di nuovo
-  visibile); si ricostruisce solo la linea, non la griglia. Il cambio di giorno
-  resta a `CivilDayClock`. Scorrendo in orizzontale
-  si passa al giorno precedente o successivo. Un blocco di almeno un'ora mostra
-  «Partecipa · Teams/Zoom/Meet». Il calcolo è `layoutDayTimeline`, puro e
-  testato.
-- **Riunioni online.** Il primo link Teams (`teams.microsoft.com/l/meetup-join`,
-  `teams.microsoft.com/meet`, `teams.live.com/meet`), Zoom (`*.zoom.us/j/`) o
-  Google Meet trovato in URL, luogo o descrizione diventa un pulsante che apre
-  l'app esterna.
-- **Giorni.** Un evento compare in ogni giorno civile che interseca (fine
-  esclusa); un evento di durata zero compare nel giorno di inizio. Prima gli
-  eventi di giornata intera, poi per inizio, fine, titolo e ID occorrenza. Gli
-  eventi a cavallo della mezzanotte mostrano «dalle 22:00» o «fino 02:00».
-- **Piattaforme.** Solo Android. Sul Web la sezione non è mostrata.
 
 ## Agenda sul Web (build 212)
 
@@ -1349,38 +1023,6 @@ Galaxy 2227 il primo backup è stato salvato e un «Ripristina» con lo stesso
 contenuto non ha aggiunto nulla. Resta da provare un ripristino di eventi
 reali su un telefono vuoto.
 
-## Codice e test
-
-- `lib/domain/agenda.dart`: unione, duplicati, link e giorni, puro.
-- `lib/services/agenda_service.dart`: permessi, provider, calendari nascosti.
-- `lib/ui/views/agenda_view.dart`: vista, Elenco, selettore calendari, etichette.
-- `lib/ui/views/agenda_chip.dart`: voce di cella e iniziali dei giorni comuni alle griglie (la vista Mese è stata eliminata nella build 306).
-- `lib/ui/views/agenda_day_view.dart`: vista giorno in scala.
-- `lib/ui/views/agenda_weeks_view.dart`: vista a 2 settimane.
-- `lib/ui/views/agenda_week_view.dart`: vista settimana a colonne.
-- `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
-  eliminazione condivisi da viste e ricerca.
-- `lib/services/agenda_tasks.dart`: flag locali «Mostra in agenda».
-- `lib/ui/views/agenda_event_sheet.dart` e `agenda_event_editor.dart`:
-  dettaglio, creazione, modifica ed eliminazione.
-- `android/app/.../AgendaChannel.java`: query nativa e riduzione ai link.
-- `lib/domain/agenda_request.dart`, `lib/services/agenda_requests.dart`,
-  `agenda_phone_sync.dart` e `lib/background/agenda_background.dart`: coda
-  dal Web, telefono e job in background.
-- `android/app/.../AgendaBackground.java` e `AgendaBackgroundJob.java`: job,
-  impronta e motore headless.
-- `lib/domain/text_fold.dart`: ricerca senza accenti (attività, Agenda, Web).
-- `tools/emulator_agenda_seed.py`: calendari sintetici per l'emulatore.
-- `lib/services/agenda_backup.dart`, `lib/ui/views/agenda_backup_sheet.dart`
-  e `android/app/.../AgendaLocalEvents.java`: backup e ripristino.
-- `test/agenda_test.dart`, `agenda_hidden_test.dart`, `agenda_backup_test.dart`,
-  `agenda_requests_test.dart`,
-  `agenda_overlap_test.dart`, `search_fold_test.dart`,
-  `AgendaChannelTest.java`, `AgendaBackgroundTest.java`,
-  `AgendaLocalEventsTest.java`, `tools/sql-tests/agenda_requests.mjs` e
-  `agenda_backup.mjs`: regressioni.
-
-
 ## Avviso di nuove visite urgenti (248)
 
 Solo su Android, avvio e ritorno dal background controllano gli eventi dal
@@ -1478,3 +1120,34 @@ la pressione lunga aggiunge «Apri in Google Maps». L'apertura usa
 `LaunchMode.externalApplication`: su Android l'app Maps intercetta il link,
 sul Web si apre il sito. L'indirizzo lascia il dispositivo solo al tocco
 esplicito; nessun dato evento cambia. Test: `test/agenda_maps_link_test.dart`.
+
+## Codice e test
+
+- `lib/domain/agenda.dart`: unione, duplicati, link e giorni, puro.
+- `lib/services/agenda_service.dart`: permessi, provider, calendari nascosti.
+- `lib/ui/views/agenda_view.dart`: vista, Elenco, selettore calendari, etichette.
+- `lib/ui/views/agenda_chip.dart`: voce di cella e iniziali dei giorni comuni alle griglie (la vista Mese è stata eliminata nella build 306).
+- `lib/ui/views/agenda_day_view.dart`: vista giorno in scala.
+- `lib/ui/views/agenda_weeks_view.dart`: vista a 2 settimane.
+- `lib/ui/views/agenda_week_view.dart`: vista settimana a colonne.
+- `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
+  eliminazione condivisi da viste e ricerca.
+- `lib/services/agenda_tasks.dart`: flag locali «Mostra in agenda».
+- `lib/ui/views/agenda_event_sheet.dart` e `agenda_event_editor.dart`:
+  dettaglio, creazione, modifica ed eliminazione.
+- `android/app/.../AgendaChannel.java`: query nativa e riduzione ai link.
+- `lib/domain/agenda_request.dart`, `lib/services/agenda_requests.dart`,
+  `agenda_phone_sync.dart` e `lib/background/agenda_background.dart`: coda
+  dal Web, telefono e job in background.
+- `android/app/.../AgendaBackground.java` e `AgendaBackgroundJob.java`: job,
+  impronta e motore headless.
+- `lib/domain/text_fold.dart`: ricerca senza accenti (attività, Agenda, Web).
+- `tools/emulator_agenda_seed.py`: calendari sintetici per l'emulatore.
+- `lib/services/agenda_backup.dart`, `lib/ui/views/agenda_backup_sheet.dart`
+  e `android/app/.../AgendaLocalEvents.java`: backup e ripristino.
+- `test/agenda_test.dart`, `agenda_hidden_test.dart`, `agenda_backup_test.dart`,
+  `agenda_requests_test.dart`,
+  `agenda_overlap_test.dart`, `search_fold_test.dart`,
+  `AgendaChannelTest.java`, `AgendaBackgroundTest.java`,
+  `AgendaLocalEventsTest.java`, `tools/sql-tests/agenda_requests.mjs` e
+  `agenda_backup.mjs`: regressioni.

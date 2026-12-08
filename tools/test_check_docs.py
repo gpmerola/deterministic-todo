@@ -1,4 +1,5 @@
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -22,6 +23,20 @@ class CheckDocsTest(unittest.TestCase):
             check_docs.ROOT / "README.md",
             check_docs.local_target(document, "../README.md#sviluppo"),
         )
+
+    def test_reports_documents_missing_from_the_index(self):
+        with tempfile.TemporaryDirectory() as folder:
+            docs = Path(folder).resolve() / "docs"
+            (docs / "operations").mkdir(parents=True)
+            (docs / "operations" / "LISTED.md").write_text("# a\n", encoding="utf-8")
+            (docs / "operations" / "ORPHAN.md").write_text("# b\n", encoding="utf-8")
+            (docs / "README.md").write_text(
+                "[a](operations/LISTED.md#part)\n", encoding="utf-8"
+            )
+            self.assertEqual(["operations/ORPHAN.md"], check_docs.unindexed(docs))
+
+    def test_repository_index_is_complete(self):
+        self.assertEqual([], check_docs.unindexed())
 
 
 if __name__ == "__main__":
