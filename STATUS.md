@@ -1,6 +1,6 @@
 # Stato corrente
 
-Aggiornato l'8 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 9 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
@@ -10,7 +10,7 @@ dettaglio delle verifiche passate negli archivi in fondo.
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.145.0, build 361 | pubblicata il 7 dicembre 2026 da `main` (commit `e828bf5`) su conferma `PUBBLICA` |
 | Todo Test (`.dev`) | 2361 | pubblicata sul manifest rolling, **non installata** sul Galaxy |
-| Todo Test installata sul Galaxy | 2359 | ultima provata a schermo, 7 dicembre 2026 |
+| Todo Test installata sul Galaxy | 2363 | installata via ADB il 9 dicembre 2026 (branch `claude/project-thread-8l38h4`, PR 27 non unita); sync urgente del calendario verificata con `dumpsys content` |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 La 361 è la prima release senza Google Play. Release
@@ -48,6 +48,16 @@ SHA-256 uguale al digest degli asset pubblicati.
   client 2358 ha letto dal registro 19 migrazioni, tutte con l'impronta
   attesa (6 dicembre, 23:32 ora locale). Le copie nel cloud usano gli
   scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
+- Calendario Web in tempo reale: `202612090001_agenda_realtime.sql`
+  applicata in produzione il 9 dicembre 2026 alle 23:28 UTC, su approvazione
+  dell'utente, dal SQL Editor (esito positivo). Verificato subito dopo:
+  `agenda_snapshots` e `agenda_requests` sono nella pubblicazione
+  `supabase_realtime` (con `tasks`, `projects`, `project_sections`,
+  `user_preferences`), la riga del registro ha l'impronta attesa
+  `f5b20672…66d538`, RLS resta attiva su `agenda_snapshots`,
+  `agenda_requests` e `agenda_events`. Non ancora verificato: l'evento
+  Realtime sul Web, perché la Web pubblicata è la 361 e non contiene il
+  canale (arriva con la prossima release stabile).
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
   30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione
