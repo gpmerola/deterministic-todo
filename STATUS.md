@@ -49,7 +49,7 @@ SHA-256 uguale al digest degli asset pubblicati.
   attesa (6 dicembre, 23:32 ora locale). Le copie nel cloud usano gli
   scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
 - Calendario Web in tempo reale: `202612090001_agenda_realtime.sql`
-  applicata in produzione il 9 dicembre 2026 alle 23:28 UTC, su approvazione
+  applicata in produzione il 9 dicembre 2026 alle 23:27 UTC, su approvazione
   dell'utente, dal SQL Editor (esito positivo). Verificato subito dopo:
   `agenda_snapshots` e `agenda_requests` sono nella pubblicazione
   `supabase_realtime` (con `tasks`, `projects`, `project_sections`,
