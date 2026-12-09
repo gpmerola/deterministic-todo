@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
@@ -118,6 +119,15 @@ class AgendaService {
   /// "Apri nel calendario": only where a system calendar app exists.
   bool get canOpenInSystem => true;
 
+  /// Bumped when the shown copy changed elsewhere, while [watchRemote] is
+  /// on; null where nothing can change it remotely (the phone reads its
+  /// own provider).
+  ValueListenable<int>? get remoteChanges => null;
+
+  /// Starts or stops listening for [remoteChanges]: only while the Calendar
+  /// is on screen. Nothing to do on the phone.
+  void watchRemote(bool active) {}
+
   /// "Copia del telefono · 14:32" on the web; null on the phone.
   String? get mirrorLabel => null;
 
@@ -167,6 +177,21 @@ class AgendaService {
       return null;
     } on PlatformException {
       return null;
+    }
+  }
+
+  /// Asks Android to sync the phone's calendar accounts with their servers
+  /// now (Google included), as a calendar app's refresh button does. Returns
+  /// at once: the sync runs in the system and the provider revision shows
+  /// its result. Throttled natively to one request every two minutes; does
+  /// nothing on other platforms or when refused.
+  Future<void> requestCloudSync() async {
+    try {
+      await _channel.invokeMethod<bool>('requestCloudSync');
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Refused: the system's own sync schedule still applies.
     }
   }
 
@@ -553,6 +578,18 @@ class AgendaService {
     await _writeFilter(filter, previous);
     lastFilter = filter;
   }
+
+  /// A device-only value in `app_settings` (never synced: not in
+  /// [SyncedSettings]); null when absent.
+  Future<String?> localSetting(String key) async => (await (_database.select(
+    _database.appSettings,
+  )..where((setting) => setting.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> saveLocalSetting(String key, String value) => _database
+      .into(_database.appSettings)
+      .insertOnConflictUpdate(
+        AppSettingsCompanion.insert(key: key, value: value),
+      );
 
   Future<String?> lastEventCalendar() async =>
       (await (_database.select(_database.appSettings)

@@ -1,5 +1,18 @@
 # Sincronizzazione compatta
 
+## Progetti e sezioni per differenza — build 363
+
+Quando l'impronta di progetti o sezioni differisce, il client scarica prima
+soltanto `id,logical_version,device_id` (pagine keyset come prima) e poi,
+a lotti di `idBatchSize`, le righe complete il cui contrassegno differisce
+da quello locale. È equivalente al download completo che sostituisce: un
+contrassegno uguale indica la stessa riga (lo presuppone già l'impronta),
+una riga locale con versione più alta vince comunque l'unione, e
+un'assenza remota non cancella mai nulla in locale. Senza overview (server
+vecchio) o in riparazione resta il download completo. Il registro delle
+eliminazioni legge solo `id,entity_type,entity_id`. Nessuna migrazione.
+Test: `test/sync_overview_test.dart`.
+
 ## Gruppi divergenti in parallelo — build 347
 
 Dopo il controllo delle impronte, i gruppi task (prefisso esadecimale di due
@@ -33,9 +46,9 @@ Rollback ripristina insieme dati e impronte. La cache è solo derivata e non
 viene esportata come preferenza portabile; non contiene contenuti personali.
 La migrazione 9→10 conserva dati, revisioni e outbox, senza nuove dipendenze.
 
-Progetti, sezioni e cancellazioni vengono ancora scaricati per intero quando
-la rispettiva impronta differisce; nessuna assenza remota autorizza una
-cancellazione locale. Il registro viene applicato per pagina, con inserimenti
+Fino alla build 362 progetti, sezioni e cancellazioni venivano scaricati per
+intero quando la rispettiva impronta differiva (dalla 363 vedi sopra);
+nessuna assenza remota autorizza una cancellazione locale. Il registro viene applicato per pagina, con inserimenti
 SQLite in batch e DELETE aggregate per tipo. Gli intenti vengono rimossi solo
 per il dominio eliminato: un UUID uguale in un altro dominio resta protetto.
 Il replay non duplica revisioni o marker.

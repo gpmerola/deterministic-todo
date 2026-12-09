@@ -132,6 +132,18 @@ public final class AgendaChannel {
                     result.success(deviceZone(ZoneId.systemDefault(), Instant.now()));
                     return;
                 }
+                if (call.method.equals("requestCloudSync")) {
+                    Handler main = new Handler(Looper.getMainLooper());
+                    IO.execute(() -> {
+                        try {
+                            boolean asked = AgendaCloudSync.request(app);
+                            main.post(() -> result.success(asked));
+                        } catch (RuntimeException error) {
+                            main.post(() -> result.error("cloud_sync_failed", "Sincronizzazione non richiesta.", null));
+                        }
+                    });
+                    return;
+                }
                 if (call.method.equals("scheduleBackground")) {
                     AgendaBackground.schedule(app);
                     result.success(null);

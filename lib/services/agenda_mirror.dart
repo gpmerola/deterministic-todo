@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/sync/sync_policy.dart';
@@ -87,6 +89,15 @@ class AgendaMirror {
   }) : _now = now ?? AppClock.now;
 
   static const minInterval = Duration(minutes: 10);
+
+  /// Build 363: SHA-256 of the last payload the server accepted and when,
+  /// as `<hex> <utc iso>`; device-only, in `app_settings`.
+  static const fingerprintKey = 'agenda_mirror_fingerprint';
+
+  /// An unchanged copy is resent after this long anyway, so the web's
+  /// «Copia dal telefono» time stays recent and a copy lost on the server
+  /// comes back.
+  static const maxUnchangedAge = Duration(hours: 6);
   static const daysBack = 30;
   static const daysAhead = 90;
 
@@ -101,6 +112,10 @@ class AgendaMirror {
   /// `no_access` or `error_<class>[_<code>]` (see [safeSyncErrorClass]).
   String? lastFailure;
 
+  /// Whether the last successful [upload] sent nothing because the copy on
+  /// the server was already identical.
+  bool lastSkipped = false;
+
   Future<void> uploadIfStale() async {
     final last = _last;
     if (last != null && _now().difference(last) < minInterval) return;
@@ -113,11 +128,16 @@ class AgendaMirror {
   /// reported as a failure or covered by an older snapshot (build 309).
   /// Failures are silent: the next start or change retries, the web shows
   /// the old copy.
-  Future<bool> upload() async {
+  ///
+  /// Since build 363 an upload identical to the last accepted one, sent
+  /// less than [maxUnchangedAge] ago, sends nothing (no network); [force]
+  /// sends it anyway, as after applying web requests, whose «In attesa»
+  /// marks end only with a newer copy.
+  Future<bool> upload({bool force = false}) async {
     while (_running != null) {
       await _running;
     }
-    final run = _upload();
+    final run = _upload(force);
     _running = run;
     try {
       return await run;
@@ -126,7 +146,7 @@ class AgendaMirror {
     }
   }
 
-  Future<bool> _upload() async {
+  Future<bool> _upload(bool force) async {
     if (client.auth.currentSession == null) {
       lastFailure = 'no_session';
       return false;
@@ -151,12 +171,29 @@ class AgendaMirror {
         mainCalendarId: await service.lastEventCalendar(),
         aiCalendarId: await service.aiEventCalendar(),
       );
+      final hash = sha256.convert(utf8.encode(jsonEncode(payload))).toString();
+      final sent = (await service.localSetting(fingerprintKey))?.split(' ');
+      final sentAt = sent?.length == 2 ? DateTime.tryParse(sent![1]) : null;
+      if (!force &&
+          sent?.first == hash &&
+          sentAt != null &&
+          now.toUtc().difference(sentAt).abs() < maxUnchangedAge) {
+        _last = now;
+        lastFailure = null;
+        lastSkipped = true;
+        return true;
+      }
       await client.rpc(
         'replace_agenda_snapshot_v1',
         params: {'snapshot': payload},
       );
+      await service.saveLocalSetting(
+        fingerprintKey,
+        '$hash ${now.toUtc().toIso8601String()}',
+      );
       _last = now;
       lastFailure = null;
+      lastSkipped = false;
       return true;
     } catch (error) {
       // Only the error class is kept: the payload carries event titles.

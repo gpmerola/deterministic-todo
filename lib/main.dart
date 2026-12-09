@@ -382,6 +382,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       );
     }
     if (isAndroidPlatform) {
+      // Back from background: fetch Google changes made elsewhere.
+      unawaited(services.agendaService.requestCloudSync());
       // Preserve the ordering of permission-dependent calendar operations.
       unawaited(
         services.foregroundJobs.run('calendar_reminders', () async {

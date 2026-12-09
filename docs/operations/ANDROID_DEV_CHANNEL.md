@@ -11,18 +11,20 @@ Android.
 | sviluppo quotidiano | **Todo Test** | `app.deterministic.todo.deterministic_todo.dev` | firma diretta stabile; `adb install -r` | **unico client attivo** |
 | fallback stabile | **Deterministic Todo** | `app.deterministic.todo.deterministic_todo` | Google Play App Signing; Play Store | installato ma `disabled-user` |
 
-Dal 21 agosto 2026 Todo Test è l'unica app da aprire. Dalla build 190 l'unica
-raccolta Movimento rimasta è il conteggio passi; monitor passivo, diagnostica
-intensiva, GPS, Health Connect, Drive e Bip U sono
-[archiviati](../archive/MOVIMENTO.md) e le sezioni che li citano sono storiche. Dalla build 361 il canale Play non riceve più versioni ([archivio](../archive/GOOGLE_PLAY.md)): la build installata resta ferma alla sua versione. La build Play non va disinstallata: conserva database, configurazione e
-Keystore storici ed è un rollback recuperabile.
+Dal 21 agosto 2026 Todo Test è l'unica app da aprire. Dalla build 361 il
+canale Play non riceve più versioni ([archivio](../archive/GOOGLE_PLAY.md)):
+la build installata resta ferma alla sua versione. Non va disinstallata né
+riattivata: conserva database, configurazione e Keystore storici ed è un
+rollback recuperabile. Del modulo Movimento resta solo il contapassi
+([archivio](../archive/MOVIMENTO.md)), che usa un abbonamento Recording API
+per package: va tenuto attivo in un solo client.
 
 ## Scopo
 
 Il flavor `dev` produce **Todo Test** con application ID
-`app.deterministic.todo.deterministic_todo.dev`. Può convivere con la build
-Google Play, che resta il canale stabile, e può essere sostituito in-place via
-ADB usando la linea di firma diretta stabile.
+`app.deterministic.todo.deterministic_todo.dev`. Convive con la build Google
+Play rimasta sul telefono e viene sostituito in-place via ADB usando la linea
+di firma diretta stabile.
 
 I sandbox Android sono intenzionalmente separati. Database Todo e Movimento,
 sessione Supabase, Android Keystore, permessi, notifiche e diagnostica di Todo
@@ -31,8 +33,9 @@ non elimina i dati della build Play.
 
 La parola “allineate” ha una semantica precisa: le attività Todo convergono
 attraverso Supabase quando ciascun client è abilitato, aperto e autenticato; i
-database SQLite non sono condivisi. Passi, permessi e chiavi Keystore (inclusa
-la chiave dell'assistente ✨) **non vengono sincronizzati** fra le app.
+database SQLite non sono condivisi. Passi, permessi e chiavi Keystore (comprese
+la chiave del fornitore AI e quella Semble) **non vengono sincronizzati** fra
+le app.
 
 ## Prima installazione
 
@@ -55,9 +58,6 @@ la chiave dell'assistente ✨) **non vengono sincronizzati** fra le app.
 3. Aprire **Todo Test**, autenticarsi a Supabase e attendere il riallineamento
    delle task. Concedere attività fisica solo per il contapassi.
 
-Le istruzioni storiche per Health Connect, cartella Drive e chiave Bip U sono
-nel tag `archive/movimento-completo-b189`.
-
 ## Aggiornamenti successivi
 
 ### Comando canonico adattivo
@@ -73,9 +73,8 @@ automaticamente `versionCode = 2000 + build` e ne verifica package e numero.
 Poi sceglie il percorso più rapido disponibile:
 
 - con almeno un dispositivo ADB autorizzato: `adb install -r`, apertura e
-  verifica in-place, conservando i dati. Se il trasferimento in streaming cade
-  (successo con le build 267, 275 e 276 sul collegamento Tailscale ad alta
-  latenza), riprova una sola volta con `--no-streaming`; se fallisce anche
+  verifica in-place, conservando i dati. Se il trasferimento in streaming cade,
+  riprova una sola volta con `--no-streaming`; se fallisce anche
   questo tentativo, in modalità automatica pubblica sul manifest rolling come
   senza dispositivo, così la build non resta mai non consegnata;
 - senza dispositivo ADB: upload diretto dal Mac nella prerelease
@@ -96,7 +95,7 @@ lette soltanto da `private_release_keys/`, mai stampate, caricate o inserite nel
 repository. La versione in `pubspec.yaml` deve essere già stata incrementata:
 il comando non modifica sorgenti né inventa numeri di release.
 
-Dalla build 128 il manifest pubblico contiene asset `android-dev-*` firmati e
+Il manifest pubblico contiene asset `android-dev-*` firmati e
 con package `.dev`. L'updater di Todo Test seleziona esclusivamente questi
 asset e rifiuta implicitamente il fallback `android-*` della linea principale:
 questo evita l'errore Android “package conflicts with an existing package”.
@@ -106,7 +105,7 @@ autorizzazioni e chiave Keystore. `adb install -r` con l'APK `dev` resta un
 fallback rapido. Non usare `adb uninstall` e non tentare di installare un APK
 `DeterministicTodo-Android-*` dentro Todo Test.
 
-Dalla build 129 Todo Test usa il manifest rolling dedicato:
+Todo Test usa il manifest rolling dedicato:
 
 `releases/download/todo-test-latest/manifest.json`
 
@@ -115,8 +114,6 @@ Galaxy S21 e lo pubblica nella prerelease `todo-test-latest`. La pipeline
 stabile non parte più automaticamente: richiede `workflow_dispatch` e la
 conferma `PUBBLICA`, poi costruisce Web, APK direct e tutte le ABI (Google
 Play fino alla build 360).
-La build 128 è l'unico ponte che permette alla vecchia 126 di passare dal
-manifest stabile a quello rapido.
 
 Il numero Android di Todo Test è sempre `2000 + build` (per esempio build 130
 → `versionCode 2130`). Non costruire né pubblicare il flavor dev senza questo
@@ -128,58 +125,36 @@ terminato e la RAM è più importante della cache calda, arrestarlo esplicitamen
 con `cd android && ./gradlew --stop`; non è necessario né utile mentre una build
 è ancora in corso.
 
-## Passaggio e rollback
+## Build Play di riserva
 
-- Prima di attivare il monitor passivo o intensivo in Todo Test, fermarlo nella
-  build Play. Due client attivi produrrebbero raccolte e upload concorrenti.
-- I report già caricati su Drive e tutti i dati locali della build Play restano
-  invariati finché la build Play non riceve una versione ≥ 243, che cancella
-  i dati di Movimento archiviato anche lì ([MOVIMENTO](../archive/MOVIMENTO.md)).
-- Per tornare al canale stabile, fermare i servizi di Todo Test e riaprire la
-  build Play. La promozione di una modifica a Play continua a usare il normale
-  bundle firmato da Google Play App Signing.
+Stato atteso sul Galaxy: `disabled-user` / `enabled=3`, cioè fuori dal
+launcher e senza processi o job, con package e directory dati conservati.
+Controllo, senza modificare nulla:
 
-### Disabilitare Play senza perdere dati
+```sh
+adb -s SERIAL shell dumpsys package \
+  app.deterministic.todo.deterministic_todo | grep 'enabled='
+```
 
-Dopo avere fermato monitor passivo e diagnostica intensiva nella build Play:
+Se risultasse riabilitata per errore:
 
 ```sh
 adb -s SERIAL shell pm disable-user --user 0 \
   app.deterministic.todo.deterministic_todo
 ```
 
-Lo stato atteso è `disabled-user` / `enabled=3`. Questo rimuove l'app dal
-launcher e impedisce processi e job, ma conserva package e directory dati. Non
-usare `adb uninstall`, “Clear data” o la disinstallazione Play.
-
-### Ripristinare temporaneamente Play
-
-Prima fermare ogni raccolta Movimento in Todo Test, quindi:
-
-```sh
-adb -s SERIAL shell pm enable app.deterministic.todo.deterministic_todo
-```
-
-Aprire la build Play, attendere la convergenza Supabase e usare Movimento in
-un solo client. Riabilitare Play non trasferisce automaticamente diagnostica o
-chiavi da Todo Test. Per tornare allo sviluppo, fermare nuovamente i servizi
-Play e ripetere `pm disable-user`.
+Non usare `adb uninstall`, «Clear data» o la disinstallazione dal Play Store.
+Riattivarla (`pm enable`) è un rollback che richiede una decisione esplicita
+dell'utente: prima va fermato il contapassi in Todo Test, e la riattivazione
+non trasferisce diagnostica o chiavi da Todo Test.
 
 ## Failure mode
 
 Se ADB segnala `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, non disinstallare: si sta
 usando una firma diversa da quella della precedente Todo Test. Ricostruire con
 la chiave diretta stabile. Se il login non riallinea le task, lasciare intatta
-la build Play e diagnosticare Supabase prima di attivare Movimento.
+la build Play e diagnosticare Supabase leggendo il provider `todo_sync_debug`
+([ADB_WIFI](ADB_WIFI.md#stato-sincronizzazione-todo)).
 
-Controlli rapidi:
-
-```sh
-# Todo Test: snapshot passivo e configurazione Drive
-adb -s SERIAL shell content query --uri \
-  content://app.deterministic.todo.deterministic_todo.dev.movement_debug/status
-
-# Play: deve restare disabled-user
-adb -s SERIAL shell dumpsys package \
-  app.deterministic.todo.deterministic_todo | grep 'enabled='
-```
+Le procedure del periodo con monitor passivo, Drive e Movimento su due client
+sono in [archivio](../archive/ADB_TAILSCALE_E_MOVIMENTO.md).

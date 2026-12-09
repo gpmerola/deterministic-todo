@@ -68,6 +68,29 @@ sola lettura `list_schema_migrations_v1()`.
   Esito atteso: «server and repository agree on N migrations»; altrimenti
   una riga per ogni file `missing`, `different` o `unknown`.
 
+## 202612090001_agenda_realtime.sql
+
+Aggiunge `agenda_snapshots` e `agenda_requests` alla pubblicazione
+`supabase_realtime`, così il Calendario Web (build 363 o successiva) si
+aggiorna da solo mentre è aperto. Non tocca dati, policy o funzioni; si
+registra da sola. Ripeterla è innocuo. Applicata il 9 dicembre 2026 (vedi
+[STATUS](../../STATUS.md)). Verifica:
+
+```sql
+select tablename from pg_publication_tables
+where pubname = 'supabase_realtime' order by 1;
+```
+
+Ritorno indietro, se servisse (il Web torna ad aggiornarsi solo al
+caricamento):
+
+```sql
+alter publication supabase_realtime drop table public.agenda_snapshots;
+alter publication supabase_realtime drop table public.agenda_requests;
+delete from public.schema_migrations
+where name = '202612090001_agenda_realtime.sql';
+```
+
 ## 202612060002_schema_migrations.sql
 
 Crea la tabella, le tre funzioni e le righe retroattive. Non modifica e non

@@ -40,6 +40,17 @@ public final class AgendaBackgroundTest {
         assertEquals(3_600_000L, AgendaBackground.retryDelayMs(40));
     }
 
+    @Test public void calendarChangesReachTheWebWithinTwoMinutes() {
+        assertEquals(5_000L, AgendaBackground.CALENDAR_UPDATE_DELAY_MS);
+        assertEquals(120_000L, AgendaBackground.CALENDAR_MAX_DELAY_MS);
+    }
+
+    @Test public void cloudSyncRequestsAreThrottledForTwoMinutes() {
+        org.junit.Assert.assertTrue(AgendaCloudSync.due(Long.MIN_VALUE, 0L));
+        org.junit.Assert.assertFalse(AgendaCloudSync.due(1_000L, 120_999L));
+        org.junit.Assert.assertTrue(AgendaCloudSync.due(1_000L, 121_000L));
+    }
+
     @Test public void fingerprintsAreLowerHex() {
         assertEquals("00ff10", AgendaBackground.hex(new byte[] {0, (byte) 0xff, 0x10}));
     }

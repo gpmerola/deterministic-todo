@@ -23,6 +23,7 @@ schema-dump:
 	SCHEMA_OUT=$(CURDIR)/drift_schemas/sqlite flutter test test/migrations/dump_current_schema.dart
 	dart run drift_dev schema generate drift_schemas/ test/generated_migrations/
 
+# Local Markdown links resolve and docs/README.md lists every document.
 check-docs:
 	python3 tools/check_docs.py
 
@@ -32,7 +33,7 @@ check-docs:
 check-ci:
 	python3 tools/check_ci.py --local
 
-# DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
+# Every Supabase migration ends with its own registration and fingerprint.
 .PHONY: check-migrations
 check-migrations:
 	python3 tools/supabase_migrations.py check
@@ -41,6 +42,7 @@ check-migrations:
 check-features:
 	python3 tools/check_feature_boundaries.py
 
+# DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
 .PHONY: check-clock
 check-clock:
 	python3 tools/check_clock.py

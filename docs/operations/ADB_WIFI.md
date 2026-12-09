@@ -1,130 +1,45 @@
-# ADB wireless sul telefono di collaudo
+# ADB sul telefono di collaudo
 
-Questa procedura consente di leggere log e diagnostica del Galaxy S21 senza
-lasciare il telefono collegato via USB. Il pairing autorizza il Mac, mentre la
-connessione ADB è temporanea: sono due stati distinti.
+ADB serve a installare Todo Test, leggere log e diagnostica del Galaxy S21.
+Funziona via **USB autorizzata** oppure via **Debug wireless** sulla stessa
+rete Wi-Fi del Mac. Il pairing autorizza il Mac, mentre la connessione è
+temporanea: sono due stati distinti.
 
-> **19 novembre 2026: Tailscale disinstallato dall'utente.** Il percorso
-> remoto descritto sotto (tailnet, indirizzi IPv6/IPv4 Tailscale, Debug
-> wireless via Tailscale) non è più disponibile ed è conservato solo come
-> storia. Oggi ADB funziona via USB autorizzata oppure via Debug wireless
-> sulla stessa rete Wi-Fi del Mac (sezione «In alternativa usare Debug
-> wireless»). `s21-adb` e il LaunchAgent `local.s21-adb.reconnect` provano
-> ancora gli indirizzi Tailscale: i loro timeout non indicano un guasto del
-> telefono. Il provider `todo_sync_debug` si legge allo stesso modo con
-> `adb -s <seriale> shell content query --uri ...`.
+Non esiste un percorso remoto: Tailscale è disinstallato dal 19 novembre 2026
+e non va riproposto. Il comando locale `s21-adb` e il LaunchAgent
+`local.s21-adb.reconnect` provano ancora quegli indirizzi: i loro timeout non
+indicano un guasto del telefono. La vecchia procedura è in
+[archivio](../archive/ADB_TAILSCALE_E_MOVIMENTO.md).
 
-## Requisiti generali del progetto
+## Regole
 
-ADB serve solo al collaudo: l’app e la CI non richiedono Tailscale, un Mac o un
-LaunchAgent. Usare un dispositivo autorizzato e specificare sempre il target
-quando sono presenti più trasporti. Non riavviare indiscriminatamente il server
-ADB condiviso (`adb kill-server`) e non scollegare altri dispositivi.
-Non configurare port forwarding, Funnel o esposizione Internet di ADB.
-
-## Configurazione locale Mac / Samsung S21 (storica, fino al 19 novembre 2026)
-
-Configurazione del 12 settembre 2026, fornita e collaudata dall’utente.
-Sul Mac eseguire:
-
-```sh
-s21-adb
-adb -s '[fd7a:115c:a1e0::e736:ed30]:5555' shell
-```
-
-`s21-adb` verifica una risposta reale del modello SM-G991N e riconnette con
-timeout e fino a tre tentativi. Un lock impedisce esecuzioni simultanee; il
-comando ricicla soltanto il trasporto del telefono, senza riavviare il server
-ADB o scollegare altri dispositivi. `s21-adb --watch` è il controllo opzionale
-in primo piano; normalmente basta il LaunchAgent.
-
-Il LaunchAgent utente `local.s21-adb.reconnect` esegue un controllo ogni
-30 secondi (`StartInterval=30`) e all’accesso (`RunAtLoad=true`). Non opera
-mentre il Mac è spento o sospeso; lo stato `not running` tra due controlli è
-normale. Per verificare installazione e ultimo esito:
-
-```sh
-plutil -lint "$HOME/Library/LaunchAgents/local.s21-adb.reconnect.plist"
-launchctl print "gui/$(id -u)/local.s21-adb.reconnect"
-```
-
-Mac e telefono appartengono alla stessa tailnet. Sul Galaxy Tailscale usa
-**VPN sempre attiva** ed è esente dall’ottimizzazione batteria. Preferire
-l’IPv6 privato sopra: TCP IPv4 Tailscale presenta timeout, la cui causa precisa
-non è stata risolta. Il comando locale conserva IPv4 come alternativa.
-Collegamento e riconnessione manuale e automatica sono stati collaudati anche
-su rete mobile, con Wi-Fi spento. Una diversa VPN Android può interrompere
-Tailscale. L’endpoint è riportato su richiesta esplicita dell’utente; non
-aggiungere al repository account, altri identificatori della tailnet o segreti.
-
-ADB TCP ascolta sulla porta 5555. Il listener legacy è su tutte le interfacce:
-con Wi-Fi acceso può essere raggiungibile anche dalla LAN, non soltanto dalla
-VPN. La vecchia procedura LAN `adbtodo` non è più il percorso preferito;
-usare l’indirizzo LAN corrente soltanto come fallback autorizzato.
-
-### Provenienza e gestione dei file locali
-
-Fonte della configurazione: `LEGGIMI-ADB.md` nella cartella locale
-`~/Documents/Codex/2026-09-12/referenced-chatgpt-conversation-this-is-an/outputs/`.
-`/opt/homebrew/bin/s21-adb` e
-`~/Library/LaunchAgents/local.s21-adb.reconnect.plist` sono collegamenti ai file
-in quella cartella: non spostarla o cancellarla mentre vengono usati. Python
-3.13 e ADB sono dipendenze già installate sul Mac, non nuove dipendenze Todo.
-Gli script e il plist restano configurazione locale esterna al repository;
-questa procedura ne documenta l’uso, senza introdurre copie operative.
-
-Per sospendere e ripristinare l’automazione, solo quando richiesto:
-
-```sh
-launchctl bootout "gui/$(id -u)/local.s21-adb.reconnect"
-launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.s21-adb.reconnect.plist"
-```
-
-### Dopo un riavvio Android
-
-VPN sempre attiva e LaunchAgent non possono riabilitare da soli ADB TCP.
-`persist.adb.tcp.port` era vuota al collaudo: la porta 5555 potrebbe richiedere
-riattivazione dopo reboot. Non è stata verificata persistenza attraverso un
-riavvio. Con USB già autorizzata:
+ADB serve solo al collaudo: l’app e la CI non lo richiedono. Specificare
+sempre il target quando sono presenti più trasporti:
 
 ```sh
 adb devices -l
-adb -s SERIAL_USB tcpip 5555
-s21-adb
+adb -s <seriale-o-ip:porta> shell
 ```
 
-In alternativa usare Debug wireless sul Wi-Fi: recuperare **IP address & port**
-corrente dalla schermata Android o da `adb mdns services`, poi:
+Non riavviare indiscriminatamente il server ADB condiviso (`adb kill-server`)
+e non scollegare altri dispositivi. Non configurare port forwarding, Funnel o
+esposizione Internet di ADB. Non salvare nel repository indirizzi MAC, codici
+di pairing o credenziali; IP e porta sono valori effimeri.
+
+## USB
+
+Con il cavo e il Mac già autorizzato, `adb devices -l` mostra il seriale con
+stato `device`: `make todo-test` lo usa da solo. Dopo un riavvio di Android la
+porta TCP 5555 può risultare chiusa (`Connection refused`); per riaprirla
+senza Debug wireless:
 
 ```sh
-adb connect IP_LOCALE:PORTA
-adb -s IP_LOCALE:PORTA tcpip 5555
-s21-adb
+adb -s <seriale-usb> tcpip 5555
 ```
 
-Verificato il 3 ottobre 2026: anche Debug wireless funziona **via Tailscale**,
-senza mDNS né stessa LAN. Il telefono deve comunque essere su una rete Wi-Fi
-qualsiasi, perché Android disattiva Debug wireless su rete mobile. Sintomo del
-riavvio: `s21-adb` riporta `Connection refused` (tailnet raggiungibile, porta
-5555 chiusa). Procedura usata:
+Non richiedere root o modifiche a proprietà protette.
 
-1. trovare le porte aperte del telefono sull'IP Tailscale con una scansione TCP
-   delle porte 30000–49999 (porta di connessione e, con la finestra di
-   associazione aperta, porta di pairing);
-2. se `adb connect` resta `offline`, il Mac non è più associato: aprire
-   **Associa dispositivo con codice di accoppiamento** e lanciare
-   `adb pair <ip-tailscale>:<porta-pairing> <codice>` (codice mai salvato);
-3. `adb connect <ip-tailscale>:<porta>`, poi
-   `adb -s <ip-tailscale>:<porta> tcpip 5555` e `s21-adb`.
-
-Dopo il passo 3 si può tornare su rete mobile: la 5555 resta attiva fino al
-prossimo riavvio.
-
-Per il fallback su LAN Mac e telefono devono essere sulla stessa rete, Debug
-wireless attivo e il Mac già associato. Ripetere il pairing solo se richiesto, senza
-salvare il codice temporaneo. Non richiedere root o modifiche a proprietà protette.
-
-## Fallback: connessione Debug wireless sulla LAN
+## Debug wireless sulla stessa rete
 
 Sul telefono aprire **Settings → Developer options → Wireless debugging** e
 leggere il valore corrente di **IP address & port**. Poi sul Mac eseguire:
@@ -202,50 +117,7 @@ appena prima di ogni tocco e calcolare le coordinate su quella.
 Per revocare l'accesso, rimuovere il Mac da **Wireless debugging → Paired
 devices** oppure disattivare completamente Wireless debugging.
 
-## Stato passivo Movimento nelle build release
-
-> **Archiviato dalla build 190:** il provider `movement_debug` non esiste più.
-> Codice nel tag `archive/movimento-completo-b189`, vedi
-> [Movimento archiviato](../archive/MOVIMENTO.md). Sezione storica.
-
-Dalla build 114 l'ultimo tentativo orario è leggibile senza aprire l'app e
-senza abilitare `run-as`:
-
-```sh
-adb shell content query --uri content://app.deterministic.todo.deterministic_todo.movement_debug/status
-```
-
-Solo sul canale Todo Test, la shell autorizzata può programmare lo stesso
-upload completo del pulsante nell'interfaccia, senza sbloccare il telefono:
-
-```sh
-adb shell content call \
-  --uri content://app.deterministic.todo.deterministic_todo.dev.movement_debug/status \
-  --method export_now
-```
-
-Il provider resta protetto dal permesso Android `DUMP`; l'operazione non è
-accessibile ad app ordinarie e non avvia GPS o BLE.
-
-L'output atteso contiene una sola riga con `phase`, `result_code`, timestamp,
-nome dello snapshot, stato Drive, passi classificati e aggregati Todo/Google
-Fit. Dalla build 116 include anche finestra misurata, quantità e somma dei
-record grezzi, intervalli invalidi, fattore di riconciliazione e millisecondi
-impiegati da Health Connect e dalla scrittura Drive. `phase=success` e
-`result_code=ok` confermano lettura Health Connect e
-scrittura Drive; `health_connect_error` o `drive_error` identificano il confine
-del problema. `next_expected_ms` è una previsione: Android può differire il
-job. Il provider è in sola lettura e richiede il permesso di sistema `DUMP`,
-posseduto dalla shell ADB ma non dalle normali app. Non espone GPX, coordinate,
-database Todo o preferenze complete.
-
-Dalla build 135 la stessa riga espone campi `bip_sync_*` per l’ultimo recupero
-orologio e `intensive_*gap*` per la copertura della diagnostica. Un sync Bip
-riuscito termina con `bip_sync_phase=success`, esito
-`activity_sync_success` e `bip_sync_drive_result=ok`; `running` persistente o
-`drive_error` localizzano il confine senza dover interpretare uno screenshot.
-
-## Stato sincronizzazione Todo dalla build 154
+## Stato sincronizzazione Todo
 
 Todo Test espone un provider distinto, in sola lettura e protetto dallo stesso
 permesso Android `DUMP`:
@@ -269,6 +141,13 @@ background `agenda_bg_last_retry_cause`/`_reason`/`_at`, `agenda_bg_retries`
 (fallimenti consecutivi), `agenda_bg_retry_causes` (conteggio per causa, per
 esempio `mirror_error_network=2`) e `agenda_bg_joined_runs` (job uniti a un
 lavoro identico già in corso).
+
+Dalla build 363 `agenda_cloud_sync_last_at` (ms epoch),
+`agenda_cloud_sync_last_result` (`requested` o `refused_<classe>`),
+`agenda_cloud_sync_requested` e `agenda_cloud_sync_throttled` descrivono le
+richieste di sync urgente del calendario. Che Android le abbia eseguite si
+vede in `adb shell dumpsys content` (righe `USER` su `com.android.calendar`,
+oscurare gli indirizzi prima di condividerle).
 
 Dalla build 328 i campi `remote_latency_at`, `remote_latency_path`
 (`realtime` o `full`), `remote_latency_count`, `remote_latency_median_ms`,
@@ -304,7 +183,8 @@ diretta stabile. Per consegnare usare `make todo-test`; per controllare la
 versione senza modificare dati:
 
 ```sh
-adb -s '[fd7a:115c:a1e0::e736:ed30]:5555' shell dumpsys package app.deterministic.todo.deterministic_todo.dev
+adb -s <seriale-o-ip:porta> shell dumpsys package \
+  app.deterministic.todo.deterministic_todo.dev | grep version
 ```
 
 Play e APK diretto dello stesso package non sono intercambiabili in-place.
@@ -316,7 +196,7 @@ non riattivare il fallback Play per questo collaudo.
 
 ADB wireless è uno strumento di sviluppo, non una funzione necessaria al
 funzionamento dell'app. Tenerlo attivo solo durante il collaudo. Usarlo per log,
-stato del processo, versione installata e misure tecniche; non estrarre GPX,
+stato del processo, versione installata e misure tecniche; non estrarre
 database o altri dati personali senza una richiesta esplicita. Qualunque log
 destinato al repository deve essere prima minimizzato e privato di coordinate,
 identificatori e contenuti dell'utente.

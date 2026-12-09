@@ -6,176 +6,133 @@ usano la stessa interfaccia dal browser.
 
 Distribuito con licenza [MIT](LICENSE).
 
-Passi: Android conserva solo il conteggio quotidiano dei passi del telefono;
-GPS, Amazfit, Health Connect e diagnostica Movimento sono
-[archiviati](docs/archive/MOVIMENTO.md) per ridurre peso e consumo di batteria.
-
-Contratti del comportamento corrente:
-[sincronizzazione e storico](docs/architecture/TODO_SYNC_AND_HISTORY.md),
-[paginazione sync](docs/architecture/TODO_SYNC_PAGINATION.md),
-[pianificazione e viste](docs/architecture/TODO_PLANNING_MODEL.md). Le tappe
-per build sono in [tappe di comportamento](docs/architecture/BUILD_MILESTONES.md);
-la disponibilità effettiva Android/Web è in [STATUS](STATUS.md).
+Questo file descrive che cosa fa l'app oggi. Versione distribuita e verifiche
+sono in [STATUS](STATUS.md), la storia delle versioni in
+[CHANGELOG](CHANGELOG.md), tutto il resto nella
+[mappa della documentazione](docs/README.md).
 
 ## Piattaforme
 
-- **Android 8 o successivo:** app firmata, aggiornata automaticamente tramite
-  il manifest pubblico e APK separati per CPU (minimo API 26).
-- **Browser desktop:** web app Flutter pubblicata su GitHub Pages. Usa la stessa
-  struttura minimale di Android con un adattamento per mouse, tastiera e
-  schermi larghi; conserva un database SQLite locale persistente e si
-  sincronizza con Android tramite Supabase.
-- **macOS e Windows nativi:** non più distribuiti. I vecchi launcher e target
-  sono stati rimossi per evitare versioni divergenti.
+- **Android 8 o successivo** (minimo API 26): app firmata, aggiornata
+  dall'interno tramite il manifest pubblico e APK separati per CPU.
+- **Browser desktop:** web app Flutter su GitHub Pages, con un adattamento per
+  mouse, tastiera e schermi larghi; conserva un database SQLite locale
+  persistente e si sincronizza con Android tramite Supabase.
+- **macOS e Windows nativi:** non distribuiti.
 
-URL web previsto:
+Web app: `https://gpmerola.github.io/deterministic-todo/`
 
-`https://gpmerola.github.io/deterministic-todo/`
+Informativa privacy: `https://gpmerola.github.io/deterministic-todo/privacy.html`
 
-Le attività storiche rimaste senza data e non assegnate a un progetto sono
-gestibili da **Impostazioni → Manutenzione → Senza data**. Possono essere rimosse
-singolarmente o tutte insieme; la cancellazione viene sincronizzata e resta
-recuperabile dal Cestino finché questo non viene svuotato esplicitamente.
-
-Informativa privacy:
-
-`https://gpmerola.github.io/deterministic-todo/privacy.html`
-
-### Aprirla automaticamente con Chrome
-
-In Chrome apri **⋮ → Impostazioni → All’avvio**, scegli **Apri una pagina
-specifica o un insieme di pagine**, premi **Aggiungi una nuova pagina** e
-incolla l’URL web qui sopra. Da quel momento la web app si aprirà come scheda
-ogni volta che avvii Chrome.
+Per aprirla a ogni avvio di Chrome: **⋮ → Impostazioni → All’avvio → Apri una
+pagina specifica o un insieme di pagine → Aggiungi una nuova pagina** e
+incolla l’URL qui sopra.
 
 ## Uso quotidiano
 
 Al primo accesso da un nuovo browser vai in **Impostazioni**, inserisci la stessa
 email e la stessa password personale usate su Android e premi **Collega**. La
-sessione resta memorizzata nel browser; non usare la password GitHub.
+sessione resta memorizzata nel browser; non usare la password GitHub. La
+creazione di nuovi account è disabilitata nel progetto Supabase.
 
-SQLite locale resta la fonte immediata dell’interfaccia. Supabase replica task,
+SQLite locale è la fonte immediata dell’interfaccia. Supabase replica task,
 progetti, sezioni, ricorrenze e tombstone tra dispositivi senza bloccare l’uso
 offline. Non aprire la web app in navigazione in incognito e non cancellare i
 dati del sito se vuoi conservare la copia offline.
 
 Per togliere la pianificazione, apri l’attività, premi **Senza data** (oppure la
-**X** accanto alla data) e **Salva**. La scelta resta anche dopo la riapertura:
-un’attività di progetto rimane nel progetto e non compare più in Oggi o Prossime.
-Puoi assegnarle di nuovo una data dal pulsante **Data**.
+**X** accanto alla data) e **Salva**: un’attività di progetto rimane nel
+progetto e non compare più in Oggi o Prossime. Le attività rimaste senza data
+e senza progetto si gestiscono da **Impostazioni → Manutenzione → Senza
+data**, una per volta o tutte insieme; la cancellazione viene sincronizzata e
+resta recuperabile dal Cestino finché questo non viene svuotato.
 
-## Funzioni principali
+## Attività
 
-- Oggi, Prossime e Progetti con UI minimale;
+- Oggi, Prossime e Progetti con interfaccia minimale; in Oggi le attività non
+  concluse nei giorni precedenti restano in un gruppo Arretrate, senza che la
+  loro data venga cambiata;
 - date civili senza ora, stabili tra fusi e ora legale;
-- linguaggio naturale italiano evidenziato (`oggi`, `domani`, `ogni martedì`,
-  `ogni 3 giorni`, `ogni terzo martedì`, `tra una settimana`, `fra un mese`,
-  `tra 3 giorni`, `fra due anni`, date annuali e altre varianti);
-- data odierna implicita nelle nuove attività del composer; nell’editor la
-  scelta **Senza data** resta salvata, con comportamento identico su Android e Web;
+- inserimento rapido in italiano con evidenziazione (`oggi`, `domani`,
+  `ogni martedì`, `ogni 3 giorni`, `ogni terzo martedì`, `tra una settimana`,
+  `fra un mese`, date annuali e altre varianti), `#Nome progetto` e `p1`–`p4`;
+  anteprima, colore della priorità e menu mostrano gli stessi valori, e
+  scegliere un valore dal menu aggiorna il token nel testo;
+- le nuove attività del composer nascono con la data di oggi e senza
+  priorità; il progetto recente viene ricordato;
 - ricorrenze che generano la prossima occorrenza al completamento;
 - priorità P1–P4 con ordinamento automatico;
-- Undo e Cestino per attività, progetti e sezioni;
-- descrizioni e link Todoist leggibili senza URL estesi;
-- backup JSON versionato con attività, progetti, sezioni e preferenze Todo;
-- su Android, backup automatico settimanale cifrato in Documenti/Todo backup,
+- Undo e Cestino per attività, progetti e sezioni; la cancellazione con swipe
+  richiede un gesto lungo da destra verso sinistra;
+- descrizioni e link leggibili senza URL estesi;
+- ricerca su attività, progetti e URL, con le attive per prime, fino a 100
+  risultati;
+- **Impostazioni → Manutenzione → Storico**: 90 giorni di revisioni locali,
+  consultabili, esportabili e ripristinabili per singola attività;
+- «Salute dati» nelle Impostazioni: sync, outbox, backup, quantità locali e
+  versione, senza contenuto delle attività.
+
+Su desktop selezionare un'attività apre l'editor completo sulla destra; `Esc`
+chiude o torna indietro e Invio conferma il titolo. Non ci sono scorciatoie
+globali di creazione o ricerca. L'app rispetta testo di sistema, alto
+contrasto e navigazione da tastiera; priorità, date e ricorrenze hanno
+descrizioni accessibili indipendenti dal colore.
+
+Contratti: [pianificazione e viste](docs/architecture/TODO_PLANNING_MODEL.md),
+[editor e interfaccia](docs/architecture/TODO_UX_HARDENING.md).
+
+## Copie di sicurezza
+
+- export e import JSON versionato con attività, progetti, sezioni e
+  preferenze; ripristino atomico; export CSV (non è un backup completo);
+- su Android, copia automatica settimanale cifrata in Documenti/Todo backup,
   apribile altrove con il codice di ripristino;
-  ripristino atomico e compatibilità con il formato precedente; export CSV;
-- export esplicito verso Google Calendar esclusivamente su Android.
-- contapassi Android isolato: passi del telefono tramite la Recording API
-  locale e obiettivo giornaliero, in un archivio Room separato.
-- telecomando per il TV Box H96 Max e luce WiZ (solo Android, icone in Oggi):
-  frecce, OK, Home, Indietro, volume, scorciatoie YouTube, Netflix, Prime
-  Video e Google Play e testo sul campo attivo della TV tramite il protocollo
-  Android TV; accensione, intensità e colori della lampadina WiZ in UDP
-  locale, con «Apri WiZ» fuori casa. Solo Wi-Fi di casa, modulo isolato,
-  spegnibile con `--dart-define=H96_REMOTE=false`
-  ([architettura](docs/architecture/H96_REMOTE.md)).
+- con l'account collegato, copia nel cloud Supabase ripristinabile dalle
+  Impostazioni.
 
-Nell’inserimento rapido, l’anteprima, il colore della priorità e i menu
-mostrano gli stessi valori, anche quando scrivi `p1` o `#Nome progetto` nel
-titolo. Scegliendo un altro valore dal menu viene aggiornato il relativo token
-nel testo; data e ricorrenza restano invariate.
+Contratto e limiti: [backup e ciclo di vita](docs/architecture/TODO_BACKUP_AND_LIFECYCLE.md),
+[recovery](docs/operations/BACKUP_RECOVERY.md).
 
-## Calendario (Android)
-
-**Calendario → ⋮ → Promemoria**: avviso locale 30 minuti prima di tutti gli
-eventi con orario visibili, anche già presenti; attivo per default e
-disattivabile. Consenti notifiche e «Sveglie e promemoria» in Android per
-riceverlo puntualmente. Esclusi gli eventi tutto il giorno; gli avvisi delle
-altre app restano indipendenti. [Dettagli](docs/architecture/PROMEMORIA_CALENDARIO.md).
-
-Il Calendario ha una palette dedicata: superfici neutre, fasce delle date
-in grigio-azzurro e accenti blu per «Oggi» e comandi. I colori dei calendari
-restano distinti, con fondi più tenui per gli eventi, nei temi chiaro e scuro.
-I testi degli eventi restano a piena opacità anche nei giorni passati.
-La conferma «Nascosto in Todo» sparisce dopo 6 secondi, con X e «Annulla»;
-gli eventi nascosti restano ripristinabili da «Calendari e filtri».
+## Calendario (Android, copia sul Web)
 
 La sezione **Calendario** riunisce i calendari già sincronizzati dal telefono:
-Google e gli account Microsoft 365 configurati nelle app di sistema. Offre
-4 settimane (predefinito iniziale: corrente più le tre successive),
-2 settimane, settimana e 3 giorni; toccando un giorno si apre la sua
-giornata. Mese, 3 settimane ed Elenco sono stati tolti nella build 299 su
-richiesta dell'utente: una vista salvata fra queste passa una volta a
-4 settimane. «Calendari e filtri» è nel menu «Altro»
-(dalla build 306 l'intestazione non ha più l'icona Oggi né il contatore dei
-calendari); nella scheda di un evento
-restano in vista Partecipa, Modifica ed Elimina, il resto è sotto «⋯»; nel
-nuovo evento calendario, ripetizione, fuso, luogo e note sono sotto «Altre
-opzioni». Il cambio
-vista conserva la data selezionata. L’ultima vista scelta viene salvata sul
-dispositivo e ripristinata alla riapertura; i filtri sono espliciti e azzerabili.
+Google e gli account Microsoft 365 configurati nelle app di sistema. Todo non
+autentica nessun account. Viste: 4 settimane (predefinita), 2 settimane,
+settimana e 3 giorni; toccando un giorno si apre la sua giornata. L'ultima
+vista scelta viene ricordata; i filtri («Altro → Calendari e filtri») sono
+espliciti e azzerabili.
 
-In tutte le viste del Calendario, almeno tre visite consecutive dello stesso
-calendario, con pause fino a 15 minuti tra la fine di una visita e l’inizio
-della successiva, diventano un blocco con intervallo e numero di visite. Toccandolo
-si vedono tutti gli orari e si apre il singolo evento. Pause oltre 15 minuti, sovrapposizioni
-e altri tipi di appuntamento restano separati; nessun evento viene modificato.
-Su Android, **Calendario → ⋮ → Aggiungi alla schermata Home** propone un'icona
-che apre direttamente questa sezione, previa conferma del launcher.
+- Nella scheda di un evento restano in vista Partecipa, Modifica ed Elimina;
+  nel nuovo evento calendario, ripetizione, fuso, luogo e note sono sotto
+  «Altre opzioni». L'editor conserva una bozza locale e rimane aperto se il
+  salvataggio fallisce.
+- Almeno tre visite consecutive dello stesso calendario, con pause fino a
+  15 minuti, diventano un blocco con intervallo e numero di visite; nessun
+  evento viene modificato.
+- Una copia «solo in Todo» è indipendente dall'originale, che viene nascosto
+  soltanto in Todo; gli eventi nascosti restano ripristinabili da «Calendari
+  e filtri».
+- **⋮ → Promemoria**: avviso locale 30 minuti prima degli eventi con orario,
+  attivo per default ([dettagli](docs/architecture/PROMEMORIA_CALENDARIO.md)).
+- **⋮ → Aggiungi alla schermata Home** crea un'icona che apre direttamente il
+  Calendario.
+- Da un'attività, «Salva + calendario» crea un evento giornaliero nel
+  calendario Google del telefono: è un export esplicito, solo Android.
 
-Con **Impostazioni → Semble** (Android dalla build 285, browser dalla 326) le viste Giorno, 3 giorni
-e Settimana mostrano dietro agli eventi le disponibilità impostate in Semble:
-verde dove si è prenotabili, righe grigie dove l'orario è bloccato. La
-barretta sotto la data nelle griglie (build 286) è stata tolta nella 301 su
-richiesta dell'utente. Dalla build 287 il verde resta solo dove si è anche
-liberi da eventi. È sola
-lettura e la chiave API resta nel Keystore del telefono. Gli appuntamenti
-arrivano dal calendario Google collegato a Semble; con il cognome impostato
-(build 289) quelli nuovi compaiono subito dall'API e la copia diretta sparisce
-quando arriva quella del calendario. Le visite Semble finiscono quando
-finisce il tempo clinico scritto nel titolo, senza i 15 minuti di pausa
-(build 295). Gli orari Semble sono in ora di Londra e vengono convertiti
-nell'ora del telefono, anche in Italia (build 296). Con l'ID stanza in
-Impostazioni → Semble, il nuovo evento offre in cima «Blocco Semble»:
-giorno, orari, tipo e «Blocca» creano un'indisponibilità in Semble,
-annullabile subito (build 297, semplificato nella 298; dalla 300 sempre
-Other e senza commento). Le visite Semble sono verdi come la disponibilità,
-e un evento che non è una visita ma cade in orario prenotabile ha un bordo
-ambra (build 300); la sua scheda offre «Blocca in Semble», che blocca
-quell'orario con un tocco (build 301). Solo sugli eventi non ancora finiti
-(build 302). Creando un evento in orario prenotabile, la conferma offre
-subito il blocco; le visite annullate restano come sagoma barrata finché il
-loro orario non passa (build 303). Se un evento arriva da solo in orario
-prenotabile mentre l'app è chiusa, una notifica con giorno e ora lo segnala
-(build 304, disattivabile in Impostazioni → Semble); toccandola si apre la
-scheda dell'evento con «Blocca in Semble» (build 306). Dalla build 307 il
-bordo vale anche per gli inviti senza risposta e si può togliere da un
-singolo evento con «⋯ → Togli il bordo ambra», senza toccare Semble. Con lo stesso cognome la Stima lavoro
-privato esclude DNA e cancellate (build 288).
+Con sincronizzazione attiva il telefono invia a Supabase una copia per il Web;
+le modifiche fatte dal Web vengono applicate dal telefono. I calendari esterni
+continuano a usare la propria sincronizzazione. Contratto e limiti:
+[Calendario unificato](docs/architecture/AGENDA.md).
 
-L'editor conserva una bozza locale recuperabile e rimane aperto se il
-salvataggio fallisce. Mostra calendario di destinazione, data finale e durata;
-Android permette di scegliere un fuso IANA per nuovi eventi. Una copia «solo
-in Todo» è indipendente dall'originale, che viene nascosto soltanto in Todo;
-un tentativo ripetuto aggiorna la stessa copia. «Nascondi» offre «Annulla».
+### Semble
 
-Con sincronizzazione attiva, il telefono invia a Supabase una copia per il
-Web; le scritture Web vengono applicate dal telefono. Il backup Agenda
-comprende gli eventi del calendario locale e le scelte, mentre le bozze
-restano sul dispositivo. I calendari esterni continuano a usare la propria
-sincronizzazione. Dettagli e limiti: [agenda unificata](docs/architecture/AGENDA.md).
+Con **Impostazioni → Semble** le viste Giorno, 3 giorni e Settimana mostrano
+dietro agli eventi le disponibilità dello studio: verde dove si è prenotabili
+e liberi, righe grigie dove l'orario è bloccato. Un evento che non è una
+visita ma cade in orario prenotabile ha un bordo ambra e offre «Blocca in
+Semble»; se arriva mentre l'app è chiusa lo segnala una notifica. La chiave
+API resta nel Keystore del telefono. Comportamento completo, limiti e
+interruttore `SEMBLE`: [SEMBLE](docs/architecture/SEMBLE.md).
 
 ## Passi (Android)
 
@@ -189,121 +146,69 @@ I passi vengono dalla Recording API locale di Play Services, senza account,
 GPS, Bluetooth o servizi in primo piano. Android importa i minuti completi ogni
 3 ore in background; con l'app visibile l'anello si aggiorna una volta al
 minuto. I dati restano sul dispositivo nel database `run_tracker.sqlite`,
-separato dal dominio Todo e mai sincronizzato con Supabase.
+separato dal dominio Todo e mai sincronizzato con Supabase. Il vecchio modulo
+Movimento (GPS, Amazfit, Health Connect) è
+[archiviato](docs/archive/MOVIMENTO.md).
 
-Il vecchio modulo **Movimento** (sessioni GPS, Amazfit Bip U, Health Connect,
-distanza e calorie stimate, export Drive) è archiviato nel tag
-`archive/movimento-completo-b189`. Dalla build 243 i suoi dati sono cancellati
-dal telefono; dettagli e ripristino del codice in
-[Movimento archiviato](docs/archive/MOVIMENTO.md).
+## Casa (Android)
 
-## Dati importati da Todoist
-
-L'importazione da Todoist e la verifica con il suo export sono state rimosse
-nella build 360: la migrazione è conclusa. Attività, progetti, sezioni e link
-già importati restano invariati e i backup JSON che li contengono restano
-ripristinabili. Il codice è recuperabile dal tag
-`archive/todoist-import-b359`.
+Dalle icone in Oggi: telecomando per il TV Box H96 Max (frecce, OK, Home,
+Indietro, volume, scorciatoie delle app, testo sul campo attivo della TV) e
+luce WiZ (accensione, intensità, colori, «Apri WiZ» fuori casa). Solo Wi-Fi di
+casa, modulo isolato e spegnibile con `--dart-define=H96_REMOTE=false`
+([architettura](docs/architecture/H96_REMOTE.md)).
 
 ## Sincronizzazione Supabase
 
-La configurazione client usa soltanto Project URL e publishable key. Sono valori
-pubblici protetti dalle policy RLS; una `service_role` non deve mai entrare nel
-client. Sul progetto personale devono essere state applicate, nell’ordine
-dei nomi, tutte le migrazioni di `supabase/migrations/`. L’elenco non è
-ricopiato qui: lo dà `python3 tools/supabase_migrations.py list` (nome e
-impronta), e dalla build 358 il server lo conserva nel registro
-`schema_migrations`, che l’app confronta in Impostazioni → Salute dati
-(«Funzioni del server»). Applicazione manuale, verifica e ritorno indietro:
-[SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due sono
-facoltative per il client, che senza di esse usa la versione precedente:
+La configurazione client usa soltanto Project URL e publishable key: valori
+pubblici protetti dalle policy RLS. Una `service_role` non deve mai entrare
+nel client. Sul progetto personale devono essere applicate, nell’ordine dei
+nomi, tutte le migrazioni di `supabase/migrations/`: l'elenco con le impronte
+lo dà `python3 tools/supabase_migrations.py list`, il server lo conserva nel
+registro `schema_migrations` e l’app lo confronta in Impostazioni → Salute
+dati («Funzioni del server»). Applicazione manuale, verifica e ritorno
+indietro: [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due
+sono facoltative per il client, che senza di esse usa la versione precedente:
 `202610120001_task_fingerprints_v2.sql` e
 `202612060001_todo_cloud_backup_tiers.sql`.
 
-Procedura e recovery: [registro delle eliminazioni](docs/operations/SAFE_PURGE.md).
-
 Le modifiche locali vengono inviate appena entrano nell’outbox. Supabase
-Realtime avvisa immediatamente gli altri dispositivi, che aggiornano SQLite e
-quindi l’interfaccia senza ricaricare la pagina. Il canale si riapre dopo
-errori o timeout; il controllo ogni dieci minuti mentre l'app è visibile rimane come
-recupero dopo assenza di rete o sospensione del processo.
-Gli eventi ravvicinati vengono accorpati e scaricano soltanto gli ID cambiati.
-Il client conserva il massimo contatore Lamport osservato e applica gli intenti
-per campo alla versione remota corrente con UPDATE condizionale. L'outbox viene
-riconosciuta soltanto dopo conferma; una modifica concorrente causa rilettura,
-mentre un esito incerto conserva le copie nello storico per una scelta esplicita.
+Realtime avvisa gli altri dispositivi, che aggiornano SQLite e quindi
+l’interfaccia senza ricaricare la pagina; un controllo ogni dieci minuti
+mentre l'app è visibile resta come recupero dopo assenza di rete o
+sospensione. I conflitti si risolvono con versioni Lamport per campo;
+l'outbox viene riconosciuta soltanto dopo conferma e un esito incerto
+conserva le copie nello storico per una scelta esplicita.
 
-Il composer accetta data e ricorrenza naturali insieme a `#Nome progetto` e
-`p1`–`p4`, ricorda il progetto recente ma parte sempre senza priorità e rende
-leggibili i link incollati. Su desktop `Esc` torna indietro; selezionare una
-task apre sulla destra l'editor completo senza un
-secondo dialogo. Invio fisico conferma il titolo sia in creazione sia in modifica;
-nelle descrizioni rimane un normale a capo. Non sono attive scorciatoie globali
-di creazione o ricerca: `Esc` chiude o torna indietro senza interferire con la
-scrittura. Clic destro e pressione lunga
-aprono le sole azioni essenziali.
-Gli avvisi temporanei possono essere chiusi immediatamente con la `X`; quando
-si completa una ricorrenza mostrano anche la data della prossima occorrenza.
-In Oggi, le attività non concluse nei giorni precedenti restano visibili in un
-gruppo Arretrate separato, senza modificare automaticamente la loro data.
-La cancellazione tramite swipe richiede un gesto lungo da destra verso sinistra:
-la riga rivela chiaramente Cestino, conferma la soglia con feedback tattile e si
-riassesta con un movimento controllato; Undo rimane disponibile.
-Il completamento usa invece una spunta circolare immobile: conferma subito il
-tocco e chiude gradualmente la riga soltanto dopo aver mostrato il risultato,
-senza rimbalzi o cambi di dimensione del controllo.
-Titolo e descrizione rispondono con un feedback leggero sull'intera riga; gli
-stati vuoti restano una sola riga discreta. Sul Web una sincronizzazione non
-interrompe la bozza aperta nel pannello laterale.
-La ricerca copre anche progetti e URL, offre filtri compatti e mostra prima
-le attività attive, fino a 100 risultati. “Salute dati”
-nelle Impostazioni raccoglie sync, outbox, backup, quantità locali e versione
-senza aggiungere indicatori alla home. Dalla build 154 conserva nell'apertura
-corrente anche fase e ora dell'ultimo problema Todo, retry, recupero e ultimo
-successo, senza mostrare o registrare contenuto delle attività.
-Il bundle diagnostico rolling su Drive, configurato dalla scheda Movimento, è
-archiviato dalla build 190: la diagnostica Todo resta locale e leggibile via ADB.
-Priorità, date e ricorrenze hanno anche descrizioni accessibili indipendenti
-dal colore; l'app rispetta testo di sistema, alto contrasto e navigazione da
-tastiera. Sul Web SQLite WebAssembly e il worker Drift vengono precaricati,
-mentre le inizializzazioni indipendenti partono in parallelo.
-
-La creazione di nuovi account è disabilitata nel progetto Supabase. I dispositivi
-esistenti si collegano con l’account personale già creato.
+Contratti: [sincronizzazione e storico](docs/architecture/TODO_SYNC_AND_HISTORY.md),
+[sync compatta](docs/architecture/TODO_SYNC_PERFORMANCE.md),
+[paginazione](docs/architecture/TODO_SYNC_PAGINATION.md),
+[preferenze condivise](docs/architecture/USER_PREFERENCES_SYNC.md),
+[registro delle eliminazioni](docs/operations/SAFE_PURGE.md).
 
 ## Aggiornamenti
 
-Ogni modifica funzionale verificata incrementa versione e build.
+Ogni modifica funzionale verificata incrementa versione e build. La release
+stabile è un solo workflow manuale: verifica, compila Web e APK e pubblica
+Android soltanto dopo che il nuovo client web è online; `release-info.json`
+sul sito e il manifest Android devono dichiarare la stessa versione, build e
+commit ([RELEASE](docs/operations/RELEASE.md)).
 
-- L'unico workflow `Publish Android and Web Release` esegue analisi e test una
-  volta, compila entrambe le piattaforme e pubblica Android soltanto dopo che il
-  nuovo client web è online.
-- `release-info.json` sul sito e il manifest Android devono dichiarare la stessa
-  versione, build e commit; la pipeline li confronta dopo la pubblicazione.
-- Il browser riceve la versione nuova senza installer.
+L'app Android controlla gli aggiornamenti all’avvio e ogni sei ore mentre è
+in primo piano, scarica l'APK dall'interno, ne verifica lo SHA-256 e chiede
+una sola conferma di sistema; il controllo manuale è nelle Impostazioni. Il
+browser riceve la versione nuova senza installer. Il canale Google Play non è
+più pubblicato ([archivio e ripristino](docs/archive/GOOGLE_PLAY.md)).
 
-La build Android diretta controlla gli aggiornamenti all’avvio e ogni sei ore
-mentre è in primo piano. Dalla build 361 il canale Google Play non è più pubblicato
-([archivio e ripristino](docs/archive/GOOGLE_PLAY.md)). Il controllo manuale è
-disponibile nelle Impostazioni. Il browser aggiorna la pagina direttamente dal
-sito.
-
-Per sviluppo rapido il flavor Android `dev` appare come **Todo Test** e si
-installa accanto alla versione Google Play senza toccarne dati o firma.
-Database, sessione, Keystore, permessi e servizi sono separati; procedura ADB e
-passaggio sicuro sono in
-[`docs/operations/ANDROID_DEV_CHANNEL.md`](docs/operations/ANDROID_DEV_CHANNEL.md).
-Sul telefono di collaudo Todo Test è l'unico client da usare; la build Play è
-conservata disabilitata come fallback. Non sono intercambiabili in-place e non
-condividono database, Keystore, permessi o diagnostica. Solo le attività Todo
-convergono tramite Supabase quando un client viene aperto e autenticato.
+Per lo sviluppo il flavor Android `dev` appare come **Todo Test**, con
+package, database, sessione, Keystore e permessi propri: è il client usato
+sul telefono di collaudo
+([ANDROID_DEV_CHANNEL](docs/operations/ANDROID_DEV_CHANNEL.md)).
 
 ## Sviluppo
 
-Richiede la versione di Flutter stable indicata in `.flutter-version` (unica fonte, letta anche dalla CI) e Dart 3.12.
-
-La [mappa della documentazione](docs/README.md) distingue fonti correnti,
-architettura, runbook ed evidenze storiche. Il controllo locale canonico è:
+Richiede la versione di Flutter stable indicata in `.flutter-version` (unica
+fonte, letta anche dalla CI) e Dart 3.12. Controllo locale canonico:
 
 ```sh
 flutter pub get
@@ -311,73 +216,33 @@ make check-generated
 make check
 ```
 
+Avvio e build locali:
+
 ```sh
-flutter pub get
 flutter run -d chrome --dart-define-from-file=supabase/config.json
 flutter run -d <android-device-id> --dart-define-from-file=supabase/config.json
-```
-
-Build locali:
-
-```sh
 flutter build web --release --dart-define-from-file=supabase/config.json
 flutter build apk --release --split-per-abi \
   --dart-define-from-file=supabase/config.json
 ```
 
-Struttura canonica:
-
-- `lib/domain/`: date, ricorrenze e parser puro;
-- `lib/data/local/`: schema Drift e connessioni SQLite native/web;
-- `lib/data/sync/`: outbox, conflitti Lamport e Supabase;
-- `lib/services/`: import/export, diagnostica, calendario e aggiornamenti;
-- `lib/ui/`: impostazioni, editor, task, componenti testuali e link;
-- `assets/branding/`: sorgenti SVG canoniche dell'icona, da cui derivano i PNG
-  Android e web;
-- `web/`: shell browser e asset SQLite WebAssembly;
-- `android/`: client Android;
-- `android/runtracker/`: contapassi nativo (Recording API) e database Room;
-- `android/h96remote/` e `lib/features/h96_remote/`: telecomando TV e luce
-  WiZ, isolati;
-- `supabase/migrations/`: schema remoto e RLS;
+Struttura del codice, regole di consegna e punto di ripresa:
+[HANDOFF](docs/HANDOFF.md) e [AGENTS](AGENTS.md); architettura in
+[ARCHITETTURA](docs/ARCHITETTURA.md); lavoro residuo in
+[TODO_NEXT](TODO_NEXT.md).
 
 ## Dati, privacy e limiti
 
 Titoli e note restano nel database locale e, dopo il collegamento, nel progetto
 Supabase personale. Non entrano nei log. La diagnostica registra soltanto
-conteggi e metriche tecniche in due blocchi rotanti da 512 KiB: file applicativi
-su Android e IndexedDB nel browser. Sul canale Android di collaudo questi eventi
-minimizzati confluiscono nel bundle privato Drive già autorizzato; un provider
-ADB protetto espone soltanto il riepilogo tecnico del sync e non apre SQLite.
+conteggi e metriche tecniche in due blocchi rotanti da 512 KiB (file
+applicativi su Android, IndexedDB nel browser) e si esporta solo su comando;
+su Todo Test un provider ADB protetto espone il riepilogo tecnico del sync
+senza aprire SQLite ([ADB_WIFI](docs/operations/ADB_WIFI.md)).
 
 Il Cestino conserva tombstone sincronizzati. La cancellazione simultanea e
-definitiva di dispositivo e cloud non è ancora offerta: richiede una funzione
+definitiva di dispositivo e cloud non è offerta: richiede una funzione
 Supabase transazionale. Il reset locale richiede prima di scollegare Supabase,
 altrimenti i dati verrebbero scaricati nuovamente.
 
-Il punto di ingresso per riprendere lo sviluppo è
-[docs/HANDOFF.md](docs/HANDOFF.md). La documentazione tecnica è in
-[docs/ARCHITETTURA.md](docs/ARCHITETTURA.md), le procedure sono in
-[docs/operations/](docs/operations/), lo stato corrente in [STATUS.md](STATUS.md),
-le versioni in [CHANGELOG.md](CHANGELOG.md) e il lavoro residuo in
-[TODO_NEXT.md](TODO_NEXT.md).
-
-### Todo: editor e sincronizzazione
-
-Descrizione e collegamenti sono direttamente accessibili nell’editor; le bozze
-restano locali. Prossime riparte in cima al cambio schermata e carica 30 giorni
-per volta. Il pulsante cloud mostra gli elementi in attesa e rimanda allo storico.
-Contratto, migrazione server e collaudo sintetico: [Todo UX hardening](docs/architecture/TODO_UX_HARDENING.md).
-
-Backup e gestione delle richieste: [contratto Todo](docs/architecture/TODO_BACKUP_AND_LIFECYCLE.md).
-
-Sincronizzazione compatta con impronte e controllo unificato:
-[protocollo, compatibilità e recovery](docs/architecture/TODO_SYNC_PERFORMANCE.md).
-
-### Avvio e caricamento
-
-Le attività locali sono disponibili prima della sincronizzazione e le viste
-Calendario limitano le pagine in memoria:
-[avvio e caricamento](docs/architecture/STARTUP_AND_CALENDAR_LOADING.md).
-`make benchmark-backup` misura la preparazione su sole fixture sintetiche
-([metodo e limiti](docs/diagnostics/2026-10-13-backup-preparation.md)).
+Segnalazioni di sicurezza: [SECURITY](SECURITY.md).

@@ -1,7 +1,7 @@
 # Movimento: cronologia performance (archiviata)
 
 Estratto il 7 ottobre 2026 da
-[ANDROID_PERFORMANCE_E_AGGIORNAMENTI](../ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
+[ANDROID_PERFORMANCE_E_AGGIORNAMENTI](../operations/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md).
 Funzioni rimosse dalla build 190: vedi [Movimento archiviato](MOVIMENTO.md).
 
 Il test passivo Movimento è temporaneo e auto-scade dopo sette giorni. Dalla

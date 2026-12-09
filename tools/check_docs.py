@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a repository-local Markdown link points to a missing target."""
+"""Fail when a local Markdown link is broken or docs/README.md misses a document."""
 
 from __future__ import annotations
 
@@ -41,6 +41,22 @@ def broken_links() -> list[str]:
     return failures
 
 
+def unindexed(docs: Path | None = None) -> list[str]:
+    """Documents under docs/ that docs/README.md does not link."""
+    docs = docs or ROOT / "docs"
+    index = docs / "README.md"
+    linked = {
+        target
+        for match in LINK.finditer(index.read_text(encoding="utf-8"))
+        if (target := local_target(index, match.group(1))) is not None
+    }
+    return [
+        str(document.relative_to(docs))
+        for document in sorted(docs.rglob("*.md"))
+        if document != index and document.resolve() not in linked
+    ]
+
+
 def main() -> int:
     failures = broken_links()
     if failures:
@@ -48,7 +64,13 @@ def main() -> int:
         for failure in failures:
             print(f"- {failure}", file=sys.stderr)
         return 1
-    print("Documentation links: OK")
+    missing = unindexed()
+    if missing:
+        print("Documents missing from docs/README.md:", file=sys.stderr)
+        for name in missing:
+            print(f"- {name}", file=sys.stderr)
+        return 1
+    print("Documentation links and index: OK")
     return 0
 
 

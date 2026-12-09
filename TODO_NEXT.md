@@ -1,10 +1,9 @@
 # TODO e handover
 
-Solo voci **aperte**; riordinato il 17 ottobre 2026. Esiti in
-[STATUS](STATUS.md), storia in
-[CHANGELOG](CHANGELOG.md) (versioni vecchie negli archivi mensili in
-`docs/archive/`) e nella cronologia git di questo file. Leggere insieme
-ad `AGENTS.md` e [`docs/HANDOFF.md`](docs/HANDOFF.md) prima di modificare.
+Solo voci **aperte**. Esiti in [STATUS](STATUS.md), storia in
+[CHANGELOG](CHANGELOG.md) e nella cronologia git di questo file; struttura,
+regole di consegna e stato del dispositivo in [`docs/HANDOFF.md`](docs/HANDOFF.md)
+e `AGENTS.md`, da leggere prima di modificare.
 
 ## Attivazione API per agenti esterni
 
@@ -115,27 +114,3 @@ Prima di ottimizzare, misurare: baseline in
 [backup](docs/diagnostics/2026-10-16-backup-isolate-and-week-wrap.md),
 [avvio Web](docs/diagnostics/2026-10-13-web-startup.md). Non introdurre
 polling, timer o dipendenze senza una misura che li giustifichi.
-
-## Stato corrente
-
-- Repository sorgente `gpmerola/deterministic-todo`; release Android
-  `gpmerola/deterministic-todo-releases`. Versioni e ultima stabile:
-  [STATUS](STATUS.md) (non duplicarle qui).
-- Galaxy S21 (`arm64-v8a`): **Todo Test** (`.dev`) è il solo client operativo;
-  la build Play 121 resta installata ma `disabled-user`. Runbook:
-  [ANDROID_DEV_CHANNEL](docs/operations/ANDROID_DEV_CHANNEL.md).
-- Movimento archiviato dalla build 190: solo contapassi
-  ([MOVIMENTO](docs/archive/MOVIMENTO.md)).
-- Shell divisa in `lib/ui/shell/` (vedi [HANDOFF](docs/HANDOFF.md)); nuovi
-  flussi vanno nei `part` esistenti, non di nuovo in `main.dart`.
-
-## Checklist di consegna
-
-1. controllare `git status -sb` e preservare dati personali/chiavi;
-2. aggiornare versione, test e documentazione;
-3. eseguire `make check-generated`, `make check`, le build release e i
-   controlli Android pertinenti;
-4. commit e push sul branch `agent/*`;
-5. attendere e verificare entrambe le pipeline automatiche;
-6. collaudare fisicamente Android e, per cambi web, refresh/persistenza in
-   Chrome sul sito pubblicato.

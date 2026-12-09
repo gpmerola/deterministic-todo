@@ -16,12 +16,15 @@ Stream<List<Map<String, dynamic>>> remotePages(
   int pageSize = 500,
   String? idPrefix,
   SyncRequestScope? scope,
+
+  /// PostgREST column list; must include `id`, the keyset cursor.
+  String columns = '*',
 }) async* {
   if (pageSize <= 0) throw ArgumentError.value(pageSize, 'pageSize');
   final requests = scope ?? SyncRequestScope(client);
   String? cursor;
   while (true) {
-    var query = client.from(table).select();
+    var query = client.from(table).select(columns);
     if (idPrefix != null) {
       if (!RegExp(r'^[0-9a-f]{2}$').hasMatch(idPrefix)) {
         throw ArgumentError('Invalid UUID bucket');

@@ -99,9 +99,20 @@ void main() {
             'entity_type': 'tasks',
             'entity_id': task.id,
           };
+      server.selects.clear();
       await sync.sync();
       expect(sync.latest.phase, SyncPhase.current);
-      expect(server.pages, 6);
+      // Build 363: stamps first, then only the changed rows in full.
+      expect(server.selects, [
+        'projects?id,logical_version,device_id',
+        'projects?id,logical_version,device_id',
+        'projects?*',
+        'project_sections?id,logical_version,device_id',
+        'project_sections?id,logical_version,device_id',
+        'project_sections?*',
+        'purged_entities?id,entity_type,entity_id',
+        'purged_entities?id,entity_type,entity_id',
+      ]);
       expect(
         (await db.select(db.projects).getSingle()).name,
         'Remote synthetic',

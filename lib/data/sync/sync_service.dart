@@ -1249,12 +1249,57 @@ class SyncService {
 
   Future<void> _syncProjects(SyncOverview? overview) async {
     for (final table in ['projects', 'project_sections']) {
-      if (overview != null && await overview.matches(db, table, _requests)) {
+      if (overview == null) {
+        // Old server or repair: every row, as before build 363.
+        await for (final page in remotePages(client, table, scope: _requests)) {
+          await mergeRemoteBatch(db, table, page, _requests);
+        }
         continue;
       }
-      await for (final page in remotePages(client, table, scope: _requests)) {
-        await mergeRemoteBatch(db, table, page, _requests);
+      if (await overview.matches(db, table, _requests)) continue;
+      await _pullChangedRows(table);
+    }
+  }
+
+  /// Build 363: a differing digest downloads only the version stamps, then
+  /// the full rows whose stamp differs from the local one. Equivalent to the
+  /// full pull it replaces: an equal stamp means the same row (the digest
+  /// assumes it too), a local row with a higher version wins the merge
+  /// anyway, and a remote absence never deletes anything locally.
+  Future<void> _pullChangedRows(String table) async {
+    final local = <String, String>{
+      for (final row
+          in await db
+              .customSelect(
+                'SELECT id, logical_version, device_id FROM "$table"',
+              )
+              .get())
+        row.read<String>('id'):
+            '${row.read<int>('logical_version')}:'
+            '${row.readNullable<String>('device_id')}',
+    };
+    final changed = <String>[];
+    await for (final page in remotePages(
+      client,
+      table,
+      scope: _requests,
+      columns: 'id,logical_version,device_id',
+    )) {
+      for (final row in page) {
+        final id = row['id'] as String;
+        if (local[id] != '${row['logical_version']}:${row['device_id']}') {
+          changed.add(id);
+        }
       }
+    }
+    for (var start = 0; start < changed.length; start += idBatchSize) {
+      final batch = changed.skip(start).take(idBatchSize).toList();
+      final rows = await _requests.send(
+        client.from(table).select().inFilter('id', batch),
+      );
+      await mergeRemoteBatch(db, table, [
+        for (final row in rows) Map<String, dynamic>.from(row),
+      ], _requests);
     }
   }
 
@@ -1289,6 +1334,8 @@ class SyncService {
         client,
         'purged_entities',
         scope: _requests,
+        // Only what the merge reads (build 363): no owner or timestamp.
+        columns: 'id,entity_type,entity_id',
       )) {
         await mergePurgeBatch(db, page, _requests);
       }
