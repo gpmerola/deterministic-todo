@@ -16,6 +16,9 @@ const bodyOf = (text) => (text.includes(MARKER) ? text.slice(0, text.indexOf(MAR
 const sha = (text) => createHash('sha256').update(bodyOf(text)).digest('hex');
 const registry = files[REGISTRY];
 const earlier = names.filter((n) => n < REGISTRY);
+// Scenarios 1 and 2 stop at the registry; later files are applied in 4.
+const upToRegistry = names.filter((n) => n <= REGISTRY);
+const later = names.filter((n) => n > REGISTRY);
 assert.equal(earlier.length, 18, 'migrations older than the registry');
 
 // Additive: nothing dropped, replaced or truncated; the only ALTER enables
@@ -78,7 +81,7 @@ const user = '00000000-0000-4000-8000-0000000000a1';
     const register = `select public.register_schema_migration('${TIERS}', '${sha(files[TIERS])}')`;
     await db.exec(register);
     await db.exec(register); // Twice is harmless.
-    assert.equal((await rowsOf(db)).length, names.length);
+    assert.equal((await rowsOf(db)).length, upToRegistry.length);
     assert.equal((await rowsOf(db)).find((r) => r.name === TIERS).retroactive, false);
     // A different content under a registered name is refused.
     await assert.rejects(
@@ -115,8 +118,8 @@ const user = '00000000-0000-4000-8000-0000000000a1';
     assert.equal((await db.query('select * from public.list_schema_migrations_v1()')).rows.length, 0);
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [user]);
     const listed = (await db.query('select * from public.list_schema_migrations_v1()')).rows;
-    assert.deepEqual(listed.map((r) => r.name), names);
-    assert.deepEqual(listed.map((r) => r.sha256), names.map((n) => sha(files[n])));
+    assert.deepEqual(listed.map((r) => r.name), upToRegistry);
+    assert.deepEqual(listed.map((r) => r.sha256), upToRegistry.map((n) => sha(files[n])));
     assert.ok(listed.every((r) => r.applied_at instanceof Date));
   } finally {
     await db.close();
@@ -131,8 +134,26 @@ const user = '00000000-0000-4000-8000-0000000000a1';
     for (const name of earlier) await db.exec(files[name]);
     await db.exec(registry);
     const rows = await rowsOf(db);
-    assert.deepEqual(rows.map((r) => r.name), names);
+    assert.deepEqual(rows.map((r) => r.name), upToRegistry);
     assert.equal(rows.find((r) => r.name === TIERS).retroactive, true);
+    // 4. Every later migration applies on top and registers itself, once.
+    for (const name of later) await db.exec(files[name]);
+    for (const name of later) await db.exec(files[name]);
+    const all = await rowsOf(db);
+    assert.deepEqual(all.map((r) => r.name), names);
+    for (const name of later) {
+      const row = all.find((r) => r.name === name);
+      assert.equal(row.sha256, sha(files[name]), `hash of ${name}`);
+      assert.equal(row.retroactive, false, `${name} registers itself`);
+    }
+    // 202612090001: the web Calendar copy and its queue reach Realtime.
+    const published = (await db.query(
+      "select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).rows
+      .map((r) => r.tablename);
+    for (const table of ['agenda_requests', 'agenda_snapshots']) {
+      assert.ok(published.includes(table), `${table} in supabase_realtime`);
+    }
+    assert.ok(!published.includes('agenda_events'), 'agenda_events stays out');
   } finally {
     await db.close();
   }

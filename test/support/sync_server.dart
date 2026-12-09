@@ -22,6 +22,12 @@ class SyntheticSyncServer {
   int requests = 0;
   int receiptBatches = 0;
   int pages = 0;
+
+  /// Calls of `replace_agenda_snapshot_v1` (the web Calendar copy).
+  int agendaSnapshots = 0;
+
+  /// `table?columns` of every GET, in order.
+  final selects = <String>[];
   bool fingerprints = false;
   bool overview = false;
 
@@ -131,6 +137,10 @@ class SyntheticSyncServer {
                 name: tableDigest(name),
             });
           }
+          if (table == 'replace_agenda_snapshot_v1') {
+            agendaSnapshots++;
+            return reply(null);
+          }
           if (table == 'user_preferences' ||
               table == 'set_user_preference_v1') {
             preferenceRequests++;
@@ -210,6 +220,7 @@ class SyntheticSyncServer {
           final filter = q['id'];
           if (request.method == 'GET') {
             pages++;
+            selects.add('$table?${q['select'] ?? '*'}');
             await beforeRead?.call(table);
             var rows = data.values.toList()
               ..sort(
@@ -278,9 +289,18 @@ class SyntheticSyncServer {
               }
             }
             final requested = int.tryParse(q['limit'] ?? '') ?? pageCap;
-            return reply(
-              rows.take(requested < pageCap ? requested : pageCap).toList(),
-            );
+            final columns = q['select'];
+            final page = rows.take(requested < pageCap ? requested : pageCap);
+            return reply([
+              for (final row in page)
+                if (columns == null || columns == '*')
+                  row
+                else
+                  {
+                    for (final column in columns.split(','))
+                      if (row.containsKey(column)) column: row[column],
+                  },
+            ]);
           }
           final candidate = Map<String, dynamic>.from(
             jsonDecode(request.body) as Map,

@@ -1,26 +1,27 @@
 package app.deterministic.todo.deterministic_todo;
 
-import android.accounts.Account;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.database.Cursor;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.CalendarContract;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
-
 /**
- * Asks Android to sync the synced calendar accounts now, like the refresh
- * button of a calendar app: a manual, expedited request to each account's
- * calendar sync adapter. Accounts come from the Calendars table (READ_CALENDAR
- * only, no account permission); local calendars are skipped. The sync itself
- * runs in the system sync adapter, so this returns at once and the provider
- * observer sees the result. Throttled per process; nothing is logged.
+ * Asks Android to sync the calendar accounts now, like the refresh button of
+ * a calendar app: one manual, expedited request for the calendar authority.
+ *
+ * <p>No account is named. Since build 363: with targetSdk above 30 Android
+ * silently drops a request for a single account the caller has no access to,
+ * and Todo only reads the calendar, so the per-account requests of build 362
+ * never reached Google. A request without an account is allowed and covers
+ * every synced calendar account (Google, Exchange, Outlook): that is why it
+ * is throttled to one every two minutes per process. Nothing personal is
+ * logged; the outcome is kept for the {@code todo_sync_debug} provider.
  */
 final class AgendaCloudSync {
-    static final long MIN_INTERVAL_MS = 10_000;
+    static final long MIN_INTERVAL_MS = 120_000;
+    private static final String PREFS = "agenda_cloud_sync";
     private static long lastRequest = Long.MIN_VALUE;
 
     private AgendaCloudSync() {}
@@ -30,36 +31,36 @@ final class AgendaCloudSync {
         return last == Long.MIN_VALUE || now - last >= MIN_INTERVAL_MS;
     }
 
-    /** Number of accounts asked to sync; 0 when throttled or none. */
-    static synchronized int request(Context context) {
+    static Bundle extras() {
+        Bundle extras = new Bundle();
+        extras.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
+        extras.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+        return extras;
+    }
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** True when a request was sent; false when throttled or refused. */
+    static synchronized boolean request(Context context) {
         long now = SystemClock.elapsedRealtime();
-        if (!due(lastRequest, now)) return 0;
-        lastRequest = now;
-        Set<String> seen = new LinkedHashSet<>();
-        int asked = 0;
-        try (Cursor cursor = context.getContentResolver().query(
-                CalendarContract.Calendars.CONTENT_URI,
-                new String[] {CalendarContract.Calendars.ACCOUNT_NAME,
-                    CalendarContract.Calendars.ACCOUNT_TYPE},
-                CalendarContract.Calendars.SYNC_EVENTS + " = 1", null, null)) {
-            if (cursor == null) return 0;
-            while (cursor.moveToNext()) {
-                String name = cursor.getString(0);
-                String type = cursor.getString(1);
-                if (name == null || type == null
-                    || CalendarContract.ACCOUNT_TYPE_LOCAL.equals(type)
-                    || !seen.add(type + '\n' + name)) continue;
-                Bundle extras = new Bundle();
-                extras.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
-                extras.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
-                try {
-                    ContentResolver.requestSync(new Account(name, type), CalendarContract.AUTHORITY, extras);
-                    asked++;
-                } catch (RuntimeException refused) {
-                    // One account refused (e.g. removed meanwhile): try the others.
-                }
-            }
+        SharedPreferences.Editor log = prefs(context).edit();
+        if (!due(lastRequest, now)) {
+            log.putInt("throttled", prefs(context).getInt("throttled", 0) + 1).apply();
+            return false;
         }
-        return asked;
+        lastRequest = now;
+        log.putLong("last_at", System.currentTimeMillis());
+        try {
+            ContentResolver.requestSync(null, CalendarContract.AUTHORITY, extras());
+            log.putString("last_result", "requested")
+                .putInt("requested", prefs(context).getInt("requested", 0) + 1)
+                .apply();
+            return true;
+        } catch (RuntimeException refused) {
+            log.putString("last_result", "refused_" + refused.getClass().getSimpleName()).apply();
+            return false;
+        }
     }
 }

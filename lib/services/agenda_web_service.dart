@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -36,6 +39,45 @@ class WebAgendaService extends AgendaService {
   /// The web cannot reach the phone's accounts; the phone syncs them.
   @override
   Future<void> requestCloudSync() async {}
+
+  final _remoteChanges = ValueNotifier<int>(0);
+  RealtimeChannel? _remoteChannel;
+
+  @override
+  ValueListenable<int> get remoteChanges => _remoteChanges;
+
+  /// Build 363: a Realtime channel on this user's copy and request queue,
+  /// open only while the Calendar is visible, so a new copy from the phone
+  /// or a request it applied shows without reloading the page. No polling;
+  /// rows themselves are re-read by the Calendar, not taken from the event.
+  /// Without the tables in the `supabase_realtime` publication (migration
+  /// `202612090001_agenda_realtime.sql`) no event arrives and nothing breaks.
+  @override
+  void watchRemote(bool active) {
+    if (!active) {
+      final channel = _remoteChannel;
+      _remoteChannel = null;
+      if (channel != null) unawaited(client.removeChannel(channel));
+      return;
+    }
+    final user = client.auth.currentUser;
+    if (_remoteChannel != null || user == null) return;
+    var channel = client.channel('agenda-${user.id}');
+    for (final table in const ['agenda_snapshots', 'agenda_requests']) {
+      channel = channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: user.id,
+        ),
+        callback: (_) => _remoteChanges.value++,
+      );
+    }
+    _remoteChannel = channel..subscribe();
+  }
 
   DateTime? get _uploadedAt =>
       DateTime.tryParse(_snapshot?['uploaded_at'] as String? ?? '');

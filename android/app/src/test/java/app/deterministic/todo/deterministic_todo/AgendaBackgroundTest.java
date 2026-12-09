@@ -45,10 +45,10 @@ public final class AgendaBackgroundTest {
         assertEquals(120_000L, AgendaBackground.CALENDAR_MAX_DELAY_MS);
     }
 
-    @Test public void cloudSyncRequestsAreThrottledForTenSeconds() {
+    @Test public void cloudSyncRequestsAreThrottledForTwoMinutes() {
         org.junit.Assert.assertTrue(AgendaCloudSync.due(Long.MIN_VALUE, 0L));
-        org.junit.Assert.assertFalse(AgendaCloudSync.due(1_000L, 10_999L));
-        org.junit.Assert.assertTrue(AgendaCloudSync.due(1_000L, 11_000L));
+        org.junit.Assert.assertFalse(AgendaCloudSync.due(1_000L, 120_999L));
+        org.junit.Assert.assertTrue(AgendaCloudSync.due(1_000L, 121_000L));
     }
 
     @Test public void fingerprintsAreLowerHex() {

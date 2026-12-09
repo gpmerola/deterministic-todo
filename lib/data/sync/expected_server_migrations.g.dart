@@ -41,4 +41,6 @@ const expectedServerMigrations = <String, String>{
       '98e873cc188c4a484702eee0881667d220684310022d516b85995480470699fd',
   '202612060002_schema_migrations.sql':
       '43e9c8f0aca148d2acd16aca70c6d0e890398a11835ff6a4f7b64aa8b2e32e0c',
+  '202612090001_agenda_realtime.sql':
+      'f5b20672a93c90ddc71aaffb3dcfbabc0446380adde3c155e3a1b7dfab66d538',
 };

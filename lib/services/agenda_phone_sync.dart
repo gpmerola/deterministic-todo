@@ -50,7 +50,9 @@ class AgendaPhoneSync {
     if (client.auth.currentSession != null) await _schedule();
     final handled = await processor.processIfStale();
     if (handled > 0) {
-      await mirror.upload();
+      // Web changes just written: send them to Google now (build 363).
+      await service.requestCloudSync();
+      await mirror.upload(force: true);
     } else {
       await mirror.uploadIfStale();
     }
@@ -83,8 +85,12 @@ class AgendaPhoneSync {
     if (await service.access() != AgendaAccess.granted) return 'stop';
     try {
       final handled = await processor.process();
+      // Web changes just written: send them to Google now (build 363).
+      if (handled > 0) await service.requestCloudSync();
       var uploaded = true;
-      if (reason == 'calendar' || handled > 0) uploaded = await mirror.upload();
+      if (reason == 'calendar' || handled > 0) {
+        uploaded = await mirror.upload(force: handled > 0);
+      }
       // A failed backup does not ask for retries: the next run or the next
       // app start tries again, and an unchanged backup costs no network.
       await backup.save();

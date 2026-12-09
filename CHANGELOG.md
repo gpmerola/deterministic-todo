@@ -2,6 +2,26 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.147.0 (build 363) · Sincronizzazione più leggera
+
+- Corretta la sincronizzazione urgente con Google della build 362: Android
+  scartava in silenzio le richieste per un singolo account, a cui Todo non
+  ha accesso. Ora la richiesta riguarda l'autorità del calendario senza
+  account (tutti gli account del calendario), al massimo una ogni 2 minuti,
+  e parte anche dopo che il telefono applica modifiche fatte dal Web.
+  L'esito dell'ultima richiesta è nel provider ADB `todo_sync_debug`
+  (`agenda_cloud_sync_*`).
+- La copia del Calendario per il Web non viene più inviata se è identica a
+  quella già sul server: nessuna rete, salvo un nuovo invio ogni 6 ore.
+- Il Calendario sul Web si aggiorna da solo, mentre è aperto, quando arriva
+  una copia nuova dal telefono o una richiesta viene applicata. Richiede la
+  migrazione Supabase `202612090001_agenda_realtime.sql`; finché manca,
+  tutto funziona come prima e Manutenzione la segnala come mancante.
+- Quando progetti o sezioni differiscono dal server si scaricano prima solo
+  i contrassegni di versione e poi per intero soltanto le righe cambiate;
+  dal registro delle eliminazioni si leggono solo le colonne usate.
+- Nessuna modifica a database locale o backup; nessun job più frequente.
+
 ## 2.146.0 (build 362) · Calendario Google più rapido
 
 - All'apertura, al ritorno nell'app, con il trascinamento per aggiornare e

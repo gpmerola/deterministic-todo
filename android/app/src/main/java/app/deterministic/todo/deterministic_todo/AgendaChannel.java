@@ -136,7 +136,7 @@ public final class AgendaChannel {
                     Handler main = new Handler(Looper.getMainLooper());
                     IO.execute(() -> {
                         try {
-                            int asked = AgendaCloudSync.request(app);
+                            boolean asked = AgendaCloudSync.request(app);
                             main.post(() -> result.success(asked));
                         } catch (RuntimeException error) {
                             main.post(() -> result.error("cloud_sync_failed", "Sincronizzazione non richiesta.", null));

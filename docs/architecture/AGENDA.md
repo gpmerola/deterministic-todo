@@ -645,14 +645,44 @@ e urgente (`ContentResolver.requestSync` con `SYNC_EXTRAS_MANUAL` ed
 - con il trascinamento per aggiornare e dopo ogni modifica fatta nel
   Calendario (ogni `_load` con `changed`).
 
-Gli account vengono letti dalla tabella dei calendari (`SYNC_EVENTS = 1`,
-esclusi i calendari locali), quindi basta `READ_CALENDAR`: nessun permesso
-nuovo e nessun accesso agli account. `AgendaCloudSync` accetta al massimo
-una richiesta ogni 10 secondi per processo; senza permesso o con un rifiuto
-non succede nulla e resta valida la pianificazione di Android. La chiamata
-ritorna subito: il risultato arriva quando il sync adapter scrive nel
-provider, che aggiorna la revisione già osservata dall'Agenda e avvia il job
-«Calendario cambiato» per la copia Web. Sul Web la funzione non fa nulla.
+Dalla build 363 la richiesta non nomina un account:
+`ContentResolver.requestSync(null, CalendarContract.AUTHORITY, extras)`.
+Con `targetSdk` oltre 30 Android scarta in silenzio la richiesta per un
+singolo account se l'app non ha accesso a quell'account, e Todo legge solo
+il calendario: le richieste per account della build 362 non arrivavano mai
+(verifica ADB del 9 dicembre 2026, nessuna sync `USER` nella cronologia di
+`dumpsys content`). Senza account Android sincronizza tutti gli account del
+calendario (Google, Exchange, Outlook), quindi `AgendaCloudSync` accetta al
+massimo una richiesta ogni **2 minuti** per processo. Parte anche dopo che il
+telefono applica richieste del Web (`AgendaPhoneSync`, in primo piano e in
+background). Nessun permesso nuovo; un rifiuto non cambia nulla e resta
+valida la pianificazione di Android. La chiamata ritorna subito: il
+risultato arriva quando il sync adapter scrive nel provider, che aggiorna la
+revisione già osservata dall'Agenda e avvia il job «Calendario cambiato»
+per la copia Web. Sul Web la funzione non fa nulla.
+
+Diagnostica, senza contenuti: il provider `todo_sync_debug` riporta
+`agenda_cloud_sync_last_at`, `agenda_cloud_sync_last_result`,
+`agenda_cloud_sync_requested` e `agenda_cloud_sync_throttled`; l'arrivo
+reale si vede in `adb shell dumpsys content` (sync `USER` su
+`com.android.calendar`).
+
+## Copia Web solo se cambia e Web in tempo reale (build 363)
+
+- `AgendaMirror` calcola lo SHA-256 del contenuto della copia e lo salva in
+  `app_settings` (`agenda_mirror_fingerprint`, solo locale, mai
+  sincronizzato). Una copia identica all'ultima accettata, inviata da meno
+  di 6 ore, non parte: nessuna rete. Dopo aver applicato richieste del Web
+  la copia parte comunque (`force`), perché solo una copia più recente
+  chiude i segni «In attesa». Limite: «Copia dal telefono · ora» sul Web
+  indica l'ultimo invio, quindi può avere fino a 6 ore anche con contenuto
+  attuale.
+- Il Web apre un canale Realtime su `agenda_snapshots` e `agenda_requests`
+  dell'utente solo mentre il Calendario è visibile (`watchRemote`), e a ogni
+  evento rilegge la copia. Nessun polling. Serve la migrazione
+  `202612090001_agenda_realtime.sql`, che aggiunge le due tabelle alla
+  pubblicazione `supabase_realtime`; senza, non arriva nessun evento e il
+  Web resta come prima.
 
 ## Aggiornamento in background (build 213)
 

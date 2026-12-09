@@ -129,6 +129,8 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     SyncedSettings.remoteChanges.addListener(_preferencesChanged);
     AgendaMarks.keys.addListener(_marksChanged);
     widget.launch?.addListener(_launchRequested);
+    widget.service.remoteChanges?.addListener(_remoteChanged);
+    widget.service.watchRemote(true);
     _seedFromMemory();
     unawaited(_load(changed: false));
   }
@@ -185,9 +187,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       _wasBackground = true;
+      widget.service.watchRemote(false);
     }
     if (state == AppLifecycleState.resumed && _wasBackground) {
       _wasBackground = false;
+      widget.service.watchRemote(true);
       unawaited(_load(changed: false));
     }
   }
@@ -196,6 +200,8 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.launch?.removeListener(_launchRequested);
+    widget.service.remoteChanges?.removeListener(_remoteChanged);
+    widget.service.watchRemote(false);
     AgendaBackup.pending.removeListener(_backupChanged);
     SembleLayer.shared.removeListener(_sembleChanged);
     SyncedSettings.remoteChanges.removeListener(_preferencesChanged);
@@ -226,6 +232,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       unawaited(_load(changed: false));
     }
   }
+
+  /// A new copy from the phone or a request it handled (web, build 363).
+  void _remoteChanged() => unawaited(_load(changed: false));
 
   void _sembleChanged() {
     final next = SembleLayer.shared.bookingsRevision;

@@ -142,6 +142,13 @@ background `agenda_bg_last_retry_cause`/`_reason`/`_at`, `agenda_bg_retries`
 esempio `mirror_error_network=2`) e `agenda_bg_joined_runs` (job uniti a un
 lavoro identico già in corso).
 
+Dalla build 363 `agenda_cloud_sync_last_at` (ms epoch),
+`agenda_cloud_sync_last_result` (`requested` o `refused_<classe>`),
+`agenda_cloud_sync_requested` e `agenda_cloud_sync_throttled` descrivono le
+richieste di sync urgente del calendario. Che Android le abbia eseguite si
+vede in `adb shell dumpsys content` (righe `USER` su `com.android.calendar`,
+oscurare gli indirizzi prima di condividerle).
+
 Dalla build 328 i campi `remote_latency_at`, `remote_latency_path`
 (`realtime` o `full`), `remote_latency_count`, `remote_latency_median_ms`,
 `remote_latency_max_ms` e `remote_latency_ignored` riportano l'ultimo evento

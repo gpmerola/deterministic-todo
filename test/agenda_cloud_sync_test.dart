@@ -1,12 +1,132 @@
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/domain/agenda.dart';
+import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/services/agenda_backup.dart';
+import 'package:deterministic_todo/services/agenda_mirror.dart';
+import 'package:deterministic_todo/services/agenda_phone_sync.dart';
+import 'package:deterministic_todo/services/agenda_requests.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/ui/views/agenda_view.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'support/sync_server.dart';
 
 class _Calendar extends Mock implements DeviceCalendar {}
+
+/// Counts cloud sync requests; calendar access is granted.
+class _Phone extends AgendaService {
+  _Phone(super.database) : super(calendar: _Calendar());
+  int cloudSyncs = 0;
+
+  @override
+  Future<AgendaAccess> access() async => AgendaAccess.granted;
+
+  @override
+  Future<void> requestCloudSync() async => cloudSyncs++;
+}
+
+/// Granted phone with a fixed, synthetic calendar content.
+class _MirrorPhone extends _Phone {
+  _MirrorPhone(super.database);
+  String name = 'Synthetic';
+
+  @override
+  Future<List<AgendaCalendar>> shownCalendars() async => [
+    AgendaCalendar(
+      id: 'c1',
+      name: name,
+      accountName: 'synthetic',
+      writable: true,
+    ),
+  ];
+
+  @override
+  Future<List<AgendaDay>> agendaDays(CivilDate first, int count) async => [];
+
+  @override
+  Future<String?> deviceZoneLabel() async => 'Europe/London';
+}
+
+/// Web-like service: remote changes while watched, reloads counted.
+class _Watched extends AgendaService {
+  _Watched(super.database) : super(calendar: _Calendar());
+  final changes = ValueNotifier<int>(0);
+  final watching = <bool>[];
+  int reads = 0;
+
+  @override
+  ValueListenable<int> get remoteChanges => changes;
+
+  @override
+  void watchRemote(bool active) => watching.add(active);
+
+  @override
+  bool get writesViaPhone => true;
+
+  @override
+  bool get canOpenInSystem => false;
+
+  @override
+  Future<AgendaAccess> access() async {
+    reads++;
+    return AgendaAccess.granted;
+  }
+
+  @override
+  Future<String?> deviceZoneLabel() async => 'Europe/London';
+
+  @override
+  Future<List<AgendaCalendar>> calendars() async => lastCalendars = const [
+    AgendaCalendar(id: 'c', name: 'Synthetic', accountName: 'x'),
+  ];
+
+  @override
+  Future<List<AgendaSourceEvent>> events(
+    DateTime start,
+    DateTime end,
+    List<String> calendarIds,
+  ) async => const [];
+}
+
+class _Processor extends AgendaRequestProcessor {
+  _Processor(AgendaService service, SupabaseClient client, this.handled)
+    : super(service: service, client: client);
+  final int handled;
+
+  @override
+  Future<int> process() async => handled;
+
+  @override
+  Future<int> processIfStale() async => handled;
+}
+
+class _Mirror extends AgendaMirror {
+  _Mirror(AgendaService service, SupabaseClient client)
+    : super(service: service, client: client, deviceId: 'd');
+
+  @override
+  Future<bool> upload({bool force = false}) async => true;
+
+  @override
+  Future<void> uploadIfStale() async {}
+}
+
+class _Backup extends AgendaBackup {
+  _Backup(AgendaService service, SupabaseClient client)
+    : super(service: service, client: client, deviceId: 'd');
+
+  @override
+  Future<AgendaBackupStatus> save({bool force = false}) async =>
+      AgendaBackupStatus.unchanged;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +150,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return 1;
+          return true;
         });
     await service.requestCloudSync();
     expect(calls.map((c) => c.method), ['requestCloudSync']);
@@ -46,5 +166,86 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     await expectLater(service.requestCloudSync(), completes);
+  });
+
+  for (final (handled, expected) in [(0, 0), (2, 1)]) {
+    test('web requests applied: $handled -> $expected cloud sync', () async {
+      final client = await SyntheticSyncServer().client();
+      addTearDown(client.dispose);
+      final phone = _Phone(db);
+      AgendaPhoneSync build() => AgendaPhoneSync(
+        service: phone,
+        client: client,
+        deviceId: 'd',
+        processor: _Processor(phone, client, handled),
+        mirror: _Mirror(phone, client),
+        backup: _Backup(phone, client),
+      );
+      await build().foreground();
+      expect(phone.cloudSyncs, expected);
+      expect(await build().background('periodic'), 'done');
+      expect(phone.cloudSyncs, expected * 2);
+    });
+  }
+
+  test('an identical copy is not sent again for six hours', () async {
+    final server = SyntheticSyncServer();
+    final client = await server.client();
+    addTearDown(client.dispose);
+    final phone = _MirrorPhone(db);
+    var now = DateTime.utc(2026, 12, 9, 10);
+    AgendaMirror mirror() => AgendaMirror(
+      service: phone,
+      client: client,
+      deviceId: 'd',
+      now: () => now,
+    );
+    expect(await mirror().upload(), isTrue);
+    expect(server.agendaSnapshots, 1);
+    // A new process (background job) still sees the stored fingerprint.
+    final second = mirror();
+    expect(await second.upload(), isTrue);
+    expect(second.lastSkipped, isTrue);
+    expect(server.agendaSnapshots, 1);
+    expect(await mirror().upload(force: true), isTrue);
+    expect(server.agendaSnapshots, 2);
+    phone.name = 'Changed';
+    expect(await mirror().upload(), isTrue);
+    expect(server.agendaSnapshots, 3);
+    now = now.add(AgendaMirror.maxUnchangedAge);
+    expect(await mirror().upload(), isTrue);
+    expect(server.agendaSnapshots, 4);
+  });
+
+  testWidgets('the Calendar listens only while shown and reloads on news', (
+    tester,
+  ) async {
+    await initializeDateFormatting('it');
+    final service = _Watched(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(
+            service: service,
+            today: const CivilDate(2026, 12, 9),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(service.watching, [true]);
+    final before = service.reads;
+    service.changes.value++;
+    await tester.pumpAndSettle();
+    expect(service.reads, greaterThan(before));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    expect(service.watching, [true, false]);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(service.watching, [true, false, true]);
+    await tester.pumpWidget(const SizedBox());
+    expect(service.watching.last, isFalse);
   });
 }

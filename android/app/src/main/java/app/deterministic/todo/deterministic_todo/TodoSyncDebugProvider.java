@@ -171,6 +171,11 @@ public final class TodoSyncDebugProvider extends ContentProvider {
             causes.append(entry.getKey().substring("cause_count:".length())).append('=').append(entry.getValue());
         }
         values.put("agenda_bg_retry_causes", causes.length() == 0 ? null : causes.toString());
+        android.content.SharedPreferences cloud = AgendaCloudSync.prefs(getContext());
+        values.put("agenda_cloud_sync_last_at", cloud.contains("last_at") ? cloud.getLong("last_at", 0) : null);
+        values.put("agenda_cloud_sync_last_result", cloud.getString("last_result", null));
+        values.put("agenda_cloud_sync_requested", cloud.getInt("requested", 0));
+        values.put("agenda_cloud_sync_throttled", cloud.getInt("throttled", 0));
         return values;
     }
 
