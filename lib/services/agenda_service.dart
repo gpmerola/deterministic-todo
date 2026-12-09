@@ -170,6 +170,21 @@ class AgendaService {
     }
   }
 
+  /// Asks Android to sync the phone's calendar accounts with their servers
+  /// now (Google included), as a calendar app's refresh button does. Returns
+  /// at once: the sync runs in the system and the provider revision shows
+  /// its result. Throttled natively to one request every ten seconds; does
+  /// nothing on other platforms or when refused.
+  Future<void> requestCloudSync() async {
+    try {
+      await _channel.invokeMethod<int>('requestCloudSync');
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Refused: the system's own sync schedule still applies.
+    }
+  }
+
   /// Explicit refresh and writes also invalidate reads already in flight.
   void invalidateEventCache() {
     _eventGeneration++;

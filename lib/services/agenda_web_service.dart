@@ -33,6 +33,10 @@ class WebAgendaService extends AgendaService {
   @override
   bool get canOpenInSystem => false;
 
+  /// The web cannot reach the phone's accounts; the phone syncs them.
+  @override
+  Future<void> requestCloudSync() async {}
+
   DateTime? get _uploadedAt =>
       DateTime.tryParse(_snapshot?['uploaded_at'] as String? ?? '');
 

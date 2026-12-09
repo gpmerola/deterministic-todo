@@ -36,6 +36,8 @@ public final class AgendaBackground {
     static final int PERIODIC_JOB = 7302;
     /** One-off retry after a failed upload, with growing delay. */
     static final int RETRY_JOB = 7303;
+    static final long CALENDAR_UPDATE_DELAY_MS = TimeUnit.SECONDS.toMillis(5);
+    static final long CALENDAR_MAX_DELAY_MS = TimeUnit.MINUTES.toMillis(2);
     private static final String RETRIES = "retries";
     static final String CHANNEL = "app.deterministic.todo/agenda_background";
     private static final String PREFS = "agenda_background";
@@ -95,7 +97,8 @@ public final class AgendaBackground {
 
     /**
      * One-shot by design: re-armed after every run. Changes are batched for
-     * a minute, at most a quarter of an hour.
+     * a few seconds (a sync adapter writes in bursts), at most two minutes.
+     * Until build 361: one minute, at most a quarter of an hour.
      */
     static void scheduleCalendarJob(Context context) {
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
@@ -103,8 +106,8 @@ public final class AgendaBackground {
         scheduler.schedule(new JobInfo.Builder(CALENDAR_JOB, component(context))
             .addTriggerContentUri(new JobInfo.TriggerContentUri(CalendarContract.CONTENT_URI,
                 JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
-            .setTriggerContentUpdateDelay(TimeUnit.MINUTES.toMillis(1))
-            .setTriggerContentMaxDelay(TimeUnit.MINUTES.toMillis(15))
+            .setTriggerContentUpdateDelay(CALENDAR_UPDATE_DELAY_MS)
+            .setTriggerContentMaxDelay(CALENDAR_MAX_DELAY_MS)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .build());
     }

@@ -241,7 +241,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   Future<void> _load({bool changed = true}) async {
     if (!mounted) return;
     final generation = ++_generation;
-    if (changed) widget.service.invalidateEventCache();
+    if (changed) {
+      widget.service.invalidateEventCache();
+      // Pull to refresh and edits: ask Google to sync now as well.
+      unawaited(widget.service.requestCloudSync());
+    }
     setState(() {
       loading = true;
     });

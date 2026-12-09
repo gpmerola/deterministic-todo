@@ -633,6 +633,27 @@ Subito dopo, il telefono carica una nuova copia.
   il telefono non ha scritto nulla; mai per «Esito sconosciuto», che potrebbe
   essere stato applicato e quindi creare un doppione.
 
+## Sincronizzazione immediata con Google (build 362)
+
+Todo non parla con le API di Google: legge e scrive il calendario di Android,
+che il servizio di sync dell'account sincronizza con Google con i propri
+tempi. Dalla build 362 l'app chiede ad Android una sincronizzazione manuale
+e urgente (`ContentResolver.requestSync` con `SYNC_EXTRAS_MANUAL` ed
+`SYNC_EXTRAS_EXPEDITED`), come il tasto Aggiorna di un'app calendario:
+
+- all'apertura e a ogni ritorno in primo piano;
+- con il trascinamento per aggiornare e dopo ogni modifica fatta nel
+  Calendario (ogni `_load` con `changed`).
+
+Gli account vengono letti dalla tabella dei calendari (`SYNC_EVENTS = 1`,
+esclusi i calendari locali), quindi basta `READ_CALENDAR`: nessun permesso
+nuovo e nessun accesso agli account. `AgendaCloudSync` accetta al massimo
+una richiesta ogni 10 secondi per processo; senza permesso o con un rifiuto
+non succede nulla e resta valida la pianificazione di Android. La chiamata
+ritorna subito: il risultato arriva quando il sync adapter scrive nel
+provider, che aggiorna la revisione già osservata dall'Agenda e avvia il job
+«Calendario cambiato» per la copia Web. Sul Web la funzione non fa nulla.
+
 ## Aggiornamento in background (build 213)
 
 Per tenere aggiornato il Web senza aprire Todo, senza polling e senza timer
@@ -642,7 +663,9 @@ sincronizzazione.
 
 1. **Calendario cambiato.** Usa un `JobInfo.TriggerContentUri` su
    `CalendarContract.CONTENT_URI`:
-   - raggruppa le notifiche per 1 minuto, al massimo 15, e richiede la rete;
+   - raggruppa le notifiche per 5 secondi, al massimo 2 minuti, e richiede
+     la rete (fino alla build 361: 1 minuto, al massimo 15). Le raffiche di
+     scritture del sync di Google costano solo la query dell'impronta;
    - prima di avviare Dart calcola un'impronta SHA-256 delle occorrenze
      nella finestra della copia, con una query sola;
    - se l'impronta non è cambiata (contabilità di sync di Google o Outlook),

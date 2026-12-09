@@ -2,6 +2,17 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.146.0 (build 362) · Calendario Google più rapido
+
+- All'apertura, al ritorno nell'app, con il trascinamento per aggiornare e
+  dopo ogni modifica nel Calendario, Todo chiede ad Android di sincronizzare
+  subito gli account del calendario con Google, come il tasto Aggiorna di
+  Google Calendar. Nessun permesso nuovo; al massimo una richiesta ogni
+  10 secondi.
+- La copia del Calendario per il Web parte 5 secondi dopo l'ultima modifica
+  sul telefono, al massimo dopo 2 minuti (prima 1 minuto, al massimo 15).
+- Nessuna modifica a database locale, server o backup.
+
 ## 2.145.0 (build 361) · Meno funzioni, una pagina di manutenzione
 
 - Rimossa la cattura con AI «✨ Scrivi o detta» (mai usata): pagina, voce nel
