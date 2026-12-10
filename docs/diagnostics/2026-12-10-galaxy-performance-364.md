@@ -49,7 +49,11 @@ Riferimenti: build 263 a freddo 41,4 / 79,4 / 77,0; build 267 con stato
 termico 3 mediana 102,9; build 269 (ritirata) 41,5
 ([calendar-week-build](2026-10-13-calendar-week-build.md)). Ogni cambio di
 pagina resta sopra il budget di un frame: è il collo di bottiglia percepibile
-più chiaro. L'elenco e il mese del Calendario non hanno un harness e non sono
+più chiaro. È la prima misura sul Galaxy dopo gli a capo memorizzati della
+build 278 ([nota](2026-10-16-backup-isolate-and-week-wrap.md)): i titoli
+sintetici si ripetono fra i campioni, quindi la cache è calda, eppure la
+mediana resta vicina a quella della 263. Il costo residuo è la costruzione
+dei widget, non il calcolo degli a capo. L'elenco e il mese del Calendario non hanno un harness e non sono
 stati misurati.
 
 ## Job dei promemoria

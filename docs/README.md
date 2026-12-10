@@ -88,6 +88,7 @@ o il runbook pertinente, e il report resta com'è.
 - [Avvio Web, build 270](diagnostics/2026-10-13-web-startup.md)
 - [Backup in isolate e a capo memorizzati, build 278](diagnostics/2026-10-16-backup-isolate-and-week-wrap.md)
 - [Latenza tra dispositivi, build 280](diagnostics/2026-10-18-cross-device-latency.md)
+- [Misure sul Galaxy, build 364](diagnostics/2026-12-10-galaxy-performance-364.md)
 
 ## Archivio
 
