@@ -1,6 +1,6 @@
 # Stato corrente
 
-Aggiornato il 9 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 10 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
@@ -8,16 +8,26 @@ dettaglio delle verifiche passate negli archivi in fondo.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.145.0, build 361 | pubblicata il 7 dicembre 2026 da `main` (commit `e828bf5`) su conferma `PUBBLICA` |
-| Todo Test (`.dev`) | 2361 | pubblicata sul manifest rolling, **non installata** sul Galaxy |
-| Todo Test installata sul Galaxy | 2363 | installata via ADB il 9 dicembre 2026 (branch `claude/project-thread-8l38h4`, PR 27 non unita); sync urgente del calendario verificata con `dumpsys content` |
+| Stabile (Web e APK diretti) | 2.147.0, build 363 | pubblicata il 9 dicembre 2026 da `main` (merge `8d75ede`, PR 27 e 26) su conferma `PUBBLICA` dell'utente |
+| Todo Test (`.dev`) | 2362 | ultima pubblicata sul manifest rolling (la 2363 è stata installata solo via ADB) |
+| Todo Test installata sul Galaxy | 2363 | installata via ADB il 9 dicembre 2026; sync urgente del calendario verificata con `dumpsys content` |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
-La 361 è la prima release senza Google Play. Release
-[47735487240](https://github.com/gpmerola/deterministic-todo/actions/runs/47735487240)
-verde in ogni job: `release-info.json` Web e manifest Android `v2.145.0`
-riportano la stessa versione, build e commit; i quattro APK del manifest hanno
-SHA-256 uguale al digest degli asset pubblicati.
+Release
+[48432086617](https://github.com/gpmerola/deterministic-todo/actions/runs/48432086617)
+verde in ogni job (prepare, verify, android-tests, build-web, build-android,
+deploy-web, publish-android, verify-release-parity). `release-info.json` e
+manifest Android riportano 2.147.0, build 363, commit `8d75ede`. Controllato
+a mano l'APK `arm64-v8a`: SHA-256 uguale al manifest, `versionCode` 2363,
+stesso certificato di firma (SHA-256 `1c628105…3aedb4`) della 2.145.0,
+quindi le installazioni dirette 361 possono aggiornarsi in-place. La Web
+pubblica in Chrome mostra «Versione 2.147.0 (363)», è sincronizzata e dopo
+un ricaricamento della pagina mostra subito progetti e Calendario.
+Calendario Web in tempo reale verificato il 10 dicembre alle 00:01 UTC: con
+il Calendario aperto in Chrome, dopo la mezzanotte (finestra della copia
+spostata, nessun dato toccato) Todo Test è stato riaperto sul Galaxy e
+l'intestazione Web è passata da «Copia dal telefono · 9 dic 23:15» a
+«10 dic 00:01» senza ricaricare la pagina.
 
 ## Verifiche della build 361
 
@@ -55,9 +65,8 @@ SHA-256 uguale al digest degli asset pubblicati.
   `supabase_realtime` (con `tasks`, `projects`, `project_sections`,
   `user_preferences`), la riga del registro ha l'impronta attesa
   `f5b20672…66d538`, RLS resta attiva su `agenda_snapshots`,
-  `agenda_requests` e `agenda_events`. Non ancora verificato: l'evento
-  Realtime sul Web, perché la Web pubblicata è la 361 e non contiene il
-  canale (arriva con la prossima release stabile).
+  `agenda_requests` e `agenda_events`. Evento Realtime sul Web verificato con
+  la release 363 (vedi sopra).
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
   30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione
