@@ -2,6 +2,19 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.150.0 (build 366) · Calendario sincronizzato nei due sensi
+
+- Mostrare di nuovo sul Web un evento nascosto, o togliere una parola
+  filtrata, ha effetto subito: il telefono manda al Web anche quegli eventi
+  e il Web li nasconde da sé con le preferenze condivise.
+- «Mostra nel Calendario» di un'attività si attiva anche dal Web ed è
+  condiviso da telefono e Web, togliendolo compreso. I flag già presenti sul
+  telefono passano al nuovo formato da soli.
+- Se dal Web cambiano i filtri inviti senza risposta o festività, o un
+  flag «Mostra nel Calendario», il telefono aperto rimanda subito la copia
+  del Calendario.
+- Nessuna modifica a database locale o a Supabase.
+
 ## 2.149.0 (build 365) · Settimana più fluida
 
 - Il cambio pagina della Settimana e di 3 giorni costa circa due terzi in

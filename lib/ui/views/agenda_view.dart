@@ -11,6 +11,7 @@ import '../../services/agenda_backup.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/agenda_reminders.dart';
 import '../../services/agenda_service.dart';
+import '../../services/agenda_tasks.dart';
 import '../../services/calendar_shortcut_service.dart' show CalendarLaunch;
 import '../../services/error_reporting.dart';
 import '../../services/platform_runtime_native.dart'
@@ -221,12 +222,14 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  /// Hidden events or filters changed on another device (build 352).
+  /// Hidden events, filters or «Mostra in agenda» changed on another
+  /// device (builds 352, 366).
   void _preferencesChanged() {
     final keys = SyncedSettings.remoteChanges.value;
     if (keys.any(
       (key) =>
           key.startsWith(AgendaService.hiddenEventPrefix) ||
+          key.startsWith(AgendaTaskLinks.prefix) ||
           key == AgendaService.filterFlagsKey,
     )) {
       unawaited(_load(changed: false));

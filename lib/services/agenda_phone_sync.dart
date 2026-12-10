@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/sync/synced_settings.dart';
 import '../features/semble/semble.dart';
 import 'agenda_backup.dart';
 import 'agenda_mirror.dart';
 import 'agenda_reminders.dart';
 import 'agenda_requests.dart';
 import 'agenda_service.dart';
+import 'agenda_tasks.dart';
 
 /// What the phone does for the web Agenda: apply queued web edits, then
 /// refresh the mirror. Driven by app start/resume and by the Android
@@ -106,6 +110,7 @@ class AgendaPhoneSync {
   /// arms the jobs. Missing native side (tests, other platforms) is fine.
   Future<void> attach() async {
     AgendaBackup.current = backup;
+    SyncedSettings.remoteChanges.addListener(_preferencesChanged);
     backgroundChannel.setMethodCallHandler((call) async {
       if (call.method != 'run') throw MissingPluginException();
       return background(call.arguments as String? ?? 'periodic');
@@ -123,5 +128,27 @@ class AgendaPhoneSync {
     }
   }
 
-  void detach() => backgroundChannel.setMethodCallHandler(null);
+  void detach() {
+    SyncedSettings.remoteChanges.removeListener(_preferencesChanged);
+    backgroundChannel.setMethodCallHandler(null);
+  }
+
+  /// Changed on another device while this app is open (the shared
+  /// preferences are live only then): the filters the web copy still
+  /// applies here (unanswered invitations, holidays) or «Mostra in agenda»,
+  /// mirrored for older web pages. A new copy at once, so the web need not
+  /// wait for the next start or background run (build 366). An unchanged
+  /// copy costs no network.
+  void _preferencesChanged() {
+    if (mirrorAffectedBy(SyncedSettings.remoteChanges.value)) {
+      unawaited(changed());
+    }
+  }
+
+  /// Remote preference changes that alter the web copy.
+  static bool mirrorAffectedBy(Set<String> keys) => keys.any(
+    (key) =>
+        key == AgendaService.filterFlagsKey ||
+        key.startsWith(AgendaTaskLinks.prefix),
+  );
 }

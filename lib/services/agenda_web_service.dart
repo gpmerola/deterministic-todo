@@ -298,16 +298,20 @@ class WebAgendaService extends AgendaService {
     );
   }
 
-  /// Flags come from the phone (they are kept only there).
+  /// Shared flags (build 366), plus those in the phone's copy that no
+  /// device has removed since: a phone older than 366 still flags tasks
+  /// only there.
   @override
   Future<List<AgendaTaskItem>> tasks(CivilDate first, int days) async {
     final links = (_snapshot ?? await _readSnapshot())?['task_links'];
     return taskLinks.tasksBetween(
       first,
       days,
-      withKeys: {
-        for (final key in links is List ? links : const []) key as String,
-      },
+      withKeys: webTaskLinkKeys(
+        shared: await taskLinks.keys(),
+        removed: await taskLinks.removedKeys(),
+        mirrored: [for (final key in links is List ? links : const []) '$key'],
+      ),
     );
   }
 
@@ -555,3 +559,15 @@ AgendaSourceEvent _edited(
   isOrganizer: event.isOrganizer,
   accepted: event.accepted,
 );
+
+/// What the web shows as «Mostra in agenda»: the shared flags and the
+/// phone's mirrored ones, minus those removed through the shared flags.
+Set<String> webTaskLinkKeys({
+  required Set<String> shared,
+  required Set<String> removed,
+  required Iterable<String> mirrored,
+}) => {
+  ...shared,
+  for (final key in mirrored)
+    if (!removed.contains(key)) key,
+};

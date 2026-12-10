@@ -973,17 +973,24 @@ class AgendaService {
   /// Agenda days outside the Agenda view (Today strip, day page from Today):
   /// calendars shown, filters and flagged tasks, as the Agenda shows them.
   /// Empty without calendar access.
-  Future<List<AgendaDay>> agendaDays(CivilDate first, int count) async {
+  ///
+  /// [filter] replaces the user's filter (the web copy, build 366).
+  Future<List<AgendaDay>> agendaDays(
+    CivilDate first,
+    int count, {
+    AgendaFilter Function(AgendaFilter user)? filter,
+  }) async {
     if (await access() != AgendaAccess.granted) {
       return [
         for (var i = 0; i < count; i++) AgendaDay(first.addDays(i), const []),
       ];
     }
     final calendarList = lastCalendars ?? await calendars();
+    final user = lastFilter ?? await this.filter();
     final hidden = hiddenAgendaCalendars(
       calendarList,
       lastChoices ?? await calendarChoices(),
-      hideHolidays: (lastFilter ?? await filter()).hideHolidays,
+      hideHolidays: user.hideHolidays,
     );
     final found =
         await events(first.asLocalDate, first.addDays(count).asLocalDate, [
@@ -995,7 +1002,7 @@ class AgendaService {
       tasks: await tasks(first, count),
       calendars: calendarList,
       hiddenCalendarIds: hidden,
-      filter: lastFilter ?? await filter(),
+      filter: filter == null ? user : filter(user),
       first: first,
       days: count,
     );

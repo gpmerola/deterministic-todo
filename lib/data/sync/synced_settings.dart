@@ -41,6 +41,8 @@ class SyncedSettings {
     'agenda_hidden:',
     'semble_ignored:',
     'agenda_marked:',
+    // «Mostra in agenda» of a task or series (build 366).
+    'agenda_task_link:',
   ];
   static const exactKeys = {'agenda_filter_flags'};
 
@@ -77,6 +79,23 @@ class SyncedSettings {
             .get())
       row.key: row.value,
   };
+
+  /// Keys under [prefix] whose latest change, local or remote, removed them.
+  Future<Set<String>> removedWithPrefix(String prefix) async {
+    final rows =
+        await (db.select(db.appSettings)..where(
+              (row) => row.key.like(
+                '${_escape('$metaPrefix$prefix')}%',
+                escapeChar: '!',
+              ),
+            ))
+            .get();
+    return {
+      for (final row in rows)
+        if (_Meta.parse(row.value)?.deleted ?? false)
+          row.key.substring(metaPrefix.length),
+    };
+  }
 
   /// Local changes not yet accepted by the server.
   Future<List<PendingPreference>> pending() async {

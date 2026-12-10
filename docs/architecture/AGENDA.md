@@ -534,7 +534,12 @@ Supabase, dichiarando che non contengono dati di pazienti.
 
 **Cosa entra nella copia** (`buildAgendaMirror`):
 
-- calendari mostrati (con colore e nome), filtri applicati e duplicati uniti;
+- calendari mostrati (con colore e nome), duplicati uniti, inviti senza
+  risposta e calendari delle festività esclusi secondo i filtri. Dalla build
+  366 gli eventi nascosti uno per uno e quelli filtrati per parola restano
+  nella copia (`agendaMirrorFilter`): il Web li toglie da sé con le
+  preferenze condivise, così mostrarli di nuovo lì ha effetto subito. Un Web
+  più vecchio applica già le stesse preferenze dalla 352;
 - finestra da 30 giorni indietro a 90 avanti;
 - per ogni evento: titolo, luogo, inizio e fine in UTC (gli eventi di
   giornata intera anche come date civili), link della riunione, fuso
@@ -800,10 +805,16 @@ Toccandola si apre l'editor. Per un'attività di una serie ricorrente il flag
 vale per l'intera serie (`series:<id>`), così ogni occorrenza compare. Senza
 data l'attività non compare finché non ne riceve una.
 
-Il flag è **solo locale**: `app_settings.agenda_task_links`, un elenco di
-`task:<id>` e `series:<id>`. L'Agenda esiste solo su Android, mentre una
-colonna sincronizzata avrebbe richiesto una migrazione Supabase e modifiche
-al codice di sincronizzazione. Viaggia con i backup; non passa da Supabase.
+Dalla build 366 il flag è una **preferenza condivisa** (vedi
+`USER_PREFERENCES_SYNC.md`): `agenda_task_link:task:<id>` o
+`agenda_task_link:series:<id>` con valore `1`, rimozioni comprese, ultima
+modifica vincente. Si attiva dal telefono e dal Web (menu dell'editor,
+«Mostra nel Calendario»). Lo schema delle attività e Supabase non cambiano.
+Il vecchio elenco locale `app_settings.agenda_task_links` (build 199–365)
+viene diviso nelle nuove chiavi alla prima lettura e poi eliminato. La copia
+per il Web porta ancora `task_links` per le pagine Web più vecchie; il Web
+366 vi aggiunge i flag condivisi e toglie quelli rimossi da un dispositivo
+(`webTaskLinkKeys`). Viaggia ancora con i backup.
 
 ## Ricorrenza nella creazione (build 203)
 
@@ -1192,7 +1203,7 @@ esplicito; nessun dato evento cambia. Test: `test/agenda_maps_link_test.dart`.
   `agenda_event_label.dart` disegna orario e titolo dei blocchi.
 - `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
   eliminazione condivisi da viste e ricerca.
-- `lib/services/agenda_tasks.dart`: flag locali «Mostra in agenda».
+- `lib/services/agenda_tasks.dart`: flag condivisi «Mostra in agenda».
 - `lib/ui/views/agenda_event_sheet.dart` e `agenda_event_editor.dart`:
   dettaglio, creazione, modifica ed eliminazione.
 - `android/app/.../AgendaChannel.java`: query nativa e riduzione ai link.

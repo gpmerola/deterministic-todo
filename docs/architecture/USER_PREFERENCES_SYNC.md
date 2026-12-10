@@ -11,10 +11,18 @@ tramite Supabase:
 | Filtri del Calendario | `agenda_filter_flags` | `{"hide_unanswered", "words", "hide_holidays"}` |
 | Bordo ambra tolto | `semble_ignored:<sembleOverlapKey>` | fine dell'occorrenza in ms |
 | Evento evidenziato (build 353) | `agenda_marked:<sha256 della chiave evento, 40 caratteri>` | `{"title", "start"}` |
+| «Mostra in agenda» di un'attività (build 366) | `agenda_task_link:task:<id>` o `agenda_task_link:series:<id>` | `1` |
 
 Restano per dispositivo: calendari visibili e colori (gli ID dei calendari
 cambiano da dispositivo a dispositivo), vista scelta, calendario predefinito,
 impostazioni Semble e chiavi.
+
+Dalla build 366 il Calendario Web applica da sé eventi nascosti e parole
+filtrate: la copia del telefono li contiene (vedi `AGENDA.md`, «Cosa entra
+nella copia»), così mostrare di nuovo un evento sul Web ha effetto subito.
+Quando dal Web cambiano i filtri ancora applicati dal telefono (inviti senza
+risposta, festività) o un flag «Mostra in agenda», il telefono aperto
+rimanda subito la copia (`AgendaPhoneSync.mirrorAffectedBy`).
 
 ## Modello
 

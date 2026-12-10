@@ -77,6 +77,17 @@ Map<String, Object?> buildAgendaMirror({
   };
 }
 
+/// The filter of the web copy (build 366): events hidden one by one and
+/// hidden words travel too, because the web applies those itself from the
+/// shared preferences, so showing an event again there takes effect at
+/// once. Unanswered invitations and holiday calendars stay out as before:
+/// the copy has no reply status and only the shown calendars; when those
+/// filters change on the web the phone sends a new copy if it is open.
+AgendaFilter agendaMirrorFilter(AgendaFilter user) => AgendaFilter(
+  hideUnanswered: user.hideUnanswered,
+  hideHolidays: user.hideHolidays,
+);
+
 /// Sends the phone Agenda to Supabase for the read-only web Agenda: on app
 /// start/resume at most every [minInterval], and right after an Agenda
 /// change. No background work and no timers.
@@ -159,7 +170,11 @@ class AgendaMirror {
       final now = _now();
       final first = CivilDate.fromDateTime(now).addDays(-daysBack);
       const count = daysBack + daysAhead + 1;
-      final days = await service.agendaDays(first, count);
+      final days = await service.agendaDays(
+        first,
+        count,
+        filter: agendaMirrorFilter,
+      );
       final payload = buildAgendaMirror(
         days: days,
         calendars: await service.shownCalendars(),

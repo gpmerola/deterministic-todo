@@ -49,7 +49,11 @@ class _MirrorPhone extends _Phone {
   ];
 
   @override
-  Future<List<AgendaDay>> agendaDays(CivilDate first, int count) async => [];
+  Future<List<AgendaDay>> agendaDays(
+    CivilDate first,
+    int count, {
+    AgendaFilter Function(AgendaFilter user)? filter,
+  }) async => [];
 
   @override
   Future<String?> deviceZoneLabel() async => 'Europe/London';
