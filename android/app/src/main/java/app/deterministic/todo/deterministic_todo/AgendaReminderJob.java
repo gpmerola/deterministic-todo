@@ -12,6 +12,15 @@ import java.util.concurrent.TimeUnit;
 /** Independent of sign-in and connectivity; provider trigger plus daily horizon. */
 public final class AgendaReminderJob extends JobService {
     static final int CHANGED = 7310, DAILY = 7311, REFRESH = 7312;
+    /**
+     * Provider batch (build 364): run after 30 s without further changes and
+     * never more than 2 min after the first one, so a Google sync burst wakes
+     * the app once. Changes made in Todo refresh at once from the app; a
+     * reminder that fell due while the batch waited is still kept
+     * ({@link AgendaReminders#noteProviderChange}).
+     */
+    static final long CHANGE_QUIET_MS = TimeUnit.SECONDS.toMillis(30);
+    static final long CHANGE_MAX_DELAY_MS = TimeUnit.MINUTES.toMillis(2);
     private static ComponentName component(Context c) { return new ComponentName(c, AgendaReminderJob.class); }
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
@@ -23,7 +32,7 @@ public final class AgendaReminderJob extends JobService {
         c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(CHANGED, component(c))
             .addTriggerContentUri(new JobInfo.TriggerContentUri(CalendarContract.CONTENT_URI,
                 JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
-            .setTriggerContentUpdateDelay(1000).setTriggerContentMaxDelay(5000).build());
+            .setTriggerContentUpdateDelay(CHANGE_QUIET_MS).setTriggerContentMaxDelay(CHANGE_MAX_DELAY_MS).build());
     }
     static void refreshSoon(Context c) {
         if (!AgendaReminders.active(c)) return;
@@ -50,6 +59,8 @@ public final class AgendaReminderJob extends JobService {
                 if (params.getJobId() == CHANGED && unchanged) {
                     finish(params, AgendaBackground.Outcome.DONE, fingerprint);
                 } else {
+                    if (params.getJobId() == CHANGED)
+                        AgendaReminders.noteProviderChange(this, System.currentTimeMillis());
                     AgendaBackground.run(getApplicationContext(), "reminders", fingerprint,
                         outcome -> finish(params, outcome, fingerprint));
                 }

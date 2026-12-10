@@ -75,8 +75,39 @@ final class AgendaReminders {
 
     static synchronized long begin(Context context) {
         long generation = prefs(context).getLong("generation", 0) + 1;
-        prefs(context).edit().putLong("generation", generation).commit();
+        prefs(context).edit().putLong("generation", generation)
+            .putLong(BEGAN_AT, System.currentTimeMillis()).commit();
         return generation;
+    }
+
+    private static final String BEGAN_AT = "generation_began_at";
+    private static final String CHANGE_SINCE = "change_since";
+    private static final String CHANGE_NOTED = "change_noted_at";
+    /** Headroom over the batch delay for a headless engine to start. */
+    static final long GRACE_CAP_MS = AgendaReminderJob.CHANGE_MAX_DELAY_MS + 60_000;
+
+    /**
+     * A provider batch ran at {@code notedAt}: the change behind it may be up
+     * to the batch delay older, so a reminder due in that window is not
+     * retroactive (build 364). Kept until a plan read after it consumes it.
+     */
+    static synchronized void noteProviderChange(Context context, long notedAt) {
+        SharedPreferences prefs = prefs(context);
+        long since = notedAt - AgendaReminderJob.CHANGE_MAX_DELAY_MS;
+        prefs.edit()
+            .putLong(CHANGE_SINCE, Math.min(prefs.getLong(CHANGE_SINCE, Long.MAX_VALUE), since))
+            .putLong(CHANGE_NOTED, Math.max(prefs.getLong(CHANGE_NOTED, Long.MIN_VALUE), notedAt))
+            .commit();
+    }
+
+    /** Reminders due at or before this instant are retroactive for new events. */
+    static long notBefore(long now, long changeSince) {
+        return Math.max(now - GRACE_CAP_MS, Math.min(now, changeSince));
+    }
+
+    /** A plan begun after the last noted batch has read its changes. */
+    static boolean consumes(long notedAt, long beganAt) {
+        return notedAt <= beganAt;
     }
 
     static synchronized void replace(Context context, long generation, boolean on, boolean accessible,
@@ -90,18 +121,22 @@ final class AgendaReminders {
         JSONObject keepSent = new JSONObject();
         JSONArray next = new JSONArray();
         long now = System.currentTimeMillis();
+        long since = notBefore(now, prefs.getLong(CHANGE_SINCE, now));
+        boolean consumed = consumes(prefs.getLong(CHANGE_NOTED, Long.MIN_VALUE), prefs.getLong(BEGAN_AT, 0));
         if (on && accessible) for (Map<String, Object> row : events) {
             JSONObject event = new JSONObject(row);
             String id = event.getString("id");
             if (sent.has(id)) keepSent.put(id, true);
-            if (!sent.has(id) && shouldKeep(event.getLong("at"), event.getLong("start"), now, known.contains(id))) {
+            if (!sent.has(id) && shouldKeep(event.getLong("at"), event.getLong("start"), now, since, known.contains(id))) {
                 next.put(event);
             }
         }
         // Retain recently delivered IDs across refreshes, including when no
         // longer returned by the seven-day plan; bounded by the plan itself.
-        prefs.edit().putBoolean("enabled", on).putBoolean("accessible", accessible).putString(EVENTS, next.toString())
-            .putString(SENT, keepSent.toString()).commit();
+        SharedPreferences.Editor edit = prefs.edit().putBoolean("enabled", on).putBoolean("accessible", accessible)
+            .putString(EVENTS, next.toString()).putString(SENT, keepSent.toString());
+        if (consumed) edit.remove(CHANGE_SINCE).remove(CHANGE_NOTED);
+        edit.commit();
         if (!on || !accessible) {
             NotificationManager notifications = context.getSystemService(NotificationManager.class);
             for (android.service.notification.StatusBarNotification posted : notifications.getActiveNotifications()) {
@@ -113,8 +148,9 @@ final class AgendaReminders {
         arm(context);
     }
 
-    static boolean shouldKeep(long at, long start, long now, boolean known) {
-        return start > now && (at > now || known);
+    /** {@code since}: see {@link #notBefore}; equal to {@code now} without a provider batch. */
+    static boolean shouldKeep(long at, long start, long now, long since, boolean known) {
+        return start > now && (at > since || known);
     }
 
     private static PendingIntent alarm(Context context) {
