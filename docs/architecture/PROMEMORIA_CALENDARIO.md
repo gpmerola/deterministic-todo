@@ -52,10 +52,20 @@ non sia stata eliminata, spostata, annullata o rifiutata; legge il titolo
 attuale. Le ricevute evitano ripetizioni dopo un refresh; il piano conserva
 un avviso già dovuto ma non ancora emesso finché l'evento non è iniziato.
 
-Aggiornamento all'avvio/ripresa e dopo modifiche/filtri. `AgendaReminderJob`
-usa un trigger sui cambiamenti del provider (batch 1–5 secondi) e un job
+Aggiornamento all'avvio/ripresa e subito dopo modifiche/filtri fatti in Todo.
+`AgendaReminderJob` usa un trigger sui cambiamenti del provider e un job
 giornaliero persistente per estendere l'orizzonte, entrambi senza vincoli di
-rete. Il trigger confronta prima un'impronta dei soli prossimi otto giorni:
+rete. Dalla build 364 il trigger parte dopo 30 secondi senza altre modifiche e
+al più 2 minuti dopo la prima (`CHANGE_QUIET_MS`, `CHANGE_MAX_DELAY_MS`;
+prima 1–5 secondi): una raffica di sincronizzazione Google produce un solo
+risveglio. Gli allarmi già armati e il job giornaliero non dipendono da questo
+ritardo. Un job in coda creato da una build precedente con altri ritardi viene
+sostituito al primo `schedule` (`current`). Perché l'attesa non faccia perdere un avviso, il job annota l'istante
+in cui è partito (`noteProviderChange`): il piano successivo considera non
+retroattivo un avviso scaduto fino a 2 minuti prima (tetto 3 minuti per
+l'avvio del motore headless) e lo emette subito. Il segno viene consumato solo
+da un piano iniziato dopo il job; senza job la soglia resta l'istante attuale,
+quindi un evento creato in Todo entro i 30 minuti non genera avvisi. Il trigger confronta prima un'impronta dei soli prossimi otto giorni:
 nessun engine Dart per notifiche del provider senza modifiche effettive.
 
 Il lavoro locale usa il ramo `reminders` del runner esistente prima di qualsiasi
@@ -69,8 +79,10 @@ contenuti personali; i job ritentano con il backoff Android.
 
 - `flutter test test/agenda_reminders_test.dart`: default/persistenza, filtri,
   duplicati, ricorrenze, mezzanotte/DST, revoca permessi e interruttore UI.
-- Da `android/`, `./gradlew :app:testDevDebugUnitTest`: politica eventi entrati
-  tardi, avvisi già dovuti e scadenza.
+- Da `android/`, `./gradlew :app:testDevDebugUnitTest` (JDK 17, ad esempio
+  `JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`):
+  politica eventi entrati tardi, avvisi già dovuti, scadenza, ritardi del
+  trigger e finestra di tolleranza della build 364.
 - `python3 tools/agenda_provider_smoke.py --reminders --serial emulator-5554`:
   richiede emulatore arm64 e firma Todo Test locale; usa `.dev.validation`, DB
   in memoria ed eventi sintetici rimossi al termine. Verifica notifica reale,

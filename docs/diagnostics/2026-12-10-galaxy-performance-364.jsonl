@@ -1,0 +1,21 @@
+{"phase": "device_conditions", "battery_celsius": 41.7, "thermal_status": 2, "throttled": true, "locked": false}
+{"phase": "operational_android_launch", "mode": "cold_process", "sample": 0, "TotalTime": 341, "WaitTime": 355}
+{"phase": "operational_android_launch", "mode": "cold_process", "sample": 1, "TotalTime": 294, "WaitTime": 299}
+{"phase": "operational_android_launch", "mode": "cold_process", "sample": 2, "TotalTime": 319, "WaitTime": 324}
+{"phase": "operational_android_launch", "mode": "warm_resume", "sample": 0, "TotalTime": 73, "WaitTime": 78}
+{"phase": "operational_android_launch", "mode": "warm_resume", "sample": 1, "TotalTime": 67, "WaitTime": 70}
+{"phase": "operational_android_launch", "mode": "warm_resume", "sample": 2, "TotalTime": 69, "WaitTime": 73}
+{"phase": "harness_android_launch", "TotalTime": 968}
+{"phase": "harness_android_launch", "WaitTime": 970}
+{"phase": "harness_first_frame", "duration_us": 269952}
+{"phase": "calendar_scroll", "sample": 0, "events_per_day": 12, "frames": 93, "build_max_us": 131685, "raster_max_us": 16439, "build_p95_us": 31397, "raster_p95_us": 8257, "frames_over_16ms": 7, "frames_over_8ms": 10}
+{"phase": "calendar_scroll", "sample": 1, "events_per_day": 12, "frames": 75, "build_max_us": 130314, "raster_max_us": 20292, "build_p95_us": 75743, "raster_p95_us": 14530, "frames_over_16ms": 8, "frames_over_8ms": 75}
+{"phase": "calendar_scroll", "sample": 2, "events_per_day": 12, "frames": 76, "build_max_us": 108236, "raster_max_us": 58320, "build_p95_us": 45629, "raster_p95_us": 19483, "frames_over_16ms": 16, "frames_over_8ms": 28}
+{"phase": "calendar_scroll", "sample": 3, "events_per_day": 12, "frames": 93, "build_max_us": 52731, "raster_max_us": 24831, "build_p95_us": 36194, "raster_p95_us": 8567, "frames_over_16ms": 8, "frames_over_8ms": 11}
+{"phase": "calendar_scroll", "sample": 4, "events_per_day": 12, "frames": 84, "build_max_us": 93753, "raster_max_us": 16981, "build_p95_us": 56898, "raster_p95_us": 11287, "frames_over_16ms": 8, "frames_over_8ms": 13}
+{"phase": "calendar_scroll", "sample": 5, "events_per_day": 12, "frames": 80, "build_max_us": 107373, "raster_max_us": 18934, "build_p95_us": 59508, "raster_p95_us": 8496, "frames_over_16ms": 7, "frames_over_8ms": 12}
+{"phase": "calendar_scroll", "sample": 6, "events_per_day": 12, "frames": 85, "build_max_us": 64662, "raster_max_us": 22685, "build_p95_us": 56577, "raster_p95_us": 12139, "frames_over_16ms": 8, "frames_over_8ms": 16}
+{"phase": "calendar_scroll", "sample": 7, "events_per_day": 12, "frames": 86, "build_max_us": 62416, "raster_max_us": 19027, "build_p95_us": 54712, "raster_p95_us": 13220, "frames_over_16ms": 8, "frames_over_8ms": 14}
+{"phase": "calendar_scroll", "sample": 8, "events_per_day": 12, "frames": 81, "build_max_us": 105681, "raster_max_us": 18480, "build_p95_us": 58840, "raster_p95_us": 9227, "frames_over_16ms": 7, "frames_over_8ms": 10}
+{"phase": "calendar_scroll", "sample": 9, "events_per_day": 12, "frames": 79, "build_max_us": 169791, "raster_max_us": 29628, "build_p95_us": 58184, "raster_p95_us": 11151, "frames_over_16ms": 7, "frames_over_8ms": 13}
+{"phase": "complete", "result": "PASS"}

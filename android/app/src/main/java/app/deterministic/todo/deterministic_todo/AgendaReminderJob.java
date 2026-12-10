@@ -12,18 +12,34 @@ import java.util.concurrent.TimeUnit;
 /** Independent of sign-in and connectivity; provider trigger plus daily horizon. */
 public final class AgendaReminderJob extends JobService {
     static final int CHANGED = 7310, DAILY = 7311, REFRESH = 7312;
+    /**
+     * Provider batch (build 364): run after 30 s without further changes and
+     * never more than 2 min after the first one, so a Google sync burst wakes
+     * the app once. Changes made in Todo refresh at once from the app; a
+     * reminder that fell due while the batch waited is still kept
+     * ({@link AgendaReminders#noteProviderChange}).
+     */
+    static final long CHANGE_QUIET_MS = TimeUnit.SECONDS.toMillis(30);
+    static final long CHANGE_MAX_DELAY_MS = TimeUnit.MINUTES.toMillis(2);
     private static ComponentName component(Context c) { return new ComponentName(c, AgendaReminderJob.class); }
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(CHANGED) == null) content(c);
+        JobInfo pending = jobs.getPendingJob(CHANGED);
+        // An update keeps the job queued by the previous build: replace it
+        // when its batch delays differ (build 364).
+        if (pending == null || !current(pending.getTriggerContentUpdateDelay(),
+                pending.getTriggerContentMaxDelay())) content(c);
         if (jobs.getPendingJob(DAILY) == null) jobs.schedule(new JobInfo.Builder(DAILY, component(c))
             .setPeriodic(TimeUnit.DAYS.toMillis(1)).setPersisted(true).build());
+    }
+    static boolean current(long updateDelay, long maxDelay) {
+        return updateDelay == CHANGE_QUIET_MS && maxDelay == CHANGE_MAX_DELAY_MS;
     }
     private static void content(Context c) {
         c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(CHANGED, component(c))
             .addTriggerContentUri(new JobInfo.TriggerContentUri(CalendarContract.CONTENT_URI,
                 JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS))
-            .setTriggerContentUpdateDelay(1000).setTriggerContentMaxDelay(5000).build());
+            .setTriggerContentUpdateDelay(CHANGE_QUIET_MS).setTriggerContentMaxDelay(CHANGE_MAX_DELAY_MS).build());
     }
     static void refreshSoon(Context c) {
         if (!AgendaReminders.active(c)) return;
@@ -50,6 +66,8 @@ public final class AgendaReminderJob extends JobService {
                 if (params.getJobId() == CHANGED && unchanged) {
                     finish(params, AgendaBackground.Outcome.DONE, fingerprint);
                 } else {
+                    if (params.getJobId() == CHANGED)
+                        AgendaReminders.noteProviderChange(this, System.currentTimeMillis());
                     AgendaBackground.run(getApplicationContext(), "reminders", fingerprint,
                         outcome -> finish(params, outcome, fingerprint));
                 }

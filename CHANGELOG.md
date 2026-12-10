@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.148.0 (build 364) · Promemoria con meno risvegli
+
+- Il controllo dei promemoria dopo una modifica del calendario di sistema
+  aspetta 30 secondi senza altre modifiche, e al massimo 2 minuti, invece di
+  1–5 secondi: una sincronizzazione Google con molte modifiche sveglia Todo
+  una volta sola. Le modifiche fatte in Todo aggiornano i promemoria subito.
+- Un promemoria scaduto mentre il controllo aspettava (evento creato fuori
+  da Todo poco più di 30 minuti prima dell'inizio) non va perso: arriva al
+  termine dell'attesa, al più circa 2 minuti dopo. Resta escluso l'avviso
+  per un evento entrato già entro i 30 minuti.
+- Nessuna modifica a database, sincronizzazione o permessi.
+
 ## 2.147.0 (build 363) · Sincronizzazione più leggera
 
 - Corretta la sincronizzazione urgente con Google della build 362: Android
