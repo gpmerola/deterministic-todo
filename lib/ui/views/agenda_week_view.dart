@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
@@ -13,11 +14,11 @@ import '../../services/agenda_marks.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';
+import 'agenda_event_label.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_cache.dart';
 import 'agenda_page_frame.dart';
 import 'agenda_weeks_view.dart' show mondayOf;
-import 'agenda_word_wrap.dart';
 import 'calendar_visit_group.dart';
 
 /// Day columns with hours to scale, like Google Calendar's week view: free
@@ -80,8 +81,69 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
   @override
   void initState() {
     super.initState();
-    _cache.focus((widget.controller ?? _ownController).initialPage);
+    final initial = (widget.controller ?? _ownController).initialPage;
+    _cache.focus(initial);
     _cache.addListener(_onPagesChanged);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _prepareNeighbours(initial),
+    );
+  }
+
+  /// Preparation steps still to run, one per timer tick.
+  final _steps = <VoidCallback>[];
+  Timer? _stepTimer;
+
+  /// While the page rests, lays out the text of the previous and next week
+  /// one day at a time, from data already in memory: no provider read,
+  /// nothing drawn. The swipe then finds the paragraphs ready (build 365).
+  /// A step waits while a frame or an animation is pending, without
+  /// polling faster than every 100 ms; a new resting page restarts.
+  void _prepareNeighbours(int page) {
+    _steps
+      ..clear()
+      ..addAll([
+        for (final neighbour in [page + 1, page - 1])
+          if (neighbour >= 0 &&
+              neighbour < AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead)
+            () => _preparePage(neighbour),
+      ]);
+    _schedule(const Duration(milliseconds: 100));
+  }
+
+  void _schedule(Duration delay) {
+    _stepTimer?.cancel();
+    _stepTimer = _steps.isEmpty ? null : Timer(delay, _step);
+  }
+
+  void _step() {
+    if (!mounted) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.transientCallbackCount > 0 || scheduler.hasScheduledFrame) {
+      _schedule(const Duration(milliseconds: 100));
+      return;
+    }
+    _steps.removeAt(0)();
+    _schedule(Duration.zero);
+  }
+
+  void _preparePage(int page) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final monday = _mondayOf(page);
+    final days = _cache.read(
+      page,
+      () => widget.peekDays(monday, widget.dayCount),
+    );
+    if (days == null || days.isEmpty) return;
+    final plan = WeekPagePlan(days, monday, widget.dayCount);
+    final text = AgendaLabelText.forMaterial(context);
+    final scheme = Theme.of(context).colorScheme;
+    final width = box.size.width;
+    final colors = widget.colors;
+    _steps.insertAll(0, [
+      for (final date in plan.dates)
+        () => plan.prepareDay(date, width, text, colors, scheme),
+    ]);
   }
 
   void _onPagesChanged() {
@@ -90,6 +152,7 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
 
   @override
   void dispose() {
+    _stepTimer?.cancel();
     _cache.dispose();
     _ownController.dispose();
     super.dispose();
@@ -118,7 +181,19 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
   );
 
   @override
-  Widget build(BuildContext context) => PageView.builder(
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollEndNotification>(
+        onNotification: (notification) {
+          final controller = widget.controller ?? _ownController;
+          if (notification.depth == 0 && controller.hasClients) {
+            _prepareNeighbours(controller.page!.round());
+          }
+          return false;
+        },
+        child: _pages(),
+      );
+
+  Widget _pages() => PageView.builder(
     onPageChanged: (index) {
       _cache.focus(index);
       widget.onPeriodChanged?.call(_mondayOf(index));
@@ -164,6 +239,104 @@ class _AgendaWeekViewState extends State<AgendaWeekView> {
   );
 }
 
+/// Days, groups, blocks and hour scale of one week page: pure, shared by
+/// the page and by the preparation of its neighbours (build 365).
+class WeekPagePlan {
+  WeekPagePlan(List<AgendaDay> days, CivilDate monday, int dayCount)
+    : byDate = {for (final day in days) day.date: day},
+      dates = [for (var i = 0; i < dayCount; i++) monday.addDays(i)] {
+    for (final date in dates) {
+      final items = calendarVisitItems(byDate[date]?.entries ?? const [], date);
+      itemsByDate[date] = items;
+      blocksByDate[date] = layoutDayTimeline(
+        items.map((item) => item.timelineEntry).toList(),
+        date,
+        minMinutes: 25,
+      );
+    }
+    scale = TimelineScale.forBlocks(
+      blocksByDate.values.expand((blocks) => blocks),
+      hourHeight: AgendaWeekView.hourHeight,
+    );
+  }
+
+  final Map<CivilDate, AgendaDay> byDate;
+  final List<CivilDate> dates;
+  final itemsByDate = <CivilDate, List<CalendarVisitItem>>{};
+  final blocksByDate = <CivilDate, List<TimelineBlock>>{};
+  late final TimelineScale scale;
+
+  /// Hour labels on the left of every page.
+  static const gutter = 36.0;
+
+  /// Padding between a block's edge and its label.
+  static const labelPadding = EdgeInsets.fromLTRB(2, 1, 1, 0);
+
+  /// Lays out the labels this page will draw at [pageWidth], one day at a
+  /// time, so that building it later finds its text ready.
+  void prepareDay(
+    CivilDate date,
+    double pageWidth,
+    AgendaLabelText text,
+    Map<String, Color?> colors,
+    ColorScheme scheme,
+  ) {
+    final width = (pageWidth - gutter) / dates.length;
+    if (width <= 0) return;
+    final grouped = {
+      for (final item in itemsByDate[date] ?? const <CalendarVisitItem>[])
+        if (item.grouped) item.first.instanceId,
+    };
+    for (final block in blocksByDate[date] ?? const <TimelineBlock>[]) {
+      if (grouped.contains(block.entry.instanceId)) continue;
+      final entry = block.entry;
+      final size = labelPadding.deflateSize(
+        Size(
+          timelineSlot(block, width).width - 1,
+          scale.y(block.endMinute) - scale.y(block.startMinute) - 1,
+        ),
+      );
+      if (size.width <= 0 || size.height <= 0) continue;
+      prepareAgendaEventLabel(
+        text,
+        size,
+        title: AgendaMarks.displayTitle(entry),
+        startTime: compactTime(entry.start),
+        span: weekBlockSpan(entry),
+        color: weekBlockStyle(
+          entry,
+          colors[entry.calendarIds.first] ?? scheme.primary,
+          scheme,
+        ).onColor,
+        cancelled: entry.isSembleCancelled,
+      );
+    }
+  }
+}
+
+/// Start and end, shown in wide blocks (three days).
+String weekBlockSpan(AgendaEntry entry) =>
+    '${compactTime(entry.start)}–${compactTime(entry.end)}';
+
+/// Fill and text colour of a week block.
+({Color fill, bool outlined, Color onColor}) weekBlockStyle(
+  AgendaEntry entry,
+  Color color,
+  ColorScheme scheme,
+) {
+  final fill = agendaEventFill(color, scheme);
+  // Unanswered invitations: outlined, not filled, like Google Calendar;
+  // cancelled Semble bookings too, faded (build 303).
+  final cancelled = entry.isSembleCancelled;
+  final outlined = entry.unanswered || cancelled;
+  final onColor = cancelled
+      ? scheme.onSurfaceVariant
+      : outlined
+      ? scheme.onSurface
+      : agendaOnFill(fill);
+  return (fill: fill, outlined: outlined, onColor: onColor);
+}
+
 class AgendaWeekPage extends StatefulWidget {
   const AgendaWeekPage({
     required this.monday,
@@ -197,7 +370,7 @@ class AgendaWeekPage extends StatefulWidget {
 }
 
 class _AgendaWeekPageState extends State<AgendaWeekPage> {
-  static const _gutter = 36.0;
+  static const _gutter = WeekPagePlan.gutter;
   static const _hour = AgendaWeekView.hourHeight;
   ScrollController? _scroll;
 
@@ -245,26 +418,12 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final byDate = {for (final day in widget.days) day.date: day};
-    final dates = [
-      for (var i = 0; i < widget.dayCount; i++) widget.monday.addDays(i),
-    ];
-    final itemsByDate = {
-      for (final date in dates)
-        date: calendarVisitItems(byDate[date]?.entries ?? const [], date),
-    };
-    final blocksByDate = {
-      for (final date in dates)
-        date: layoutDayTimeline(
-          itemsByDate[date]!.map((item) => item.timelineEntry).toList(),
-          date,
-          minMinutes: 25,
-        ),
-    };
-    scale = TimelineScale.forBlocks(
-      blocksByDate.values.expand((blocks) => blocks),
-      hourHeight: _hour,
-    );
+    final plan = WeekPagePlan(widget.days, widget.monday, widget.dayCount);
+    final byDate = plan.byDate;
+    final dates = plan.dates;
+    final itemsByDate = plan.itemsByDate;
+    final blocksByDate = plan.blocksByDate;
+    scale = plan.scale;
     final allDay = [
       for (final date in dates)
         [
@@ -604,16 +763,8 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
     bool inSemble = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final fill = agendaEventFill(color, scheme);
-    // Unanswered invitations: outlined, not filled, like Google Calendar;
-    // cancelled Semble bookings too, faded (build 303).
+    final (:fill, :outlined, :onColor) = weekBlockStyle(entry, color, scheme);
     final cancelled = entry.isSembleCancelled;
-    final outlined = entry.unanswered || cancelled;
-    final onColor = cancelled
-        ? scheme.onSurfaceVariant
-        : outlined
-        ? scheme.onSurface
-        : agendaOnFill(fill);
     return Material(
       color: outlined ? scheme.surface : fill,
       // Overlapping another timed event: outlined in the error colour.
@@ -635,46 +786,15 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
             ? null
             : () => unawaited(widget.onLongPress!(entry)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(2, 1, 1, 0),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 90;
-              final style = TextStyle(
-                color: onColor,
-                fontSize: wide ? 11 : 9.5,
-                height: 1.15,
-              );
-              final title = AgendaWordWrap(
-                AgendaMarks.displayTitle(entry),
-                style: style.copyWith(
-                  fontWeight: FontWeight.w600,
-                  decoration: cancelled ? TextDecoration.lineThrough : null,
-                ),
-              );
-              // The start time, when the block has room for it: times
-              // must read at a glance (user request, build 220).
-              if (constraints.maxHeight < 30) return title;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    // The whole span where the block is wide (3 days).
-                    wide
-                        ? '${compactTime(entry.start)}–'
-                              '${compactTime(entry.end)}'
-                        : compactTime(entry.start),
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.clip,
-                    style: style.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: wide ? 10.5 : 9,
-                    ),
-                  ),
-                  Expanded(child: title),
-                ],
-              );
-            },
+          padding: WeekPagePlan.labelPadding,
+          child: AgendaEventLabel(
+            title: AgendaMarks.displayTitle(entry),
+            startTime: compactTime(entry.start),
+            // The whole span where the block is wide (3 days); the start
+            // time must read at a glance (user request, build 220).
+            span: weekBlockSpan(entry),
+            color: onColor,
+            cancelled: cancelled,
           ),
         ),
       ),
