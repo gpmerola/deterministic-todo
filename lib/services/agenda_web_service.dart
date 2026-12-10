@@ -243,6 +243,29 @@ class WebAgendaService extends AgendaService {
     );
   }
 
+  final _eventCache = MirroredEventCache<AgendaSourceEvent>();
+
+  Future<List<AgendaSourceEvent>> _mirroredEvents(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final digest = (_snapshot ?? await _readSnapshot())?['events_digest'];
+    return _eventCache.read(
+      digest is String ? digest : null,
+      (start, end),
+      () async => [
+        for (final row
+            in await client
+                .from('agenda_events')
+                .select()
+                .lt('starts_at', end.toUtc().toIso8601String())
+                .gt('ends_at', start.toUtc().toIso8601String())
+                .order('starts_at', ascending: true))
+          fromRow(row),
+      ],
+    );
+  }
+
   @override
   Future<List<AgendaSourceEvent>> events(
     DateTime start,
@@ -250,17 +273,10 @@ class WebAgendaService extends AgendaService {
     List<String> calendarIds,
   ) async {
     if (calendarIds.isEmpty) return const [];
-    final rows = await client
-        .from('agenda_events')
-        .select()
-        .lt('starts_at', end.toUtc().toIso8601String())
-        .gt('ends_at', start.toUtc().toIso8601String())
-        .order('starts_at', ascending: true);
+    final mirrored = await _mirroredEvents(start, end);
     final wanted = calendarIds.toSet();
     return [
-      for (final event in applyAgendaRequests([
-        for (final row in rows) fromRow(row),
-      ], _overlay))
+      for (final event in applyAgendaRequests(mirrored, _overlay))
         if (wanted.contains(event.calendarId) &&
             event.start.isBefore(end) &&
             event.end.isAfter(start))
@@ -576,3 +592,38 @@ Set<String> webTaskLinkKeys({
   for (final key in mirrored)
     if (!removed.contains(key)) key,
 };
+
+/// Build 368: events of the web copy already read, by range, valid while
+/// the copy's `events_digest` (written by phones from build 367) stays the
+/// same. A new copy with the same events, a change of calendars, flags or
+/// requests does not re-read them; a copy without a digest (older phone)
+/// is always read again. A few ranges at most, the oldest dropped first.
+class MirroredEventCache<T> {
+  static const maxRanges = 8;
+  final _ranges = <(DateTime, DateTime), List<T>>{};
+  String? _digest;
+
+  /// Network reads made (tests and diagnostics).
+  int reads = 0;
+
+  Future<List<T>> read(
+    String? digest,
+    (DateTime, DateTime) range,
+    Future<List<T>> Function() load,
+  ) async {
+    if (digest == null || digest != _digest) {
+      _ranges.clear();
+      _digest = digest;
+    }
+    final cached = _ranges[range];
+    if (cached != null) return cached;
+    reads++;
+    final loaded = await load();
+    // The copy may have changed while reading: keep it only if not.
+    if (digest != null && digest == _digest) {
+      if (_ranges.length >= maxRanges) _ranges.remove(_ranges.keys.first);
+      _ranges[range] = loaded;
+    }
+    return loaded;
+  }
+}

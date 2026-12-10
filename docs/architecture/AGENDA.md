@@ -588,7 +588,11 @@ tabelle di prima.
 **Web** (`WebAgendaService`):
 
 - tutte le viste, il dettaglio, la vista giorno e la ricerca leggono
-  `agenda_events`;
+  `agenda_events`; dalla build 368 gli eventi letti restano in memoria per
+  intervallo (al massimo 8) finché `events_digest` della copia non cambia,
+  quindi una nuova copia con gli stessi eventi, un cambio di calendari,
+  filtri o richieste non li rilegge; una copia senza impronta (telefono
+  precedente alla 367) si rilegge sempre (`MirroredEventCache`);
 - gli orari sono nel fuso del browser, letto come IANA da
   `Intl.DateTimeFormat`; gli eventi di giornata intera mantengono le loro
   date;

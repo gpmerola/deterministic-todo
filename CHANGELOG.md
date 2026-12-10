@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.152.0 (build 368) · Calendario Web più leggero
+
+- Il Calendario Web rilegge gli eventi della copia solo quando sono
+  davvero cambiati, riconoscendolo dall'impronta che il telefono invia
+  dalla build 367. Un aggiornamento della copia senza eventi cambiati, un
+  cambio di calendari visibili, filtri o richieste non scarica più tutti
+  gli eventi di nuovo. Nessuna migrazione.
+
 ## 2.151.0 (build 367) · Calendari condivisi e sincronizzazione più leggera
 
 - I calendari visibili sono condivisi tra telefono e Web, riconosciuti per
