@@ -164,6 +164,7 @@ class DiagnosticLogService {
     'pulled',
     'pushed',
     'available',
+    'pull_skipped',
     // unhandled_error / caught_error (build 357): class, code and code
     // locations only, never an exception message.
     'source',

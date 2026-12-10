@@ -54,6 +54,10 @@ class SyntheticSyncServer {
   /// missing" like a server without the migration.
   bool preferences = false;
   int preferenceRequests = 0;
+
+  /// The overview carries `preferences_updated_at` (build 366, migration
+  /// 202612100001).
+  bool overviewPreferences = false;
   final preferenceRows = <String, Map<String, dynamic>>{};
   int _preferenceClock = 0;
 
@@ -135,6 +139,14 @@ class SyntheticSyncServer {
                 'purged_entities',
               ])
                 name: tableDigest(name),
+              if (overviewPreferences && preferences)
+                'preferences_updated_at': preferenceRows.isEmpty
+                    ? null
+                    : (preferenceRows.values
+                              .map((r) => r['updated_at'] as String)
+                              .toList()
+                            ..sort())
+                          .last,
             });
           }
           if (table == 'replace_agenda_snapshot_v1') {

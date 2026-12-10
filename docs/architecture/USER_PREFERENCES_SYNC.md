@@ -34,6 +34,14 @@ rimanda subito la copia (`AgendaPhoneSync.mirrorAffectedBy`).
   modifica locale e invia le modifiche in attesa con la RPC
   `set_user_preference_v1`. Vince l'ultima modifica per chiave; una
   rimozione è una riga con `deleted = true`, così si propaga anch'essa.
+- Dalla build 366, con la migrazione `202612100001_sync_overview_preferences.sql`
+  applicata, la panoramica `todo_sync_overview_v2` riporta anche
+  `preferences_updated_at` (ultima modifica delle preferenze dell'utente, o
+  null). Se il cursore locale è già a quell'istante la lettura all'apertura
+  viene saltata e restano solo gli invii in attesa: una richiesta in meno
+  per ogni ritorno in primo piano. Senza la migrazione la chiave manca e la
+  lettura avviene come prima. Il diario `preference_sync` registra
+  `pull_skipped`, visibile anche nella timeline di `todo_sync_debug`.
 - Lettura completa dopo il primo controllo di ogni sessione in primo piano,
   poi un canale Realtime dedicato (`prefs-<uid>`), aperto solo dopo aver
   verificato che la tabella esiste, e invio entro 300 ms da ogni modifica

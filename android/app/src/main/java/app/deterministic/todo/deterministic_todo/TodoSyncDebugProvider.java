@@ -184,7 +184,7 @@ public final class TodoSyncDebugProvider extends ContentProvider {
         "timestamp", "event", "cycle_id", "pull_all", "sync_stage", "request_count",
         "network_ms", "duration_ms", "remote_rows", "pending", "status", "error_class",
         "network_state", "first_ms", "total_ms", "realtime", "reopen_count", "reopen_median_ms",
-        "pulled", "pushed", "available",
+        "pulled", "pushed", "available", "pull_skipped",
     };
 
     /** The last 200 sync, live-channel and reopening events, oldest first. */

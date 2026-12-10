@@ -65,6 +65,11 @@ Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
   `f5b20672…66d538`, RLS resta attiva su `agenda_snapshots`,
   `agenda_requests` e `agenda_events`. Evento Realtime sul Web verificato con
   la release 363 (vedi sopra).
+- **Da applicare, su approvazione:** `202612100001_sync_overview_preferences.sql`
+  (build 366, impronta `97383862…39f444`): sostituisce solo
+  `todo_sync_overview_v2` aggiungendo `preferences_updated_at`, così
+  l'apertura salta la lettura delle preferenze se non sono cambiate. Senza,
+  il client legge come prima.
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
   30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione

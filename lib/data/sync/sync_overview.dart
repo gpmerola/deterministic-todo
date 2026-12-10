@@ -12,7 +12,13 @@ class SyncOverview {
     this.tasks,
     this.digests, {
     this.taskVersion = taskFingerprintV1,
+    this.preferences,
   });
+
+  /// Latest change of the user's shared preferences (build 366, migration
+  /// 202612100001): `(at: null)` when there is none, null when the server
+  /// predates that migration and the preferences must be read anyway.
+  final ({DateTime? at})? preferences;
   final List<dynamic> tasks;
   final Map<String, String> digests;
 
@@ -45,10 +51,22 @@ class SyncOverview {
       }
       digests[table] = digest;
     }
+    ({DateTime? at})? preferences;
+    if (raw.containsKey('preferences_updated_at')) {
+      final at = raw['preferences_updated_at'];
+      if (at == null) {
+        preferences = (at: null);
+      } else if (at is String) {
+        // Unreadable: treat as unknown, the read happens as before.
+        final parsed = DateTime.tryParse(at);
+        if (parsed != null) preferences = (at: parsed);
+      }
+    }
     return SyncOverview(
       raw['tasks'] as List,
       digests,
       taskVersion: fetched.version,
+      preferences: preferences,
     );
   }
 

@@ -13,7 +13,12 @@ Cronologia delle modifiche distribuite, dalla più recente.
 - Se dal Web cambiano i filtri inviti senza risposta o festività, o un
   flag «Mostra nel Calendario», il telefono aperto rimanda subito la copia
   del Calendario.
-- Nessuna modifica a database locale o a Supabase.
+- All'apertura dell'app le preferenze condivise non vengono più rilette se
+  non sono cambiate: una richiesta di rete in meno a ogni ritorno in primo
+  piano. Richiede la migrazione Supabase
+  `202612100001_sync_overview_preferences.sql`; finché non è applicata
+  tutto funziona come prima.
+- Nessuna modifica al database locale.
 
 ## 2.149.0 (build 365) · Settimana più fluida
 

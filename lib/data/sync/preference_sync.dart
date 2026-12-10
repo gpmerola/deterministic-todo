@@ -29,6 +29,23 @@ class PreferenceSync {
   Future<void>? _running;
   bool _again = false;
   Timer? _debounce;
+  bool _skipNextPull = false;
+
+  /// Sync knowing from the overview when the server's preferences last
+  /// changed (build 366): when the read cursor already covers [latest] the
+  /// read is skipped, one request less per foreground. Pending local changes
+  /// are still sent. Later runs (live channel, local edits) read as usual.
+  Future<void> syncKnowing(({DateTime? at}) latest) async {
+    if (await upToDate(latest.at)) _skipNextPull = true;
+    return sync();
+  }
+
+  /// The cursor already covers the server's latest change [at].
+  Future<bool> upToDate(DateTime? at) async {
+    if (at == null) return true;
+    final cursor = DateTime.tryParse(await settings.read(cursorKey) ?? '');
+    return cursor != null && !at.isAfter(cursor);
+  }
 
   /// Pull then push; overlapping calls join and run once more at the end.
   Future<void> sync() {
@@ -58,9 +75,16 @@ class PreferenceSync {
           _adopted = true;
           await settings.adoptUnsyncedValues();
         }
-        final pulled = await _pull();
+        final skip = _skipNextPull;
+        _skipNextPull = false;
+        final pulled = skip ? 0 : await _pull();
         final pushed = await _push();
-        _log({'pulled': pulled, 'pushed': pushed, 'available': true});
+        _log({
+          'pulled': pulled,
+          'pushed': pushed,
+          'available': true,
+          'pull_skipped': skip,
+        });
       } on PostgrestException catch (error) {
         if (_missing(error)) {
           available = false;
