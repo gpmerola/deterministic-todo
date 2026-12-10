@@ -52,6 +52,10 @@ class SyncService {
 
   /// The next successful full check also reads the preferences.
   bool _preferencesDue = true;
+
+  /// Latest preference change according to this cycle's overview (build
+  /// 366); null when unknown.
+  ({DateTime? at})? _overviewPreferences;
   static const periodicInterval = Duration(minutes: 10);
   static const eventDebounce = Duration(milliseconds: 120);
 
@@ -769,11 +773,15 @@ class SyncService {
       // foreground session (build 352); then their own live channel, joined
       // only once the table is known to exist, and local edits keep them
       // current without one more request per cycle.
+      // From build 366 the overview says when they last changed: with the
+      // cursor already there the read is skipped.
       if (pullAll && !_paused && _preferencesDue) {
         _preferencesDue = false;
+        final latest = _overviewPreferences;
         unawaited(
-          preferences
-              .sync()
+          (latest == null
+                  ? preferences.sync()
+                  : preferences.syncKnowing(latest))
               .then((_) {
                 if (!_disposed && !_paused && preferences.available) {
                   preferences.subscribe();
@@ -1050,11 +1058,13 @@ class SyncService {
     // A connection that died while the device slept can hang without an
     // error. The first check gives up early and retries; after a failure the
     // normal limit applies, so a slow server still completes.
+    _overviewPreferences = null;
     final overview = await SyncOverview.fetch(
       client,
       _requests,
       timeout: _machine.consecutiveFailures == 0 ? firstCheckTimeout : null,
     );
+    _overviewPreferences = overview?.preferences;
     final repair = await needsRemoteNullRepair(db);
     enter(SyncStage.projects, remoteCount);
     await _syncProjects(repair ? null : overview);

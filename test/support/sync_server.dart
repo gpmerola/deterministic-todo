@@ -54,6 +54,16 @@ class SyntheticSyncServer {
   /// missing" like a server without the migration.
   bool preferences = false;
   int preferenceRequests = 0;
+
+  /// The overview carries `preferences_updated_at` (build 366, migration
+  /// 202612100001).
+  bool overviewPreferences = false;
+
+  /// Serves `apply_agenda_snapshot_delta_v1` (build 367).
+  bool agendaDelta = false;
+  int agendaDeltas = 0;
+  String? agendaDigest;
+  Map<dynamic, dynamic>? lastAgendaDelta;
   final preferenceRows = <String, Map<String, dynamic>>{};
   int _preferenceClock = 0;
 
@@ -135,11 +145,36 @@ class SyntheticSyncServer {
                 'purged_entities',
               ])
                 name: tableDigest(name),
+              if (overviewPreferences && preferences)
+                'preferences_updated_at': preferenceRows.isEmpty
+                    ? null
+                    : (preferenceRows.values
+                              .map((r) => r['updated_at'] as String)
+                              .toList()
+                            ..sort())
+                          .last,
             });
           }
           if (table == 'replace_agenda_snapshot_v1') {
             agendaSnapshots++;
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            agendaDigest =
+                (body['snapshot'] as Map)['events_digest'] as String?;
             return reply(null);
+          }
+          if (table == 'apply_agenda_snapshot_delta_v1') {
+            if (!agendaDelta) {
+              return reply({'code': 'PGRST202', 'message': 'RPC missing'}, 404);
+            }
+            final snapshot =
+                (jsonDecode(request.body) as Map<String, dynamic>)['snapshot']
+                    as Map;
+            final base = snapshot['base_digest'] as String?;
+            if (base == null || base != agendaDigest) return reply(false);
+            agendaDeltas++;
+            lastAgendaDelta = snapshot;
+            agendaDigest = snapshot['events_digest'] as String?;
+            return reply(true);
           }
           if (table == 'user_preferences' ||
               table == 'set_user_preference_v1') {

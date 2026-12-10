@@ -8,26 +8,24 @@ dettaglio delle verifiche passate negli archivi in fondo.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.147.0, build 363 | pubblicata il 9 dicembre 2026 da `main` (merge `8d75ede`, PR 27 e 26) su conferma `PUBBLICA` dell'utente |
+| Stabile (Web e APK diretti) | 2.149.0, build 365 | pubblicata il 10 dicembre 2026 da `main` (merge `a7a9779`, PR 30 e 29) su conferma `PUBBLICA` dell'utente |
 | Todo Test (`.dev`) | 2362 | ultima pubblicata sul manifest rolling (la 2363 è stata installata solo via ADB) |
-| Todo Test installata sul Galaxy | 2363 | installata via ADB il 9 dicembre 2026; sync urgente del calendario verificata con `dumpsys content` |
+| Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 Release
-[48432086617](https://github.com/gpmerola/deterministic-todo/actions/runs/48432086617)
+[48446993503](https://github.com/gpmerola/deterministic-todo/actions/runs/48446993503)
 verde in ogni job (prepare, verify, android-tests, build-web, build-android,
 deploy-web, publish-android, verify-release-parity). `release-info.json` e
-manifest Android riportano 2.147.0, build 363, commit `8d75ede`. Controllato
-a mano l'APK `arm64-v8a`: SHA-256 uguale al manifest, `versionCode` 2363,
-stesso certificato di firma (SHA-256 `1c628105…3aedb4`) della 2.145.0,
-quindi le installazioni dirette 361 possono aggiornarsi in-place. La Web
-pubblica in Chrome mostra «Versione 2.147.0 (363)», è sincronizzata e dopo
-un ricaricamento della pagina mostra subito progetti e Calendario.
-Calendario Web in tempo reale verificato il 10 dicembre alle 00:01 UTC: con
-il Calendario aperto in Chrome, dopo la mezzanotte (finestra della copia
-spostata, nessun dato toccato) Todo Test è stato riaperto sul Galaxy e
-l'intestazione Web è passata da «Copia dal telefono · 9 dic 23:15» a
-«10 dic 00:01» senza ricaricare la pagina.
+manifest Android riportano 2.149.0, build 365, commit `a7a9779`. Controllato
+a mano l'APK `arm64-v8a`: SHA-256 uguale al manifest (`71a9a8d0…f543b0`),
+`versionCode` 2365, stesso certificato di firma (SHA-256 `1c628105…3aedb4`)
+delle release precedenti, quindi le installazioni dirette si aggiornano
+in-place. La Web pubblica in Chrome, aperta da zero, mostra subito le
+attività di Oggi e il Calendario, è sincronizzata e in Impostazioni riporta
+«Versione 2.149.0 (365)». La 2.148.0 (364) non è stata pubblicata come
+stabile: le sue modifiche sono incluse nella 365. Release 363 e verifica del
+Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
 
 ## Verifiche della build 361
 
@@ -67,6 +65,24 @@ l'intestazione Web è passata da «Copia dal telefono · 9 dic 23:15» a
   `f5b20672…66d538`, RLS resta attiva su `agenda_snapshots`,
   `agenda_requests` e `agenda_events`. Evento Realtime sul Web verificato con
   la release 363 (vedi sopra).
+- Panoramica con le preferenze: `202612100001_sync_overview_preferences.sql`
+  applicata in produzione il 10 dicembre 2026 alle 14:23 UTC, su
+  approvazione dell'utente, dal SQL Editor (testo verificato con SHA-256
+  `65b60827…4e3ed6` prima dell'esecuzione). Verificato: anon non esegue
+  `todo_sync_overview_v2`, authenticated sì, funzione `security invoker`,
+  RLS attiva su `user_preferences`, riga del registro con l'impronta attesa
+  `97383862…39f444` (21 migrazioni). Sul Galaxy con la 366 la riapertura
+  senza novità registra `pull_skipped=true`.
+- Copia del Calendario per differenze: `202612100002_agenda_snapshot_delta.sql`
+  applicata in produzione il 10 dicembre 2026 alle 14:49 UTC, su
+  approvazione dell'utente, dal SQL Editor (testo verificato con SHA-256
+  `db4e043c…e35407`; prima il corpo di produzione di
+  `replace_agenda_snapshot_v1` era identico a quello del repository).
+  Verificato: `apply_agenda_snapshot_delta_v1` e `replace_agenda_snapshot_v1`
+  eseguibili da authenticated e non da anon, colonna `events_digest`
+  presente, RLS attiva su `agenda_snapshots` e `agenda_events`, nessun
+  INSERT diretto per authenticated, riga del registro con l'impronta attesa
+  `73082d42…d49ef`.
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
   30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione

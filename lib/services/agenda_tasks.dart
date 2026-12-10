@@ -3,70 +3,91 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../data/local/database.dart';
+import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/link_syntax.dart';
 import '../domain/task.dart';
 
-/// "Mostra in agenda" flags for Todo tasks. Kept only on this phone (the
-/// Agenda is Android-only) in `app_settings`, so the synced task schema and
-/// Supabase stay unchanged; backups carry it with the other settings. A task
-/// of a recurring series is flagged by series, so every occurrence follows.
+/// "Mostra in agenda" flags for Todo tasks. Since build 366 each flag is a
+/// preference shared by the user's devices ([SyncedSettings], key
+/// `agenda_task_link:task:<id>` or `agenda_task_link:series:<id>`, value
+/// `1`), so it can be set on the phone or on the web and a removal reaches
+/// the other side too. The synced task schema stays unchanged. Before 366
+/// the flags were one JSON list kept on the phone (`agenda_task_links`):
+/// it is split into the shared keys the first time it is read. A task of a
+/// recurring series is flagged by series, so every occurrence follows.
 class AgendaTaskLinks {
-  AgendaTaskLinks(this._database);
+  AgendaTaskLinks(this._database, {SyncedSettings? settings})
+    : _settings =
+          settings ?? SyncedSettings.shared ?? SyncedSettings(_database);
 
+  /// The pre-366 list, kept only on the phone.
   static const key = 'agenda_task_links';
+
+  /// Shared flags (build 366).
+  static const prefix = 'agenda_task_link:';
   final AppDatabase _database;
+  final SyncedSettings _settings;
 
   static String _keyFor(Task task) =>
       task.seriesId != null ? 'series:${task.seriesId}' : 'task:${task.id}';
 
-  /// Flag keys (`task:<id>`, `series:<id>`), mirrored to the web Agenda.
-  Future<Set<String>> keys() => _keys();
+  /// Flag keys (`task:<id>`, `series:<id>`), also sent in the web copy for
+  /// web pages older than 366.
+  Future<Set<String>> keys() async {
+    await _adoptLegacy();
+    return {
+      for (final stored in (await _settings.readPrefix(prefix)).keys)
+        stored.substring(prefix.length),
+    };
+  }
 
-  Future<Set<String>> _keys() async {
+  /// Keys whose latest change removed them, here or on another device.
+  Future<Set<String>> removedKeys() async => {
+    for (final stored in await _settings.removedWithPrefix(prefix))
+      stored.substring(prefix.length),
+  };
+
+  /// One-time split of the pre-366 list into shared keys, sent to the
+  /// other devices like any local change.
+  Future<void> _adoptLegacy() async {
     final row = await (_database.select(
       _database.appSettings,
     )..where((setting) => setting.key.equals(key))).getSingleOrNull();
-    if (row == null) return {};
+    if (row == null) return;
+    var legacy = const <String>[];
     try {
-      return {
-        for (final value in jsonDecode(row.value) as List) value as String,
-      };
+      legacy = [for (final value in jsonDecode(row.value) as List) '$value'];
     } on FormatException {
-      return {};
+      legacy = const [];
     } on TypeError {
-      return {};
+      legacy = const [];
     }
+    final removed = await removedKeys();
+    await _settings.writeAll({
+      for (final value in legacy)
+        if (!removed.contains(value)) '$prefix$value': '1',
+    });
+    await (_database.delete(
+      _database.appSettings,
+    )..where((setting) => setting.key.equals(key))).go();
   }
 
   Future<bool> isShown(Task task) async =>
-      (await _keys()).contains(_keyFor(task));
+      (await keys()).contains(_keyFor(task));
 
   /// Adds flags restored from the Supabase backup; existing ones stay.
   Future<void> addKeys(Iterable<String> keys) async {
-    final current = await _keys()
-      ..addAll(keys);
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: key,
-            value: jsonEncode(current.toList()..sort()),
-          ),
-        );
+    final current = await this.keys();
+    await _settings.writeAll({
+      for (final value in keys)
+        if (!current.contains(value)) '$prefix$value': '1',
+    });
   }
 
   Future<void> setShown(Task task, bool shown) async {
-    final keys = await _keys();
-    shown ? keys.add(_keyFor(task)) : keys.remove(_keyFor(task));
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: key,
-            value: jsonEncode(keys.toList()..sort()),
-          ),
-        );
+    await _adoptLegacy();
+    await _settings.write('$prefix${_keyFor(task)}', shown ? '1' : null);
   }
 
   /// Flagged, not deleted tasks dated in [first, first + days), completed
@@ -76,8 +97,8 @@ class AgendaTaskLinks {
     int days, {
     Set<String>? withKeys,
   }) async {
-    // The web passes the phone's mirrored keys: flags live on the phone.
-    final keys = withKeys ?? await _keys();
+    // The web passes its own union with the phone's mirrored keys.
+    final keys = withKeys ?? await this.keys();
     if (keys.isEmpty) return const [];
     final ids = [
       for (final k in keys)

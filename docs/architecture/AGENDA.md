@@ -534,7 +534,12 @@ Supabase, dichiarando che non contengono dati di pazienti.
 
 **Cosa entra nella copia** (`buildAgendaMirror`):
 
-- calendari mostrati (con colore e nome), filtri applicati e duplicati uniti;
+- calendari mostrati (con colore e nome), duplicati uniti, inviti senza
+  risposta e calendari delle festività esclusi secondo i filtri. Dalla build
+  366 gli eventi nascosti uno per uno e quelli filtrati per parola restano
+  nella copia (`agendaMirrorFilter`): il Web li toglie da sé con le
+  preferenze condivise, così mostrarli di nuovo lì ha effetto subito. Un Web
+  più vecchio applica già le stesse preferenze dalla 352;
 - finestra da 30 giorni indietro a 90 avanti;
 - per ogni evento: titolo, luogo, inizio e fine in UTC (gli eventi di
   giornata intera anche come date civili), link della riunione, fuso
@@ -565,6 +570,20 @@ TRUNCATE sono revocati a `anon` e `authenticated`; `anon` non legge. Limite:
 Dalla build 213 anche in background, quando cambia il calendario del
 telefono (vedi «Aggiornamento in background»). Se fallisce, nessun errore
 visibile: riprova al passaggio successivo.
+
+**Per differenze (build 367).** Con la migrazione
+`202612100002_agenda_snapshot_delta.sql` il telefono invia solo gli eventi
+aggiunti o cambiati e le chiavi rimosse, con la RPC atomica
+`apply_agenda_snapshot_delta_v1`. Il telefono tiene in `app_settings`
+(`agenda_mirror_events`, solo locale) un'impronta di 16 caratteri per evento
+e l'impronta dell'insieme; il server conserva quest'ultima in
+`agenda_snapshots.events_digest`. La differenza si applica solo se il server
+ha ancora la copia mandata l'ultima volta da questo telefono; altrimenti
+(server senza la funzione, copia sostituita da un altro telefono o da una
+build più vecchia, primo invio, differenza non più piccola della copia) il
+telefono sostituisce l'intera copia con `replace_agenda_snapshot_v1`, che
+dalla 367 registra anche l'impronta. Il Web e l'API agente leggono le stesse
+tabelle di prima.
 
 **Web** (`WebAgendaService`):
 
@@ -800,10 +819,16 @@ Toccandola si apre l'editor. Per un'attività di una serie ricorrente il flag
 vale per l'intera serie (`series:<id>`), così ogni occorrenza compare. Senza
 data l'attività non compare finché non ne riceve una.
 
-Il flag è **solo locale**: `app_settings.agenda_task_links`, un elenco di
-`task:<id>` e `series:<id>`. L'Agenda esiste solo su Android, mentre una
-colonna sincronizzata avrebbe richiesto una migrazione Supabase e modifiche
-al codice di sincronizzazione. Viaggia con i backup; non passa da Supabase.
+Dalla build 366 il flag è una **preferenza condivisa** (vedi
+`USER_PREFERENCES_SYNC.md`): `agenda_task_link:task:<id>` o
+`agenda_task_link:series:<id>` con valore `1`, rimozioni comprese, ultima
+modifica vincente. Si attiva dal telefono e dal Web (menu dell'editor,
+«Mostra nel Calendario»). Lo schema delle attività e Supabase non cambiano.
+Il vecchio elenco locale `app_settings.agenda_task_links` (build 199–365)
+viene diviso nelle nuove chiavi alla prima lettura e poi eliminato. La copia
+per il Web porta ancora `task_links` per le pagine Web più vecchie; il Web
+366 vi aggiunge i flag condivisi e toglie quelli rimossi da un dispositivo
+(`webTaskLinkKeys`). Viaggia ancora con i backup.
 
 ## Ricorrenza nella creazione (build 203)
 
@@ -1192,7 +1217,7 @@ esplicito; nessun dato evento cambia. Test: `test/agenda_maps_link_test.dart`.
   `agenda_event_label.dart` disegna orario e titolo dei blocchi.
 - `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
   eliminazione condivisi da viste e ricerca.
-- `lib/services/agenda_tasks.dart`: flag locali «Mostra in agenda».
+- `lib/services/agenda_tasks.dart`: flag condivisi «Mostra in agenda».
 - `lib/ui/views/agenda_event_sheet.dart` e `agenda_event_editor.dart`:
   dettaglio, creazione, modifica ed eliminazione.
 - `android/app/.../AgendaChannel.java`: query nativa e riduzione ai link.

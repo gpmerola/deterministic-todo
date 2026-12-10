@@ -73,7 +73,8 @@ class _TaskEditorState extends State<TaskEditor> {
   @override
   void initState() {
     super.initState();
-    if (isAndroidPlatform) {
+    // Shared since build 366: the web Calendar shows flagged tasks too.
+    if (isAndroidPlatform || kIsWeb) {
       unawaited(
         agendaLinks.isShown(widget.task).then((shown) {
           if (mounted) setState(() => showInAgenda = shown);
@@ -716,7 +717,7 @@ class _TaskEditorState extends State<TaskEditor> {
                 value: 'history',
                 child: Text('Storico attività'),
               ),
-              if (isAndroidPlatform)
+              if (isAndroidPlatform || kIsWeb)
                 CheckedPopupMenuItem(
                   key: const ValueKey('task-show-in-agenda'),
                   value: 'agenda',

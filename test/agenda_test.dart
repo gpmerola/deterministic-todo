@@ -264,9 +264,12 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final service = AgendaService(db);
-    expect(await service.calendarChoices(), isEmpty);
+    expect(await service.localCalendarChoices(), isEmpty);
     await service.saveCalendarChoices({'slam': false, 'unifi': true});
-    expect(await service.calendarChoices(), {'slam': false, 'unifi': true});
+    expect(await service.localCalendarChoices(), {
+      'slam': false,
+      'unifi': true,
+    });
   });
 
   test('legge come nascosti i calendari scelti con la build 191', () async {
@@ -281,9 +284,9 @@ void main() {
           ),
         );
     final service = AgendaService(db);
-    expect(await service.calendarChoices(), {'gmail': false});
+    expect(await service.localCalendarChoices(), {'gmail': false});
     await service.saveCalendarChoices({'gmail': true});
-    expect(await service.calendarChoices(), {'gmail': true});
+    expect(await service.localCalendarChoices(), {'gmail': true});
   });
 
   testWidgets('mostra gli eventi uniti e filtra i calendari', (tester) async {
@@ -342,7 +345,7 @@ void main() {
     await tester.tap(find.text('Applica'));
     await tester.pumpAndSettle();
     expect(find.text('Cena'), findsNothing);
-    expect(await service.calendarChoices(), {
+    expect(await service.localCalendarChoices(), {
       'kcl': true,
       'gmail': false,
       'slam': true,

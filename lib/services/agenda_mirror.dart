@@ -22,6 +22,7 @@ Map<String, Object?> buildAgendaMirror({
   required String deviceId,
   required String? zoneLabel,
   required Set<String> taskLinks,
+  Set<String> hiddenCalendarIds = const {},
   String? mainCalendarId,
   String? aiCalendarId,
 }) {
@@ -67,6 +68,10 @@ Map<String, Object?> buildAgendaMirror({
           // The web offers editing only where the phone can write.
           'writable': calendar.writable,
           if (calendar.localOnly) 'local': true,
+          // Build 367: every calendar travels, those not shown here
+          // without events, so the web can offer them; it decides what to
+          // show from the shared choices and this flag.
+          if (hiddenCalendarIds.contains(calendar.id)) 'shown': false,
           // «Nuovi eventi in» and the ✨ calendar, as defaults on the web.
           if (calendar.id == mainCalendarId) 'main': true,
           if (calendar.id == aiCalendarId) 'ai': true,
@@ -76,6 +81,17 @@ Map<String, Object?> buildAgendaMirror({
     'events': events,
   };
 }
+
+/// The filter of the web copy (build 366): events hidden one by one and
+/// hidden words travel too, because the web applies those itself from the
+/// shared preferences, so showing an event again there takes effect at
+/// once. Unanswered invitations and holiday calendars stay out as before:
+/// the copy has no reply status and only the shown calendars; when those
+/// filters change on the web the phone sends a new copy if it is open.
+AgendaFilter agendaMirrorFilter(AgendaFilter user) => AgendaFilter(
+  hideUnanswered: user.hideUnanswered,
+  hideHolidays: user.hideHolidays,
+);
 
 /// Sends the phone Agenda to Supabase for the read-only web Agenda: on app
 /// start/resume at most every [minInterval], and right after an Agenda
@@ -115,6 +131,18 @@ class AgendaMirror {
   /// Whether the last successful [upload] sent nothing because the copy on
   /// the server was already identical.
   bool lastSkipped = false;
+
+  /// Whether the last upload sent only the differences (build 367).
+  bool lastDelta = false;
+
+  /// Build 367: per-event fingerprints of the copy last accepted by the
+  /// server, and their digest ([AgendaMirrorEvents]); device-only.
+  static const eventsKey = 'agenda_mirror_events';
+
+  static final _deltaMissing = Expando<bool>();
+
+  static bool isMissingRpc(PostgrestException error) =>
+      error.code == 'PGRST202' || error.code == '42883';
 
   Future<void> uploadIfStale() async {
     final last = _last;
@@ -159,10 +187,15 @@ class AgendaMirror {
       final now = _now();
       final first = CivilDate.fromDateTime(now).addDays(-daysBack);
       const count = daysBack + daysAhead + 1;
-      final days = await service.agendaDays(first, count);
+      final days = await service.agendaDays(
+        first,
+        count,
+        filter: agendaMirrorFilter,
+      );
       final payload = buildAgendaMirror(
         days: days,
-        calendars: await service.shownCalendars(),
+        calendars: await service.calendars(),
+        hiddenCalendarIds: await service.hiddenCalendarIds(),
         first: first,
         count: count,
         deviceId: deviceId,
@@ -183,10 +216,49 @@ class AgendaMirror {
         lastSkipped = true;
         return true;
       }
-      await client.rpc(
-        'replace_agenda_snapshot_v1',
-        params: {'snapshot': payload},
+      final events = AgendaMirrorEvents.of(
+        (payload['events']! as List).cast<Map<String, Object?>>(),
       );
+      final previous = AgendaMirrorEvents.parse(
+        await service.localSetting(eventsKey),
+      );
+      lastDelta = false;
+      final delta = previous == null || _deltaMissing[client] == true
+          ? null
+          : events.deltaFrom(previous);
+      if (delta != null) {
+        try {
+          lastDelta =
+              await client.rpc<bool>(
+                'apply_agenda_snapshot_delta_v1',
+                params: {
+                  'snapshot': {
+                    for (final MapEntry(:key, :value) in payload.entries)
+                      if (key != 'events') key: value,
+                    'upserts': delta.upserts,
+                    'deletes': delta.deletes,
+                    'base_digest': previous!.digest,
+                    'events_digest': events.digest,
+                  },
+                },
+              ) ==
+              true;
+        } on PostgrestException catch (error) {
+          if (!isMissingRpc(error)) rethrow;
+          _deltaMissing[client] = true;
+        }
+      }
+      if (!lastDelta) {
+        // First copy, a server without the delta function, or a copy on
+        // the server that is not the one last sent from here.
+        await client.rpc(
+          'replace_agenda_snapshot_v1',
+          params: {
+            'snapshot': {...payload, 'events_digest': events.digest},
+          },
+        );
+      }
+      await service.saveLocalSetting(eventsKey, events.encode());
       await service.saveLocalSetting(
         fingerprintKey,
         '$hash ${now.toUtc().toIso8601String()}',
@@ -211,4 +283,76 @@ String agendaFailureCode(Object error) {
       ? '_$code'
       : '';
   return 'error_${safeSyncErrorClass(error)}$safeCode';
+}
+
+/// The events of a Calendar copy as `instance_key → fingerprint`, with a
+/// digest of the whole set (build 367). The server keeps the digest of the
+/// copy it holds; a delta applies only over the same digest.
+class AgendaMirrorEvents {
+  AgendaMirrorEvents(this.fingerprints, {this.events = const []})
+    : digest = _digestOf(fingerprints);
+
+  factory AgendaMirrorEvents.of(List<Map<String, Object?>> events) =>
+      AgendaMirrorEvents({
+        for (final event in events)
+          event['instance_key']! as String: sha256
+              .convert(utf8.encode(jsonEncode(event)))
+              .toString()
+              .substring(0, 16),
+      }, events: events);
+
+  /// Null when absent or unreadable: the next copy is sent whole.
+  static AgendaMirrorEvents? parse(String? stored) {
+    if (stored == null) return null;
+    try {
+      final raw = jsonDecode(stored) as Map;
+      final parsed = AgendaMirrorEvents({
+        for (final MapEntry(:key, :value) in (raw['events'] as Map).entries)
+          key as String: value as String,
+      });
+      return parsed.digest == raw['digest'] ? parsed : null;
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  final Map<String, String> fingerprints;
+  final List<Map<String, Object?>> events;
+  final String digest;
+
+  static String _digestOf(Map<String, String> fingerprints) {
+    final keys = fingerprints.keys.toList()..sort();
+    return sha256
+        .convert(
+          utf8.encode(
+            [for (final key in keys) '$key\t${fingerprints[key]}\n'].join(),
+          ),
+        )
+        .toString();
+  }
+
+  String encode() => jsonEncode({'digest': digest, 'events': fingerprints});
+
+  /// Events added or changed since [previous] and keys removed; null when
+  /// the delta would not be smaller than the whole copy.
+  ({List<Map<String, Object?>> upserts, List<String> deletes})? deltaFrom(
+    AgendaMirrorEvents previous,
+  ) {
+    final upserts = [
+      for (final event in events)
+        if (previous.fingerprints[event['instance_key']] !=
+            fingerprints[event['instance_key']])
+          event,
+    ];
+    final deletes = [
+      for (final key in previous.fingerprints.keys)
+        if (!fingerprints.containsKey(key)) key,
+    ]..sort();
+    if (upserts.length + deletes.length >= events.length && events.isNotEmpty) {
+      return null;
+    }
+    return (upserts: upserts, deletes: deletes);
+  }
 }
