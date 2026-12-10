@@ -73,11 +73,16 @@ Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
   RLS attiva su `user_preferences`, riga del registro con l'impronta attesa
   `97383862…39f444` (21 migrazioni). Sul Galaxy con la 366 la riapertura
   senza novità registra `pull_skipped=true`.
-- **Da applicare, su approvazione:** `202612100002_agenda_snapshot_delta.sql`
-  (build 367, file SHA-256 `db4e043c…e35407`, impronta del registro
-  `73082d42…d49ef`). Prima di applicarla il corpo di produzione di
-  `replace_agenda_snapshot_v1` è stato confrontato con quello del repository
-  (identico). Senza, il telefono continua a inviare la copia intera.
+- Copia del Calendario per differenze: `202612100002_agenda_snapshot_delta.sql`
+  applicata in produzione il 10 dicembre 2026 alle 14:49 UTC, su
+  approvazione dell'utente, dal SQL Editor (testo verificato con SHA-256
+  `db4e043c…e35407`; prima il corpo di produzione di
+  `replace_agenda_snapshot_v1` era identico a quello del repository).
+  Verificato: `apply_agenda_snapshot_delta_v1` e `replace_agenda_snapshot_v1`
+  eseguibili da authenticated e non da anon, colonna `events_digest`
+  presente, RLS attiva su `agenda_snapshots` e `agenda_events`, nessun
+  INSERT diretto per authenticated, riga del registro con l'impronta attesa
+  `73082d42…d49ef`.
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
   30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione
