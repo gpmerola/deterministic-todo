@@ -39,7 +39,10 @@ class _MirrorPhone extends _Phone {
   String name = 'Synthetic';
 
   @override
-  Future<List<AgendaCalendar>> shownCalendars() async => [
+  Future<Set<String>> hiddenCalendarIds() async => const {};
+
+  @override
+  Future<List<AgendaCalendar>> calendars() async => [
     AgendaCalendar(
       id: 'c1',
       name: name,

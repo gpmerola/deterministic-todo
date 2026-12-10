@@ -18,7 +18,10 @@ import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
 
 /// Local startup and optional remote startup have independent failure domains.
-/// The caller starts remote services only after the local UI has painted.
+/// Since build 367 the Supabase client opens alongside the local database and
+/// sync starts as soon as both are ready, without waiting for the first frame
+/// (the caller's post-frame [openRemote] joins it). A remote failure never
+/// delays or breaks the local UI.
 class AppRuntime extends ChangeNotifier {
   AppRuntime({
     Future<TaskRepository> Function()? openLocal,
@@ -37,6 +40,7 @@ class AppRuntime extends ChangeNotifier {
   bool _disposed = false;
   Future<void>? _localOpening;
   Future<void>? _remoteOpening;
+  Future<SupabaseClient?>? _clientOpening;
   bool _remoteOpened = false;
 
   Future<void> open() => _localOpening ??= _open();
@@ -46,6 +50,10 @@ class AppRuntime extends ChangeNotifier {
     final diagnostics = DiagnosticLogService.instance.initialize().catchError(
       (Object _) {},
     );
+    // Build 367: the client (session from secure storage) opens while the
+    // local database does; errors surface in [openRemote].
+    final client = _clientOpening = _openRemote();
+    client.ignore();
     try {
       final local = await _openLocal();
       if (_disposed) return;
@@ -67,6 +75,18 @@ class AppRuntime extends ChangeNotifier {
       localError = error;
     }
     if (!_disposed) notifyListeners();
+    // Sync starts as soon as the client is ready, not after the first frame.
+    if (repository != null) unawaited(startRemote());
+  }
+
+  bool _remoteStarted = false;
+
+  /// The automatic first remote start, once; a retry after a failure is
+  /// the user's ([openRemote], «Riprova»).
+  Future<void> startRemote() {
+    if (_remoteStarted) return _remoteOpening ?? Future.value();
+    _remoteStarted = true;
+    return openRemote();
   }
 
   Future<void> openRemote() {
@@ -81,7 +101,10 @@ class AppRuntime extends ChangeNotifier {
     if (!_disposed) notifyListeners();
     SyncService? starting;
     try {
-      final client = await _openRemote();
+      final opening = _clientOpening;
+      _clientOpening = null;
+      // A retry after a failure opens a new client.
+      final client = await (opening ?? _openRemote());
       if (_disposed) return;
       if (client != null) {
         final service = starting = SyncService(repository!.db, client);

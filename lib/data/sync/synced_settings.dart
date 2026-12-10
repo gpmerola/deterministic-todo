@@ -43,6 +43,8 @@ class SyncedSettings {
     'agenda_marked:',
     // «Mostra in agenda» of a task or series (build 366).
     'agenda_task_link:',
+    // Calendars shown, by account and name (build 367).
+    'agenda_calendar_shown:',
   ];
   static const exactKeys = {'agenda_filter_flags'};
 

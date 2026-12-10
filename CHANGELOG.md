@@ -2,6 +2,21 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.151.0 (build 367) · Calendari condivisi e sincronizzazione più leggera
+
+- I calendari visibili sono condivisi tra telefono e Web, riconosciuti per
+  account e nome: nascondere o mostrare un calendario su uno vale anche
+  sull'altro. Le scelte già fatte sul telefono passano al Web da sole. I
+  colori restano per dispositivo.
+- La copia del Calendario per il Web viaggia per differenze: quando cambia
+  un evento il telefono manda solo quello invece di tutta la copia (fino a
+  5000 eventi). Se qualcosa non torna, manda la copia intera come prima.
+- All'avvio la sincronizzazione parte appena il client è pronto, aperto
+  insieme al database locale, senza aspettare il primo disegno della
+  schermata.
+- Migrazioni Supabase: `202612100001_sync_overview_preferences.sql` e
+  `202612100002_agenda_snapshot_delta.sql`.
+
 ## 2.150.0 (build 366) · Calendario sincronizzato nei due sensi
 
 - Mostrare di nuovo sul Web un evento nascosto, o togliere una parola

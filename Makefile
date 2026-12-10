@@ -94,6 +94,7 @@ check-sql:
 	node tools/sql-tests/user_preferences.mjs
 	node tools/sql-tests/agent_api.mjs
 	node tools/sql-tests/sync_overview_preferences.mjs
+	node tools/sql-tests/agenda_snapshot_delta.mjs
 
 .PHONY: build-web
 build-web:

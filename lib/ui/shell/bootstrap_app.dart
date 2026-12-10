@@ -47,7 +47,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
         if (!remoteScheduled) {
           remoteScheduled = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) unawaited(runtime.openRemote());
+            if (mounted) unawaited(runtime.startRemote());
           });
         }
         return TodoApp(

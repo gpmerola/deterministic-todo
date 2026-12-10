@@ -571,6 +571,20 @@ Dalla build 213 anche in background, quando cambia il calendario del
 telefono (vedi «Aggiornamento in background»). Se fallisce, nessun errore
 visibile: riprova al passaggio successivo.
 
+**Per differenze (build 367).** Con la migrazione
+`202612100002_agenda_snapshot_delta.sql` il telefono invia solo gli eventi
+aggiunti o cambiati e le chiavi rimosse, con la RPC atomica
+`apply_agenda_snapshot_delta_v1`. Il telefono tiene in `app_settings`
+(`agenda_mirror_events`, solo locale) un'impronta di 16 caratteri per evento
+e l'impronta dell'insieme; il server conserva quest'ultima in
+`agenda_snapshots.events_digest`. La differenza si applica solo se il server
+ha ancora la copia mandata l'ultima volta da questo telefono; altrimenti
+(server senza la funzione, copia sostituita da un altro telefono o da una
+build più vecchia, primo invio, differenza non più piccola della copia) il
+telefono sostituisce l'intera copia con `replace_agenda_snapshot_v1`, che
+dalla 367 registra anche l'impronta. Il Web e l'API agente leggono le stesse
+tabelle di prima.
+
 **Web** (`WebAgendaService`):
 
 - tutte le viste, il dettaglio, la vista giorno e la ricerca leggono

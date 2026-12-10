@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import 'agenda_links.dart';
 import 'task.dart';
 import 'text_fold.dart';
@@ -168,9 +172,20 @@ String? defaultEventCalendar(
   return null;
 }
 
-/// Calendars left out of the agenda: an explicit choice wins, otherwise the
-/// phone's own visibility setting. With [hideHolidays] every holiday
-/// calendar is left out whatever the choice (build 225).
+/// Prefix of the shared «calendar shown» preferences (build 367).
+const agendaCalendarShownPrefix = 'agenda_calendar_shown:';
+
+/// The shared preference of [calendar]: the same calendar on phone and web
+/// (account and name, not the device's ID), hashed so account addresses
+/// never reach the server.
+String agendaCalendarShownKey(AgendaCalendar calendar) =>
+    '$agendaCalendarShownPrefix${sha256.convert(utf8.encode('${calendar.accountName}\n${calendar.name}')).toString().substring(0, 40)}';
+
+/// Calendars left out of the agenda: a choice shared by the user's devices
+/// wins (build 367, key [agendaCalendarShownKey] in [choices]), then this
+/// device's explicit choice, otherwise the phone's own visibility setting.
+/// With [hideHolidays] every holiday calendar is left out whatever the
+/// choice (build 225).
 Set<String> hiddenAgendaCalendars(
   List<AgendaCalendar> calendars,
   Map<String, bool> choices, {
@@ -178,7 +193,9 @@ Set<String> hiddenAgendaCalendars(
 }) => {
   for (final calendar in calendars)
     if ((hideHolidays && isHolidayCalendar(calendar)) ||
-        !(choices[calendar.id] ?? calendar.visibleBySystem))
+        !(choices[agendaCalendarShownKey(calendar)] ??
+            choices[calendar.id] ??
+            calendar.visibleBySystem))
       calendar.id,
 };
 

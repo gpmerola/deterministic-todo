@@ -13,9 +13,20 @@ tramite Supabase:
 | Evento evidenziato (build 353) | `agenda_marked:<sha256 della chiave evento, 40 caratteri>` | `{"title", "start"}` |
 | «Mostra in agenda» di un'attività (build 366) | `agenda_task_link:task:<id>` o `agenda_task_link:series:<id>` | `1` |
 
-Restano per dispositivo: calendari visibili e colori (gli ID dei calendari
-cambiano da dispositivo a dispositivo), vista scelta, calendario predefinito,
-impostazioni Semble e chiavi.
+| Calendario visibile (build 367) | `agenda_calendar_shown:<sha256 di account e nome, 40 caratteri>` | `1` mostrato, `0` nascosto |
+
+Il calendario visibile è riconosciuto per account e nome, non per l'ID, che
+cambia da dispositivo a dispositivo; la chiave è un'impronta, quindi gli
+indirizzi degli account non arrivano al server. Vince sulla scelta locale per
+ID, che resta come ripiego. Si scrive solo quando una scelta cambia ciò che
+si vede. Al primo avvio con la 367 il telefono condivide una volta le scelte
+che aveva già; il Web no. La copia per il Web porta ora tutti i calendari,
+quelli non mostrati sul telefono con `shown: false` e senza eventi: se il Web
+ne mostra uno, il telefono lo mostra a sua volta e, se aperto, rimanda subito
+la copia con i suoi eventi.
+
+Restano per dispositivo: colori dei calendari, vista scelta, calendario
+predefinito, impostazioni Semble e chiavi.
 
 Dalla build 366 il Calendario Web applica da sé eventi nascosti e parole
 filtrate: la copia del telefono li contiene (vedi `AGENDA.md`, «Cosa entra

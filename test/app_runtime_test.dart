@@ -123,4 +123,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(db.close);
   });
+
+  test('the remote client opens while the local database does', () async {
+    final local = Completer<TaskRepository>();
+    var remoteCalls = 0;
+    final runtime = AppRuntime(
+      openLocal: () => local.future,
+      openRemote: () async {
+        remoteCalls++;
+        return null;
+      },
+    );
+    final opening = runtime.open();
+    await Future<void>.delayed(Duration.zero);
+    expect(remoteCalls, 1, reason: 'build 367: no wait for local or frame');
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    local.complete(TaskRepository(db, deviceId: 'synthetic'));
+    await opening;
+    await runtime.startRemote();
+    // The post-frame start joins: the client is not opened twice.
+    expect(remoteCalls, 1);
+    runtime.dispose();
+    await db.close();
+  });
 }

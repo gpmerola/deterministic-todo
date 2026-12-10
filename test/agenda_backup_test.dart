@@ -134,7 +134,7 @@ void orderTests() {
       deviceId: 'new-phone',
     );
     await backup.restoreSettings(backupSettings);
-    expect(await service.calendarChoices(), {'3': false});
+    expect(await service.localCalendarChoices(), {'3': false});
     expect(await service.lastEventCalendar(), isNull);
 
     // Until KCL is back the next backups still carry its choices.
@@ -160,7 +160,7 @@ void orderTests() {
     // Samsung Email adds KCL back: its choices apply by themselves.
     service.phone = const [google, kclLater];
     expect((await backup.applySetAside()).isEmpty, isTrue);
-    expect(await service.calendarChoices(), {'3': false, '41': true});
+    expect(await service.localCalendarChoices(), {'3': false, '41': true});
     expect(await service.calendarColors(), {'41': '#039BE5'});
     expect(await service.lastEventCalendar(), '41');
   });

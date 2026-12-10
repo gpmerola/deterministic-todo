@@ -167,9 +167,14 @@ class WebAgendaService extends AgendaService {
             // Copies from phones older than build 213 carry no flag.
             writable: row['writable'] as bool? ?? false,
             localOnly: row['local'] as bool? ?? false,
+            // Build 367: calendars not shown on the phone travel too.
+            visibleBySystem: row['shown'] as bool? ?? true,
           ),
     ];
   }
+
+  @override
+  bool get adoptsLocalCalendarChoices => false;
 
   /// Only a calendar the phone already created: the browser cannot.
   @override

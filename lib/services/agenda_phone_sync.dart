@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/sync/synced_settings.dart';
+import '../domain/agenda.dart' show agendaCalendarShownPrefix;
 import '../features/semble/semble.dart';
 import 'agenda_backup.dart';
 import 'agenda_mirror.dart';
@@ -140,15 +141,18 @@ class AgendaPhoneSync {
   /// wait for the next start or background run (build 366). An unchanged
   /// copy costs no network.
   void _preferencesChanged() {
-    if (mirrorAffectedBy(SyncedSettings.remoteChanges.value)) {
-      unawaited(changed());
+    final keys = SyncedSettings.remoteChanges.value;
+    if (keys.any((key) => key.startsWith(agendaCalendarShownPrefix))) {
+      service.lastChoices = null;
     }
+    if (mirrorAffectedBy(keys)) unawaited(changed());
   }
 
   /// Remote preference changes that alter the web copy.
   static bool mirrorAffectedBy(Set<String> keys) => keys.any(
     (key) =>
         key == AgendaService.filterFlagsKey ||
-        key.startsWith(AgendaTaskLinks.prefix),
+        key.startsWith(AgendaTaskLinks.prefix) ||
+        key.startsWith(agendaCalendarShownPrefix),
   );
 }

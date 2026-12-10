@@ -226,10 +226,14 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   /// device (builds 352, 366).
   void _preferencesChanged() {
     final keys = SyncedSettings.remoteChanges.value;
+    if (keys.any((key) => key.startsWith(agendaCalendarShownPrefix))) {
+      widget.service.lastChoices = null;
+    }
     if (keys.any(
       (key) =>
           key.startsWith(AgendaService.hiddenEventPrefix) ||
           key.startsWith(AgendaTaskLinks.prefix) ||
+          key.startsWith(agendaCalendarShownPrefix) ||
           key == AgendaService.filterFlagsKey,
     )) {
       unawaited(_load(changed: false));

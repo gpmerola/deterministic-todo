@@ -140,6 +140,13 @@ class AgendaService {
   Future<void> retryRequest(String id) async {}
 
   /// Calendars shown in Agenda (choices applied), from memory or storage.
+  /// Calendars not shown here (choices, system setting, holidays).
+  Future<Set<String>> hiddenCalendarIds() async => hiddenAgendaCalendars(
+    lastCalendars ?? await calendars(),
+    lastChoices ?? await calendarChoices(),
+    hideHolidays: (lastFilter ?? await filter()).hideHolidays,
+  );
+
   Future<List<AgendaCalendar>> shownCalendars() async {
     final all = lastCalendars ?? await calendars();
     final hidden = hiddenAgendaCalendars(
@@ -376,8 +383,51 @@ class AgendaService {
         );
   }
 
-  Future<Map<String, bool>> calendarChoices() async =>
-      lastChoices = await _readChoices();
+  /// This device's own choices by calendar ID, without the shared ones.
+  Future<Map<String, bool>> localCalendarChoices() => _readChoices();
+
+  /// This device's choices by calendar ID plus the shared ones by
+  /// [agendaCalendarShownKey] (build 367); [hiddenAgendaCalendars] reads both.
+  Future<Map<String, bool>> calendarChoices() async {
+    final local = await _readChoices();
+    final shared = await _synced.readPrefix(agendaCalendarShownPrefix);
+    if (adoptsLocalCalendarChoices && local.isNotEmpty) {
+      await _adoptCalendarChoices(local, shared);
+    }
+    return lastChoices = {
+      ...local,
+      for (final MapEntry(:key, :value) in shared.entries) key: value == '1',
+    };
+  }
+
+  /// The phone shares the choices it made before build 367, once, so the
+  /// web starts from what the phone shows. The web does not: its own old
+  /// choices were made over the phone's copy.
+  bool get adoptsLocalCalendarChoices => true;
+
+  static const _calendarChoicesAdoptedKey = 'agenda_calendar_shown_adopted';
+
+  Future<void> _adoptCalendarChoices(
+    Map<String, bool> local,
+    Map<String, String> shared,
+  ) async {
+    final calendarList = lastCalendars;
+    if (calendarList == null) return; // Next time, without a provider query.
+    if (await localSetting(_calendarChoicesAdoptedKey) != null) return;
+    final adopted = <String, String?>{};
+    for (final calendar in calendarList) {
+      final choice = local[calendar.id];
+      final key = agendaCalendarShownKey(calendar);
+      if (choice != null && !shared.containsKey(key)) {
+        adopted[key] = choice ? '1' : '0';
+      }
+    }
+    await _synced.writeAll(adopted);
+    shared.addAll({
+      for (final MapEntry(:key, :value) in adopted.entries) key: value!,
+    });
+    await saveLocalSetting(_calendarChoicesAdoptedKey, '1');
+  }
 
   Future<Map<String, bool>> _readChoices() async {
     final rows =
@@ -407,9 +457,33 @@ class AgendaService {
     }
   }
 
-  Future<void> saveCalendarChoices(Map<String, bool> choices) {
-    lastChoices = Map.of(choices);
-    return _saveChoices(choices);
+  /// Saves this device's choices by ID and shares those that change what is
+  /// shown (build 367): the other devices follow.
+  Future<void> saveCalendarChoices(Map<String, bool> choices) async {
+    final byId = {
+      for (final MapEntry(:key, :value) in choices.entries)
+        if (!key.startsWith(agendaCalendarShownPrefix)) key: value,
+    };
+    final before = lastChoices ?? await calendarChoices();
+    final shared = <String, String?>{};
+    for (final calendar in lastCalendars ?? const <AgendaCalendar>[]) {
+      final choice = byId[calendar.id];
+      if (choice == null) continue;
+      final key = agendaCalendarShownKey(calendar);
+      final current =
+          before[key] ?? before[calendar.id] ?? calendar.visibleBySystem;
+      if (choice != current || before.containsKey(key)) {
+        if (before[key] != choice) shared[key] = choice ? '1' : '0';
+      }
+    }
+    lastChoices = {
+      for (final MapEntry(:key, :value) in before.entries)
+        if (key.startsWith(agendaCalendarShownPrefix)) key: value,
+      ...byId,
+      for (final MapEntry(:key, :value) in shared.entries) key: value == '1',
+    };
+    await _saveChoices(byId);
+    await _synced.writeAll(shared);
   }
 
   Future<void> _saveChoices(Map<String, bool> choices) => _database

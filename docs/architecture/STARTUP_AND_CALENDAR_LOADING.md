@@ -2,9 +2,13 @@
 
 ## Confini
 
-- `services/app_runtime.dart` apre il repository locale; avvia Supabase
-  separatamente dopo il primo frame dell'interfaccia locale. Diagnostica e
-  sincronizzazione non bloccano la disponibilità delle attività.
+- `services/app_runtime.dart` apre il repository locale e, dalla build 367,
+  nello stesso momento il client Supabase (sessione dal secure storage); la
+  sincronizzazione parte appena entrambi sono pronti, senza aspettare il primo
+  frame (`startRemote`, una volta sola; la chiamata post-frame di
+  `bootstrap_app.dart` vi si unisce). Diagnostica e sincronizzazione non
+  bloccano la disponibilità delle attività; un fallimento remoto si riprova
+  solo con **Riprova**.
 - `ui/shell/bootstrap_app.dart` conserva la stessa shell quando arrivano client
   e servizio remoto. Un fallimento remoto mostra una spiegazione e **Riprova**;
   un fallimento SQLite resta bloccante, senza ripiegare su un archivio vuoto.
