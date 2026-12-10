@@ -59,7 +59,8 @@ rete. Dalla build 364 il trigger parte dopo 30 secondi senza altre modifiche e
 al più 2 minuti dopo la prima (`CHANGE_QUIET_MS`, `CHANGE_MAX_DELAY_MS`;
 prima 1–5 secondi): una raffica di sincronizzazione Google produce un solo
 risveglio. Gli allarmi già armati e il job giornaliero non dipendono da questo
-ritardo. Perché l'attesa non faccia perdere un avviso, il job annota l'istante
+ritardo. Un job in coda creato da una build precedente con altri ritardi viene
+sostituito al primo `schedule` (`current`). Perché l'attesa non faccia perdere un avviso, il job annota l'istante
 in cui è partito (`noteProviderChange`): il piano successivo considera non
 retroattivo un avviso scaduto fino a 2 minuti prima (tetto 3 minuti per
 l'avvio del motore headless) e lo emette subito. Il segno viene consumato solo

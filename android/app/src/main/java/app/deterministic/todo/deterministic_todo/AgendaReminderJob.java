@@ -24,9 +24,16 @@ public final class AgendaReminderJob extends JobService {
     private static ComponentName component(Context c) { return new ComponentName(c, AgendaReminderJob.class); }
     static void schedule(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(CHANGED) == null) content(c);
+        JobInfo pending = jobs.getPendingJob(CHANGED);
+        // An update keeps the job queued by the previous build: replace it
+        // when its batch delays differ (build 364).
+        if (pending == null || !current(pending.getTriggerContentUpdateDelay(),
+                pending.getTriggerContentMaxDelay())) content(c);
         if (jobs.getPendingJob(DAILY) == null) jobs.schedule(new JobInfo.Builder(DAILY, component(c))
             .setPeriodic(TimeUnit.DAYS.toMillis(1)).setPersisted(true).build());
+    }
+    static boolean current(long updateDelay, long maxDelay) {
+        return updateDelay == CHANGE_QUIET_MS && maxDelay == CHANGE_MAX_DELAY_MS;
     }
     private static void content(Context c) {
         c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(CHANGED, component(c))

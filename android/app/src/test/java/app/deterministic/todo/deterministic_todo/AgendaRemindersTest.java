@@ -19,6 +19,11 @@ public final class AgendaRemindersTest {
         assertTrue(AgendaReminderJob.CHANGE_QUIET_MS < AgendaReminderJob.CHANGE_MAX_DELAY_MS);
         assertTrue(AgendaReminders.GRACE_CAP_MS > AgendaReminderJob.CHANGE_MAX_DELAY_MS);
     }
+    @Test public void jobQueuedByAnOlderBuildIsReplaced() {
+        assertFalse(AgendaReminderJob.current(1_000, 5_000));
+        assertFalse(AgendaReminderJob.current(30_000, 5_000));
+        assertTrue(AgendaReminderJob.current(30_000, 120_000));
+    }
     @Test public void reminderThatFellDueDuringTheBatchIsKept() {
         long now = 1_000_000;
         // Event created 31 min before it starts; the batch ran 90 s later.
