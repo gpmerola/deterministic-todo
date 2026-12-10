@@ -136,5 +136,7 @@ Nessun messaggio di eccezione contenente dati viene esposto nell'interfaccia.
 Verifiche: `test/agenda_day_retry_test.dart`, `test/search_state_test.dart`.
 Misure Android riproducibili: `tools/device_performance.py` (package di
 validazione separato, nessun accesso al database operativo); con
-`--scenario calendar` misura solo lo scorrimento della Settimana
-([esiti](../diagnostics/2026-10-13-calendar-week-build.md)).
+`--scenario calendar` misura solo lo scorrimento della Settimana, fra due
+pagine e, dalla build 365, su settimane nuove con pause
+([esiti](../diagnostics/2026-10-13-calendar-week-build.md),
+[build 365](../diagnostics/2026-12-10-week-page-365.md)).

@@ -73,6 +73,9 @@ in cinque minuti, ciascuna sotto 1 s.
 
 ## Ottimizzazioni proposte, per impatto (non implementate)
 
+Aggiornamento: le prime due sono nella build 365
+([misure](2026-12-10-week-page-365.md)).
+
 1. **Cambio pagina della Settimana.** Mediana build p95 57 ms, tre o più
    frame persi a ogni cambio. Ritentare il disegno di ogni evento in un solo
    elemento della build 269 (circa il 60% in meno) misurando le parole con lo

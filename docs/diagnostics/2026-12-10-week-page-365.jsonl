@@ -1,0 +1,55 @@
+{"run": "before", "phase": "harness_android_launch", "WaitTime": 542}
+{"run": "before", "phase": "harness_first_frame", "duration_us": 398600}
+{"run": "before", "phase": "calendar_scroll", "sample": 0, "events_per_day": 12, "frames": 72, "build_max_us": 92298, "raster_max_us": 54343, "build_p95_us": 49545, "raster_p95_us": 7666, "frames_over_16ms": 12, "frames_over_8ms": 17}
+{"run": "before", "phase": "calendar_scroll", "sample": 1, "events_per_day": 12, "frames": 101, "build_max_us": 38544, "raster_max_us": 9105, "build_p95_us": 21853, "raster_p95_us": 8174, "frames_over_16ms": 6, "frames_over_8ms": 11}
+{"run": "before", "phase": "calendar_scroll", "sample": 2, "events_per_day": 12, "frames": 82, "build_max_us": 98212, "raster_max_us": 18942, "build_p95_us": 62098, "raster_p95_us": 13312, "frames_over_16ms": 7, "frames_over_8ms": 78}
+{"run": "before", "phase": "calendar_scroll", "sample": 3, "events_per_day": 12, "frames": 85, "build_max_us": 93619, "raster_max_us": 18710, "build_p95_us": 60655, "raster_p95_us": 11680, "frames_over_16ms": 7, "frames_over_8ms": 82}
+{"run": "before", "phase": "calendar_scroll", "sample": 4, "events_per_day": 12, "frames": 83, "build_max_us": 96060, "raster_max_us": 20417, "build_p95_us": 60292, "raster_p95_us": 13384, "frames_over_16ms": 8, "frames_over_8ms": 80}
+{"run": "before", "phase": "calendar_scroll", "sample": 5, "events_per_day": 12, "frames": 79, "build_max_us": 79418, "raster_max_us": 15314, "build_p95_us": 63195, "raster_p95_us": 12439, "frames_over_16ms": 6, "frames_over_8ms": 78}
+{"run": "before", "phase": "calendar_scroll", "sample": 6, "events_per_day": 12, "frames": 79, "build_max_us": 98889, "raster_max_us": 16791, "build_p95_us": 65293, "raster_p95_us": 13953, "frames_over_16ms": 7, "frames_over_8ms": 78}
+{"run": "before", "phase": "calendar_scroll", "sample": 7, "events_per_day": 12, "frames": 83, "build_max_us": 98026, "raster_max_us": 18980, "build_p95_us": 60908, "raster_p95_us": 12811, "frames_over_16ms": 7, "frames_over_8ms": 77}
+{"run": "before", "phase": "calendar_scroll", "sample": 8, "events_per_day": 12, "frames": 82, "build_max_us": 87707, "raster_max_us": 18692, "build_p95_us": 61940, "raster_p95_us": 14190, "frames_over_16ms": 8, "frames_over_8ms": 81}
+{"run": "before", "phase": "calendar_scroll", "sample": 9, "events_per_day": 12, "frames": 82, "build_max_us": 96988, "raster_max_us": 29466, "build_p95_us": 61909, "raster_p95_us": 12500, "frames_over_16ms": 8, "frames_over_8ms": 78}
+{"run": "before", "phase": "calendar_fresh", "sample": 0, "events_per_day": 12, "frames": 64, "build_max_us": 105562, "raster_max_us": 20259, "build_p95_us": 99286, "raster_p95_us": 19314, "frames_over_16ms": 16, "frames_over_8ms": 64}
+{"run": "before", "phase": "calendar_fresh", "sample": 1, "events_per_day": 12, "frames": 59, "build_max_us": 107861, "raster_max_us": 21391, "build_p95_us": 104728, "raster_p95_us": 18330, "frames_over_16ms": 16, "frames_over_8ms": 59}
+{"run": "before", "phase": "calendar_fresh", "sample": 2, "events_per_day": 12, "frames": 59, "build_max_us": 104940, "raster_max_us": 24716, "build_p95_us": 103895, "raster_p95_us": 19556, "frames_over_16ms": 16, "frames_over_8ms": 59}
+{"run": "before", "phase": "calendar_fresh", "sample": 3, "events_per_day": 12, "frames": 58, "build_max_us": 118772, "raster_max_us": 30127, "build_p95_us": 103722, "raster_p95_us": 20133, "frames_over_16ms": 18, "frames_over_8ms": 58}
+{"run": "before", "phase": "calendar_fresh", "sample": 4, "events_per_day": 12, "frames": 62, "build_max_us": 116503, "raster_max_us": 29112, "build_p95_us": 100259, "raster_p95_us": 17741, "frames_over_16ms": 17, "frames_over_8ms": 60}
+{"run": "before", "phase": "complete", "result": "PASS"}
+{"run": "after1", "phase": "harness_android_launch", "TotalTime": 1056}
+{"run": "after1", "phase": "harness_android_launch", "WaitTime": 1061}
+{"run": "after1", "phase": "harness_first_frame", "duration_us": 272352}
+{"run": "after1", "phase": "calendar_scroll", "sample": 0, "events_per_day": 12, "frames": 101, "build_max_us": 38516, "raster_max_us": 11581, "build_p95_us": 12405, "raster_p95_us": 5164, "frames_over_16ms": 3, "frames_over_8ms": 9}
+{"run": "after1", "phase": "calendar_scroll", "sample": 1, "events_per_day": 12, "frames": 94, "build_max_us": 75992, "raster_max_us": 34291, "build_p95_us": 19123, "raster_p95_us": 7651, "frames_over_16ms": 7, "frames_over_8ms": 8}
+{"run": "after1", "phase": "calendar_scroll", "sample": 2, "events_per_day": 12, "frames": 100, "build_max_us": 66369, "raster_max_us": 7592, "build_p95_us": 20083, "raster_p95_us": 5548, "frames_over_16ms": 5, "frames_over_8ms": 8}
+{"run": "after1", "phase": "calendar_scroll", "sample": 3, "events_per_day": 12, "frames": 102, "build_max_us": 29295, "raster_max_us": 24197, "build_p95_us": 18578, "raster_p95_us": 6298, "frames_over_16ms": 8, "frames_over_8ms": 11}
+{"run": "after1", "phase": "calendar_scroll", "sample": 4, "events_per_day": 12, "frames": 99, "build_max_us": 53204, "raster_max_us": 25787, "build_p95_us": 25612, "raster_p95_us": 10543, "frames_over_16ms": 7, "frames_over_8ms": 19}
+{"run": "after1", "phase": "calendar_scroll", "sample": 6, "events_per_day": 12, "frames": 96, "build_max_us": 68592, "raster_max_us": 15706, "build_p95_us": 18734, "raster_p95_us": 7344, "frames_over_16ms": 6, "frames_over_8ms": 10}
+{"run": "after1", "phase": "calendar_scroll", "sample": 7, "events_per_day": 12, "frames": 103, "build_max_us": 27982, "raster_max_us": 25547, "build_p95_us": 18330, "raster_p95_us": 7505, "frames_over_16ms": 7, "frames_over_8ms": 10}
+{"run": "after1", "phase": "calendar_scroll", "sample": 8, "events_per_day": 12, "frames": 101, "build_max_us": 65655, "raster_max_us": 12553, "build_p95_us": 18197, "raster_p95_us": 6587, "frames_over_16ms": 6, "frames_over_8ms": 9}
+{"run": "after1", "phase": "calendar_scroll", "sample": 9, "events_per_day": 12, "frames": 99, "build_max_us": 49906, "raster_max_us": 20743, "build_p95_us": 18316, "raster_p95_us": 5861, "frames_over_16ms": 7, "frames_over_8ms": 9}
+{"run": "after1", "phase": "calendar_fresh", "sample": 0, "events_per_day": 12, "frames": 100, "build_max_us": 34703, "raster_max_us": 10860, "build_p95_us": 30921, "raster_p95_us": 9595, "frames_over_16ms": 11, "frames_over_8ms": 16}
+{"run": "after1", "phase": "calendar_fresh", "sample": 1, "events_per_day": 12, "frames": 91, "build_max_us": 86474, "raster_max_us": 21791, "build_p95_us": 35293, "raster_p95_us": 12607, "frames_over_16ms": 14, "frames_over_8ms": 24}
+{"run": "after1", "phase": "calendar_fresh", "sample": 2, "events_per_day": 12, "frames": 91, "build_max_us": 62948, "raster_max_us": 41443, "build_p95_us": 34504, "raster_p95_us": 14495, "frames_over_16ms": 14, "frames_over_8ms": 22}
+{"run": "after1", "phase": "calendar_fresh", "sample": 3, "events_per_day": 12, "frames": 94, "build_max_us": 66823, "raster_max_us": 15086, "build_p95_us": 34367, "raster_p95_us": 8730, "frames_over_16ms": 12, "frames_over_8ms": 15}
+{"run": "after1", "phase": "calendar_fresh", "sample": 4, "events_per_day": 12, "frames": 90, "build_max_us": 56310, "raster_max_us": 29730, "build_p95_us": 45782, "raster_p95_us": 9668, "frames_over_16ms": 13, "frames_over_8ms": 20}
+{"run": "after1", "phase": "complete", "result": "PASS"}
+{"run": "after2", "phase": "harness_android_launch", "TotalTime": 912}
+{"run": "after2", "phase": "harness_android_launch", "WaitTime": 923}
+{"run": "after2", "phase": "harness_first_frame", "duration_us": 130819}
+{"run": "after2", "phase": "calendar_scroll", "sample": 0, "events_per_day": 12, "frames": 104, "build_max_us": 38559, "raster_max_us": 26360, "build_p95_us": 11893, "raster_p95_us": 8143, "frames_over_16ms": 5, "frames_over_8ms": 11}
+{"run": "after2", "phase": "calendar_scroll", "sample": 1, "events_per_day": 12, "frames": 99, "build_max_us": 42204, "raster_max_us": 21774, "build_p95_us": 22394, "raster_p95_us": 11688, "frames_over_16ms": 6, "frames_over_8ms": 90}
+{"run": "after2", "phase": "calendar_scroll", "sample": 2, "events_per_day": 12, "frames": 100, "build_max_us": 32652, "raster_max_us": 29356, "build_p95_us": 27421, "raster_p95_us": 18102, "frames_over_16ms": 8, "frames_over_8ms": 90}
+{"run": "after2", "phase": "calendar_scroll", "sample": 3, "events_per_day": 12, "frames": 101, "build_max_us": 28674, "raster_max_us": 22991, "build_p95_us": 24627, "raster_p95_us": 13910, "frames_over_16ms": 6, "frames_over_8ms": 92}
+{"run": "after2", "phase": "calendar_scroll", "sample": 4, "events_per_day": 12, "frames": 99, "build_max_us": 60359, "raster_max_us": 15257, "build_p95_us": 29385, "raster_p95_us": 12945, "frames_over_16ms": 6, "frames_over_8ms": 96}
+{"run": "after2", "phase": "calendar_scroll", "sample": 5, "events_per_day": 12, "frames": 102, "build_max_us": 30811, "raster_max_us": 24228, "build_p95_us": 27349, "raster_p95_us": 12161, "frames_over_16ms": 7, "frames_over_8ms": 98}
+{"run": "after2", "phase": "calendar_scroll", "sample": 6, "events_per_day": 12, "frames": 101, "build_max_us": 29700, "raster_max_us": 21468, "build_p95_us": 26605, "raster_p95_us": 12099, "frames_over_16ms": 7, "frames_over_8ms": 100}
+{"run": "after2", "phase": "calendar_scroll", "sample": 7, "events_per_day": 12, "frames": 100, "build_max_us": 32990, "raster_max_us": 20973, "build_p95_us": 28976, "raster_p95_us": 12440, "frames_over_16ms": 8, "frames_over_8ms": 97}
+{"run": "after2", "phase": "calendar_scroll", "sample": 8, "events_per_day": 12, "frames": 102, "build_max_us": 32926, "raster_max_us": 24083, "build_p95_us": 19640, "raster_p95_us": 11120, "frames_over_16ms": 7, "frames_over_8ms": 62}
+{"run": "after2", "phase": "calendar_scroll", "sample": 9, "events_per_day": 12, "frames": 102, "build_max_us": 29965, "raster_max_us": 19926, "build_p95_us": 27478, "raster_p95_us": 12679, "frames_over_16ms": 7, "frames_over_8ms": 96}
+{"run": "after2", "phase": "calendar_fresh", "sample": 0, "events_per_day": 12, "frames": 93, "build_max_us": 45621, "raster_max_us": 18901, "build_p95_us": 33763, "raster_p95_us": 17092, "frames_over_16ms": 16, "frames_over_8ms": 93}
+{"run": "after2", "phase": "calendar_fresh", "sample": 1, "events_per_day": 12, "frames": 91, "build_max_us": 41571, "raster_max_us": 20870, "build_p95_us": 34631, "raster_p95_us": 17819, "frames_over_16ms": 16, "frames_over_8ms": 91}
+{"run": "after2", "phase": "calendar_fresh", "sample": 2, "events_per_day": 12, "frames": 90, "build_max_us": 41357, "raster_max_us": 41315, "build_p95_us": 35144, "raster_p95_us": 17505, "frames_over_16ms": 17, "frames_over_8ms": 90}
+{"run": "after2", "phase": "calendar_fresh", "sample": 3, "events_per_day": 12, "frames": 100, "build_max_us": 64314, "raster_max_us": 28912, "build_p95_us": 24809, "raster_p95_us": 10789, "frames_over_16ms": 14, "frames_over_8ms": 57}
+{"run": "after2", "phase": "calendar_fresh", "sample": 4, "events_per_day": 12, "frames": 94, "build_max_us": 47003, "raster_max_us": 22533, "build_p95_us": 32435, "raster_p95_us": 17183, "frames_over_16ms": 16, "frames_over_8ms": 88}
+{"run": "after2", "phase": "complete", "result": "PASS"}

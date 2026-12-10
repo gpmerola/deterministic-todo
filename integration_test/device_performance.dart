@@ -19,7 +19,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// `calendar`: only the week-view scroll, ten samples, no backup fixtures.
+/// `calendar`: only the week-view scroll (ten alternating samples, then five
+/// over fresh weeks with rests), no backup fixtures.
 const scenario = String.fromEnvironment(
   'TODO_PERF_SCENARIO',
   defaultValue: 'all',
@@ -60,6 +61,11 @@ class _BenchmarkState extends State<_Benchmark> {
   int? endUs;
   int revision = 0;
   bool running = true;
+
+  /// `calendar_fresh` (build 365): every week has titles never seen, and
+  /// the in-memory preview is available, as when the Calendar has already
+  /// read the month; pages rest between swipes, as a person does.
+  bool fresh = false;
   List<AgendaDay> days(CivilDate first, int count) => [
     for (var d = 0; d < count; d++)
       AgendaDay(first.addDays(d), [
@@ -67,7 +73,9 @@ class _BenchmarkState extends State<_Benchmark> {
           AgendaEntry(
             instanceId: '${first.addDays(d)}-$i',
             calendarIds: const ['synthetic'],
-            title: 'Synthetic event $i',
+            title: fresh
+                ? 'Synthetic ${first.addDays(d)} event $i'
+                : 'Synthetic event $i',
             start: first.addDays(d).asLocalDate.add(Duration(hours: 7 + i)),
             end: first
                 .addDays(d)
@@ -158,6 +166,27 @@ class _BenchmarkState extends State<_Benchmark> {
           'events_per_day': 12,
           ...await end(),
         });
+      }
+      if (calendarOnly) {
+        setState(() => fresh = true);
+        await Future<void>.delayed(const Duration(seconds: 1));
+        for (var sample = 0; sample < 5; sample++) {
+          begin();
+          for (var i = 0; i < 6; i++) {
+            await pages.animateToPage(
+              pages.page!.round() + 1,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.linear,
+            );
+            await Future<void>.delayed(const Duration(milliseconds: 700));
+          }
+          emit({
+            'phase': 'calendar_fresh',
+            'sample': sample,
+            'events_per_day': 12,
+            ...await end(),
+          });
+        }
       }
       for (final count in calendarOnly ? <int>[] : [100, 1000, 10000]) {
         final folder = await Directory.systemTemp.createTemp('todo-synthetic-');
@@ -265,7 +294,7 @@ class _BenchmarkState extends State<_Benchmark> {
       revision: revision,
       controller: pages,
       loadDays: (first, count) async => days(first, count),
-      peekDays: (_, _) => null,
+      peekDays: (first, count) => fresh ? days(first, count) : null,
       colors: const {},
       onOpenDay: (_) {},
       onOpen: (_) async {},

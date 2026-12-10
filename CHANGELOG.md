@@ -2,6 +2,17 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.149.0 (build 365) · Settimana più fluida
+
+- Il cambio pagina della Settimana e di 3 giorni costa circa due terzi in
+  meno sul Galaxy: orario e titolo di ogni evento sono disegnati da un solo
+  elemento che riusa il testo già impaginato. L'aspetto è identico pixel per
+  pixel, a capo dei titoli compresi.
+- A pagina ferma Todo prepara in anticipo il testo della settimana
+  precedente e della successiva, un giorno alla volta e solo con i dati già
+  in memoria: nessuna lettura in più dal calendario del telefono.
+- Nessuna modifica a database, sincronizzazione o permessi.
+
 ## 2.148.0 (build 364) · Promemoria con meno risvegli
 
 - Il controllo dei promemoria dopo una modifica del calendario di sistema

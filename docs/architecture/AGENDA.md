@@ -109,6 +109,12 @@ quell'account non compare; non esiste un aggiramento lato app.
   bloccato da immagini di riferimento (`test/agenda_week_golden_test.dart`,
   build 270), generate su macOS: le verifica `make check` sul Mac, mentre
   la CI Linux le salta perché vi rasterizza il testo in modo diverso.
+  Dalla build 365 orario e titolo di ogni blocco sono disegnati da un solo
+  elemento (`agenda_event_label.dart`) che riusa i paragrafi già impaginati
+  fra una pagina e l'altra, con lo stesso aspetto della 268 pixel per
+  pixel; a pagina ferma la settimana precedente e la successiva vengono
+  impaginate in anticipo, un giorno per passo, solo dai dati già in
+  memoria ([misure](../diagnostics/2026-12-10-week-page-365.md)).
 - **2 settimane (build 201, predefinita).** Due settimane dal lunedì riempiono
   lo schermo, così ogni giorno ha spazio per più eventi, con l'ora d'inizio
   davanti al titolo. Scorrendo in verticale si passa alla quindicina
@@ -1182,7 +1188,8 @@ esplicito; nessun dato evento cambia. Test: `test/agenda_maps_link_test.dart`.
 - `lib/ui/views/agenda_chip.dart`: voce di cella e iniziali dei giorni comuni alle griglie (la vista Mese è stata eliminata nella build 306).
 - `lib/ui/views/agenda_day_view.dart`: vista giorno in scala.
 - `lib/ui/views/agenda_weeks_view.dart`: vista a 2 settimane.
-- `lib/ui/views/agenda_week_view.dart`: vista settimana a colonne.
+- `lib/ui/views/agenda_week_view.dart`: vista settimana a colonne;
+  `agenda_event_label.dart` disegna orario e titolo dei blocchi.
 - `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
   eliminazione condivisi da viste e ricerca.
 - `lib/services/agenda_tasks.dart`: flag locali «Mostra in agenda».
