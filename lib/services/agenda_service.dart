@@ -583,7 +583,10 @@ class AgendaService {
         'hidden_events': [],
       }).copyWith(hiddenEvents: List.unmodifiable(hidden));
     } on TypeError {
-      return lastFilter = AgendaFilter(hiddenEvents: List.unmodifiable(hidden));
+      return lastFilter = AgendaFilter(
+        hiddenEvents: List.unmodifiable(hidden),
+        hideSembleAdmin: true,
+      );
     }
   }
 
@@ -599,6 +602,7 @@ class AgendaService {
       'hide_unanswered': f.hideUnanswered,
       'words': f.hiddenWords,
       'hide_holidays': f.hideHolidays,
+      'hide_semble_admin': f.hideSembleAdmin,
     };
     final nextFlags = jsonEncode(flagsOf(next));
     if (force || nextFlags != jsonEncode(flagsOf(previous))) {
@@ -626,6 +630,7 @@ class AgendaService {
     'hide_unanswered': filter.hideUnanswered,
     'words': filter.hiddenWords,
     'hide_holidays': filter.hideHolidays,
+    'hide_semble_admin': filter.hideSembleAdmin,
     'hidden_events': [
       for (final hidden in filter.hiddenEvents) hidden.toJson(),
     ],
@@ -641,6 +646,8 @@ class AgendaService {
         ],
         // Absent in filters saved before build 225: on.
         hideHolidays: decoded['hide_holidays'] as bool? ?? true,
+        // Absent before build 369: on, as asked by the user.
+        hideSembleAdmin: decoded['hide_semble_admin'] as bool? ?? true,
         hiddenEvents: [
           for (final value in decoded['hidden_events'] as List? ?? const [])
             ?HiddenAgendaEvent.fromJson(value),

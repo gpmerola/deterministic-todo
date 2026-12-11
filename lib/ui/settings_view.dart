@@ -12,6 +12,7 @@ class SettingsView extends StatelessWidget {
     this.autoBackup,
     this.cloudBackup,
     this.earnings,
+    this.agendaService,
     super.key,
   });
 
@@ -21,6 +22,11 @@ class SettingsView extends StatelessWidget {
   /// Android with an account: daily copies in Supabase.
   final CloudBackupService? cloudBackup;
   final PrivateEarningsService? earnings;
+
+  /// Calendar filter holding the Semble «hide admin items» flag.
+  /// Read only when Semble's page opens: building the service needs
+  /// the platform calendar or the Supabase client.
+  final AgendaService Function()? agendaService;
 
   final TaskRepository repository;
   final Future<void> Function() checkForUpdates;
@@ -424,6 +430,18 @@ class SettingsView extends StatelessWidget {
                 builder: (_) => SembleSettingsView(
                   settings: SembleSettings(),
                   layer: SembleLayer.shared,
+                  hideAdmin: agendaService == null
+                      ? null
+                      : () async =>
+                            (await agendaService!().filter()).hideSembleAdmin,
+                  setHideAdmin: agendaService == null
+                      ? null
+                      : (hide) async {
+                          final service = agendaService!();
+                          await service.saveFilter(
+                            (await service.filter()).withSembleAdmin(hide),
+                          );
+                        },
                 ),
               ),
             ),

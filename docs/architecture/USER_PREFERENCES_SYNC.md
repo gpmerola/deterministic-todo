@@ -8,7 +8,7 @@ tramite Supabase:
 |---|---|---|
 | Routine serale | `evening_routine:<seriesId o taskId>` | `1` |
 | Evento nascosto nel Calendario | `agenda_hidden:<sha256 della chiave evento, 40 caratteri>` | JSON di `HiddenAgendaEvent` |
-| Filtri del Calendario | `agenda_filter_flags` | `{"hide_unanswered", "words", "hide_holidays"}` |
+| Filtri del Calendario | `agenda_filter_flags` | `{"hide_unanswered", "words", "hide_holidays", "hide_semble_admin"}` |
 | Bordo ambra tolto | `semble_ignored:<sembleOverlapKey>` | fine dell'occorrenza in ms |
 | Evento evidenziato (build 353) | `agenda_marked:<sha256 della chiave evento, 40 caratteri>` | `{"title", "start"}` |
 | «Mostra in agenda» di un'attività (build 366) | `agenda_task_link:task:<id>` o `agenda_task_link:series:<id>` | `1` |

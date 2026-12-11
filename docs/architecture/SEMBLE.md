@@ -112,6 +112,28 @@ riaccendendolo.
 Sezioni spostate senza modifiche da [AGENDA](AGENDA.md) l'8 dicembre 2026,
 dalla build più recente: dove due sezioni divergono vale la più recente.
 
+### Ricette ripetute e document fee nascoste — build 369
+
+Richiesta dell'utente dell'11 dicembre 2026: le voci amministrative non
+occupano il Calendario ma restano nei conteggi. `isSembleAdminTitle`
+(`lib/domain/agenda.dart`) riconosce dal titolo, senza distinzione di
+maiuscole e al plurale, «Repeat prescription» e «Document fee».
+`AgendaFilter.hideSembleAdmin` (flag `hide_semble_admin` in
+`agenda_filter_flags`, quindi condiviso con il Web; assente vale `true`)
+le esclude in `hidesEntry`, dalle copie del calendario, dalla ricerca e
+dall'assistente, e in `buildAgenda` anche dalle prenotazioni aggiunte dal
+feed dopo il filtro. Interruttore in Impostazioni → Semble, visibile anche
+senza chiave né link. La Stima lavoro privato legge i calendari senza
+filtri e continua a contarle; la copia per il Web le contiene e il Web le
+nasconde con lo stesso flag.
+
+**Fine delle visite (diagnosi dell'11 dicembre 2026).** Dalla build 295 una
+visita Semble finisce con il tempo clinico del titolo (`sembleClinicalEntry`),
+mentre Semble e il calendario «heydoc bookings» mostrano lo slot intero, con
+i 15 minuti di pausa: per esempio una visita da 30' appare 13:00–13:30 in
+Todo e 13:00–13:45 in Semble. Non è una perdita di dati; inizi, numero di
+visite e blocchi coincidono.
+
 ### Disponibilità sopra un'indisponibilità — build 355
 
 - Prima la nuova disponibilità si aggiungeva accanto all'indisponibilità

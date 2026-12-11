@@ -19,6 +19,8 @@ class SembleSettingsView extends StatefulWidget {
     required this.settings,
     required this.layer,
     this.client,
+    this.hideAdmin,
+    this.setHideAdmin,
     DateTime Function()? now,
     super.key,
   }) : now = now ?? AppClock.now;
@@ -27,6 +29,12 @@ class SembleSettingsView extends StatefulWidget {
   final SembleLayer layer;
   final SembleClient? client;
   final DateTime Function() now;
+
+  /// «Repeat prescription» and «Document fee» kept out of the Calendar
+  /// (build 369): a Calendar filter flag shared with the other devices,
+  /// read and written by the caller. No switch without them.
+  final Future<bool> Function()? hideAdmin;
+  final Future<void> Function(bool hide)? setHideAdmin;
 
   @override
   State<SembleSettingsView> createState() => _SembleSettingsViewState();
@@ -48,6 +56,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   bool busy = false;
   bool obscured = true;
   bool alerts = true;
+  bool? hideAdmin;
   String? status;
 
   /// The iCal link is saved (build 312); the link itself is not shown.
@@ -78,6 +87,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     final next = await widget.settings.read();
     final notify = await widget.settings.conflictAlerts();
     final link = await widget.settings.icalLink();
+    final admin = await widget.hideAdmin?.call();
     final now = widget.now();
     final saved = [
       for (final block in await widget.settings.todoBlocks())
@@ -87,6 +97,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     setState(() {
       config = next;
       alerts = notify;
+      hideAdmin = admin;
       hasLink = link != null;
       blocks = saved;
       if (userInput.text.isEmpty) userInput.text = next.userId ?? '';
@@ -421,6 +432,25 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
                             ),
                         ],
                       ),
+                    ),
+                  if (hideAdmin case final hide?)
+                    SwitchListTile(
+                      key: const ValueKey('semble-hide-admin'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Nascondi ricette ripetute e document fee',
+                      ),
+                      subtitle: const Text(
+                        'Restano nella Stima lavoro privato. Vale anche '
+                        'sugli altri dispositivi.',
+                      ),
+                      value: hide,
+                      onChanged: busy || widget.setHideAdmin == null
+                          ? null
+                          : (value) async {
+                              await widget.setHideAdmin!(value);
+                              if (mounted) setState(() => hideAdmin = value);
+                            },
                     ),
                   if (current.ready || hasLink) ...[
                     _heading(theme, 'Nel Calendario'),

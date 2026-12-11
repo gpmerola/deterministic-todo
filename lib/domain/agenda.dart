@@ -346,7 +346,14 @@ final class AgendaFilter {
     this.hiddenWords = const [],
     this.hideHolidays = true,
     this.hiddenEvents = const [],
+    this.hideSembleAdmin = false,
   });
+
+  /// Semble administration items, «Repeat prescription» and «Document
+  /// fee», kept out of the Calendar (build 369, on unless switched off in
+  /// Impostazioni → Semble). Private earnings read the calendars directly
+  /// and still count them.
+  final bool hideSembleAdmin;
 
   /// Events hidden in Todo only, newest last (build 226).
   final List<HiddenAgendaEvent> hiddenEvents;
@@ -357,7 +364,16 @@ final class AgendaFilter {
         hiddenWords: hiddenWords,
         hideHolidays: hideHolidays,
         hiddenEvents: hiddenEvents ?? this.hiddenEvents,
+        hideSembleAdmin: hideSembleAdmin,
       );
+
+  AgendaFilter withSembleAdmin(bool hide) => AgendaFilter(
+    hideUnanswered: hideUnanswered,
+    hiddenWords: hiddenWords,
+    hideHolidays: hideHolidays,
+    hiddenEvents: hiddenEvents,
+    hideSembleAdmin: hide,
+  );
 
   /// Adds [event], dropping occurrences that ended over a year before [now]
   /// so the list does not grow forever.
@@ -397,6 +413,7 @@ final class AgendaFilter {
   /// never by a series hidden by title (its edited copies share the title).
   bool hidesEntry(AgendaEntry entry, {bool localOnly = false}) {
     if (hideUnanswered && entry.unanswered) return true;
+    if (hideSembleAdmin && isSembleAdminTitle(entry.title)) return true;
     if (hiddenEvents.isEmpty) return false;
     final titleKey = localOnly ? null : agendaTitleKey(entry.title);
     return hiddenEvents.any(
@@ -524,12 +541,27 @@ List<AgendaDay> buildAgenda({
   );
   // Semble bookings applied to the phone calendars (builds 289–292); the
   // result must stay sorted with [compareAgendaEntries].
-  final entries = adjust?.call(merged) ?? merged;
+  var entries = adjust?.call(merged) ?? merged;
+  // Bookings added from Semble's feed pass the same filter (build 369).
+  if (filter.hideSembleAdmin && adjust != null) {
+    entries = [
+      for (final entry in entries)
+        if (!isSembleAdminTitle(entry.title)) entry,
+    ];
+  }
   return [
     for (var index = 0; index < days; index++)
       _day(first.addDays(index), entries),
   ];
 }
+
+/// Semble administration items by title (build 369), any case and plural:
+/// «Repeat Prescription», «repeat prescriptions», «Document Fee», «Document
+/// fees». Visits never match.
+bool isSembleAdminTitle(String title) => RegExp(
+  r'\brepeat[\s\-]+prescriptions?\b|\bdocument[\s\-]+fees?\b',
+  caseSensitive: false,
+).hasMatch(title);
 
 /// Meetings the organiser cancelled that Exchange keeps in the calendar
 /// until removed by hand, with the status still "confirmed": "Canceled:

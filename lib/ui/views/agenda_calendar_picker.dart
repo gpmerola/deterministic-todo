@@ -406,6 +406,7 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
                             hiddenWords: List.unmodifiable(words),
                             hideHolidays: hideHolidays,
                             hiddenEvents: List.unmodifiable(hiddenEvents),
+                            hideSembleAdmin: widget.filter.hideSembleAdmin,
                           ),
                           eventCalendarId: eventCalendarId,
                           aiEventCalendarId: aiEventCalendarId,
