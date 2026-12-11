@@ -14,6 +14,7 @@ extension _ShellContent on _TaskShellState {
           syncService: services.syncService,
           autoBackup: services.autoBackup,
           cloudBackup: services.cloudBackup,
+          agendaService: () => services.agendaService,
           earnings: isAndroidPlatform
               ? PrivateEarningsService(
                   services.agendaService,

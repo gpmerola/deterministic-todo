@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.153.0 (build 369) · Ricette e document fee fuori dal Calendario
+
+- Le voci Semble «Repeat prescription» e «Document fee» (anche al plurale
+  e con maiuscole diverse) non compaiono più nel Calendario, sul telefono
+  e sul Web. Restano nella Stima lavoro privato. Interruttore in
+  Impostazioni → Semble, acceso di partenza e condiviso tra i dispositivi.
+
 ## 2.152.0 (build 368) · Calendario Web più leggero
 
 - Il Calendario Web rilegge gli eventi della copia solo quando sono

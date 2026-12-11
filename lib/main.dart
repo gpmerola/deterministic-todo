@@ -31,6 +31,7 @@ import 'domain/task_planning.dart';
 import 'features/h96_remote/h96_remote.dart';
 import 'features/semble/semble.dart';
 import 'services/agenda_reminders.dart';
+import 'services/agenda_service.dart';
 import 'services/agenda_tasks.dart';
 import 'services/agenda_urgent_visits.dart';
 import 'services/ai_settings.dart';
