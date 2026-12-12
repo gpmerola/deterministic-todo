@@ -4,18 +4,23 @@ Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## In verifica il 12 dicembre 2026
+## Verifiche del 12 dicembre 2026
 
-2.158.0 (374, Todo Test 2374), semplificazioni di progetti, editor, link,
-Cestino, diagnostica e backup. Restano il collaudo fisico sul Galaxy e la persistenza
-Web dopo ricarica HTTPS.
+Release 2.158.0 pubblicata. [Controlli della PR 35](https://github.com/gpmerola/deterministic-todo/actions/runs/49005427862)
+e tutti gli otto job della pubblicazione coordinata superati, incluso il
+confronto di versione, build e commit fra Web e Android.
+Sul Web HTTPS, profilo isolato senza account collegato, Impostazioni mostra
+2.158.0 (374) e «App aggiornata». Una nuova attività sintetica è rimasta
+dopo il refresh ed è stata poi spostata nel Cestino. ADB non disponibile.
+Resta il collaudo fisico sul Galaxy. La versione installata sotto è
+l’ultima verificata direttamente.
 
 ## Versioni distribuite
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.154.0, build 370 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/48967863442) il 12 dicembre 2026 da `main` (merge `a674a10`, PR 34) |
-| Todo Test (`.dev`) | 2373 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/49003656362) il 12 dicembre 2026 |
+| Stabile (Web e APK diretti) | 2.158.0, build 374 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49006276797) il 12 dicembre 2026 da `main` (merge `a7fbd62`, PR 35) |
+| Todo Test (`.dev`) | 2374 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/49005422025) il 12 dicembre 2026 |
 | Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
