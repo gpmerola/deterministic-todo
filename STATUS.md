@@ -4,9 +4,9 @@ Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## Build 375 in verifica
+## Build 376 in verifica
 
-2.159.0 sul ramo di sviluppo. Il collaudo fisico del Calendario e di
+2.159.1 sul ramo di sviluppo. Il collaudo fisico del Calendario e di
 Prossime sul Galaxy resta aperto. La versione stabile rimane la 374.
 
 ## Verifiche del 12 dicembre 2026
@@ -25,7 +25,7 @@ l’ultima verificata direttamente.
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.158.0, build 374 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49006276797) il 12 dicembre 2026 da `main` (merge `a7fbd62`, PR 35) |
-| Todo Test (`.dev`) | 2374 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/49005422025) il 12 dicembre 2026 |
+| Todo Test (`.dev`) | 2375 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/49009373472) il 12 dicembre 2026 |
 | Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 

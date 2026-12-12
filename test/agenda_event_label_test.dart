@@ -142,7 +142,10 @@ void main() {
     expect(prepared, greaterThan(visible));
     await tester.fling(find.byType(PageView), const Offset(-600, 0), 2000);
     await tester.pumpAndSettle();
-    expect(find.textContaining('19 – 25 ottobre'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('agenda-week-day-2026-10-19')),
+      findsOneWidget,
+    );
     // The page swiped in found every paragraph ready.
     expect(agendaLabelParagraphCount, prepared);
   });

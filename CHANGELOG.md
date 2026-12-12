@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.159.1 (build 376) · Verifica della settimana
+
+Stesse funzioni della 375. Il test dello scorrimento settimanale verifica
+il giorno nella griglia dopo la rimozione della riga del periodo.
+Nuova build per mantenere progressivo il canale Todo Test.
+
 ## 2.159.0 (build 375) · Calendario compatto e Prossime
 
 Una sola barra con mese toccabile, ingranaggio e indicatore di caricamento.
