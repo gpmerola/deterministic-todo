@@ -72,6 +72,15 @@ void main({bool includeDesktop = true}) {
             DateTime.now(),
           ).addDays(1).toString(),
         );
+        for (var i = 2; i <= 20; i++) {
+          await repo.create(
+            'Giorno $i',
+            status: TaskStatus.scheduled,
+            showDate: CivilDate.fromDateTime(
+              DateTime.now(),
+            ).addDays(i).toString(),
+          );
+        }
         await tester.pumpWidget(
           TodoApp(repository: repo, enablePlatformServices: false),
         );
@@ -247,7 +256,7 @@ void main({bool includeDesktop = true}) {
         find.byKey(const ValueKey('task-editor-description')),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(TextButton, 'Aggiungi link'));
+      await tester.tap(find.byTooltip('Aggiungi link'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('link-url')),

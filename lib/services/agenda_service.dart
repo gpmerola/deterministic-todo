@@ -68,9 +68,6 @@ class AgendaService {
   /// exports; set only explicitly.
   static const lastEventCalendarKey = 'agenda_last_event_calendar';
 
-  /// Optional separate calendar for events created by the ✨ assistant.
-  static const aiEventCalendarKey = 'agenda_ai_event_calendar';
-
   /// Before build 352: the whole filter as one device-local JSON
   /// (`{"hide_unanswered", "words", "hide_holidays", "hidden_events"}`),
   /// read once and split into the synced keys below.
@@ -1026,30 +1023,6 @@ class AgendaService {
           value: calendarId,
         ),
       );
-
-  /// Calendar chosen for ✨ assistant events, or null to use the same as +.
-  Future<String?> aiEventCalendar() async =>
-      (await (_database.select(_database.appSettings)
-                ..where((setting) => setting.key.equals(aiEventCalendarKey)))
-              .getSingleOrNull())
-          ?.value;
-
-  Future<void> saveAiEventCalendar(String? calendarId) async {
-    if (calendarId == null) {
-      await (_database.delete(
-        _database.appSettings,
-      )..where((setting) => setting.key.equals(aiEventCalendarKey))).go();
-      return;
-    }
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: aiEventCalendarKey,
-            value: calendarId,
-          ),
-        );
-  }
 
   /// Agenda days outside the Agenda view (Today strip, day page from Today):
   /// calendars shown, filters and flagged tasks, as the Agenda shows them.

@@ -15,6 +15,17 @@ extension _ShellContent on _TaskShellState {
           autoBackup: services.autoBackup,
           cloudBackup: services.cloudBackup,
           agendaService: () => services.agendaService,
+          onPinCalendar: isAndroidPlatform ? _pinCalendarShortcut : null,
+          onCalendarBackup: services.agendaSync == null
+              ? null
+              : () async {
+                  final sync = services.agendaSync;
+                  if (sync != null &&
+                      await showAgendaBackupSheet(context, sync.backup) &&
+                      mounted) {
+                    _agendaChanged();
+                  }
+                },
           earnings: isAndroidPlatform
               ? PrivateEarningsService(
                   services.agendaService,
@@ -35,23 +46,24 @@ extension _ShellContent on _TaskShellState {
           child: AgendaView(
             service: services.agendaService,
             launch: calendarLaunch,
-            onPinCalendar: isAndroidPlatform ? _pinCalendarShortcut : null,
             today: services.dayClock.today,
             onOpenTask: _openTaskById,
             onCreateTask: _createLinkedTask,
-            onSearch: _showUniversalCommand,
+            onSearch: _showSearch,
             onSettings: () => _navigateTo(AppSection.settings),
-            onChanged: () {
-              unawaited(services.agendaSync?.changed());
-              if (isAndroidPlatform) {
-                unawaited(AgendaReminders(services.agendaService).foreground());
-              }
-            },
+            onChanged: _agendaChanged,
           ),
         ),
       );
     }
     return _withPullToSync(_taskContent(all, loaded: loaded));
+  }
+
+  void _agendaChanged() {
+    unawaited(services.agendaSync?.changed());
+    if (isAndroidPlatform) {
+      unawaited(AgendaReminders(services.agendaService).foreground());
+    }
   }
 
   /// Pull-to-refresh on task lists runs one fresh check; without a sync
@@ -78,8 +90,22 @@ extension _ShellContent on _TaskShellState {
             _update(() => navigation.selectedProjectId = id),
         beforeLeavingProject: () async =>
             await _closeDesktopEditor() && mounted,
-        onAddTask: (projectId, sectionId) =>
-            _showQuickAddSheet(projectId: projectId, sectionId: sectionId),
+        actions: [
+          if (services.syncService case final service?)
+            SyncStatusAction(service: service, repository: services.repository),
+          IconButton(
+            tooltip: 'Cerca',
+            onPressed: _showSearch,
+            icon: const Icon(Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'Impostazioni',
+            onPressed: () => _navigateTo(AppSection.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+        onAddTask: (project, sectionId) =>
+            _showQuickAddSheet(project: project, sectionId: sectionId),
         tileBuilder: (task) => TaskTile(
           key: ValueKey('project-${task.id}'),
           task: task,

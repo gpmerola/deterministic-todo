@@ -279,8 +279,6 @@ void main() {
         context: root,
         delegate: TaskSearchDelegate(
           repository,
-          onNavigate: (_) {},
-          onCreate: (_) async {},
           tileBuilder: (task) => Text(task.title),
         ),
       ),

@@ -11,7 +11,6 @@ import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'background/agenda_background.dart';
 import 'data/diagnostic_queries.dart';
@@ -24,7 +23,6 @@ import 'data/task_repository.dart';
 import 'domain/agenda.dart';
 import 'domain/clock.dart';
 import 'domain/link_syntax.dart';
-import 'domain/quick_add_metadata.dart';
 import 'domain/quick_add_parser.dart';
 import 'domain/task.dart';
 import 'domain/task_planning.dart';
@@ -63,6 +61,7 @@ import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';
 import 'ui/evening_routine_toggle.dart';
 import 'ui/link_text_editing_controller.dart';
+import 'ui/linked_text.dart';
 import 'ui/priority_color.dart';
 import 'ui/private_earnings_sheet.dart';
 import 'ui/quick_add_sheet.dart';
@@ -76,7 +75,7 @@ import 'ui/shell/sync_lifecycle.dart';
 import 'ui/sync_issues_view.dart';
 import 'ui/sync_live_status.dart';
 import 'ui/task_link_dialog.dart';
-import 'ui/todoist_link_text.dart';
+import 'ui/views/agenda_backup_sheet.dart';
 import 'ui/views/agenda_colors.dart';
 import 'ui/views/agenda_day_view.dart';
 import 'ui/views/agenda_event_flows.dart';
@@ -91,7 +90,6 @@ import 'ui/views/upcoming_view.dart';
 export 'ui/shell/sync_lifecycle.dart';
 
 part 'ui/data_health_view.dart';
-part 'ui/maintenance_view.dart';
 part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
@@ -434,7 +432,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _checkForUpdates({bool automatic = false}) =>
+  Future<UpdateResult> _checkForUpdates({bool automatic = false}) =>
       updates.check(context, automatic: automatic);
 
   /// Date-derived views re-query when the civil day changes: see
@@ -536,12 +534,13 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 
-  Future<void> _showQuickAddSheet({
-    String? projectId,
-    String? sectionId,
-  }) async {
+  Future<void> _showQuickAddSheet({Project? project, String? sectionId}) async {
     if (!await _closeDesktopEditor() || !mounted) return;
-    final projects = List<Project>.of(services.quickAdd.projects);
+    final projects = [
+      ?project,
+      for (final item in services.quickAdd.projects)
+        if (item.id != project?.id) item,
+    ];
     // Refresh in background for the next opening. The current sheet must be
     // mounted immediately, without waiting for SQLite or preferences.
     unawaited(services.quickAdd.refresh());
@@ -551,7 +550,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       draftStore: EditorDrafts(services.repository.db),
       // Only an explicit project (adding from inside one); never the last
       // project used (build 356).
-      projectId: projectId,
+      projectId: project?.id,
       sectionId: sectionId,
       onSubmit: (input) => _createFrom(input, projects: projects),
     );

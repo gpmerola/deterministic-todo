@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/local/integrity_check.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
+import 'package:deterministic_todo/main.dart' show SettingsView;
+import 'package:deterministic_todo/services/auto_backup_service.dart';
 import 'package:deterministic_todo/services/cloud_backup_service.dart';
 import 'package:deterministic_todo/services/export_service.dart';
 import 'package:deterministic_todo/ui/cloud_backup_sheet.dart';
+import 'package:deterministic_todo/ui/shell/app_update_flow.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -72,6 +75,15 @@ class _FakeRemote implements CloudBackupRemote {
   }
 }
 
+class _InactiveStore implements EncryptedBackupStore {
+  @override
+  Future<bool> configured() async => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('No backup access expected');
+}
+
 void main() {
   setUpAll(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -96,6 +108,43 @@ void main() {
       deviceId: 'device-a',
       now: () => now,
     );
+  });
+  testWidgets('automatic backups share a page with distinct origins', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsView(
+            repository: repository,
+            checkForUpdates: () async => UpdateResult.current,
+            showCompleted: () {},
+            dailyStepGoal: 5000,
+            onDailyStepGoalChanged: (_) async {},
+            autoBackup: AutoBackupService(db, store: _InactiveStore()),
+            cloudBackup: service,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Backup'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Backup'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Backup automatici'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backup nel cloud'), findsNothing);
+    await tester.tap(find.text('Backup automatici'));
+    await tester.pumpAndSettle();
+    expect(find.text('Telefono'), findsOneWidget);
+    expect(find.text('Attiva e mostra il codice'), findsOneWidget);
+    await tester.tap(find.text('Cloud'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('cloud-backup-latest')), findsOneWidget);
+    expect(remote.saves, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
   });
   tearDown(() => db.close());
 

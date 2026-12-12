@@ -5,22 +5,18 @@ import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/agenda.dart';
 import '../domain/clock.dart';
-import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
-import 'app_section.dart';
 import 'completion_hold.dart';
 import 'event_search_controller.dart';
 import 'link_inventory_view.dart';
 
-/// Universal command: search, `+` create, `>` open a view, `#` project.
+/// Search tasks and events. A leading `#` restricts matches to projects.
 ///
 /// Matching, ordering and the bound live in SQLite
 /// ([TaskRepository.watchSearch]); one query per distinct input.
 class TaskSearchDelegate extends SearchDelegate<void> {
   TaskSearchDelegate(
     this.repository, {
-    required this.onNavigate,
-    required this.onCreate,
     required this.tileBuilder,
     this.searchEvents,
     this.openEvent,
@@ -31,8 +27,6 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   final Future<void> Function(BuildContext context, AgendaEntry entry)?
   openEvent;
   final TaskRepository repository;
-  final ValueChanged<AppSection> onNavigate;
-  final Future<void> Function(String raw) onCreate;
   final Widget Function(Task task) tileBuilder;
   final Set<TaskSearchFilter> _filters = {};
   final _revision = ValueNotifier(0);
@@ -47,7 +41,7 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   Stream<List<Task>>? _stream;
 
   @override
-  String get searchFieldLabel => 'Cerca, + crea, > apri, # progetto';
+  String get searchFieldLabel => 'Cerca attività, progetti e link';
 
   @override
   List<Widget> buildActions(BuildContext context) => [
@@ -63,7 +57,12 @@ class TaskSearchDelegate extends SearchDelegate<void> {
         );
       },
     ),
-    IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear)),
+    if (query.isNotEmpty)
+      IconButton(
+        tooltip: 'Cancella ricerca',
+        onPressed: () => query = '',
+        icon: const Icon(Icons.clear),
+      ),
   ];
 
   @override
@@ -106,8 +105,6 @@ class TaskSearchDelegate extends SearchDelegate<void> {
 
   Widget _results(BuildContext context) {
     final rawQuery = query.trim();
-    if (rawQuery.startsWith('+')) return _createCommand(context, rawQuery);
-    if (rawQuery.startsWith('>')) return _navigationCommand(context, rawQuery);
     return ValueListenableBuilder<int>(
       valueListenable: _revision,
       builder: (context, _, _) => _taskResults(context, rawQuery),
@@ -197,57 +194,6 @@ class TaskSearchDelegate extends SearchDelegate<void> {
     search: searchEvents!,
     open: openEvent,
   );
-
-  Widget _createCommand(BuildContext context, String rawQuery) {
-    final command = rawQuery.substring(1).trim();
-    final parsed = command.isEmpty
-        ? null
-        : const QuickAddParser().parse(command);
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        ListTile(
-          enabled: parsed != null && parsed.title.isNotEmpty,
-          leading: const Icon(Icons.add_circle_outline),
-          title: Text(parsed?.title ?? 'Scrivi una nuova attività'),
-          subtitle: parsed?.showDate == null
-              ? null
-              : Text(parsed!.showDate.toString()),
-          onTap: parsed == null
-              ? null
-              : () async {
-                  await onCreate(command);
-                  if (context.mounted) close(context, null);
-                },
-        ),
-      ],
-    );
-  }
-
-  Widget _navigationCommand(BuildContext context, String rawQuery) {
-    final needle = rawQuery.substring(1).trim().toLowerCase();
-    final destinations = <AppSection>[
-      AppSection.today,
-      AppSection.upcoming,
-      AppSection.projects,
-      AppSection.completed,
-      AppSection.settings,
-    ].where((item) => item.label.toLowerCase().contains(needle));
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        for (final destination in destinations)
-          ListTile(
-            leading: Icon(destination.icon),
-            title: Text(destination.label),
-            onTap: () {
-              close(context, null);
-              onNavigate(destination);
-            },
-          ),
-      ],
-    );
-  }
 }
 
 enum TaskSearchFilter {

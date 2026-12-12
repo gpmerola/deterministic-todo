@@ -4,9 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/link_syntax.dart';
 
-/// Renders Todoist-style Markdown links without exposing their raw URLs.
-class TodoistLinkText extends StatefulWidget {
-  const TodoistLinkText(
+/// Renders Markdown links without exposing their raw URLs.
+class LinkedText extends StatefulWidget {
+  const LinkedText(
     this.value, {
     this.style,
     this.maxLines,
@@ -20,14 +20,14 @@ class TodoistLinkText extends StatefulWidget {
   final TextOverflow overflow;
 
   @override
-  State<TodoistLinkText> createState() => _TodoistLinkTextState();
+  State<LinkedText> createState() => _LinkedTextState();
 }
 
-class _TodoistLinkTextState extends State<TodoistLinkText> {
+class _LinkedTextState extends State<LinkedText> {
   final recognizers = <TapGestureRecognizer>[];
 
   @override
-  void didUpdateWidget(covariant TodoistLinkText oldWidget) {
+  void didUpdateWidget(covariant LinkedText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value) _disposeRecognizers();
   }

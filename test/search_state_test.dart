@@ -31,8 +31,6 @@ void main() {
     });
     final delegate = TaskSearchDelegate(
       repo,
-      onNavigate: (_) {},
-      onCreate: (_) async {},
       tileBuilder: (task) => Text(task.title),
     );
     await tester.pumpWidget(

@@ -16,8 +16,6 @@ class SyncIssuesView extends StatefulWidget {
   });
   final TaskRepository repository;
   final SyncService service;
-
-  /// Inside Manutenzione: the page already has its bar.
   final bool embedded;
 
   @override

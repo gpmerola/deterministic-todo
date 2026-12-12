@@ -351,6 +351,28 @@ void main() {
     expect(task.sectionId, section.id);
   });
 
+  test(
+    'multi-row drag preserves relative order and rejects a stale snapshot',
+    () async {
+      for (final name in ['A', 'B', 'C', 'D']) {
+        await repository.createProject(name);
+      }
+      final snapshot = await repository.activeProjects().get();
+      expect(await repository.reorderProjects(snapshot, 0, 2), isTrue);
+      expect(await repository.reorderProjects(snapshot, 1, 0), isFalse);
+      final updated = await repository.activeProjects().get();
+      expect(updated.map((p) => p.name), ['B', 'C', 'A', 'D']);
+      expect(updated.last.logicalVersion, snapshot.last.logicalVersion);
+      expect(await repository.reorderProjects(updated, 2, 0), isTrue);
+      expect((await repository.activeProjects().get()).map((p) => p.name), [
+        'A',
+        'B',
+        'C',
+        'D',
+      ]);
+    },
+  );
+
   test('riordina e archivia progetti e sezioni senza perdere i dati', () async {
     final firstId = await repository.createProject('Primo');
     final secondId = await repository.createProject('Secondo');
@@ -370,13 +392,15 @@ void main() {
     var projects = await db.select(db.projects).get();
     var sections = await db.select(db.projectSections).get();
 
-    await repository.swapProjects(
-      projects.firstWhere((item) => item.id == firstId),
-      projects.firstWhere((item) => item.id == secondId),
+    await repository.reorderProjects(
+      await repository.activeProjects().get(),
+      0,
+      1,
     );
-    await repository.swapProjectSections(
-      sections.firstWhere((item) => item.id == firstSectionId),
-      sections.firstWhere((item) => item.id == secondSectionId),
+    await repository.reorderSections(
+      await repository.activeSections(firstId).get(),
+      0,
+      1,
     );
     projects = await db.select(db.projects).get();
     sections = await db.select(db.projectSections).get();

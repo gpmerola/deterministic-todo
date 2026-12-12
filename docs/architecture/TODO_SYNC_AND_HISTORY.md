@@ -314,11 +314,11 @@ e snapshot prima/dopo. Gli invii aggiungono operation ID e fasi distinte:
 `sync_attempt`, `sync_accepted`, `sync_confirmed`, `sync_conflict`.
 I tentativi non sono presentati come modifiche sicuramente accettate dal server.
 
-Dalla build 361 **Impostazioni → Manutenzione** riunisce in una pagina con
-tre schede «Senza data», «Storico» e «Sincronizzazione» (la coda in attesa,
-aperta anche dal pulsante cloud; senza account le schede sono due). Il
-Cestino resta separato. Lo storico è consultabile lì, oppure **editor → Altre azioni → Storico attività** per una singola
-attività. La lista carica 50 revisioni per pagina con cursore sequenziale. Il
+Dalla build 371 **Impostazioni → Attività** apre direttamente Senza data,
+Storico e Cestino. La coda di sincronizzazione è raggiungibile dal pulsante
+cloud e da **Avanzate → Diagnostica → Problemi sync** con il servizio attivo.
+Per la singola attività resta **editor → Altre azioni → Storico attività**.
+La lista carica 50 revisioni per pagina con cursore sequenziale. Il
 dettaglio mostra i campi cambiati. Per le attività, **Usa la versione precedente**
 o **successiva** richiede una conferma e crea una nuova modifica sincronizzabile;
 non cancella la cronologia. Dalla build 174 anche progetti e sezioni hanno ripristino esplicito della singola

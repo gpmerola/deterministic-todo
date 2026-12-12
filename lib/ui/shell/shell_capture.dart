@@ -1,6 +1,6 @@
 part of '../../main.dart';
 
-/// Event-linked tasks and the universal search command.
+/// Event-linked tasks and search.
 extension _ShellCapture on _TaskShellState {
   /// Agenda flows built from what the service already knows, so search can
   /// open the same event detail as the Agenda.
@@ -45,7 +45,7 @@ extension _ShellCapture on _TaskShellState {
     }
   }
 
-  Future<void> _showUniversalCommand() => showSearch<void>(
+  Future<void> _showSearch() => showSearch<void>(
     context: context,
     delegate: TaskSearchDelegate(
       services.repository,
@@ -70,23 +70,6 @@ extension _ShellCapture on _TaskShellState {
         task: task,
         repository: services.repository,
       ),
-      onNavigate: (destination) {
-        _navigateTo(destination);
-      },
-      onCreate: (raw) async {
-        final metadata = parseQuickAddMetadata(
-          raw,
-          defaultPriority: 1,
-          projectsByName: const {},
-        );
-        final parsed = parsePlannedQuickTask(metadata.text);
-        await services.repository.create(
-          parsed.title,
-          showDate: parsed.showDate!.toString(),
-          recurrence: parsed.recurrence,
-          priority: metadata.priority,
-        );
-      },
     ),
   );
 }

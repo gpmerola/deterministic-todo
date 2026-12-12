@@ -31,9 +31,6 @@ export '../services/quick_add_service.dart' show QuickAddInput;
         project.name: project.id,
     },
   );
-  final projectNames = {
-    for (final project in projects) project.id: project.name,
-  };
   try {
     final now = AppClock.now();
     final draft = const QuickAddParser().parse(metadata.text, now: now);
@@ -42,7 +39,6 @@ export '../services/quick_add_service.dart' show QuickAddInput;
       DateFormat('EEE d MMM yyyy', 'it').format(date.asLocalDate),
       if (draft.recurrence != null)
         recurrenceSmartLabel(draft.recurrence, date.toString()),
-      projectNames[metadata.projectId] ?? 'Nessun progetto',
       metadata.priority == 1
           ? 'Nessuna priorità'
           : 'Priorità P${5 - metadata.priority}',
@@ -78,8 +74,10 @@ Future<void> showQuickAddSheet(
   final notesController = TextEditingController(
     text: draft?['notes'] as String? ?? '',
   );
-  projectId = draft?['projectId'] as String? ?? projectId;
-  sectionId = draft?['sectionId'] as String? ?? sectionId;
+  if (projectId == null) {
+    projectId = draft?['projectId'] as String?;
+    sectionId = draft?['sectionId'] as String?;
+  }
   var submitted = false;
   var submitting = false;
   final titleFocusNode = FocusNode(debugLabel: 'quick-add-title');
@@ -279,53 +277,68 @@ Future<void> showQuickAddSheet(
                       ],
                     ),
                     if (availableProjects.isNotEmpty)
-                      PopupMenuButton<String>(
-                        key: const ValueKey('mobile-quick-add-project'),
-                        tooltip: projectName == null
-                            ? 'Progetto'
-                            : 'Progetto: $projectName',
-                        initialValue: effectiveProject ?? '',
-                        enabled: !submitting,
-                        icon: Icon(
-                          effectiveProject == null
-                              ? Icons.folder_outlined
-                              : Icons.folder,
-                          color: effectiveProject == null
-                              ? null
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                        onSelected: (value) => setSheetState(() {
-                          final next = value.isEmpty ? null : value;
-                          if (next != projectId) sectionId = null;
-                          projectId = next;
-                          updateTitle(
-                            selectQuickAddProject(
-                              controller.text,
-                              projectId: next,
-                              projectsByName: {
-                                for (final p in availableProjects.where(
-                                  (p) => !p.isArchived,
-                                ))
-                                  p.name: p.id,
-                              },
+                      Expanded(
+                        child: PopupMenuButton<String>(
+                          key: const ValueKey('mobile-quick-add-project'),
+                          tooltip: projectName == null
+                              ? 'Progetto'
+                              : 'Progetto: $projectName',
+                          initialValue: effectiveProject ?? '',
+                          enabled: !submitting,
+                          child: SizedBox(
+                            height: 48,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    projectName ?? 'Nessun progetto',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const Icon(Icons.arrow_drop_down),
+                              ],
                             ),
-                          );
-                        }),
-                        itemBuilder: (_) => [
-                          CheckedPopupMenuItem<String>(
-                            checked: effectiveProject == null,
-                            value: '',
-                            child: Text('Nessun progetto'),
                           ),
-                          for (final project in availableProjects)
+                          onSelected: (value) => setSheetState(() {
+                            final next = value.isEmpty ? null : value;
+                            if (next != projectId) sectionId = null;
+                            projectId = next;
+                            updateTitle(
+                              selectQuickAddProject(
+                                controller.text,
+                                projectId: next,
+                                projectsByName: {
+                                  for (final p in availableProjects.where(
+                                    (p) => !p.isArchived,
+                                  ))
+                                    p.name: p.id,
+                                },
+                              ),
+                            );
+                          }),
+                          itemBuilder: (_) => [
                             CheckedPopupMenuItem<String>(
-                              checked: effectiveProject == project.id,
-                              value: project.id,
-                              child: Text(project.name),
+                              checked: effectiveProject == null,
+                              value: '',
+                              child: Text('Nessun progetto'),
                             ),
-                        ],
-                      ),
-                    const Spacer(),
+                            for (final project in availableProjects)
+                              CheckedPopupMenuItem<String>(
+                                checked: effectiveProject == project.id,
+                                value: project.id,
+                                child: Text(project.name),
+                              ),
+                          ],
+                        ),
+                      )
+                    else
+                      const Spacer(),
                     IconButton.filled(
                       key: const ValueKey('mobile-quick-add-submit'),
                       tooltip: 'Aggiungi attività',

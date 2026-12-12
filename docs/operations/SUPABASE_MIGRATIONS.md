@@ -16,7 +16,7 @@ nuova migrazione.
    shasum -a 256 supabase/migrations/<file>.sql
    ```
 
-3. Esportare un backup JSON dall'app (Impostazioni → Dati e manutenzione).
+3. Esportare un backup JSON dall'app (Impostazioni → Backup).
 4. Aprire il progetto Supabase di produzione → SQL Editor → New query,
    incollare l'intero contenuto del file e premere Run. L'esito atteso è
    «Success. No rows returned».
@@ -118,8 +118,8 @@ qualunque ordine:
 
   Ripeterla è innocuo; con un'impronta diversa viene rifiutata.
 
-Verifica dopo l'applicazione: aprire Impostazioni → Dati e manutenzione →
-Salute dati con la build 358 o successiva. Se è applicato solo il registro la
+Verifica dopo l'applicazione: aprire Impostazioni → Avanzate →
+Salute dati con la build 371 o successiva. Se è applicato solo il registro la
 riga dice «Manca 1 aggiornamento: 202612060001»; con entrambe dice
 «Aggiornate (19 migrazioni)». Un secondo Run dello stesso file fallisce con
 «already exists» senza cambiare nulla.
@@ -145,7 +145,7 @@ Contratto: [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backu
 - Dopo l'applicazione, alla prima copia giornaliera successiva il client usa
   la v2. Le copie esistenti non vengono toccate finché non arriva una copia
   nuova; a quel punto restano quelle previste dagli scaglioni.
-- Verifica: Impostazioni → Dati e manutenzione → Backup nel cloud → «Crea
+- Verifica: Impostazioni → Backup → Backup automatici → Cloud → «Crea
   ora» dopo una modifica qualsiasi; la copia nuova compare in cima.
 - Ritorno indietro: eseguire
   `drop function public.save_todo_cloud_backup_v2(text, text, text, integer, text);`

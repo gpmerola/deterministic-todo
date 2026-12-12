@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 
 import '../../data/local/database.dart';
@@ -31,6 +30,7 @@ class ProjectsView extends StatefulWidget {
     required this.onSelectProject,
     required this.beforeLeavingProject,
     required this.onAddTask,
+    required this.actions,
     required this.tileBuilder,
     this.syncService,
     super.key,
@@ -44,7 +44,8 @@ class ProjectsView extends StatefulWidget {
 
   /// Lets the shell save an open desktop editor; false keeps the project.
   final Future<bool> Function() beforeLeavingProject;
-  final void Function(String projectId, String? sectionId) onAddTask;
+  final List<Widget> actions;
+  final void Function(Project project, String? sectionId) onAddTask;
   final Widget Function(Task task) tileBuilder;
 
   @override
@@ -54,15 +55,52 @@ class ProjectsView extends StatefulWidget {
 class _ProjectsViewState extends State<ProjectsView> {
   TaskRepository get repository => widget.repository;
 
-  late final Stream<List<Project>> projectStream =
-      (repository.db.select(repository.db.projects)..orderBy([
-            (row) => OrderingTerm(expression: row.position),
-            (row) => OrderingTerm(expression: row.name),
-          ]))
-          .watch();
-  late final Stream<List<ProjectSection>> sectionStream = (repository.db.select(
-    repository.db.projectSections,
-  )..orderBy([(row) => OrderingTerm(expression: row.position)])).watch();
+  late final projectStream = repository.activeProjects().watch();
+  Stream<List<ProjectSection>>? sectionStream;
+  @override
+  void initState() {
+    super.initState();
+    _selectSections();
+  }
+
+  @override
+  void didUpdateWidget(ProjectsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedProjectId != widget.selectedProjectId) {
+      _selectSections();
+    }
+  }
+
+  void _selectSections() {
+    final id = widget.selectedProjectId;
+    sectionStream = id == null ? null : repository.activeSections(id).watch();
+  }
+
+  Future<void> _move(Future<bool> change) async {
+    if (await change) {
+      await _sync();
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('L’elenco è cambiato. Ripeti lo spostamento.'),
+        ),
+      );
+    }
+  }
+
+  Widget _handle(String id, int index) => ReorderableDragStartListener(
+    key: ValueKey('drag-$id'),
+    index: index,
+    child: const SizedBox(
+      width: 40,
+      height: 48,
+      child: Icon(
+        Icons.drag_indicator,
+        size: 20,
+        semanticLabel: 'Trascina per riordinare',
+      ),
+    ),
+  );
 
   late final orphanStream = repository.watchArchivedProjectsWithTasks();
 
@@ -74,63 +112,66 @@ class _ProjectsViewState extends State<ProjectsView> {
     builder: (context, projectSnapshot) => StreamBuilder<List<ProjectSection>>(
       stream: sectionStream,
       builder: (context, sectionSnapshot) {
-        final projects = projectSnapshot.data ?? const <Project>[];
-        final sections = sectionSnapshot.data ?? const <ProjectSection>[];
-        final activeProjects = projects
-            .where((item) => !item.isArchived)
-            .toList();
+        final activeProjects = projectSnapshot.data ?? const <Project>[];
         final selected = activeProjects
             .where((item) => item.id == widget.selectedProjectId)
             .firstOrNull;
-        if (selected == null) return _projectIndex(activeProjects);
-        final projectSections = sections
-            .where((item) => item.projectId == selected.id && !item.isArchived)
-            .toList();
+        if (selected == null) {
+          if (widget.selectedProjectId == null) {
+            return _projectIndex(activeProjects);
+          }
+          if (projectSnapshot.hasData) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) widget.onSelectProject(null);
+            });
+          }
+          return const SizedBox.shrink();
+        }
+        if (sectionSnapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
+        final projectSections =
+            sectionSnapshot.data ?? const <ProjectSection>[];
         final projectTasks = List<Task>.of(widget.tasks)
           ..sort((a, b) => compareByPriority(a, b, ''));
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const ValueKey('back-to-projects'),
-                    tooltip: 'Tutti i progetti',
-                    onPressed: () async {
-                      if (await widget.beforeLeavingProject()) {
-                        widget.onSelectProject(null);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                  Icon(
-                    Icons.circle,
-                    size: 12,
-                    color: projectColor(selected.color),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      selected.name,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Aggiungi sezione',
-                    onPressed: () => _addSection(selected.id),
-                    icon: const Icon(Icons.add_box_outlined),
-                  ),
-                  _projectActions(selected, activeProjects),
-                ],
+        return Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              key: const ValueKey('back-to-projects'),
+              tooltip: 'Tutti i progetti',
+              onPressed: () async {
+                if (await widget.beforeLeavingProject() && mounted) {
+                  widget.onSelectProject(null);
+                }
+              },
+              icon: const Icon(Icons.arrow_back),
+            ),
+            titleSpacing: 0,
+            title: Tooltip(
+              message: selected.name,
+              child: Text(
+                selected.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Divider(height: 1),
-            Expanded(
-              child: _projectList(selected.id, projectSections, projectTasks),
-            ),
-          ],
+            actions: [
+              ...widget.actions,
+              IconButton(
+                tooltip: 'Aggiungi sezione',
+                onPressed: () => _addSection(selected.id),
+                icon: const Icon(Icons.add_box_outlined),
+              ),
+              _projectActions(selected),
+            ],
+          ),
+          body: _projectList(selected, projectSections, projectTasks),
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'project-add-${selected.id}',
+            tooltip: 'Nuova attività',
+            onPressed: () => widget.onAddTask(selected, null),
+            child: const Icon(Icons.add),
+          ),
         );
       },
     ),
@@ -138,25 +179,6 @@ class _ProjectsViewState extends State<ProjectsView> {
 
   Widget _projectIndex(List<Project> activeProjects) => Column(
     children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        child: Row(
-          children: [
-            Text(
-              'I miei progetti',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Spacer(),
-            IconButton(
-              key: const ValueKey('create-project'),
-              tooltip: 'Nuovo progetto',
-              onPressed: _addProject,
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-      ),
-      const Divider(height: 1),
       StreamBuilder<List<({Project project, int open})>>(
         stream: orphanStream,
         builder: (context, snapshot) => Column(
@@ -189,11 +211,12 @@ class _ProjectsViewState extends State<ProjectsView> {
                 'Nessun progetto',
                 key: ValueKey('empty-projects'),
               )
-            : ListView.separated(
+            : ReorderableListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 6),
+                buildDefaultDragHandles: false,
                 itemCount: activeProjects.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, indent: 48),
+                onReorderItem: (from, to) =>
+                    _move(repository.reorderProjects(activeProjects, from, to)),
                 itemBuilder: (context, index) {
                   final project = activeProjects[index];
                   return ListTile(
@@ -205,7 +228,14 @@ class _ProjectsViewState extends State<ProjectsView> {
                       color: projectColor(project.color),
                     ),
                     title: Text(project.name),
-                    trailing: _projectActions(project, activeProjects),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (activeProjects.length > 1)
+                          _handle(project.id, index),
+                        _projectActions(project),
+                      ],
+                    ),
                     onTap: () => widget.onSelectProject(project.id),
                   );
                 },
@@ -215,51 +245,69 @@ class _ProjectsViewState extends State<ProjectsView> {
   );
 
   Widget _projectList(
-    String projectId,
+    Project project,
     List<ProjectSection> sections,
     List<Task> tasks,
-  ) => ListView(
-    key: PageStorageKey('project-list-$projectId'),
-    padding: const EdgeInsets.only(bottom: 24),
-    children: [
-      for (final section in sections)
-        ExpansionTile(
-          // Expansion state must not share the ListView's scroll-offset slot.
+  ) {
+    final projectId = project.id;
+    final bySection = <String?, List<Task>>{};
+    final ids = sections.map((s) => s.id).toSet();
+    for (final task in tasks) {
+      final id = ids.contains(task.sectionId) ? task.sectionId : null;
+      bySection.putIfAbsent(id, () => []).add(task);
+    }
+    final loose = bySection[null] ?? const <Task>[];
+    final key = PageStorageKey('project-list-$projectId');
+    if (sections.isEmpty) {
+      return ListView.builder(
+        key: key,
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: loose.length,
+        itemBuilder: (_, i) => widget.tileBuilder(loose[i]),
+      );
+    }
+    return ReorderableListView.builder(
+      key: key,
+      padding: const EdgeInsets.only(bottom: 96),
+      buildDefaultDragHandles: false,
+      itemCount: sections.length,
+      onReorderItem: (from, to) =>
+          _move(repository.reorderSections(sections, from, to)),
+      itemBuilder: (_, index) {
+        final section = sections[index];
+        return ExpansionTile(
           key: PageStorageKey('project-section-$projectId-${section.id}'),
           initiallyExpanded: true,
           title: Text(section.name),
-          trailing: _sectionActions(section, sections),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                key: ValueKey('add-task-${section.id}'),
+                tooltip: 'Aggiungi attività in ${section.name}',
+                icon: const Icon(Icons.add),
+                onPressed: () => widget.onAddTask(project, section.id),
+              ),
+              if (sections.length > 1) _handle(section.id, index),
+              _sectionActions(section),
+            ],
+          ),
           children: [
-            for (final task in tasks.where(
-              (item) => item.sectionId == section.id,
-            ))
+            for (final task in bySection[section.id] ?? const <Task>[])
               widget.tileBuilder(task),
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.add, size: 20),
-              title: const Text('Aggiungi'),
-              onTap: () => widget.onAddTask(projectId, section.id),
+          ],
+        );
+      },
+      footer: loose.isEmpty
+          ? null
+          : ExpansionTile(
+              key: PageStorageKey('project-unsectioned-$projectId'),
+              initiallyExpanded: true,
+              title: const Text('Senza sezione'),
+              children: [for (final task in loose) widget.tileBuilder(task)],
             ),
-          ],
-        ),
-      if (tasks.any((item) => item.sectionId == null))
-        ExpansionTile(
-          key: PageStorageKey('project-unsectioned-$projectId'),
-          initiallyExpanded: true,
-          title: const Text('Senza sezione'),
-          children: [
-            for (final task in tasks.where((item) => item.sectionId == null))
-              widget.tileBuilder(task),
-          ],
-        ),
-      ListTile(
-        dense: true,
-        leading: const Icon(Icons.add, size: 20),
-        title: const Text('Aggiungi'),
-        onTap: () => widget.onAddTask(projectId, null),
-      ),
-    ],
-  );
+    );
+  }
 
   Future<String?> _askName(
     String title,
@@ -292,67 +340,6 @@ class _ProjectsViewState extends State<ProjectsView> {
     return value?.trim().isEmpty == true ? null : value?.trim();
   }
 
-  Future<void> _addProject() async {
-    final controller = TextEditingController();
-    var color = 'green';
-    final result = await showDialog<(String, String)>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Nuovo progetto'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Nome'),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final value in const [
-                    'red',
-                    'orange',
-                    'yellow',
-                    'green',
-                    'blue',
-                    'purple',
-                    'pink',
-                  ])
-                    ChoiceChip(
-                      avatar: CircleAvatar(
-                        backgroundColor: projectColor(value),
-                      ),
-                      label: const SizedBox.shrink(),
-                      selected: color == value,
-                      onSelected: (_) => setDialogState(() => color = value),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annulla'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, (controller.text, color)),
-              child: const Text('Crea'),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (result == null || result.$1.trim().isEmpty) return;
-    final id = await repository.createProject(result.$1, color: result.$2);
-    if (mounted) widget.onSelectProject(id);
-    await _sync();
-  }
-
   Future<void> _addSection(String projectId) async {
     final name = await _askName('Nuova sezione', 'Nome');
     if (name == null) return;
@@ -360,38 +347,20 @@ class _ProjectsViewState extends State<ProjectsView> {
     await _sync();
   }
 
-  Widget _projectActions(Project project, List<Project> projects) {
-    final index = projects.indexWhere((item) => item.id == project.id);
+  Widget _projectActions(Project project) {
     return PopupMenuButton<String>(
       key: ValueKey('project-actions-${project.id}'),
       tooltip: 'Azioni progetto',
-      onSelected: (action) =>
-          _handleProjectAction(action, project, projects, index),
+      onSelected: (action) => _handleProjectAction(action, project),
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-        PopupMenuItem(
-          value: 'up',
-          enabled: index > 0,
-          child: const Text('Sposta su'),
-        ),
-        PopupMenuItem(
-          value: 'down',
-          enabled: index >= 0 && index < projects.length - 1,
-          child: const Text('Sposta giù'),
-        ),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'inbox', child: Text('Sposta in Inbox')),
         const PopupMenuItem(value: 'delete', child: Text('Elimina')),
       ],
     );
   }
 
-  Future<void> _handleProjectAction(
-    String action,
-    Project project,
-    List<Project> projects,
-    int index,
-  ) async {
+  Future<void> _handleProjectAction(String action, Project project) async {
     if (action == 'rename') {
       final name = await _askName(
         'Rinomina progetto',
@@ -400,14 +369,6 @@ class _ProjectsViewState extends State<ProjectsView> {
       );
       if (name == null) return;
       await repository.updateProject(project, name: name);
-    } else if (action == 'up' && index > 0) {
-      await repository.swapProjects(project, projects[index - 1]);
-    } else if (action == 'down' && index < projects.length - 1) {
-      await repository.swapProjects(project, projects[index + 1]);
-    } else if (action == 'inbox') {
-      if (!await _confirmMoveToInbox(project)) return;
-      await _moveToInbox(project);
-      return;
     } else if (action == 'delete') {
       // Archiving a project with open tasks used to orphan them (seen with
       // «Collaudo Web 250», build 265): they now go to Inbox first.
@@ -466,11 +427,9 @@ class _ProjectsViewState extends State<ProjectsView> {
         builder: (context) => AlertDialog(
           title: Text('Eliminare “${project.name}”?'),
           content: Text(
-            open == 1
-                ? 'Contiene 1 attività aperta: verrà spostata in Inbox, non '
-                      'cancellata. Puoi annullare subito dopo.'
-                : 'Contiene $open attività aperte: verranno spostate in '
-                      'Inbox, non cancellate. Puoi annullare subito dopo.',
+            'Il progetto contiene $open ${open == 1 ? "attività aperta" : "attività aperte"}. '
+            'Tutte le attività, anche quelle completate, perderanno progetto e sezione. '
+            'Le date restano invariate. Puoi annullare subito dopo.',
           ),
           actions: [
             TextButton(
@@ -487,53 +446,13 @@ class _ProjectsViewState extends State<ProjectsView> {
       ) ??
       false;
 
-  Future<bool> _confirmMoveToInbox(Project project) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Spostare “${project.name}” in Inbox?'),
-          content: const Text(
-            'Le attività diventeranno senza progetto: quelle senza data '
-            'compariranno in Oggi. Il progetto verrà archiviato; puoi '
-            'annullare subito dopo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annulla'),
-            ),
-            FilledButton(
-              key: const ValueKey('confirm-move-to-inbox'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sposta'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
-  Widget _sectionActions(
-    ProjectSection section,
-    List<ProjectSection> sections,
-  ) {
-    final index = sections.indexWhere((item) => item.id == section.id);
+  Widget _sectionActions(ProjectSection section) {
     return PopupMenuButton<String>(
       key: ValueKey('section-actions-${section.id}'),
       tooltip: 'Azioni sezione',
-      onSelected: (action) =>
-          _handleSectionAction(action, section, sections, index),
+      onSelected: (action) => _handleSectionAction(action, section),
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-        PopupMenuItem(
-          value: 'up',
-          enabled: index > 0,
-          child: const Text('Sposta su'),
-        ),
-        PopupMenuItem(
-          value: 'down',
-          enabled: index >= 0 && index < sections.length - 1,
-          child: const Text('Sposta giù'),
-        ),
         const PopupMenuDivider(),
         const PopupMenuItem(value: 'delete', child: Text('Elimina')),
       ],
@@ -543,8 +462,6 @@ class _ProjectsViewState extends State<ProjectsView> {
   Future<void> _handleSectionAction(
     String action,
     ProjectSection section,
-    List<ProjectSection> sections,
-    int index,
   ) async {
     if (action == 'rename') {
       final name = await _askName(
@@ -554,10 +471,6 @@ class _ProjectsViewState extends State<ProjectsView> {
       );
       if (name == null) return;
       await repository.updateProjectSection(section, name: name);
-    } else if (action == 'up' && index > 0) {
-      await repository.swapProjectSections(section, sections[index - 1]);
-    } else if (action == 'down' && index < sections.length - 1) {
-      await repository.swapProjectSections(section, sections[index + 1]);
     } else if (action == 'delete') {
       await repository.updateProjectSection(section, isArchived: true);
       if (!mounted) return;
@@ -575,4 +488,64 @@ class _ProjectsViewState extends State<ProjectsView> {
     }
     await _sync();
   }
+}
+
+Future<String?> createProjectDialog(
+  BuildContext context,
+  TaskRepository repository,
+) async {
+  final controller = TextEditingController();
+  var color = 'green';
+  final result = await showDialog<(String, String)>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: const Text('Nuovo progetto'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Nome'),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final value in const [
+                  'red',
+                  'orange',
+                  'yellow',
+                  'green',
+                  'blue',
+                  'purple',
+                  'pink',
+                ])
+                  ChoiceChip(
+                    avatar: CircleAvatar(backgroundColor: projectColor(value)),
+                    label: const SizedBox.shrink(),
+                    selected: color == value,
+                    onSelected: (_) => setDialogState(() => color = value),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, (controller.text, color)),
+            child: const Text('Crea'),
+          ),
+        ],
+      ),
+    ),
+  );
+  controller.dispose();
+  if (result == null || result.$1.trim().isEmpty) return null;
+  return repository.createProject(result.$1, color: result.$2);
 }

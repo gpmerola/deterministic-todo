@@ -2,6 +2,50 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.158.0 (build 374) · Progetti e strumenti
+
+Il progetto aperto ha una sola barra e un + flottante. La creazione
+rapida mostra il progetto selezionato. L’editor segnala con una nuvola
+le modifiche in attesa e mantiene i messaggi per i conflitti e i rifiuti.
+Routine serale resta visibile. Nei link una sola freccia torna prima ai
+servizi. Svuota appare solo con elementi nel Cestino.
+
+Diagnostica riunisce Salute dati, problemi di sincronizzazione ed export.
+Backup automatici distingue Telefono e Cloud. La configurazione esistente
+dell’AI si chiama Chiavi API AI.
+
+## 2.157.0 (build 373) · Aggiornamenti
+
+In cima alle Impostazioni, Android e Web mostrano la versione installata
+e un pulsante per controllare gli aggiornamenti. Il pulsante indica la
+verifica in corso e distingue un controllo fallito da una versione corrente.
+Il controllo manuale riusa una verifica automatica già avviata.
+
+## 2.156.0 (build 372) · Progetti, Prossime e editor
+
+Progetti ha un solo titolo e il + nella barra. Se non ci sono sezioni
+mostra direttamente le attività. Ogni sezione ha il proprio + e si
+riordina per trascinamento come i progetti. Prossime raggruppa gli
+intervalli vuoti. Nell’editor il progetto assegnato è visibile, il Cestino
+passa nel menu e i link si aprono dalla descrizione senza etichette duplicate.
+
+Su Android il backup del Calendario passa in Impostazioni → Backup e la
+scorciatoia Home in Avanzate. Rimossa la preferenza del calendario AI
+anche dalle nuove copie. API e credenziali restano disponibili.
+Il componente di testo con link si chiama ora `LinkedText`.
+
+## 2.155.0 (build 371) · Impostazioni e ricerca
+
+Le Impostazioni raggruppano Account, Attività, Lavoro, Movimento, Backup
+e Avanzate. Le ultime due sezioni si espandono al tocco. Versione e
+aggiornamenti sono in fondo. Su Android la configurazione API dell’assistente
+resta in Avanzate. Storico e Senza data si aprono direttamente da Attività.
+
+La lente cerca attività, progetti e link. `+` e `>` sono testo normale,
+`#` limita la ricerca ai progetti. La freccia nell’editor conserva la bozza.
+Il menu dei progetti attivi ha una sola azione di eliminazione, con conferma
+per spostare le attività di un progetto ancora aperto in Inbox.
+
 ## 2.154.0 (build 370) · Link per servizio
 
 Da Cerca, tocca la catena per contare i link web in titoli, note, nomi di

@@ -12,7 +12,7 @@ class TextLink {
   final int end;
 }
 
-/// Edits Todoist Markdown links as ordinary linked text, hiding raw URLs.
+/// Edits Markdown links as ordinary linked text, hiding raw URLs.
 class LinkTextEditingController extends TextEditingController {
   LinkTextEditingController.fromMarkdown(
     String? markdown, {

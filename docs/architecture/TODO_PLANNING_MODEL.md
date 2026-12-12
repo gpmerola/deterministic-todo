@@ -53,12 +53,12 @@ in Oggi. Nessun comportamento dipende più dal nome di un progetto.
   `archive/todoist-import-b359`). Un progetto chiamato "Inbox" è un progetto
   normale.
 - **Dati esistenti**: il vecchio progetto "Inbox" importato prima della 189
-  appare ora tra i progetti. **Azioni progetto → Sposta in Inbox**, dopo
+  appare ora tra i progetti. **Azioni progetto → Elimina** con attività aperte, dopo
   conferma, toglie progetto e sezione a tutte le sue attività non eliminate e
   archivia il progetto, in un'unica transazione con outbox. L'annullamento
   ripristina il progetto e le attività ancora senza progetto: una scelta fatta
   nel frattempo su un'altra attività prevale. Ogni modifica resta nello storico.
-- La conversione è esplicita e funziona per qualunque progetto; nessuna
+- Dalla build 371 il menu del progetto attivo offre solo **Elimina** per questa operazione. La conversione è esplicita e funziona per qualunque progetto; nessuna
   migrazione automatica tocca i dati sincronizzati.
 - **Elimina** (build 266) su un progetto con attività aperte usa la stessa
   conversione dopo conferma: le attività finiscono in Inbox, il progetto viene
@@ -81,6 +81,8 @@ il valore esistente (normalmente nullo); i backup JSON vecchi che la contengono
 si importano ignorandola.
 
 ## Ricerca
+
+Dalla build 371 `+` e `>` sono caratteri di ricerca ordinari. Il pulsante di creazione rapida conserva sintassi e anteprima.
 
 `TaskRepository.watchSearch` filtra in SQLite titolo, descrizione e nome del
 progetto (`#` limita ai progetti), applica i filtri rapidi e restituisce al
@@ -151,7 +153,7 @@ resto vive in librerie separate, testabili senza avviare l'app:
 | `ui/views/projects_view.dart` | progetti, sezioni, azioni e Sposta in Inbox |
 | `ui/views/task_order.dart` | ordinamento di presentazione |
 | `ui/completion_hold.dart` | riga completata (build 271) o cestinata con lo scorrimento (273) tenuta in lista durante l'animazione, già salvata |
-| `ui/search.dart` | comando universale e ricerca |
+| `ui/search.dart` | ricerca e accesso a Link per servizio |
 | `ui/quick_add_sheet.dart` | composer rapido e bozza locale |
 | `ui/shell/app_update_flow.dart` | controllo e installazione aggiornamenti |
 | `ui/shell/civil_day_clock.dart` | giorno civile corrente |
@@ -161,6 +163,18 @@ Le viste ricevono le righe già filtrate e un `tileBuilder`: non dipendono dalla
 shell né dall'editor. Dalla build 239 i passi sono un `ChangeNotifier`
 ascoltato solo da anello e Impostazioni: il controllo al minuto non ridisegna
 più l'intera shell e notifica solo se passi o obiettivo cambiano.
+
+## Compatibilità nella build 372
+
+Il controllo in sola lettura delle attività aperte non ha rilevato
+`waiting`. L’API non garantisce però la copertura di storico, cestino e
+backup e non espone `due_date`. Prima della dismissione verificare nel
+database remoto stati e valori residui, vincoli e funzioni, oltre ai
+client precedenti e al ripristino. Nessuna conversione implicita.
+
+Prossime calcola gli intervalli vuoti sulle date civili e li espande al
+tocco. Il trascinamento di progetti e sezioni rilegge gli ID in ordine
+dentro una transazione e rifiuta la modifica se l’ordine è cambiato.
 
 ## Verifica
 

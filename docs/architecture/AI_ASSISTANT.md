@@ -1,6 +1,6 @@
 # Assistente AI: chiave API e regole sui dati
 
-Dalla build 205 le Impostazioni Android hanno **Assistente AI**, dove salvare
+Dalla build 205 le Impostazioni Android hanno **Chiavi API AI**, dove salvare
 la chiave API di un fornitore LLM: DeepSeek, scelto dall'utente, oppure
 Anthropic (Claude).
 
@@ -16,7 +16,7 @@ tag.
 
 Resta, per un uso futuro, l'infrastruttura:
 
-- la pagina **Impostazioni → Assistente AI** con fornitore, chiave, verifica
+- la pagina **Impostazioni → Avanzate → Chiavi API AI** con fornitore, chiave, verifica
   ed eliminazione (`lib/ui/ai_settings_view.dart`);
 - `AiSettings` e `AiClient` in `lib/services/ai_settings.dart`: una sola
   chiamata `completeJson(system, user)` verso DeepSeek
@@ -26,9 +26,10 @@ Resta, per un uso futuro, l'infrastruttura:
   `claude-haiku-4-5`), timeout 45 secondi, nessun registro di prompt e
   risposte, errore dedicato per le risposte troncate
   (`test/ai_client_test.dart`);
-- l'impostazione `app_settings.agenda_ai_event_calendar`, che continua a
-  viaggiare nei backup e nella copia per il Web ma non ha più un menu;
 - l'[API per agenti esterni](AGENT_API.md) sul server, non toccata.
+
+Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
+`agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
 Oggi nessuna funzione dell'app chiama il fornitore: l'unica richiesta è la
 verifica della chiave descritta sotto. Regola per qualunque uso futuro:

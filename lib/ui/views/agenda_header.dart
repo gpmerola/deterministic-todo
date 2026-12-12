@@ -16,7 +16,6 @@ class AgendaHeader extends StatelessWidget {
     this.onSearch,
     this.onSettings,
     this.onCreate,
-    this.onPinCalendar,
     this.failures = 0,
     this.onFailures,
     this.onBackup,
@@ -40,7 +39,6 @@ class AgendaHeader extends StatelessWidget {
   final int failures;
   final VoidCallback? onFailures;
   final VoidCallback? onCreate;
-  final VoidCallback? onPinCalendar;
   final bool loading;
   final AgendaViewMode mode;
   final bool filtered;
@@ -171,9 +169,7 @@ class AgendaHeader extends StatelessWidget {
           if (onChoose != null ||
               onSearch != null ||
               onSettings != null ||
-              onBackup != null ||
-              onReminders != null ||
-              onPinCalendar != null)
+              onReminders != null)
             PopupMenuButton<String>(
               key: const ValueKey('agenda-more'),
               tooltip: 'Altro',
@@ -181,9 +177,7 @@ class AgendaHeader extends StatelessWidget {
                 if (value == 'calendars') onChoose?.call();
                 if (value == 'search') onSearch?.call();
                 if (value == 'settings') onSettings?.call();
-                if (value == 'backup') onBackup?.call();
                 if (value == 'reminders') onReminders?.call();
-                if (value == 'pinCalendar') onPinCalendar?.call();
               },
               itemBuilder: (_) => [
                 if (onChoose != null)
@@ -208,15 +202,6 @@ class AgendaHeader extends StatelessWidget {
                       title: Text('Promemoria'),
                     ),
                   ),
-                if (onPinCalendar != null)
-                  const PopupMenuItem(
-                    value: 'pinCalendar',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.add_to_home_screen),
-                      title: Text('Aggiungi alla schermata Home'),
-                    ),
-                  ),
                 if (onSearch != null)
                   const PopupMenuItem(
                     value: 'search',
@@ -224,15 +209,6 @@ class AgendaHeader extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.search_rounded),
                       title: Text('Cerca'),
-                    ),
-                  ),
-                if (onBackup != null)
-                  const PopupMenuItem(
-                    value: 'backup',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.cloud_outlined),
-                      title: Text('Backup del Calendario'),
                     ),
                   ),
                 if (onSettings != null)

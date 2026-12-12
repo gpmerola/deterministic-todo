@@ -1,7 +1,29 @@
 import 'package:deterministic_todo/services/update_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart';
+import 'package:http/testing.dart';
 
 void main() {
+  test(
+    'unavailable and invalid manifests never report a current app',
+    () async {
+      final unavailable = UpdateService(
+        client: MockClient((_) async => Response('', 503)),
+      );
+      await expectLater(unavailable.check(), throwsStateError);
+      await expectLater(
+        unavailable.checkWebRelease(
+          Uri.https('example.org', '/release-info.json'),
+        ),
+        throwsStateError,
+      );
+      final malformed = UpdateService(
+        client: MockClient((_) async => Response('{}', 200)),
+      );
+      await expectLater(malformed.check(), throwsFormatException);
+    },
+  );
+
   group('confronto versioni aggiornamenti', () {
     test('riconosce una patch più recente', () {
       expect(UpdateService.isNewerVersion('1.0.2', '1.0.1'), isTrue);

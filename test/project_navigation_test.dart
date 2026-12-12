@@ -6,6 +6,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main({bool resize = true}) {
+  testWidgets('drag sections and undo deletion from the editor menu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TaskRepository(db, deviceId: 'synthetic');
+    final project = await repo.createProject('Studio');
+    final first = await repo.createProjectSection(project, 'Prima');
+    final second = await repo.createProjectSection(project, 'Seconda');
+    await repo.create(
+      'Bozza',
+      projectId: project,
+      sectionId: second,
+      notes: 'Leggi [documento](https://example.org)',
+    );
+    await tester.pumpWidget(
+      TodoApp(repository: repo, enablePlatformServices: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Progetti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Studio'));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(ValueKey('drag-$first'))),
+    );
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 25));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pumpAndSettle();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect((await repo.activeSections(project).get()).first.id, second);
+    await tester.tap(find.text('Bozza'));
+    await tester.pumpAndSettle();
+    expect(find.text('Studio / Seconda'), findsOneWidget);
+    final trash = find.byKey(const ValueKey('task-editor-delete'));
+    expect(trash, findsNothing);
+    await tester.tap(find.byTooltip('Altre azioni'));
+    await tester.pumpAndSettle();
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    expect(find.byType(TaskEditor), findsNothing);
+    expect(find.text('Bozza'), findsNothing);
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bozza'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   for (final systemBack in [false, true]) {
     testWidgets('project reopens after scrolling, system back=$systemBack', (
       tester,

@@ -41,6 +41,23 @@ class _TaskEditorState extends State<TaskEditor> {
   bool showInAgenda = false;
   late final agendaLinks = AgendaTaskLinks(widget.repository.db);
   bool saving = false;
+  bool editingNotes = false;
+  final notesFocus = FocusNode();
+  late final activeProjects = widget.repository.activeProjects().watch();
+
+  String? _sectionProject;
+  Stream<List<ProjectSection>>? _sections;
+  Stream<List<ProjectSection>>? get _sectionsForProject {
+    final id = projectId;
+    if (_sectionProject != id) {
+      _sectionProject = id;
+      _sections = id == null
+          ? null
+          : widget.repository.activeSections(id).watch();
+    }
+    return _sections;
+  }
+
   bool allowClose = false;
   late Task baseline = widget.task;
   late final drafts = EditorDrafts(widget.repository.db);
@@ -235,6 +252,7 @@ class _TaskEditorState extends State<TaskEditor> {
   void dispose() {
     draftTimer?.cancel();
     title.dispose();
+    notesFocus.dispose();
     notes.dispose();
     showDate.dispose();
     super.dispose();
@@ -453,157 +471,82 @@ class _TaskEditorState extends State<TaskEditor> {
                         db: widget.repository.db,
                         task: widget.task,
                       ),
-                      StreamBuilder<List<OutboxEntry>>(
-                        stream:
-                            (widget.repository.db.select(
-                                  widget.repository.db.outboxEntries,
-                                )..where(
-                                  (r) => r.entityId.equals(widget.task.id),
-                                ))
-                                .watch(),
-                        builder: (context, snapshot) {
-                          final pending = snapshot.data ?? [];
-                          final conflict = pending.any(
-                            (e) =>
-                                e.lastError == 'intent_conflict' ||
-                                e.lastError == 'purged_entity' ||
-                                e.lastError == 'server_rejected',
-                          );
-                          final rejected = pending.any(
-                            (e) => e.lastError == 'server_rejected',
-                          );
-                          final scheme = Theme.of(context).colorScheme;
-                          // Nothing to say when everything is saved and sent
-                          // (build 347): the line appears only while an edit
-                          // waits for the server or needs a choice.
-                          if (pending.isEmpty) return const SizedBox.shrink();
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              // A confirmation, not an action or an alert.
-                              style: TextButton.styleFrom(
-                                foregroundColor: conflict || rejected
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant,
-                              ),
-                              icon: Icon(
-                                conflict
-                                    ? Icons.sync_problem
-                                    : pending.isEmpty
-                                    ? Icons.check
-                                    : Icons.cloud_upload_outlined,
-                                size: 16,
-                              ),
-                              label: Text(
-                                rejected
-                                    ? 'Salvato sul dispositivo · rifiutato dal server'
-                                    : conflict
-                                    ? 'Serve una scelta · apri storico'
-                                    : pending.isEmpty
-                                    ? 'Salvato sul dispositivo'
-                                    : 'Salvato sul dispositivo · da sincronizzare',
-                              ),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ActivityHistoryView(
-                                    repository: widget.repository,
-                                    entityId: widget.task.id,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                       const SizedBox(height: 8),
-                      TextField(
-                        key: const ValueKey('task-editor-description'),
-                        controller: notes,
-                        minLines: 2,
-                        // Grows with the whole description: the sheet
-                        // scrolls instead of the field (was 8 lines).
-                        maxLines: null,
-                        decoration: const InputDecoration(
-                          hintText:
-                              'Aggiungi una descrizione o incolla un link…',
-                          border: InputBorder.none,
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => _addLinkToSelection(notes),
-                          icon: const Icon(Icons.link, size: 18),
-                          label: const Text('Aggiungi link'),
-                        ),
-                      ),
-                      if (notes.links.isNotEmpty)
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            for (final link in notes.links)
-                              InputChip(
-                                label: Text(link.label),
-                                tooltip: link.url,
-                                avatar: const Icon(Icons.open_in_new, size: 16),
-                                onPressed: () => launchUrl(
-                                  Uri.parse(link.url),
-                                  mode: LaunchMode.externalApplication,
-                                ),
-                                onDeleted: () =>
-                                    setState(() => notes.removeLink(link)),
-                              ),
-                          ],
-                        ),
+                      _notesField(),
                       if (draftRestored)
                         const Text(
                           'Bozza ripresa · non ancora salvata nell’attività',
                         ),
-                      ExpansionTile(
-                        dense: true,
-                        tilePadding: EdgeInsets.zero,
-                        title: const Text('Progetto e sezione'),
-                        children: [_projectFields()],
-                      ),
+                      _projectFields(),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              OverflowBar(
-                alignment: MainAxisAlignment.spaceBetween,
-                spacing: 8,
+              Row(
                 children: [
-                  TextButton.icon(
-                    key: const ValueKey('task-editor-delete'),
-                    // Red only for what removes data.
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
+                  Expanded(
+                    child: StreamBuilder<List<OutboxEntry>>(
+                      stream:
+                          (widget.repository.db.select(
+                                widget.repository.db.outboxEntries,
+                              )..where(
+                                (r) => r.entityId.equals(widget.task.id),
+                              ))
+                              .watch(),
+                      builder: (context, snapshot) {
+                        final pending = snapshot.data ?? [];
+                        final conflict = pending.any(
+                          (e) =>
+                              e.lastError == 'intent_conflict' ||
+                              e.lastError == 'purged_entity' ||
+                              e.lastError == 'server_rejected',
+                        );
+                        final rejected = pending.any(
+                          (e) => e.lastError == 'server_rejected',
+                        );
+                        final scheme = Theme.of(context).colorScheme;
+                        // Nothing to say when everything is saved and sent
+                        // (build 347): the line appears only while an edit
+                        // waits for the server or needs a choice.
+                        if (pending.isEmpty) return const SizedBox.shrink();
+                        void history() => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ActivityHistoryView(
+                              repository: widget.repository,
+                              entityId: widget.task.id,
+                            ),
+                          ),
+                        );
+                        if (!conflict) {
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              tooltip:
+                                  'Salvato sul dispositivo · da sincronizzare',
+                              onPressed: history,
+                              icon: const Icon(
+                                Icons.cloud_upload_outlined,
+                                size: 18,
+                              ),
+                            ),
+                          );
+                        }
+                        return TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: scheme.error,
+                          ),
+                          icon: const Icon(Icons.sync_problem, size: 16),
+                          label: Text(
+                            rejected
+                                ? 'Salvato sul dispositivo · rifiutato dal server'
+                                : 'Serve una scelta · apri storico',
+                          ),
+                          onPressed: history,
+                        );
+                      },
                     ),
-                    onPressed: () async {
-                      await widget.repository.softDelete(widget.task);
-                      await drafts.remove(widget.task.id);
-                      if (mounted) setState(() => allowClose = true);
-                      if (!context.mounted) return;
-                      AppUndo.show(
-                        context,
-                        message: 'Spostata nel cestino',
-                        undo: () => widget.repository.restore(widget.task),
-                      );
-                      if (widget.embedded) {
-                        widget.onDeleted?.call();
-                      } else {
-                        Navigator.pop(context);
-                      }
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Cestino'),
                   ),
-                  if (!widget.embedded)
-                    TextButton(
-                      onPressed: _closeWithDraft,
-                      child: const Text('Chiudi'),
-                    ),
                   FilledButton.icon(
                     key: const ValueKey('task-editor-save'),
                     onPressed: saving ? null : _commit,
@@ -699,6 +642,7 @@ class _TaskEditorState extends State<TaskEditor> {
             tooltip: 'Altre azioni',
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
+              if (value == 'delete') unawaited(_deleteTask());
               if (value == 'calendar') _saveAndExportToCalendar();
               if (value == 'agenda') unawaited(_toggleAgenda());
               if (value == 'history') {
@@ -733,16 +677,136 @@ class _TaskEditorState extends State<TaskEditor> {
                     title: Text('Aggiungi a Google Calendar'),
                   ),
                 ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                key: const ValueKey('task-editor-delete'),
+                value: 'delete',
+                enabled: !saving,
+                child: Text(
+                  'Cestino',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             ],
           ),
           if (!widget.embedded)
             IconButton(
               tooltip: 'Chiudi',
               visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.pop(context),
+              onPressed: saving ? null : _closeWithDraft,
               icon: const Icon(Icons.keyboard_arrow_down),
             ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _deleteTask() async {
+    if (saving) return;
+    setState(() => saving = true);
+    draftTimer?.cancel();
+    try {
+      await draftWork;
+      await widget.repository.softDelete(widget.task);
+      await drafts.remove(widget.task.id);
+      if (mounted) setState(() => allowClose = true);
+      if (!mounted) return;
+      AppUndo.show(
+        context,
+        message: 'Spostata nel cestino',
+        undo: () => widget.repository.restore(widget.task),
+      );
+      if (widget.embedded) {
+        widget.onDeleted?.call();
+      } else {
+        Navigator.pop(context);
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _notesField() {
+    final linked = notes.links.isNotEmpty;
+    final preview = linked && !editingNotes;
+    final add = IconButton(
+      tooltip: 'Aggiungi link',
+      icon: const Icon(Icons.link),
+      onPressed: () => _addLinkToSelection(notes),
+    );
+    if (preview) {
+      void edit() {
+        setState(() => editingNotes = true);
+        notesFocus.requestFocus();
+      }
+
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: edit,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: LinkedText(
+                  notes.toMarkdown(),
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            ),
+          ),
+          add,
+          IconButton(
+            tooltip: 'Modifica descrizione',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: edit,
+          ),
+        ],
+      );
+    }
+    final selection = notes.selection;
+    final link = notes.links
+        .where(
+          (l) =>
+              selection.isValid &&
+              selection.start >= l.start &&
+              selection.end <= l.end,
+        )
+        .firstOrNull;
+    return TextField(
+      key: const ValueKey('task-editor-description'),
+      focusNode: notesFocus,
+      controller: notes,
+      minLines: 2,
+      maxLines: null,
+      decoration: InputDecoration(
+        hintText: 'Aggiungi una descrizione o incolla un link…',
+        border: InputBorder.none,
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (link != null)
+              IconButton(
+                tooltip: 'Togli link',
+                icon: const Icon(Icons.link_off),
+                onPressed: () => notes.removeLink(link),
+              ),
+            add,
+            if (linked)
+              IconButton(
+                tooltip: 'Fine modifica descrizione',
+                icon: const Icon(Icons.check),
+                onPressed: () {
+                  notesFocus.unfocus();
+                  notes.selection = TextSelection.collapsed(
+                    offset: notes.text.length,
+                  );
+                  setState(() => editingNotes = false);
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -837,60 +901,83 @@ class _TaskEditorState extends State<TaskEditor> {
   }
 
   Widget _projectFields() => StreamBuilder<List<Project>>(
-    stream: widget.repository.db.select(widget.repository.db.projects).watch(),
+    stream: activeProjects,
     builder: (context, projectSnapshot) => StreamBuilder<List<ProjectSection>>(
-      stream: widget.repository.db
-          .select(widget.repository.db.projectSections)
-          .watch(),
+      stream: _sectionsForProject,
       builder: (context, sectionSnapshot) {
         final projects = projectSnapshot.data ?? const <Project>[];
         final sections = (sectionSnapshot.data ?? const <ProjectSection>[])
             .where((item) => item.projectId == projectId && !item.isArchived)
             .toList();
-        return Row(
+        final project = projects.where((p) => p.id == projectId).firstOrNull;
+        final section = sections
+            .where((s) => s.id == projectSectionId)
+            .firstOrNull;
+        return ExpansionTile(
+          dense: true,
+          tilePadding: EdgeInsets.zero,
+          title: Text(
+            project == null
+                ? 'Progetto e sezione'
+                : [project.name, if (section != null) section.name].join(' / '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           children: [
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                initialValue: projects.any((item) => item.id == projectId)
-                    ? projectId
-                    : null,
-                decoration: const InputDecoration(labelText: 'Progetto'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Nessuno')),
-                  for (final project in projects.where(
-                    (item) => !item.isArchived,
-                  ))
-                    DropdownMenuItem(
-                      value: project.id,
-                      child: Text(project.name),
-                    ),
-                ],
-                onChanged: (value) => setState(() {
-                  projectId = value;
-                  projectSectionId = null;
-                }),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                initialValue:
-                    sections.any((item) => item.id == projectSectionId)
-                    ? projectSectionId
-                    : null,
-                decoration: const InputDecoration(labelText: 'Sezione'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Nessuna')),
-                  for (final section in sections)
-                    DropdownMenuItem(
-                      value: section.id,
-                      child: Text(section.name),
-                    ),
-                ],
-                onChanged: projectId == null
-                    ? null
-                    : (value) => setState(() => projectSectionId = value),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: projects.any((item) => item.id == projectId)
+                        ? projectId
+                        : null,
+                    decoration: const InputDecoration(labelText: 'Progetto'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Nessuno'),
+                      ),
+                      for (final project in projects.where(
+                        (item) => !item.isArchived,
+                      ))
+                        DropdownMenuItem(
+                          value: project.id,
+                          child: Text(project.name),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() {
+                      projectId = value;
+                      projectSectionId = null;
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue:
+                        sections.any((item) => item.id == projectSectionId)
+                        ? projectSectionId
+                        : null,
+                    decoration: const InputDecoration(labelText: 'Sezione'),
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Nessuna'),
+                      ),
+                      for (final section in sections)
+                        DropdownMenuItem(
+                          value: section.id,
+                          child: Text(section.name),
+                        ),
+                    ],
+                    onChanged: projectId == null
+                        ? null
+                        : (value) => setState(() => projectSectionId = value),
+                  ),
+                ),
+              ],
             ),
           ],
         );

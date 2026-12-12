@@ -672,21 +672,71 @@ class TaskRepository {
     }
   });
 
-  Future<void> swapProjects(Project first, Project second) =>
-      db.transaction(() async {
-        await updateProject(first, position: second.position);
-        await updateProject(second, position: first.position);
-      });
+  Selectable<Project> activeProjects() => db.select(db.projects)
+    ..where((r) => r.isArchived.equals(false))
+    ..orderBy([
+      (r) => OrderingTerm(expression: r.position),
+      (r) => OrderingTerm(expression: r.name),
+      (r) => OrderingTerm(expression: r.id),
+    ]);
 
-  Future<void> swapProjectSections(
-    ProjectSection first,
-    ProjectSection second,
+  Selectable<ProjectSection> activeSections(String projectId) =>
+      db.select(db.projectSections)
+        ..where(
+          (r) => r.isArchived.equals(false) & r.projectId.equals(projectId),
+        )
+        ..orderBy([
+          (r) => OrderingTerm(expression: r.position),
+          (r) => OrderingTerm(expression: r.id),
+        ]);
+
+  /// Move, don't swap. Reuse existing slots and reject stale drags after a sync.
+  Future<bool> reorderProjects(List<Project> shown, int from, int to) =>
+      _reorder(
+        shown,
+        from,
+        to,
+        activeProjects(),
+        (p) => p.id,
+        (p) => p.position,
+        (p, position) => updateProject(p, position: position),
+      );
+
+  Future<bool> reorderSections(List<ProjectSection> shown, int from, int to) =>
+      _reorder(
+        shown,
+        from,
+        to,
+        activeSections(shown.first.projectId),
+        (s) => s.id,
+        (s) => s.position,
+        (s, position) => updateProjectSection(s, position: position),
+      );
+
+  Future<bool> _reorder<T>(
+    List<T> shown,
+    int from,
+    int to,
+    Selectable<T> query,
+    String Function(T) id,
+    int Function(T) position,
+    Future<void> Function(T, int) save,
   ) => db.transaction(() async {
-    if (first.projectId != second.projectId) {
-      throw const FormatException('Le sezioni appartengono a progetti diversi');
+    if (from == to) return true;
+    final rows = await query.get();
+    if (rows.length != shown.length) return false;
+    for (var i = 0; i < rows.length; i++) {
+      if (id(rows[i]) != id(shown[i])) return false;
     }
-    await updateProjectSection(first, position: second.position);
-    await updateProjectSection(second, position: first.position);
+    final slots = rows.map(position).toList();
+    final ordered = List<T>.of(rows);
+    ordered.insert(to, ordered.removeAt(from));
+    for (var i = 0; i < ordered.length; i++) {
+      // Concurrent additions can occupy the same slot.
+      if (i > 0 && slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 1;
+      if (position(ordered[i]) != slots[i]) await save(ordered[i], slots[i]);
+    }
+    return true;
   });
 
   Future<CivilDate?> setCompleted(Task task, bool completed) async {

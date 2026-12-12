@@ -260,7 +260,7 @@ class _TaskTileState extends State<TaskTile> {
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
                       ),
-                      child: TodoistLinkText(widget.task.title),
+                      child: LinkedText(widget.task.title),
                     ),
                     subtitle: _subtitle(widget.task),
                     // No ⋮ on every row since build 346: long press (or
@@ -306,7 +306,7 @@ class _TaskTileState extends State<TaskTile> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (notes != null && notes.isNotEmpty)
-          TodoistLinkText(
+          LinkedText(
             notes,
             style: secondaryStyle,
             maxLines: notesPreviewLines,
