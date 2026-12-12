@@ -1,4 +1,7 @@
-Todo 2.160.0 (377)
+Todo 2.160.1 (378)
+
+In Problemi sync, Precedenti e Successivi appaiono solo quando puoi
+cambiare pagina.
 
 Routine serale
 In Oggi le attività contrassegnate nell’editor rimangono raccolte fino

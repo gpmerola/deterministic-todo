@@ -44,22 +44,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Successivi'), 500);
     expect(find.text('Pagina 1'), findsOneWidget);
+    expect(find.text('Precedenti'), findsNothing);
     await tester.tap(find.text('Successivi'));
     await tester.pumpAndSettle();
     expect(find.text('Pagina 2'), findsOneWidget);
     expect(find.text('Elemento da sincronizzare'), findsOneWidget);
-    expect(
-      tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Successivi'))
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('Successivi'), findsNothing);
+    expect(find.text('Precedenti'), findsOneWidget);
     await db.delete(db.outboxEntries).go();
     await tester.pumpAndSettle();
     expect(find.text('Nessun altro elemento'), findsOneWidget);
     await tester.tap(find.text('Precedenti'));
     await tester.pumpAndSettle();
     expect(find.text('Nessuna modifica in attesa'), findsOneWidget);
+    expect(find.text('Precedenti'), findsNothing);
+    expect(find.text('Successivi'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
