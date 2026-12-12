@@ -166,24 +166,11 @@ class AgendaWeeksPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final last = first.addDays(weekCount * 7 - 1);
-    final sameMonth = first.month == last.month;
-    final range =
-        '${DateFormat(sameMonth ? 'd' : 'd MMM', 'it').format(first.asLocalDate)}'
-        ' – ${DateFormat(weekCount == 4 ? 'd MMM yyyy' : 'd MMMM yyyy', 'it').format(last.asLocalDate)}';
     final byDate = {for (final day in days) day.date: day};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-          child: Text(
-            '$range${failed ? ' · impossibile leggere i calendari' : ''}',
-            key: const ValueKey('agenda-fortnight-range'),
-            style: theme.textTheme.titleSmall,
-          ),
-        ),
+        if (failed) const Text('Impossibile leggere i calendari'),
         const AgendaWeekdayHeader(),
         for (var week = 0; week < weekCount; week++)
           Expanded(
@@ -192,16 +179,20 @@ class AgendaWeeksPage extends StatelessWidget {
               children: [
                 for (var column = 0; column < 7; column++)
                   Expanded(
-                    child: AgendaDayCell(
-                      groupVisits: true,
-                      onOpenEntry: onOpenEntry,
-                      date: first.addDays(week * 7 + column),
-                      today: today,
-                      entries:
-                          byDate[first.addDays(week * 7 + column)]?.entries ??
-                          const [],
-                      colors: colors,
-                      onDay: onDay,
+                    child: pastAgendaDay(
+                      context,
+                      first.addDays(week * 7 + column).compareTo(today) < 0,
+                      AgendaDayCell(
+                        groupVisits: true,
+                        onOpenEntry: onOpenEntry,
+                        date: first.addDays(week * 7 + column),
+                        today: today,
+                        entries:
+                            byDate[first.addDays(week * 7 + column)]?.entries ??
+                            const [],
+                        colors: colors,
+                        onDay: onDay,
+                      ),
                     ),
                   ),
               ],

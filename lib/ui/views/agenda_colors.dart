@@ -79,3 +79,15 @@ Color agendaAccentText(Color calendar, ColorScheme scheme) {
   }
   return target;
 }
+
+/// Paint a single translucent veil without allocating an opacity layer.
+Widget pastAgendaDay(BuildContext context, bool past, Widget child) {
+  if (!past || MediaQuery.highContrastOf(context)) return child;
+  return DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.17),
+    ),
+    child: child,
+  );
+}

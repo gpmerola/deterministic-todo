@@ -112,6 +112,10 @@ void main() {
       final tasks = await repository.watchUndatedActive().first;
 
       expect(tasks.map((task) => task.id), [undatedId]);
+      expect(await repository.watchSettingsCounts().first, (
+        trash: 1,
+        undated: 1,
+      ));
     },
   );
 
@@ -266,6 +270,7 @@ void main() {
     expect(active.single.showDate, today.addDays(1).toString());
     expect(active.single.status, isNot(TaskStatus.completed.name));
     expect(await repository.watchTrash().first, isEmpty);
+    expect((await repository.watchSettingsCounts().first).trash, 0);
     final intents = await (db.select(
       db.outboxEntries,
     )..where((row) => row.entityId.equals(active.single.id))).get();
@@ -291,6 +296,7 @@ void main() {
     await repository.undoCompletion(await row(id));
 
     expect(await repository.watchTrash().first, isEmpty);
+    expect((await repository.watchSettingsCounts().first).trash, 0);
     await expectLater(
       repository.restore(await row(generated.id)),
       throwsA(isA<FormatException>()),

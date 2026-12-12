@@ -33,6 +33,7 @@ class ImportPreview {
 /// mappings, maintenance timestamps, drafts and health data are never imported.
 bool isPortableTodoSetting(String key) =>
     key == 'last_quick_project' ||
+    key == 'evening_start_minutes' ||
     key.startsWith('project_view:') ||
     key.startsWith('evening_routine:');
 

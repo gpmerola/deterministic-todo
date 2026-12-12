@@ -127,6 +127,7 @@ class AgendaService {
 
   /// "Copia del telefono · 14:32" on the web; null on the phone.
   String? get mirrorLabel => null;
+  bool get mirrorNeedsAttention => false;
 
   /// Web changes the phone could not apply, until dismissed.
   List<AgendaRequest> get failedRequests => const [];

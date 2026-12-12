@@ -11,6 +11,7 @@ enum AgendaEventAction {
   edit,
   delete,
   openInCalendar,
+  linkedTask,
   prepareTask,
   followUpTask,
 
@@ -383,22 +384,12 @@ class AgendaEventSheet extends StatelessWidget {
                         ),
                       if (canCreateTasks)
                         const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-prepare'),
-                          value: AgendaEventAction.prepareTask,
+                          key: ValueKey('agenda-sheet-linked-task'),
+                          value: AgendaEventAction.linkedTask,
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(Icons.playlist_add),
-                            title: Text('Preparare (giorno prima)'),
-                          ),
-                        ),
-                      if (canCreateTasks)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-follow-up'),
-                          value: AgendaEventAction.followUpTask,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.playlist_add_check),
-                            title: Text('Follow-up (giorno dopo)'),
+                            title: Text('Crea attività collegata'),
                           ),
                         ),
                       if (canOpenInCalendar)

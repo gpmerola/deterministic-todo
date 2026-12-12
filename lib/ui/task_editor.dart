@@ -918,7 +918,7 @@ class _TaskEditorState extends State<TaskEditor> {
           tilePadding: EdgeInsets.zero,
           title: Text(
             project == null
-                ? 'Progetto e sezione'
+                ? 'Nessun progetto'
                 : [project.name, if (section != null) section.name].join(' / '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

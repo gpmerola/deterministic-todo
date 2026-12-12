@@ -173,14 +173,12 @@ class AgendaEventFlows {
                 ),
               if (maps != null)
                 item('maps', Icons.place_outlined, 'Apri in Google Maps'),
-              if (onCreateTask != null) ...[
-                item('prepare', Icons.playlist_add, 'Preparare (giorno prima)'),
+              if (onCreateTask != null)
                 item(
-                  'followUp',
-                  Icons.playlist_add_check,
-                  'Follow-up (giorno dopo)',
+                  'linkedTask',
+                  Icons.playlist_add,
+                  'Crea attività collegata',
                 ),
-              ],
               if (canEdit)
                 item(
                   'edit',
@@ -214,14 +212,16 @@ class AgendaEventFlows {
       return false;
     }
     if (choice == 'details') return show(context, entry);
-    return perform(context, entry, switch (choice) {
-      'prepare' => AgendaEventAction.prepareTask,
-      'followUp' => AgendaEventAction.followUpTask,
+    final action = switch (choice) {
+      'linkedTask' => AgendaEventAction.linkedTask,
       'edit' => AgendaEventAction.edit,
       'editInTodo' => AgendaEventAction.editInTodo,
       'hide' => AgendaEventAction.hide,
-      _ => AgendaEventAction.delete,
-    });
+      'delete' => AgendaEventAction.delete,
+      _ => null,
+    };
+    if (action == null) return false;
+    return perform(context, entry, action);
   }
 
   /// Runs one action of the detail sheet or of the quick menu.
@@ -294,6 +294,36 @@ class AgendaEventFlows {
         await hide(context, entry);
       case AgendaEventAction.editInTodo:
         await editInTodo(context, entry);
+      case AgendaEventAction.linkedTask:
+        final choice = await showModalBottomSheet<AgendaEventAction>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheet) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Crea attività collegata',
+                  style: Theme.of(sheet).textTheme.titleMedium,
+                ),
+                ListTile(
+                  key: const ValueKey('agenda-sheet-prepare'),
+                  title: const Text('Preparare (giorno prima)'),
+                  onTap: () =>
+                      Navigator.pop(sheet, AgendaEventAction.prepareTask),
+                ),
+                ListTile(
+                  key: const ValueKey('agenda-sheet-follow-up'),
+                  title: const Text('Follow-up (giorno dopo)'),
+                  onTap: () =>
+                      Navigator.pop(sheet, AgendaEventAction.followUpTask),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (choice == null || !context.mounted) return false;
+        return perform(context, entry, choice);
       case AgendaEventAction.prepareTask:
       case AgendaEventAction.followUpTask:
         final followUp = action == AgendaEventAction.followUpTask;
@@ -439,22 +469,17 @@ class AgendaEventFlows {
         return;
       }
     }
-    try {
-      if (!context.mounted) return;
+    if (!context.mounted) return;
+    if (service.writesViaPhone) {
       _say(
         context,
-        service.writesViaPhone
-            ? 'Inviato al telefono: comparirà in '
-                  '${target?.name ?? 'calendario'} appena lo applica.'
-            : hidden.contains(draft.calendarId)
-            ? 'Evento salvato in ${target?.name ?? 'calendario'}, '
-                  'nascosto nel Calendario.'
-            : 'Evento salvato in ${target?.name ?? 'calendario'}.',
+        "Inviato al telefono. Comparirà in ${target?.name ?? 'calendario'} appena lo applica.",
       );
-    } catch (error) {
-      reportCaughtError('calendar_event_save', error);
-      // Class and platform code only: the draft carries the user's text.
-      if (context.mounted) _say(context, 'Impossibile salvare l\'evento.');
+    } else if (hidden.contains(draft.calendarId)) {
+      _say(
+        context,
+        "Evento salvato in ${target?.name ?? 'calendario'}, nascosto nel Calendario.",
+      );
     }
   }
 
@@ -499,24 +524,7 @@ class AgendaEventFlows {
       ),
     );
     if (draft == null || !context.mounted) return;
-    try {
-      if (context.mounted) {
-        _say(
-          context,
-          service.writesViaPhone
-              ? 'Modifica inviata al telefono.'
-              : series
-              ? 'Serie aggiornata.'
-              : 'Evento aggiornato.',
-        );
-      }
-    } on AgendaQueueBusy {
-      if (context.mounted) _say(context, _busyMessage);
-    } catch (error) {
-      reportCaughtError('calendar_event_update', error);
-      // Class and platform code only: the draft carries the user's text.
-      if (context.mounted) _say(context, 'Impossibile aggiornare l\'evento.');
-    }
+    if (service.writesViaPhone) _say(context, 'Modifica inviata al telefono.');
   }
 
   Future<void> delete(BuildContext context, AgendaEntry entry) async {

@@ -55,9 +55,8 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
   StreamSubscription<SyncSnapshot>? subscription;
   StreamSubscription<List<QueryRow>>? pendingSubscription;
   int? localPending;
-  Timer? slowTimer;
+
   late SyncSnapshot snapshot;
-  bool showSlowSync = false;
 
   @override
   void initState() {
@@ -78,22 +77,11 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
   }
 
   void _onSnapshot(SyncSnapshot next) {
-    slowTimer?.cancel();
-    if (next.phase == SyncPhase.syncing) {
-      slowTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted && snapshot.phase == SyncPhase.syncing) {
-          setState(() => showSlowSync = true);
-        }
-      });
-    } else {
-      showSlowSync = false;
-    }
     if (mounted) setState(() => snapshot = next);
   }
 
   @override
   void dispose() {
-    slowTimer?.cancel();
     subscription?.cancel();
     pendingSubscription?.cancel();
     super.dispose();
@@ -136,19 +124,6 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
         ),
       );
     }
-    if (showSlowSync && snapshot.phase == SyncPhase.syncing) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 14),
-        child: Center(
-          child: SizedBox.square(
-            dimension: 17,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      );
-    }
-    // All synced: nothing to say, no icon (the bar has room for the
-    // title). The state stays in Settings › Sincronizzazione.
     if (pending == 0) return const SizedBox.shrink();
     return IconButton(
       tooltip: '$pending modifiche da sincronizzare',
@@ -231,9 +206,6 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
       return const ListTile(
         leading: Icon(Icons.cloud_off_outlined),
         title: Text('Sincronizzazione non configurata'),
-        subtitle: Text(
-          'Servono Project URL e chiave pubblica Supabase nella build.',
-        ),
       );
     }
     final user = client.auth.currentUser;
@@ -244,17 +216,29 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
         initialData: service?.latest,
         builder: (context, snapshot) {
           final sync = snapshot.data;
+          final normal =
+              (sync == null ||
+                  sync.phase == SyncPhase.current ||
+                  sync.phase == SyncPhase.syncing ||
+                  sync.phase == SyncPhase.disabled) &&
+              (sync?.pending ?? 0) == 0;
           return ListTile(
             leading: Icon(
-              sync != null && isBriefSyncRetry(sync)
+              normal
+                  ? Icons.person_outline
+                  : sync != null && isBriefSyncRetry(sync)
                   ? Icons.cloud_queue_outlined
                   : sync?.phase == SyncPhase.error
                   ? Icons.sync_problem_outlined
-                  : Icons.cloud_done_outlined,
+                  : sync?.phase == SyncPhase.offline
+                  ? Icons.cloud_off_outlined
+                  : Icons.cloud_upload_outlined,
             ),
             // One line since build 346; live state and actions are in
             // Salute dati.
-            title: Text(_syncLabel(sync)),
+            title: Text(
+              normal ? 'Account e sincronizzazione' : _syncLabel(sync),
+            ),
             trailing: widget.onDetails == null
                 ? null
                 : const Icon(Icons.chevron_right),
@@ -274,7 +258,7 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text('Stesso account su ogni dispositivo.'),
+
             const SizedBox(height: 12),
             TextField(
               controller: email,

@@ -283,6 +283,27 @@ class TaskRepository {
             ]))
           .watch();
 
+  // Count the same recoverable rows as watchTrash, without its page limit.
+  Stream<({int trash, int undated})> watchSettingsCounts() => db
+      .customSelect(
+        '''
+ SELECT (SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND show_date IS NULL
+ AND project_id IS NULL AND status <> 'completed') AS undated,
+ (SELECT COUNT(*) FROM projects WHERE is_archived = 1)
+ + (SELECT COUNT(*) FROM project_sections WHERE is_archived = 1)
+ + (SELECT COUNT(*) FROM tasks t WHERE t.deleted_at IS NOT NULL AND
+ (t.status='completed' OR NOT EXISTS(SELECT 1 FROM tasks live WHERE live.series_id=t.series_id
+ AND live.id<>t.id AND live.deleted_at IS NULL AND live.status<>'completed'))) AS trash
+ ''',
+        readsFrom: {db.tasks, db.projects, db.projectSections},
+      )
+      .watchSingle()
+      .map(
+        (row) =>
+            (trash: row.read<int>('trash'), undated: row.read<int>('undated')),
+      )
+      .distinct();
+
   Stream<List<Task>> watchUndatedActive() =>
       (db.select(db.tasks)
             ..where(

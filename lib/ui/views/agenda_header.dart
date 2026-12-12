@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/agenda_service.dart';
 
-/// One compact row: view mode, new event, notices and the Altro menu with
-/// calendars, search and settings (the app bar is hidden in
-/// Agenda to give the days more room). The Today icon and the "16/32"
-/// calendar count were removed as clutter (build 306).
+/// Single toolbar for all calendar grids. Alerts never squeeze the month.
 class AgendaHeader extends StatelessWidget {
   const AgendaHeader({
     required this.loading,
@@ -20,7 +17,10 @@ class AgendaHeader extends StatelessWidget {
     this.onFailures,
     this.onBackup,
     this.backupPending = false,
-    this.onReminders,
+    required this.period,
+    required this.periodDetails,
+    required this.onPickDate,
+    this.warning,
     this.onMonth,
     super.key,
   });
@@ -30,7 +30,10 @@ class AgendaHeader extends StatelessWidget {
 
   /// Supabase backup of Todo's own Agenda data (phone only).
   final VoidCallback? onBackup;
-  final VoidCallback? onReminders;
+  final String period;
+  final String periodDetails;
+  final VoidCallback onPickDate;
+  final String? warning;
 
   /// The account holds a backup this phone has not restored yet.
   final bool backupPending;
@@ -68,197 +71,247 @@ class AgendaHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      height: 36,
-      child: Row(
-        children: [
-          PopupMenuButton<AgendaViewMode>(
-            key: const ValueKey('agenda-mode'),
-            tooltip: 'Vista: ${_modes[mode]!.$2}',
-            initialValue: mode,
-            onSelected: onMode,
-            // Word plus arrow: the bare grid icon did not say it opens views.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_modes[mode]!.$1, size: 20),
-                  const SizedBox(width: 4),
-                  Text(_modes[mode]!.$3, style: theme.textTheme.labelLarge),
-                  const Icon(Icons.arrow_drop_down, size: 18),
+    final narrow = MediaQuery.sizeOf(context).width < 365;
+    final buttonSize = narrow
+        ? const BoxConstraints.tightFor(width: 36, height: 36)
+        : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              PopupMenuButton<AgendaViewMode>(
+                key: const ValueKey('agenda-mode'),
+                tooltip: 'Vista: ${_modes[mode]!.$2}',
+                initialValue: mode,
+                onSelected: onMode,
+                // Word plus arrow: the bare grid icon did not say it opens views.
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: narrow ? 3 : 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: narrow ? 46 : 72),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _modes[mode]!.$3,
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.arrow_drop_down, size: 18),
+                    ],
+                  ),
+                ),
+                itemBuilder: (_) => [
+                  for (final entry in _modes.entries)
+                    PopupMenuItem(
+                      key: ValueKey('agenda-mode-${entry.key.name}'),
+                      value: entry.key,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(entry.value.$1),
+                        title: Text(entry.value.$2),
+                      ),
+                    ),
                 ],
               ),
-            ),
-            itemBuilder: (_) => [
-              for (final entry in _modes.entries)
-                PopupMenuItem(
-                  key: ValueKey('agenda-mode-${entry.key.name}'),
-                  value: entry.key,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(entry.value.$1),
-                    title: Text(entry.value.$2),
+              Expanded(
+                child: Tooltip(
+                  message: periodDetails,
+                  child: InkWell(
+                    key: const ValueKey('agenda-pick-date'),
+                    onTap: onPickDate,
+                    child: SizedBox(
+                      height: 36,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            period,
+                            key: const ValueKey('agenda-period'),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (onMonth != null) ...[
+                // Swiping moves one page (days or weeks); these move a month.
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-month-previous'),
+                  tooltip: 'Mese prima',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onMonth!(-1),
+                  icon: const Icon(Icons.keyboard_double_arrow_left),
+                ),
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-month-next'),
+                  tooltip: 'Mese dopo',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onMonth!(1),
+                  icon: const Icon(Icons.keyboard_double_arrow_right),
+                ),
+              ],
+              if (onCreate != null)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-new-event'),
+                  tooltip: 'Nuovo evento',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onCreate,
+                  icon: Icon(Icons.add, color: theme.colorScheme.primary),
+                ),
+              if (onSettings != null)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-settings'),
+                  tooltip: 'Impostazioni',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              // The calendars (build 306) live
+              // here, to keep the row short.
+              if (onChoose != null || onSearch != null)
+                PopupMenuButton<String>(
+                  key: const ValueKey('agenda-more'),
+                  tooltip: 'Altro',
+                  onSelected: (value) {
+                    if (value == 'calendars') onChoose?.call();
+                    if (value == 'search') onSearch?.call();
+                  },
+                  itemBuilder: (_) => [
+                    if (onChoose != null)
+                      PopupMenuItem(
+                        key: const ValueKey('agenda-choose-calendars'),
+                        value: 'calendars',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            filtered ? Icons.filter_alt : Icons.tune,
+                            color: filtered ? theme.colorScheme.primary : null,
+                          ),
+                          title: const Text('Calendari e filtri'),
+                        ),
+                      ),
+                    if (onSearch != null)
+                      const PopupMenuItem(
+                        value: 'search',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.search_rounded),
+                          title: Text('Cerca'),
+                        ),
+                      ),
+                  ],
+                  child: const SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: Icon(Icons.more_vert),
                   ),
                 ),
             ],
           ),
-          if (onCreate != null)
-            IconButton(
-              key: const ValueKey('agenda-new-event'),
-              tooltip: 'Nuovo evento',
-              visualDensity: VisualDensity.compact,
-              onPressed: onCreate,
-              icon: Icon(Icons.add, color: theme.colorScheme.primary),
-            ),
-          // The zone sits beside the grid's period title (see AgendaView).
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: loading
-                  ? const SizedBox.square(
-                      dimension: 12,
-                      child: CircularProgressIndicator(strokeWidth: 1.5),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ),
-          if (onMonth != null) ...[
-            // Swiping moves one page (days or weeks); these move a month.
-            IconButton(
-              key: const ValueKey('agenda-month-previous'),
-              tooltip: 'Mese prima',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => onMonth!(-1),
-              icon: const Icon(Icons.keyboard_double_arrow_left),
-            ),
-            IconButton(
-              key: const ValueKey('agenda-month-next'),
-              tooltip: 'Mese dopo',
-              visualDensity: VisualDensity.compact,
-              onPressed: () => onMonth!(1),
-              icon: const Icon(Icons.keyboard_double_arrow_right),
-            ),
-          ],
-          if (failures > 0)
-            IconButton(
-              key: const ValueKey('agenda-failures'),
-              tooltip: 'Modifiche non applicate dal telefono',
-              visualDensity: VisualDensity.compact,
-              onPressed: onFailures,
-              icon: Badge.count(
-                count: failures,
-                child: Icon(Icons.sync_problem, color: theme.colorScheme.error),
-              ),
-            ),
-          if (backupPending && onBackup != null)
-            IconButton(
-              key: const ValueKey('agenda-backup-pending'),
-              tooltip: 'Backup del Calendario da ripristinare',
-              visualDensity: VisualDensity.compact,
-              onPressed: onBackup,
-              icon: Badge(
-                child: Icon(
-                  Icons.cloud_download_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ),
-          // The calendars (build 306) live
-          // here, to keep the row short.
-          if (onChoose != null ||
-              onSearch != null ||
-              onSettings != null ||
-              onReminders != null)
-            PopupMenuButton<String>(
-              key: const ValueKey('agenda-more'),
-              tooltip: 'Altro',
-              onSelected: (value) {
-                if (value == 'calendars') onChoose?.call();
-                if (value == 'search') onSearch?.call();
-                if (value == 'settings') onSettings?.call();
-                if (value == 'reminders') onReminders?.call();
-              },
-              itemBuilder: (_) => [
-                if (onChoose != null)
-                  PopupMenuItem(
-                    key: const ValueKey('agenda-choose-calendars'),
-                    value: 'calendars',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        filtered ? Icons.filter_alt : Icons.tune,
-                        color: filtered ? theme.colorScheme.primary : null,
-                      ),
-                      title: const Text('Calendari e filtri'),
-                    ),
-                  ),
-                if (onReminders != null)
-                  const PopupMenuItem(
-                    value: 'reminders',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.notifications_outlined),
-                      title: Text('Promemoria'),
-                    ),
-                  ),
-                if (onSearch != null)
-                  const PopupMenuItem(
-                    value: 'search',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.search_rounded),
-                      title: Text('Cerca'),
-                    ),
-                  ),
-                if (onSettings != null)
-                  const PopupMenuItem(
-                    value: 'settings',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.settings_outlined),
-                      title: Text('Impostazioni'),
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Recognised zone (and on the web the copy's age), always visible: every
-/// time shown is in it.
-class AgendaZoneLabel extends StatelessWidget {
-  const AgendaZoneLabel({required this.text, required this.loading, super.key});
-
-  final String text;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // Discreet since build 344: offset only, no icon, faded.
-    final muted = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            text,
-            key: const ValueKey('agenda-zone'),
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: muted),
-          ),
         ),
-        if (loading) ...[
-          const SizedBox(width: 6),
-          const SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
+        if (loading)
+          const LinearProgressIndicator(
+            key: ValueKey('agenda-loading'),
+            minHeight: 2,
           ),
-        ],
+        if (warning != null ||
+            failures > 0 ||
+            (backupPending && onBackup != null))
+          Row(
+            children: [
+              Expanded(
+                child: warning == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          warning!,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
+              ),
+              if (failures > 0)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-failures'),
+                  tooltip: 'Modifiche non applicate dal telefono',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onFailures,
+                  icon: Badge.count(
+                    count: failures,
+                    child: Icon(
+                      Icons.sync_problem,
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              if (backupPending && onBackup != null)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-backup-pending'),
+                  tooltip: 'Backup del Calendario da ripristinare',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onBackup,
+                  icon: Badge(
+                    child: Icon(
+                      Icons.cloud_download_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }

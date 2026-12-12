@@ -60,9 +60,8 @@ quell'account non compare; non esiste un aggiramento lato app.
   `app_settings.agenda_calendar_choices`, una mappa `{id: mostrato}`. La build
   191 usava `agenda_hidden_calendars`, letta una volta come "nascosti". Gli ID
   sono locali al dispositivo e non vengono sincronizzati.
-- **Fuso orario (build 201).** Il fuso riconosciuto è sempre visibile come
-  identificatore IANA con lo scarto da UTC, per esempio «Europe/London ·
-  UTC+1». Compare sotto l'intestazione dell'Agenda, sotto la data della vista
+- **Fuso orario (build 375).** Il selettore della data mostra il nome IANA
+  e lo scarto UTC. Il fuso resta visibile anche nella vista
   giorno, nel dettaglio e nel modulo dell'evento. Lo fornisce
   `AgendaChannel.deviceZone` (`ZoneId.systemDefault()`), mai abbreviazioni, e
   viene riletto a ogni caricamento e al rientro in primo piano: in viaggio
@@ -194,10 +193,14 @@ funzioni»). Scelte confermate da lui: la vista 4 settimane resta; via
   `orOffered`, quindi una vista tolta diventa 4 settimane una sola volta; il
   ripristino di un backup fa lo stesso. I renderer restano nel codice (test e
   griglia condivisa con 4 settimane).
-- **Barra.** Restano Vista, Oggi, +, Calendari e Altro (l'Assistente ✨ è
-  stato rimosso nella build 361).
+- **Barra (build 375).** Vista, mese toccabile, frecce mensili, nuovo evento,
+  ingranaggio e Altro. Il secondo tocco sulla scheda Calendario riporta a
+  oggi. Il salto usa direttamente la pagina della data scelta. In Altro si
+  trovano ricerca e filtri con account richiudibili. Sul Web la copia del
+  telefono compare nella barra se ha almeno 24 ore o ci sono modifiche in
+  attesa. Una pressione lunga sul mese mostra periodo, fuso e copia disponibile.
 - **Scheda evento.** In vista Partecipa, Modifica ed Elimina; Modifica solo
-  in Todo, Nascondi, Preparare, Follow-up e Apri nel calendario sono nel menu
+  in Todo, Nascondi, Crea attività collegata (Preparare o Follow-up) e Apri nel calendario sono nel menu
   `agenda-sheet-more`, con le stesse azioni di prima.
 - **Nuovo evento.** Titolo, «Tutto il giorno», giorno e ore in vista;
   calendario, ripetizione, fuso, luogo e note dietro «Altre opzioni»
@@ -207,7 +210,7 @@ funzioni»). Scelte confermate da lui: la vista 4 settimane resta; via
 
 ## Promemoria locali — build 245
 
-**Calendario → ⋮ → Promemoria** controlla un avviso a 30 minuti per tutti gli
+**Impostazioni → Calendario → Promemoria** controlla un avviso a 30 minuti per tutti gli
 eventi con orario visibili, anche già presenti. Dettagli, permessi e collaudo:
 [PROMEMORIA_CALENDARIO](PROMEMORIA_CALENDARIO.md).
 
@@ -806,12 +809,8 @@ dell'evento elenca «Si sovrappone a:» con orari e titoli.
   alfabetico. Nessun indirizzo è scritto nel codice: la scelta resta sul
   telefono.
 - **Leggibilità.**
-  - Nell'intestazione il fuso è abbreviato («London · UTC+1», il nome IANA
-    completo resta nel dettaglio e nella vista giorno). Dalla build 344
-    sulle griglie compare solo lo scarto («UTC», «UTC+1»), tenue e senza
-    icona, su richiesta dell'utente; il nome IANA completo resta nel modulo
-    dell'evento.
-  - Il menu della vista mostra icona, nome breve e freccia («Mese ▾»).
+  - Dalla build 375 il fuso si consulta toccando il mese.
+  - Il menu della vista mostra nome breve e freccia («4 sett. ▾»).
   - Sabato e domenica hanno una tinta leggera nelle griglie.
 
 ## Attività Todo nell'agenda (build 203)

@@ -173,7 +173,11 @@ database remoto stati e valori residui, vincoli e funzioni, oltre ai
 client precedenti e al ripristino. Nessuna conversione implicita.
 
 Prossime calcola gli intervalli vuoti sulle date civili e li espande al
-tocco. Il trascinamento di progetti e sezioni rilegge gli ID in ordine
+tocco. Dalla build 375 uno scorrimento verso il fondo amplia la finestra
+SQL di 30 giorni, fino a 180 giorni. «Vai a data» riparte da 30 giorni.
+I conteggi delle Impostazioni usano aggregati SQLite e includono nel
+Cestino anche progetti e sezioni archiviati, senza il limite di visualizzazione.
+Il trascinamento di progetti e sezioni rilegge gli ID in ordine
 dentro una transazione e rifiuta la modifica se l’ordine è cambiato.
 
 ## Verifica

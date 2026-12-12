@@ -435,28 +435,22 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
       2,
       allDay.fold(0, (rows, list) => math.max(rows, list.length)),
     );
-    final last = dates.last;
-    final title =
-        '${DateFormat(widget.monday.month == last.month ? 'd' : 'd MMM', 'it').format(widget.monday.asLocalDate)}'
-        ' – ${DateFormat('d MMMM yyyy', 'it').format(last.asLocalDate)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-          child: Text(
-            title,
-            key: const ValueKey('agenda-week-range'),
-            style: theme.textTheme.titleSmall,
-          ),
-        ),
         ColoredBox(
           color: agendaDateHeaderFill(theme.colorScheme),
           child: Row(
             children: [
               const SizedBox(width: _gutter),
               for (final date in dates)
-                Expanded(child: _dayHeader(context, date)),
+                Expanded(
+                  child: pastAgendaDay(
+                    context,
+                    date.compareTo(widget.today) < 0,
+                    _dayHeader(context, date),
+                  ),
+                ),
             ],
           ),
         ),
@@ -467,31 +461,35 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
               const SizedBox(width: _gutter),
               for (var i = 0; i < dates.length; i++)
                 Expanded(
-                  child: InkWell(
-                    onTap: () => widget.onOpenDay(dates[i]),
-                    child: SizedBox(
-                      height: allDayRows * 18.0 + 4,
-                      child: Column(
-                        children: [
-                          for (final entry in allDay[i].take(
-                            allDay[i].length > allDayRows
-                                ? allDayRows - 1
-                                : allDayRows,
-                          ))
-                            AgendaChip(
-                              entry: entry,
-                              color:
-                                  widget.colors[entry.calendarIds.first] ??
-                                  theme.colorScheme.primary,
-                            ),
-                          if (allDay[i].length > allDayRows)
-                            Text(
-                              '+${allDay[i].length - allDayRows + 1}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 10,
+                  child: pastAgendaDay(
+                    context,
+                    dates[i].compareTo(widget.today) < 0,
+                    InkWell(
+                      onTap: () => widget.onOpenDay(dates[i]),
+                      child: SizedBox(
+                        height: allDayRows * 18.0 + 4,
+                        child: Column(
+                          children: [
+                            for (final entry in allDay[i].take(
+                              allDay[i].length > allDayRows
+                                  ? allDayRows - 1
+                                  : allDayRows,
+                            ))
+                              AgendaChip(
+                                entry: entry,
+                                color:
+                                    widget.colors[entry.calendarIds.first] ??
+                                    theme.colorScheme.primary,
                               ),
-                            ),
-                        ],
+                            if (allDay[i].length > allDayRows)
+                              Text(
+                                '+${allDay[i].length - allDayRows + 1}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -532,15 +530,19 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                   ),
                   for (final date in dates)
                     Expanded(
-                      child: _column(
+                      child: pastAgendaDay(
                         context,
-                        date,
-                        byDate[date]?.entries ?? const [],
-                        blocksByDate[date]!,
-                        {
-                          for (final item in itemsByDate[date]!)
-                            if (item.grouped) item.first.instanceId: item,
-                        },
+                        date.compareTo(widget.today) < 0,
+                        _column(
+                          context,
+                          date,
+                          byDate[date]?.entries ?? const [],
+                          blocksByDate[date]!,
+                          {
+                            for (final item in itemsByDate[date]!)
+                              if (item.grouped) item.first.instanceId: item,
+                          },
+                        ),
                       ),
                     ),
                 ],

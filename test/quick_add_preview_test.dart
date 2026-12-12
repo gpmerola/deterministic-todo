@@ -30,7 +30,17 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('mobile-quick-add-field'));
       final submit = find.byKey(const ValueKey('mobile-quick-add-submit'));
-      expect(tester.widget<IconButton>(submit).onPressed, isNull);
+      expect(submit, findsNothing);
+      expect(
+        (tester
+                    .widget<PopupMenuButton<int>>(
+                      find.byKey(const ValueKey('mobile-quick-add-priority')),
+                    )
+                    .icon!
+                as Icon)
+            .color,
+        Colors.grey,
+      );
       await tester.enterText(field, 'Leggi');
       await tester.pump();
       expect(
@@ -185,7 +195,7 @@ void main() {
     await tester.enterText(field, 'Leggi 31/02/2027');
     await tester.pump();
     expect(find.text('Data non valida'), findsOneWidget);
-    expect(tester.widget<IconButton>(submit).onPressed, isNull);
+    expect(submit, findsNothing);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     expect(calls, 0);
     await tester.enterText(field, 'Leggi domani');

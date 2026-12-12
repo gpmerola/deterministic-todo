@@ -6,7 +6,9 @@ import '../../domain/task.dart';
 
 /// Day-by-day timeline from [start], [days] at a time, empty days included.
 /// [tasks] are already filtered by SQL to the same window.
-class UpcomingTaskList extends StatelessWidget {
+class UpcomingTaskList extends StatefulWidget {
+  static const maxDays = 180;
+  final bool loaded;
   const UpcomingTaskList({
     required this.tasks,
     required this.today,
@@ -14,6 +16,7 @@ class UpcomingTaskList extends StatelessWidget {
     required this.days,
     required this.onLoadMore,
     required this.tileBuilder,
+    this.loaded = true,
     this.listKey,
     super.key,
   });
@@ -29,7 +32,27 @@ class UpcomingTaskList extends StatelessWidget {
   final Widget Function(Task task) tileBuilder;
 
   @override
+  State<UpcomingTaskList> createState() => _UpcomingTaskListState();
+}
+
+class _UpcomingTaskListState extends State<UpcomingTaskList> {
+  bool requested = false;
+  List<Task> previous = const [];
+  @override
+  void didUpdateWidget(UpcomingTaskList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.start != oldWidget.start ||
+        widget.listKey != oldWidget.listKey) {
+      previous = const [];
+    } else if (oldWidget.loaded) {
+      previous = oldWidget.tasks;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final start = widget.start, today = widget.today, days = widget.days;
+    final tasks = widget.loaded ? widget.tasks : previous;
     final grouped = <String, List<Task>>{};
     for (final task in tasks) {
       grouped.putIfAbsent(task.showDate!, () => []).add(task);
@@ -40,7 +63,10 @@ class UpcomingTaskList extends StatelessWidget {
       date.month,
       date.day,
     ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
-    final limit = offset(CivilDate(today.year + 10, 12, 31)) + 1;
+    final limit = (offset(CivilDate(today.year + 10, 12, 31)) + 1).clamp(
+      0,
+      UpcomingTaskList.maxDays,
+    );
     final visible = days.clamp(0, limit);
     final indices =
         grouped.keys
@@ -56,81 +82,105 @@ class UpcomingTaskList extends StatelessWidget {
       next = i + 1;
     }
     if (next < visible) rows.add((next, visible - next));
-    return ListView.builder(
-      key: listKey,
-      // Room for the + button over the last row (UI review, build 218).
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: rows.length + 1,
-      itemBuilder: (context, index) {
-        if (index == rows.length) {
-          return days >= limit
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: OutlinedButton(
-                    key: const ValueKey('upcoming-load-more'),
-                    onPressed: onLoadMore,
-                    child: const Text('Mostra altri 30 giorni'),
-                  ),
-                );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (event) {
+        if (event.depth != 0) return false;
+        if (event is ScrollStartNotification) requested = false;
+        final forward =
+            event is ScrollUpdateNotification && (event.scrollDelta ?? 0) > 0 ||
+            event is OverscrollNotification && event.overscroll > 0;
+        if (forward &&
+            !requested &&
+            widget.loaded &&
+            days < limit &&
+            event.metrics.extentAfter <= 40) {
+          requested = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                widget.loaded &&
+                widget.start == start &&
+                widget.days == days) {
+              widget.onLoadMore();
+            }
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
         }
-        final (first, count) = rows[index];
-        final date = start.addDays(first);
-        if (count > 1) {
-          final end = date.addDays(count - 1);
-          String label(CivilDate d) => DateFormat(
-            date.year == end.year ? 'd MMM' : 'd MMM yyyy',
-            'it',
-          ).format(d.asLocalDate);
-          return ExpansionTile(
-            key: PageStorageKey('gap-$date-$end'),
-            dense: true,
-            title: Text(
-              '${label(date)} → ${label(end)} · $count giorni senza attività',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+        return false;
+      },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        key: widget.listKey,
+        // Room for the + button over the last row (UI review, build 218).
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: rows.length + (days >= limit ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == rows.length) {
+            return const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Per vedere altre date usa «Vai a data».',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+          final (first, count) = rows[index];
+          final date = start.addDays(first);
+          if (count > 1) {
+            final end = date.addDays(count - 1);
+            String label(CivilDate d) => DateFormat(
+              date.year == end.year ? 'd MMM' : 'd MMM yyyy',
+              'it',
+            ).format(d.asLocalDate);
+            return ExpansionTile(
+              key: PageStorageKey('gap-$date-$end'),
+              dense: true,
+              title: Text(
+                '${label(date)} → ${label(end)} · $count giorni senza attività',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              children: [
+                Builder(
+                  builder: (_) => Column(
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        ListTile(
+                          dense: true,
+                          title: Text(upcomingDayLabel(date.addDays(i), today)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+          final dateTasks = grouped[date.toString()] ?? const <Task>[];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Builder(
-                builder: (_) => Column(
-                  children: [
-                    for (var i = 0; i < count; i++)
-                      ListTile(
-                        dense: true,
-                        title: Text(upcomingDayLabel(date.addDays(i), today)),
-                      ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
+                child: Text(
+                  upcomingDayLabel(date, today),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
+              if (dateTasks.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: Text(
+                    'Nessuna attività',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
+                for (final task in dateTasks) widget.tileBuilder(task),
+              const Divider(height: 1),
             ],
           );
-        }
-        final dateTasks = grouped[date.toString()] ?? const <Task>[];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-              child: Text(
-                upcomingDayLabel(date, today),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            if (dateTasks.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Text(
-                  'Nessuna attività',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else
-              for (final task in dateTasks) tileBuilder(task),
-            const Divider(height: 1),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }

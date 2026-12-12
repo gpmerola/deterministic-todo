@@ -308,49 +308,53 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
           ),
         ),
     ];
-    String? account;
+    final groups = <String, List<AgendaCalendar>>{};
     for (final calendar in widget.calendars) {
-      if (calendar.accountName != account) {
-        account = calendar.accountName;
-        rows.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              account.isEmpty ? 'Sul telefono' : account,
-              style: theme.textTheme.labelLarge,
-            ),
-          ),
-        );
-      }
-      final holiday = hideHolidays && isHolidayCalendar(calendar);
+      (groups[calendar.accountName] ??= []).add(calendar);
+    }
+    for (final group in groups.entries) {
+      final account = group.key;
       rows.add(
-        SwitchListTile(
-          // Held off by "Nascondi festività" while that is on.
-          value: !holiday && !hidden.contains(calendar.id),
-          subtitle: holiday ? const Text('Festività: nascosto') : null,
-          // Tap the dot to choose a colour (build 221).
-          secondary: InkWell(
-            key: ValueKey('agenda-color-of-${calendar.id}'),
-            customBorder: const CircleBorder(),
-            onTap: colors == null ? null : () => _chooseColor(calendar),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: CircleAvatar(
-                radius: 8,
-                backgroundColor:
-                    parseCalendarColor(
-                      colors?[calendar.id] ?? calendar.colorHex,
-                    ) ??
-                    theme.colorScheme.primary,
-              ),
-            ),
+        ExpansionTile(
+          key: PageStorageKey('calendar-account-$account'),
+          initiallyExpanded: true,
+          title: Text(
+            account.isEmpty ? 'Sul telefono' : account,
+            style: theme.textTheme.labelLarge,
           ),
-          title: Text(calendar.name),
-          onChanged: holiday
-              ? null
-              : (show) => setState(() {
-                  show ? hidden.remove(calendar.id) : hidden.add(calendar.id);
-                }),
+          children: group.value.map((calendar) {
+            final holiday = hideHolidays && isHolidayCalendar(calendar);
+            return SwitchListTile(
+              // Held off by "Nascondi festività" while that is on.
+              value: !holiday && !hidden.contains(calendar.id),
+              subtitle: holiday ? const Text('Festività: nascosto') : null,
+              // Tap the dot to choose a colour (build 221).
+              secondary: InkWell(
+                key: ValueKey('agenda-color-of-${calendar.id}'),
+                customBorder: const CircleBorder(),
+                onTap: colors == null ? null : () => _chooseColor(calendar),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CircleAvatar(
+                    radius: 8,
+                    backgroundColor:
+                        parseCalendarColor(
+                          colors?[calendar.id] ?? calendar.colorHex,
+                        ) ??
+                        theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+              title: Text(calendar.name),
+              onChanged: holiday
+                  ? null
+                  : (show) => setState(() {
+                      show
+                          ? hidden.remove(calendar.id)
+                          : hidden.add(calendar.id);
+                    }),
+            );
+          }).toList(),
         ),
       );
     }
@@ -380,10 +384,13 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  TextButton(
-                    onPressed: hasFilters ? _clearFilters : null,
-                    child: const Text('Azzera filtri'),
-                  ),
+                  if (hasFilters)
+                    TextButton(
+                      onPressed: _clearFilters,
+                      child: const Text('Azzera filtri'),
+                    )
+                  else
+                    const SizedBox.shrink(),
                   FilledButton(
                     onPressed: () {
                       // A word typed but not yet added still counts.
