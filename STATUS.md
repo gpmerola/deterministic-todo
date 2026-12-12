@@ -4,6 +4,11 @@ Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Build 375 in verifica
+
+2.159.0 sul ramo di sviluppo. Il collaudo fisico del Calendario e di
+Prossime sul Galaxy resta aperto. La versione stabile rimane la 374.
+
 ## Verifiche del 12 dicembre 2026
 
 Release 2.158.0 pubblicata. [Controlli della PR 35](https://github.com/gpmerola/deterministic-todo/actions/runs/49005427862)

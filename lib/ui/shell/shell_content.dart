@@ -46,6 +46,7 @@ extension _ShellContent on _TaskShellState {
           child: AgendaView(
             service: services.agendaService,
             launch: calendarLaunch,
+            todayRequest: _calendarTodayRequest,
             today: services.dayClock.today,
             onOpenTask: _openTaskById,
             onCreateTask: _createLinkedTask,
@@ -137,8 +138,12 @@ extension _ShellContent on _TaskShellState {
               tasks: visible,
               today: today,
               start: start,
+              loaded: loaded,
               days: navigation.upcomingDays,
-              onLoadMore: () => _update(() => navigation.upcomingDays += 30),
+              onLoadMore: () => _update(
+                () => navigation.upcomingDays = (navigation.upcomingDays + 30)
+                    .clamp(30, UpcomingTaskList.maxDays),
+              ),
               tileBuilder: (task) => TaskTile(
                 key: ValueKey(task.id),
                 task: task,

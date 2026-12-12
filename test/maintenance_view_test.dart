@@ -15,6 +15,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = TaskRepository(db, deviceId: 'synthetic');
+    await repository.create('Senza giorno');
     var backup = 0, pin = 0, checks = 0;
     final pending = Completer<UpdateResult>();
     await tester.pumpWidget(
@@ -37,6 +38,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Movimento'), findsNothing);
+    expect(find.byKey(const ValueKey('settings-count-trash')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('settings-count-undated')),
+      findsOneWidget,
+    );
     final check = find.text('Controlla aggiornamenti');
     expect(check.hitTestable(), findsOneWidget);
     expect(

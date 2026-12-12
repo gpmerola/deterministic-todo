@@ -175,10 +175,31 @@ void main() {
     expect(find.text('Dopodomani · martedì 29 settembre'), findsOneWidget);
     expect(find.text('Nessuna attività'), findsOneWidget);
     expect(find.text('x'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('upcoming-load-more')));
+    expect(loads, 0);
+    await tester.drag(find.byType(ListView), const Offset(0, -220));
+    await tester.pumpAndSettle();
     expect(loads, 1);
   });
 
+  testWidgets('Prossime non supera 180 giorni anche con elenco vuoto', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        UpcomingTaskList(
+          today: const CivilDate(2026, 9, 27),
+          start: const CivilDate(2026, 9, 28),
+          days: 180,
+          tasks: const [],
+          onLoadMore: () => fail('limite superato'),
+          tileBuilder: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vai a data'), findsOneWidget);
+  });
   testWidgets('empty runs expand, stop at tasks and respect year boundaries', (
     tester,
   ) async {

@@ -383,7 +383,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('2 settimane').last);
       await tester.pumpAndSettle();
-      expect(find.textContaining('nov'), findsWidgets);
+      expect(find.text('Nov 2026'), findsOneWidget);
       expect(find.text('Azzera filtri'), findsNothing);
       expect(find.textContaining('festività nascoste'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('agenda-more')));
@@ -394,6 +394,14 @@ void main() {
       await tester.tap(find.text('Azzera filtri'));
       await tester.pumpAndSettle();
       expect((await service.filter()).hideHolidays, true);
+      expect(find.text('Azzera filtri'), findsNothing);
+      await tester.ensureVisible(find.text('Synthetic'));
+      await tester.tap(find.text('Synthetic'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test'), findsNothing);
+      await tester.tap(find.text('Synthetic'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test'), findsOneWidget);
       await tester.tap(find.text('Applica'));
       await tester.pumpAndSettle();
       expect((await service.filter()).hideHolidays, false);

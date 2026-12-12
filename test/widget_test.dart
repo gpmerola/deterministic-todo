@@ -1370,7 +1370,7 @@ void main() {
     expect(find.text('Ora'), findsNothing);
     expect(find.text('Stato'), findsNothing);
     expect(find.text('Scadenza'), findsNothing);
-    expect(find.text('Progetto e sezione'), findsOneWidget);
+    expect(find.text('Nessun progetto'), findsOneWidget);
     expect(find.text('Note'), findsNothing);
     expect(
       tester.getSize(find.byType(TaskEditor)).height,

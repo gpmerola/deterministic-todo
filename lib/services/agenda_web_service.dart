@@ -83,6 +83,14 @@ class WebAgendaService extends AgendaService {
       DateTime.tryParse(_snapshot?['uploaded_at'] as String? ?? '');
 
   @override
+  bool get mirrorNeedsAttention {
+    final uploaded = _uploadedAt;
+    return uploaded == null ||
+        AppClock.nowUtc().difference(uploaded) >= const Duration(hours: 24) ||
+        _overlay.isNotEmpty;
+  }
+
+  @override
   String? get mirrorLabel {
     final uploaded = _uploadedAt?.toLocal();
     if (uploaded == null) return null;

@@ -665,9 +665,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    String range() => tester
-        .widget<Text>(find.byKey(const ValueKey('agenda-fortnight-range')))
-        .data!;
+    String range() =>
+        tester.widget<Text>(find.byKey(const ValueKey('agenda-period'))).data!;
     final start = range();
     await tester.tap(find.byKey(const ValueKey('agenda-month-next')));
     await tester.pumpAndSettle();
@@ -977,7 +976,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('5 – 11 ottobre 2026'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('agenda-week-day-2026-10-05')),
+      findsOneWidget,
+    );
     final a = tester.getTopLeft(
       find.byKey(const ValueKey('agenda-week-block-a')),
     );
@@ -1204,6 +1206,12 @@ void main() {
     await openEvent(tester, 'TNG Meeting');
     await tester.tap(find.byKey(const ValueKey('agenda-sheet-more')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Crea attività collegata'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('agenda-sheet-follow-up')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('agenda-sheet-prepare')));
     await tester.pumpAndSettle();
     expect(created.single.$1, 'Preparare: TNG Meeting');
@@ -1492,7 +1500,7 @@ void main() {
     expect(compactTime(DateTime(2026, 10, 5, 8, 5)), '8:05');
   });
 
-  testWidgets('senza barra superiore cerca e impostazioni restano nel menu', (
+  testWidgets('mese, ritorno a oggi, cerca e impostazioni dirette', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -1516,23 +1524,38 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // In grids the zone sits beside the period title, on the right, where
-    // it is not cut (build 218).
-    final zone = tester.getCenter(find.byKey(const ValueKey('agenda-zone')));
-    final title = tester.getCenter(find.text('5 ott – 1 nov 2026'));
-    expect((zone.dy - title.dy).abs(), lessThan(12));
-    expect(zone.dx, greaterThan(title.dx));
+    expect(find.byKey(const ValueKey('agenda-zone')), findsNothing);
+    expect(find.text('Ott 2026'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('agenda-pick-date')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('UTC+1'), findsWidgets);
+    Navigator.of(
+      tester.element(find.byType(DatePickerDialog)),
+    ).pop(DateTime(2029, 5, 15));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-day-2029-05-15')), findsOneWidget);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(
+            service: service,
+            today: first,
+            todayRequest: 1,
+            onSearch: () => searched++,
+            onSettings: () => settings++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-day-2026-10-05')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
     expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.text('Cerca'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
-    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
-    expect(find.text('Backup del Calendario'), findsNothing);
-    await tester.tap(find.text('Impostazioni'));
+    await tester.tap(find.byKey(const ValueKey('agenda-settings')));
     await tester.pumpAndSettle();
     expect((searched, settings), (1, 1));
   });
@@ -1659,24 +1682,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(await service.viewMode(), AgendaViewMode.fourWeeks);
-    expect(find.text('5 ott – 1 nov 2026'), findsOneWidget);
+    expect(find.text('Ott 2026'), findsOneWidget);
     expect(find.byType(AgendaDayCell), findsNWidgets(28));
     expect(find.byKey(const ValueKey('agenda-day-2026-10-05')), findsOneWidget);
     expect(find.byKey(const ValueKey('agenda-day-2026-11-01')), findsOneWidget);
     expect(find.byKey(const ValueKey('agenda-day-2026-11-02')), findsNothing);
     await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('2 – 29 nov 2026'), findsOneWidget);
+    expect(find.text('Nov 2026'), findsOneWidget);
     // No Today button since build 306: a swipe back returns.
     await tester.drag(find.byType(PageView).first, const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('5 ott – 1 nov 2026'), findsOneWidget);
+    expect(find.text('Ott 2026'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-mode-twoWeeks')));
     await tester.pumpAndSettle();
-    expect(find.text('5 – 18 ottobre 2026'), findsOneWidget);
-    expect(find.text('UTC+1'), findsOneWidget);
+    expect(find.text('Ott 2026'), findsOneWidget);
+    expect(find.text('UTC+1'), findsNothing);
     expect(find.text('Supervisione'), findsOneWidget);
     expect(find.text('Ward round'), findsOneWidget);
     expect(find.text('8:30'), findsOneWidget);

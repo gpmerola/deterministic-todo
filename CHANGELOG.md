@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.159.0 (build 375) · Calendario compatto e Prossime
+
+Una sola barra con mese toccabile, ingranaggio e indicatore di caricamento.
+Un secondo tocco su Calendario riporta a oggi. I calendari si possono
+richiudere per account. «Azzera filtri» compare solo con filtri attivi.
+«Crea attività collegata» riunisce Preparare e Follow-up.
+
+I Promemoria Android sono in Impostazioni → Calendario. Obiettivo passi
+perde il titolo Movimento. Cestino e Senza data mostrano i conteggi positivi.
+Nell’editor compare «Nessun progetto». La priorità predefinita resta grigia.
+Prossime carica automaticamente altri 30 giorni fino a 180 dalla data scelta.
+
 ## 2.158.0 (build 374) · Progetti e strumenti
 
 Il progetto aperto ha una sola barra e un + flottante. La creazione

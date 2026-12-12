@@ -197,6 +197,8 @@ class _ReadOnlyService extends AgendaService {
   bool get canOpenInSystem => false;
 
   @override
+  bool get mirrorNeedsAttention => true;
+  @override
   String? get mirrorLabel => 'Copia dal telefono · 5 ott 09:00';
 
   @override
