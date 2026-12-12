@@ -37,7 +37,6 @@ Map<String, Object?> _backup({
   choices: choices,
   colors: const {'7': '#039BE5', 'gone': '#000000'},
   mainCalendarId: '12',
-  aiCalendarId: null,
   viewMode: AgendaViewMode.twoWeeks,
   taskLinks: const {'task:b', 'task:a'},
 );
@@ -73,7 +72,7 @@ void main() {
     // A colour of a calendar no longer on the phone is dropped.
     expect(settings['colors'], {'kcl\u001fCalendar': '#039BE5'});
     expect(settings['main'], 'Todo\u001fTodo (solo telefono)');
-    expect(settings['ai'], isNull);
+    expect(settings.containsKey('ai'), isFalse);
     expect(settings['task_links'], ['task:a', 'task:b']);
   });
 
@@ -121,6 +120,7 @@ void orderTests() {
       'me@example.com\u001fPersonale': false,
     },
     'colors': {'kcl\u001fCalendar': '#039BE5'},
+    'ai': 'legacy',
     'main': 'kcl\u001fCalendar',
   };
 
@@ -147,7 +147,6 @@ void orderTests() {
               choices: await service.calendarChoices(),
               colors: await service.calendarColors(),
               mainCalendarId: await service.lastEventCalendar(),
-              aiCalendarId: null,
               viewMode: AgendaViewMode.twoWeeks,
               taskLinks: const {},
               unmatched: waiting,
@@ -155,6 +154,7 @@ void orderTests() {
             as Map;
     expect(next['choices'], backupSettings['choices']);
     expect(next['colors'], backupSettings['colors']);
+    expect(next.containsKey('ai'), isFalse);
     expect(next['main'], 'kcl\u001fCalendar');
 
     // Samsung Email adds KCL back: its choices apply by themselves.

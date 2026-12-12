@@ -323,6 +323,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
+    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
     await tester.pumpAndSettle();
     final personal = find.descendant(
@@ -478,17 +480,6 @@ void main() {
     expect(days.single.entries.map((entry) => entry.title), ['Ward round']);
     expect(const AgendaFilter(hiddenWords: ['x']).isActive, isTrue);
     expect(AgendaFilter.none.isActive, isFalse);
-  });
-
-  test('il calendario dell assistente si sceglie e si azzera', () async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
-    final service = AgendaService(db);
-    expect(await service.aiEventCalendar(), isNull);
-    await service.saveAiEventCalendar('ai-cal');
-    expect(await service.aiEventCalendar(), 'ai-cal');
-    await service.saveAiEventCalendar(null);
-    expect(await service.aiEventCalendar(), isNull);
   });
 
   test('ricorda i filtri solo in locale', () async {
@@ -728,6 +719,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
+    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-hide-unanswered')));
@@ -744,6 +737,8 @@ void main() {
     expect(find.text('Supervisione'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
+    expect(find.text('Backup del Calendario'), findsNothing);
     expect(find.byIcon(Icons.filter_alt), findsOneWidget);
     expect((await service.filter()).hiddenWords, ['live broadcast']);
   });
@@ -1105,9 +1100,7 @@ void main() {
                   eventCalendarId: 'op',
                 ),
               );
-              picked
-                ..add(result?.eventCalendarId)
-                ..add(result?.aiEventCalendarId);
+              picked.add(result?.eventCalendarId);
             },
             child: const Text('apri'),
           ),
@@ -1124,8 +1117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Applica'));
     await tester.pumpAndSettle();
-    // The ✨ calendar has no menu since build 361: it passes through.
-    expect(picked, ['me', null]);
+    expect(picked, ['me']);
   });
 
   test('fuso e nomi brevi per l intestazione e le proposte', () {
@@ -1500,34 +1492,6 @@ void main() {
     expect(compactTime(DateTime(2026, 10, 5, 8, 5)), '8:05');
   });
 
-  testWidgets(
-    'il menu Calendario offre il collegamento Home solo se disponibile',
-    (tester) async {
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      var requests = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AgendaView(
-              service: _FakeAgendaService(db, const []),
-              today: first,
-              onPinCalendar: () async {
-                requests++;
-              },
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('agenda-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Aggiungi alla schermata Home'));
-      await tester.pumpAndSettle();
-      expect(requests, 1);
-    },
-  );
-
   testWidgets('senza barra superiore cerca e impostazioni restano nel menu', (
     tester,
   ) async {
@@ -1560,10 +1524,14 @@ void main() {
     expect(zone.dx, greaterThan(title.dx));
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
+    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.text('Cerca'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-more')));
     await tester.pumpAndSettle();
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
+    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.text('Impostazioni'));
     await tester.pumpAndSettle();
     expect((searched, settings), (1, 1));

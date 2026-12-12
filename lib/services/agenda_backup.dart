@@ -37,8 +37,6 @@ final class UnmatchedAgendaSettings {
     this.colors = const {},
     this.main,
     this.mainBefore,
-    this.ai,
-    this.aiBefore,
   });
 
   static const empty = UnmatchedAgendaSettings();
@@ -47,24 +45,17 @@ final class UnmatchedAgendaSettings {
   final Map<String, bool> choices;
   final Map<String, String> colors;
 
-  /// «Nuovi eventi in» and the ✨ calendar of the backup, by key, with this
-  /// phone's own choice when they were set aside: a choice the user makes
-  /// afterwards wins over them.
+  /// Keep the phone's original choice so later user edits win on restore.
   final String? main;
   final String? mainBefore;
-  final String? ai;
-  final String? aiBefore;
 
-  bool get isEmpty =>
-      choices.isEmpty && colors.isEmpty && main == null && ai == null;
+  bool get isEmpty => choices.isEmpty && colors.isEmpty && main == null;
 
   Map<String, Object?> toJson() => {
     'choices': choices,
     'colors': colors,
     'main': main,
     'main_before': mainBefore,
-    'ai': ai,
-    'ai_before': aiBefore,
   };
 
   static UnmatchedAgendaSettings fromJson(Object? value) {
@@ -74,8 +65,6 @@ final class UnmatchedAgendaSettings {
       colors: _typed<String>(value['colors']),
       main: value['main'] as String?,
       mainBefore: value['main_before'] as String?,
-      ai: value['ai'] as String?,
-      aiBefore: value['ai_before'] as String?,
     );
   }
 
@@ -88,17 +77,15 @@ final class UnmatchedAgendaSettings {
 
   /// Settings of a backup ([settings], by key) split against the calendars
   /// of this phone ([ids]: key → id): what applies now, by id, and what is
-  /// set aside. [main] and [ai] are this phone's current choices.
+  /// set aside. [main] is the current choice on this phone.
   static ({AgendaSettingsById now, UnmatchedAgendaSettings later}) split(
     Map<Object?, Object?> settings,
     Map<String, String> ids, {
     required String? main,
-    required String? ai,
   }) {
     final choices = _typed<bool>(settings['choices']);
     final colors = _typed<String>(settings['colors']);
     final mainKey = settings['main'] as String?;
-    final aiKey = settings['ai'] as String?;
     return (
       now: (
         choices: {
@@ -110,7 +97,6 @@ final class UnmatchedAgendaSettings {
             if (ids[entry.key] != null) ids[entry.key]!: entry.value,
         },
         main: ids[mainKey],
-        ai: ids[aiKey],
       ),
       later: UnmatchedAgendaSettings(
         choices: {
@@ -123,22 +109,15 @@ final class UnmatchedAgendaSettings {
         },
         main: mainKey != null && ids[mainKey] == null ? mainKey : null,
         mainBefore: mainKey != null && ids[mainKey] == null ? main : null,
-        ai: aiKey != null && ids[aiKey] == null ? aiKey : null,
-        aiBefore: aiKey != null && ids[aiKey] == null ? ai : null,
       ),
     );
   }
 
-  /// Set-aside settings as a backup holds them, minus «Nuovi eventi in» or
-  /// ✨ when the user has chosen another calendar since ([main], [ai]).
-  Map<String, Object?> asSettings({
-    required String? main,
-    required String? ai,
-  }) => {
+  /// Only restore the default if the user has not changed it.
+  Map<String, Object?> asSettings({required String? main}) => {
     'choices': choices,
     'colors': colors,
     'main': main == mainBefore ? this.main : null,
-    'ai': ai == aiBefore ? this.ai : null,
   };
 }
 
@@ -147,7 +126,6 @@ typedef AgendaSettingsById = ({
   Map<String, bool> choices,
   Map<String, String> colors,
   String? main,
-  String? ai,
 });
 
 /// What only Todo's Agenda holds (build 227): the events of the phone-only
@@ -160,12 +138,11 @@ Map<String, Object?> buildAgendaBackup({
   required Map<String, bool> choices,
   required Map<String, String> colors,
   required String? mainCalendarId,
-  required String? aiCalendarId,
   required AgendaViewMode viewMode,
   required Set<String> taskLinks,
   UnmatchedAgendaSettings unmatched = UnmatchedAgendaSettings.empty,
 }) {
-  final aside = unmatched.asSettings(main: mainCalendarId, ai: aiCalendarId);
+  final aside = unmatched.asSettings(main: mainCalendarId);
   final keys = {
     for (final calendar in calendars) calendar.id: agendaCalendarKey(calendar),
   };
@@ -187,7 +164,6 @@ Map<String, Object?> buildAgendaBackup({
           if (keys[entry.key] != null) keys[entry.key]!: entry.value,
       },
       'main': aside['main'] ?? keys[mainCalendarId],
-      'ai': aside['ai'] ?? keys[aiCalendarId],
       'view_mode': viewMode.name,
       'task_links': taskLinks.toList()..sort(),
     },
@@ -309,7 +285,6 @@ class AgendaBackup {
     Map<Object?, Object?> settings,
     List<AgendaCalendar> calendars, {
     String? mainBefore,
-    String? aiBefore,
     bool fromRestore = false,
   }) async {
     final ids = {
@@ -317,13 +292,7 @@ class AgendaBackup {
         agendaCalendarKey(calendar): calendar.id,
     };
     final main = await service.lastEventCalendar();
-    final ai = await service.aiEventCalendar();
-    final split = UnmatchedAgendaSettings.split(
-      settings,
-      ids,
-      main: main,
-      ai: ai,
-    );
+    final split = UnmatchedAgendaSettings.split(settings, ids, main: main);
     final now = split.now;
     if (now.choices.isNotEmpty) {
       await service.saveCalendarChoices({
@@ -342,9 +311,6 @@ class AgendaBackup {
     if (now.main != null && (fromRestore || main == mainBefore)) {
       await service.saveEventCalendar(now.main!);
     }
-    if (now.ai != null && (fromRestore || ai == aiBefore)) {
-      await service.saveAiEventCalendar(now.ai);
-    }
     final later = split.later;
     // Still waiting: keep the phone's choice as it was at the restore.
     return UnmatchedAgendaSettings(
@@ -352,8 +318,6 @@ class AgendaBackup {
       colors: later.colors,
       main: later.main,
       mainBefore: fromRestore ? later.mainBefore : mainBefore,
-      ai: later.ai,
-      aiBefore: fromRestore ? later.aiBefore : aiBefore,
     );
   }
 
@@ -364,13 +328,9 @@ class AgendaBackup {
     final unmatched = await _unmatched();
     if (unmatched.isEmpty) return unmatched;
     final remaining = await _applyByKey(
-      unmatched.asSettings(
-        main: await service.lastEventCalendar(),
-        ai: await service.aiEventCalendar(),
-      ),
+      unmatched.asSettings(main: await service.lastEventCalendar()),
       await service.calendars(),
       mainBefore: unmatched.mainBefore,
-      aiBefore: unmatched.aiBefore,
     );
     if (canonicalJson(remaining.toJson()) !=
         canonicalJson(unmatched.toJson())) {
@@ -397,7 +357,6 @@ class AgendaBackup {
       choices: await service.calendarChoices(),
       colors: await service.calendarColors(),
       mainCalendarId: await service.lastEventCalendar(),
-      aiCalendarId: await service.aiEventCalendar(),
       viewMode: await service.viewMode(),
       taskLinks: await service.taskLinks.keys(),
       unmatched: unmatched,

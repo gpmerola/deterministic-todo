@@ -6,8 +6,8 @@ dettaglio delle verifiche passate negli archivi in fondo.
 
 ## In verifica il 12 dicembre 2026
 
-2.155.0 (371, Todo Test 2371), semplificazione di Impostazioni, ricerca,
-editor e progetti. Restano il collaudo fisico sul Galaxy e la persistenza
+2.156.0 (372, Todo Test 2372), semplificazione di Progetti, Prossime,
+editor e Calendario. Restano il collaudo fisico sul Galaxy e la persistenza
 Web dopo ricarica HTTPS.
 
 ## Versioni distribuite
@@ -15,7 +15,7 @@ Web dopo ricarica HTTPS.
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.154.0, build 370 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/48967863442) il 12 dicembre 2026 da `main` (merge `a674a10`, PR 34) |
-| Todo Test (`.dev`) | 2370 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/48966926816) il 12 dicembre 2026 |
+| Todo Test (`.dev`) | 2371 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/48979505718) il 12 dicembre 2026 |
 | Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 

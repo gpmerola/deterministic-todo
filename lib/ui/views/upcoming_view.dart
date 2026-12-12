@@ -34,17 +34,36 @@ class UpcomingTaskList extends StatelessWidget {
     for (final task in tasks) {
       grouped.putIfAbsent(task.showDate!, () => []).add(task);
     }
-    final lastDate = CivilDate(today.year + 10, 12, 31);
-    final dayCount = lastDate.asLocalDate.difference(start.asLocalDate).inDays;
-    final visibleDays = days < dayCount + 1 ? days : dayCount + 1;
+    // UTC midnights measure civil days without losing a day across DST.
+    int offset(CivilDate date) => DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+    final limit = offset(CivilDate(today.year + 10, 12, 31)) + 1;
+    final visible = days.clamp(0, limit);
+    final indices =
+        grouped.keys
+            .map((d) => offset(CivilDate.parse(d)))
+            .where((i) => i >= 0 && i < visible)
+            .toList()
+          ..sort();
+    final rows = <(int, int)>[];
+    var next = 0;
+    for (final i in indices) {
+      if (i > next) rows.add((next, i - next));
+      rows.add((i, 1));
+      next = i + 1;
+    }
+    if (next < visible) rows.add((next, visible - next));
     return ListView.builder(
       key: listKey,
       // Room for the + button over the last row (UI review, build 218).
       padding: const EdgeInsets.only(bottom: 96),
-      itemCount: visibleDays + 1,
+      itemCount: rows.length + 1,
       itemBuilder: (context, index) {
-        if (index == visibleDays) {
-          return days > dayCount
+        if (index == rows.length) {
+          return days >= limit
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.all(16),
@@ -55,7 +74,36 @@ class UpcomingTaskList extends StatelessWidget {
                   ),
                 );
         }
-        final date = start.addDays(index);
+        final (first, count) = rows[index];
+        final date = start.addDays(first);
+        if (count > 1) {
+          final end = date.addDays(count - 1);
+          String label(CivilDate d) => DateFormat(
+            date.year == end.year ? 'd MMM' : 'd MMM yyyy',
+            'it',
+          ).format(d.asLocalDate);
+          return ExpansionTile(
+            key: PageStorageKey('gap-$date-$end'),
+            dense: true,
+            title: Text(
+              '${label(date)} → ${label(end)} · $count giorni senza attività',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            children: [
+              Builder(
+                builder: (_) => Column(
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      ListTile(
+                        dense: true,
+                        title: Text(upcomingDayLabel(date.addDays(i), today)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
         final dateTasks = grouped[date.toString()] ?? const <Task>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

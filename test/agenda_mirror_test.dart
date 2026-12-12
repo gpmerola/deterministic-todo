@@ -87,7 +87,7 @@ void main() {
     );
   });
 
-  test('la copia segna «Nuovi eventi in» e il calendario ✨', () {
+  test('la copia segna «Nuovi eventi in» senza il calendario AI', () {
     const other = AgendaCalendar(
       id: 'ai',
       name: '✨ Assistente',
@@ -103,12 +103,11 @@ void main() {
       zoneLabel: null,
       taskLinks: const {},
       mainCalendarId: 'cal',
-      aiCalendarId: 'ai',
     );
     final rows = payload['calendars']! as List<Map<String, Object?>>;
     expect(rows.first['main'], isTrue);
     expect(rows.first.containsKey('ai'), isFalse);
-    expect(rows.last['ai'], isTrue);
+    expect(rows.last.containsKey('ai'), isFalse);
     expect(rows.last.containsKey('main'), isFalse);
   });
 

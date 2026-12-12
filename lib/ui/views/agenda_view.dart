@@ -42,7 +42,6 @@ class AgendaView extends StatefulWidget {
     this.onSearch,
     this.onSettings,
     this.onChanged,
-    this.onPinCalendar,
     this.launch,
     super.key,
   });
@@ -54,9 +53,6 @@ class AgendaView extends StatefulWidget {
   /// After a change made here (event, calendars, filters): the shell
   /// refreshes the web mirror.
   final VoidCallback? onChanged;
-  final Future<void> Function()? onPinCalendar;
-
-  /// Opens the ✨ assistant; the Agenda reloads afterwards.
 
   final AgendaService service;
 
@@ -558,7 +554,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       await widget.service.lastEventCalendar(),
       hidden: hidden,
     );
-    final aiCalendar = await widget.service.aiEventCalendar();
     final userColors = await widget.service.calendarColors();
     if (!mounted) return;
     final selection = await showModalBottomSheet<AgendaPickerResult>(
@@ -570,7 +565,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
         hidden: hidden,
         filter: filter,
         eventCalendarId: eventCalendar,
-        aiEventCalendarId: aiCalendar,
         colors: widget.service.canOpenInSystem ? userColors : null,
       ),
     );
@@ -578,7 +572,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     if (selection.colors != null) {
       await widget.service.saveCalendarColors(selection.colors!);
     }
-    await widget.service.saveAiEventCalendar(selection.aiEventCalendarId);
     if (selection.eventCalendarId != null) {
       await widget.service.saveEventCalendar(selection.eventCalendarId!);
     }
@@ -706,7 +699,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       onChoose: calendars.isEmpty ? null : _chooseCalendars,
       failures: widget.service.failedRequests.length,
       onFailures: _showFailures,
-      onPinCalendar: widget.onPinCalendar,
       onSearch: widget.onSearch,
       onSettings: widget.onSettings,
     );

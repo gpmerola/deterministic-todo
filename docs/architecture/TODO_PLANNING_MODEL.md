@@ -164,6 +164,18 @@ shell né dall'editor. Dalla build 239 i passi sono un `ChangeNotifier`
 ascoltato solo da anello e Impostazioni: il controllo al minuto non ridisegna
 più l'intera shell e notifica solo se passi o obiettivo cambiano.
 
+## Compatibilità nella build 372
+
+Il controllo in sola lettura delle attività aperte non ha rilevato
+`waiting`. L’API non garantisce però la copertura di storico, cestino e
+backup e non espone `due_date`. Prima della dismissione verificare nel
+database remoto stati e valori residui, vincoli e funzioni, oltre ai
+client precedenti e al ripristino. Nessuna conversione implicita.
+
+Prossime calcola gli intervalli vuoti sulle date civili e li espande al
+tocco. Il trascinamento di progetti e sezioni rilegge gli ID in ordine
+dentro una transazione e rifiuta la modifica se l’ordine è cambiato.
+
 ## Verifica
 
 - `test/task_planning_view_test.dart`: viste, proiezione dello stato,

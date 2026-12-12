@@ -13,6 +13,8 @@ class SettingsView extends StatelessWidget {
     this.cloudBackup,
     this.earnings,
     this.agendaService,
+    this.onCalendarBackup,
+    this.onPinCalendar,
     super.key,
   });
 
@@ -28,6 +30,8 @@ class SettingsView extends StatelessWidget {
   /// the platform calendar or the Supabase client.
   final AgendaService Function()? agendaService;
 
+  final VoidCallback? onCalendarBackup;
+  final VoidCallback? onPinCalendar;
   final TaskRepository repository;
   final Future<void> Function() checkForUpdates;
   final VoidCallback showCompleted;
@@ -494,6 +498,12 @@ class SettingsView extends StatelessWidget {
             'Backup',
             icon: Icons.backup_outlined,
             children: [
+              if (onCalendarBackup != null)
+                ListTile(
+                  leading: const Icon(Icons.calendar_month_outlined),
+                  title: const Text('Backup del Calendario'),
+                  onTap: onCalendarBackup,
+                ),
               if (autoBackup != null)
                 ListTile(
                   leading: const Icon(Icons.enhanced_encryption_outlined),
@@ -528,6 +538,13 @@ class SettingsView extends StatelessWidget {
             'Avanzate',
             icon: Icons.tune,
             children: [
+              if (onPinCalendar != null)
+                ListTile(
+                  leading: const Icon(Icons.add_to_home_screen),
+                  title: const Text('Aggiungi alla schermata Home'),
+                  subtitle: const Text('Collegamento al Calendario'),
+                  onTap: onPinCalendar,
+                ),
               if (syncService case final service?)
                 ListTile(
                   leading: const Icon(Icons.sync_problem_outlined),

@@ -2,6 +2,19 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.156.0 (build 372) · Progetti, Prossime e editor
+
+Progetti ha un solo titolo e il + nella barra. Se non ci sono sezioni
+mostra direttamente le attività. Ogni sezione ha il proprio + e si
+riordina per trascinamento come i progetti. Prossime raggruppa gli
+intervalli vuoti. Nell’editor il progetto assegnato è visibile, il Cestino
+passa nel menu e i link si aprono dalla descrizione senza etichette duplicate.
+
+Su Android il backup del Calendario passa in Impostazioni → Backup e la
+scorciatoia Home in Avanzate. Rimossa la preferenza del calendario AI
+anche dalle nuove copie. API e credenziali restano disponibili.
+Il componente di testo con link si chiama ora `LinkedText`.
+
 ## 2.155.0 (build 371) · Impostazioni e ricerca
 
 Le Impostazioni raggruppano Account, Attività, Lavoro, Movimento, Backup

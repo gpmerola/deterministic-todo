@@ -26,9 +26,10 @@ Resta, per un uso futuro, l'infrastruttura:
   `claude-haiku-4-5`), timeout 45 secondi, nessun registro di prompt e
   risposte, errore dedicato per le risposte troncate
   (`test/ai_client_test.dart`);
-- l'impostazione `app_settings.agenda_ai_event_calendar`, che continua a
-  viaggiare nei backup e nella copia per il Web ma non ha più un menu;
 - l'[API per agenti esterni](AGENT_API.md) sul server, non toccata.
+
+Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
+`agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
 Oggi nessuna funzione dell'app chiama il fornitore: l'unica richiesta è la
 verifica della chiave descritta sotto. Regola per qualunque uso futuro:

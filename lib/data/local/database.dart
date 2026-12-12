@@ -184,6 +184,10 @@ class AppDatabase extends _$AppDatabase {
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       if (!isWebPlatform) await customStatement('PRAGMA journal_mode = WAL');
+      // Obsolete since AI capture was retired. Never touch provider keys.
+      await (delete(
+        appSettings,
+      )..where((s) => s.key.equals('agenda_ai_event_calendar'))).go();
       await (delete(activityRevisions)..where(
             (row) => row.recordedAt.isSmallerThanValue(
               AppClock.now()

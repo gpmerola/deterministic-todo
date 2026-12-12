@@ -116,7 +116,7 @@ class TrashView extends StatelessWidget {
                             ListTile(
                               dense: true,
                               leading: const Icon(Icons.check_box_outlined),
-                              title: TodoistLinkText(
+                              title: LinkedText(
                                 task.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

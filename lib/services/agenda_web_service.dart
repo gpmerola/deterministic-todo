@@ -188,10 +188,10 @@ class WebAgendaService extends AgendaService {
   @override
   bool get canCopyInTodo => false;
 
-  String? _mirroredCalendar(String flag) {
+  String? _mirroredCalendar() {
     final rows = _snapshot?['calendars'];
     for (final row in rows is List ? rows : const []) {
-      if (row is Map && row[flag] == true) return row['key'] as String?;
+      if (row is Map && row['main'] == true) return row['key'] as String?;
     }
     return null;
   }
@@ -200,11 +200,7 @@ class WebAgendaService extends AgendaService {
   /// «Nuovi eventi in» (mirrored from build 214).
   @override
   Future<String?> lastEventCalendar() async =>
-      await super.lastEventCalendar() ?? _mirroredCalendar('main');
-
-  @override
-  Future<String?> aiEventCalendar() async =>
-      await super.aiEventCalendar() ?? _mirroredCalendar('ai');
+      await super.lastEventCalendar() ?? _mirroredCalendar();
 
   @override
   Future<String?> deviceZoneLabel() async {

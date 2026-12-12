@@ -177,6 +177,24 @@ extension _ShellLayout on _TaskShellState {
                                 repository: services.repository,
                               ),
                             if (navigation.section != AppSection.settings) ...[
+                              if (navigation.section == AppSection.projects &&
+                                  navigation.selectedProjectId == null)
+                                IconButton(
+                                  key: const ValueKey('create-project'),
+                                  tooltip: 'Nuovo progetto',
+                                  icon: const Icon(Icons.add),
+                                  onPressed: () async {
+                                    final id = await createProjectDialog(
+                                      context,
+                                      services.repository,
+                                    );
+                                    if (id == null || !mounted) return;
+                                    _update(
+                                      () => navigation.selectedProjectId = id,
+                                    );
+                                    await services.syncService?.sync();
+                                  },
+                                ),
                               if (navigation.section == AppSection.upcoming)
                                 UpcomingDateJump(
                                   today: services.dayClock.today,

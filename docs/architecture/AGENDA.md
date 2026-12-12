@@ -435,7 +435,7 @@ senza alterare la scala del tempo. La geometria usa un proxy solo di presentazio
 il tap apre sempre gli eventi originali, mai il proxy. Giorno ricarica dopo
 l’apertura del dettaglio come per i singoli eventi.
 
-Android: «Calendario → ⋮ → Aggiungi alla schermata Home» usa
+Android: «Impostazioni → Avanzate → Aggiungi alla schermata Home» usa
 [`ShortcutManager.requestPinShortcut`](https://developer.android.com/reference/android/content/pm/ShortcutManager#requestPinShortcut(android.content.pm.ShortcutInfo,%20android.content.IntentSender)),
 senza dipendenze né nuovi permessi. ID stabile `calendar`, icona vettoriale e
 Intent esplicito al package corrente: Todo Test non apre il fallback Play.
@@ -546,8 +546,8 @@ Supabase, dichiarando che non contengono dati di pazienti.
   dell'evento e orario originale;
 - per ogni calendario anche se è scrivibile (`writable`, dalla 213), così il
   Web offre la modifica solo dove il telefono può scrivere. Dalla 215
-  la copia segna anche `main` («Nuovi eventi in») e `ai` (calendario ✨):
-  sul Web sono i predefiniti, salvo una scelta fatta nel browser;
+  la copia segna anche `main` («Nuovi eventi in»), predefinito salvo scelta
+  nel browser. Dalla 372 il vecchio campo `ai` viene ignorato e omesso nelle nuove copie;
 - le chiavi «Mostra in agenda» delle attività. Le attività stesse arrivano al
   Web dalla normale sincronizzazione.
 
@@ -564,7 +564,7 @@ TRUNCATE sono revocati a `anon` e `authenticated`; `anon` non legge. Limite:
 **Quando il telefono carica** (`AgendaMirror`):
 
 - all'avvio e al ritorno in primo piano, al massimo ogni 10 minuti;
-- subito dopo una modifica nell'Agenda, una creazione ✨, un'attività
+- subito dopo una modifica nell'Agenda, un'attività
   collegata o un cambio di calendari o filtri.
 
 Dalla build 213 anche in background, quando cambia il calendario del
@@ -968,7 +968,7 @@ Altri account:
 `true`) fa nascondere a `hiddenAgendaCalendars` ogni calendario per cui
 `isHolidayCalendar` riconosce il nome: holiday, festività, Feiertag,
 férié e i calendari coreani di Samsung. Vale in tutte le viste, nella
-ricerca, per l'assistente ✨ e nella copia per il Web. Nel pannello
+ricerca, e nella copia per il Web. Nel pannello
 Calendari quei calendari appaiono spenti, con «Festività: nascosto»,
 finché l'opzione è attiva. «Compleanni» non è una festività.
 
@@ -1007,7 +1007,7 @@ calendario», «Elimina dal calendario»), solo dove erano già permesse.
   - le occorrenze finite da oltre 400 giorni escono dalla lista al
     salvataggio successivo, le serie restano;
   - si applica dopo l'unione (`AgendaFilter.hidesEntry`), in ogni vista,
-    nella ricerca, per ✨ e nella copia per il Web. Sul Web la scelta resta
+    nella ricerca, e nella copia per il Web. Sul Web la scelta resta
     nel browser e non arriva al telefono.
   - Calendari › «Nascosti in Todo (N)» elenca le voci con «Ripristina».
 - **Calendario di Todo** (`AgendaService.localCalendar`). Un calendario
@@ -1049,7 +1049,7 @@ Supabase e di includere le note.
   (`RRULE`, `RDATE`, `EXRULE`, `EXDATE`) e occorrenze modificate
   (`ORIGINAL_ID`, `ORIGINAL_INSTANCE_TIME`);
 - le scelte: filtro con gli eventi nascosti, calendari mostrati, colori,
-  «Nuovi eventi in», calendario ✨, vista e flag «Mostra in agenda».
+  «Nuovi eventi in», vista e flag «Mostra in agenda».
 
 Gli ID dei calendari valgono solo su un telefono: il backup li sostituisce
 con «account␟nome» (`agendaCalendarKey`).
@@ -1060,11 +1060,11 @@ KCL prima di riconfigurare Samsung Email) andava perso: il backup salvato
 dopo il ripristino non lo conteneva più. Ora `UnmatchedAgendaSettings`:
 
 - tiene da parte, in `app_settings.agenda_backup_unmatched`, visibilità,
-  colori, «Nuovi eventi in» e ✨ dei calendari assenti;
+  colori, «Nuovi eventi in» dei calendari assenti;
 - li rimette nel backup a ogni salvataggio (`buildAgendaBackup(unmatched:)`);
 - li applica non appena il calendario compare (`applySetAside`, a ogni
   costruzione del backup) e li toglie dalla lista;
-- per «Nuovi eventi in» e ✨ ricorda la scelta del telefono al momento del
+- per «Nuovi eventi in» ricorda la scelta del telefono al momento del
   ripristino: se l'utente ne sceglie un'altra, vince la sua.
 
 Regressione in `test/agenda_backup_test.dart`.
@@ -1092,7 +1092,7 @@ base_hash)`, migrazione `202610050002_agenda_backup.sql`):
 **Ripristino** (`AgendaBackup.restore`):
 
 - con un conflitto l'Agenda mostra una nuvola nell'intestazione; la stessa
-  scheda si apre da ⋮ › Backup dell'Agenda, con data, numero di eventi
+  scheda si apre da Impostazioni → Backup → Backup del Calendario, con data, numero di eventi
   Todo e di nascosti;
 - **Ripristina** crea il calendario di Todo se manca e inserisce solo gli
   eventi assenti (`AgendaLocalEvents.restore`; firma titolo, inizio,

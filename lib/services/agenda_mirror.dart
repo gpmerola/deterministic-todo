@@ -24,7 +24,6 @@ Map<String, Object?> buildAgendaMirror({
   required Set<String> taskLinks,
   Set<String> hiddenCalendarIds = const {},
   String? mainCalendarId,
-  String? aiCalendarId,
 }) {
   final seen = <String>{};
   final events = <Map<String, Object?>>[];
@@ -72,9 +71,8 @@ Map<String, Object?> buildAgendaMirror({
           // without events, so the web can offer them; it decides what to
           // show from the shared choices and this flag.
           if (hiddenCalendarIds.contains(calendar.id)) 'shown': false,
-          // «Nuovi eventi in» and the ✨ calendar, as defaults on the web.
+          // «Nuovi eventi in» as the default on the web.
           if (calendar.id == mainCalendarId) 'main': true,
-          if (calendar.id == aiCalendarId) 'ai': true,
         },
     ],
     'task_links': taskLinks.toList()..sort(),
@@ -202,7 +200,6 @@ class AgendaMirror {
         zoneLabel: await service.deviceZoneLabel(),
         taskLinks: await service.taskLinks.keys(),
         mainCalendarId: await service.lastEventCalendar(),
-        aiCalendarId: await service.aiEventCalendar(),
       );
       final hash = sha256.convert(utf8.encode(jsonEncode(payload))).toString();
       final sent = (await service.localSetting(fingerprintKey))?.split(' ');

@@ -58,6 +58,13 @@ e cancellazione locale. La versione e il controllo aggiornamenti sono in fondo.
 
 ## Attività
 
+In Progetti usa il + in alto per creare un progetto e quello accanto alla
+sezione per aggiungere un’attività. Trascina la maniglia per riordinare
+progetti e sezioni. Prossime raggruppa i giorni vuoti consecutivi in una
+riga espandibile. Nell’editor tocca il nome del progetto per cambiare
+assegnazione, la catena per inserire un link o la matita per modificare una
+nota con link. Il Cestino si trova nel menu ⋮.
+
 - Oggi, Prossime e Progetti con interfaccia minimale; in Oggi le attività non
   concluse nei giorni precedenti restano in un gruppo Arretrate, senza che la
   loro data venga cambiata;
@@ -104,6 +111,8 @@ Contratto e limiti: [backup e ciclo di vita](docs/architecture/TODO_BACKUP_AND_L
 
 ## Calendario (Android, copia sul Web)
 
+Su Android con sincronizzazione attiva, il backup del Calendario si apre da **Impostazioni → Backup**.
+
 La sezione **Calendario** riunisce i calendari già sincronizzati dal telefono:
 Google e gli account Microsoft 365 configurati nelle app di sistema. Todo non
 autentica nessun account. Viste: 4 settimane (predefinita), 2 settimane,
@@ -123,7 +132,7 @@ espliciti e azzerabili.
   e filtri».
 - **⋮ → Promemoria**: avviso locale 30 minuti prima degli eventi con orario,
   attivo per default ([dettagli](docs/architecture/PROMEMORIA_CALENDARIO.md)).
-- **⋮ → Aggiungi alla schermata Home** crea un'icona che apre direttamente il
+- **Impostazioni → Avanzate → Aggiungi alla schermata Home** crea un'icona che apre direttamente il
   Calendario.
 - Da un'attività, «Salva + calendario» crea un evento giornaliero nel
   calendario Google del telefono: è un export esplicito, solo Android.

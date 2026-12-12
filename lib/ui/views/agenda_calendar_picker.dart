@@ -9,19 +9,16 @@ final class AgendaPickerResult {
     this.hidden,
     this.filter, {
     this.eventCalendarId,
-    this.aiEventCalendarId,
     this.colors,
   });
 
   /// User colours by calendar id; null when the picker did not offer them.
   final Map<String, String>? colors;
 
-  /// Separate calendar for ✨ events; null means "same as new events".
-  final String? aiEventCalendarId;
   final Set<String> hidden;
   final AgendaFilter filter;
 
-  /// Calendar for new events (+ and ✨ assistant).
+  /// Calendar for new events.
   final String? eventCalendarId;
 }
 
@@ -31,7 +28,6 @@ class AgendaCalendarPicker extends StatefulWidget {
     required this.hidden,
     this.filter = AgendaFilter.none,
     this.eventCalendarId,
-    this.aiEventCalendarId,
     this.colors,
     super.key,
   });
@@ -39,7 +35,6 @@ class AgendaCalendarPicker extends StatefulWidget {
   /// Colours the user picked; null hides the colour choice.
   final Map<String, String>? colors;
 
-  final String? aiEventCalendarId;
   final List<AgendaCalendar> calendars;
   final Set<String> hidden;
   final AgendaFilter filter;
@@ -54,7 +49,6 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
   late bool hideUnanswered = widget.filter.hideUnanswered;
   late bool hideHolidays = widget.filter.hideHolidays;
   late String? eventCalendarId = widget.eventCalendarId;
-  late final String? aiEventCalendarId = widget.aiEventCalendarId;
   late final List<String> words = [...widget.filter.hiddenWords];
   late final List<HiddenAgendaEvent> hiddenEvents = [
     ...widget.filter.hiddenEvents,
@@ -200,8 +194,6 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
             onChanged: (value) => setState(() => eventCalendarId = value),
           ),
         ),
-      // The ✨ calendar choice lost its menu with the capture (build 361);
-      // the stored value still travels through backups and the Web copy.
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Text('Filtri', style: theme.textTheme.labelLarge),
@@ -409,7 +401,6 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
                             hideSembleAdmin: widget.filter.hideSembleAdmin,
                           ),
                           eventCalendarId: eventCalendarId,
-                          aiEventCalendarId: aiEventCalendarId,
                         ),
                       );
                     },

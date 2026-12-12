@@ -179,6 +179,35 @@ void main() {
     expect(loads, 1);
   });
 
+  testWidgets('empty runs expand, stop at tasks and respect year boundaries', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        UpcomingTaskList(
+          today: const CivilDate(2026, 12, 29),
+          start: const CivilDate(2026, 12, 30),
+          days: 6,
+          tasks: [_task('A', showDate: '2027-01-02')],
+          onLoadMore: () {},
+          tileBuilder: (t) => Text(t.id),
+        ),
+      ),
+    );
+    expect(find.text('A'), findsOneWidget);
+    final range = find.textContaining('3 giorni senza attività');
+    expect(range, findsOneWidget);
+    expect(find.textContaining('2 giorni senza attività'), findsOneWidget);
+    expect(find.textContaining('Domani ·'), findsNothing);
+    await tester.tap(range);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Domani ·'), findsOneWidget);
+    expect(find.textContaining('1 gennaio'), findsOneWidget);
+    await tester.tap(range);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 gennaio'), findsNothing);
+  });
+
   testWidgets('a mezzanotte Oggi si aggiorna senza scritture', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;

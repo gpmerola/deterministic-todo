@@ -107,7 +107,7 @@ class UndatedTasksView extends StatelessWidget {
                         final task = tasks[index];
                         return ListTile(
                           leading: const Icon(Icons.inbox_outlined),
-                          title: TodoistLinkText(
+                          title: LinkedText(
                             task.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,

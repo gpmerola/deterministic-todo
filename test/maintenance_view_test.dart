@@ -12,6 +12,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = TaskRepository(db, deviceId: 'synthetic');
+    var backup = 0, pin = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -19,6 +20,8 @@ void main() {
             repository: repository,
             checkForUpdates: () async {},
             showCompleted: () {},
+            onPinCalendar: () => pin++,
+            onCalendarBackup: () => backup++,
             dailyStepGoal: 5000,
             onDailyStepGoalChanged: (_) async {},
           ),
@@ -39,12 +42,21 @@ void main() {
     await tester.tap(find.text('Backup'));
     await tester.pumpAndSettle();
     expect(find.text('Esporta CSV'), findsOneWidget);
+    await tester.ensureVisible(find.text('Backup del Calendario'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Backup del Calendario'));
+    expect(backup, 1);
+    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Salute dati'), findsNothing);
     await tester.scrollUntilVisible(find.text('Avanzate'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Avanzate'));
     await tester.pumpAndSettle();
     expect(find.text('Salute dati'), findsOneWidget);
+    await tester.ensureVisible(find.text('Aggiungi alla schermata Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aggiungi alla schermata Home'));
+    expect(pin, 1);
     expect(find.text('Problemi di sincronizzazione'), findsNothing);
     await tester.scrollUntilVisible(find.text('Controlla aggiornamenti'), 200);
     await tester.pumpAndSettle();

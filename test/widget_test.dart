@@ -4,7 +4,7 @@ import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/link_syntax.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/main.dart';
-import 'package:deterministic_todo/ui/todoist_link_text.dart';
+import 'package:deterministic_todo/ui/linked_text.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -403,9 +403,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: TodoistLinkText('[Tracker](https://example.com/path)'),
-        ),
+        home: Scaffold(body: LinkedText('[Tracker](https://example.com/path)')),
       ),
     );
 
@@ -541,6 +539,10 @@ void main() {
     expect(find.textContaining('https://example.com'), findsNothing);
     await tester.tap(find.text('Update PhD'));
     await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.byTooltip('Modifica descrizione'), findsOneWidget);
+    await tester.tap(find.byTooltip('Modifica descrizione'));
+    await tester.pumpAndSettle();
     final description = tester.widget<TextField>(
       find.byKey(const ValueKey('task-editor-description')),
     );
@@ -648,7 +650,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TodoistLinkText(
+          body: LinkedText(
             'Scrivere a [Segreteria KCL](mailto:synthetic@example.invalid)',
           ),
         ),
@@ -952,7 +954,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('I miei progetti'), findsOneWidget);
+    expect(find.text('I miei progetti'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Nuovo progetto'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Casa'), findsOneWidget);
     expect(find.text('Pulizie'), findsNothing);
     expect(find.textContaining('1 attività'), findsNothing);
@@ -960,10 +969,18 @@ void main() {
     await tester.tap(find.text('Casa'));
     await tester.pumpAndSettle();
     expect(find.text('Pulizie'), findsOneWidget);
+    expect(find.text('Senza sezione'), findsNothing);
     expect(find.byKey(const ValueKey('back-to-projects')), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('I miei progetti'), findsOneWidget);
+    expect(find.text('I miei progetti'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Nuovo progetto'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Pulizie'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
@@ -1019,9 +1036,19 @@ void main() {
       await tester.tap(find.byKey(ValueKey('project-actions-$firstId')));
       await tester.pumpAndSettle();
       expect(find.text('Rinomina'), findsOneWidget);
-      expect(find.text('Sposta giù'), findsOneWidget);
+      expect(find.text('Sposta giù'), findsNothing);
       expect(find.text('Elimina'), findsOneWidget);
-      await tester.tap(find.text('Sposta giù'));
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey('drag-$firstId'))),
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 25));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 60));
+      await tester.pumpAndSettle();
+      await gesture.up();
       await tester.pumpAndSettle();
       final ordered = await (db.select(
         db.projects,
@@ -1517,7 +1544,7 @@ void main() {
       expect(find.text('Tutte'), findsNothing);
       expect(find.byType(ChoiceChip), findsNothing);
       expect(find.text('Attività domani'), findsOneWidget);
-      expect(find.text('Nessuna attività'), findsWidgets);
+      expect(find.textContaining('giorni senza attività'), findsOneWidget);
       expect(find.byKey(const ValueKey('jump-to-future-date')), findsOneWidget);
       // An icon in the app bar since build 351, not a row above the list.
       expect(
