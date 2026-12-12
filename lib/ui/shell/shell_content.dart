@@ -90,8 +90,22 @@ extension _ShellContent on _TaskShellState {
             _update(() => navigation.selectedProjectId = id),
         beforeLeavingProject: () async =>
             await _closeDesktopEditor() && mounted,
-        onAddTask: (projectId, sectionId) =>
-            _showQuickAddSheet(projectId: projectId, sectionId: sectionId),
+        actions: [
+          if (services.syncService case final service?)
+            SyncStatusAction(service: service, repository: services.repository),
+          IconButton(
+            tooltip: 'Cerca',
+            onPressed: _showSearch,
+            icon: const Icon(Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'Impostazioni',
+            onPressed: () => _navigateTo(AppSection.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+        onAddTask: (project, sectionId) =>
+            _showQuickAddSheet(project: project, sectionId: sectionId),
         tileBuilder: (task) => TaskTile(
           key: ValueKey('project-${task.id}'),
           task: task,

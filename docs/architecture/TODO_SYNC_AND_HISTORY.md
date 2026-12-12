@@ -316,7 +316,7 @@ I tentativi non sono presentati come modifiche sicuramente accettate dal server.
 
 Dalla build 371 **Impostazioni → Attività** apre direttamente Senza data,
 Storico e Cestino. La coda di sincronizzazione è raggiungibile dal pulsante
-cloud e da **Avanzate → Problemi di sincronizzazione** con il servizio attivo.
+cloud e da **Avanzate → Diagnostica → Problemi sync** con il servizio attivo.
 Per la singola attività resta **editor → Altre azioni → Storico attività**.
 La lista carica 50 revisioni per pagina con cursore sequenziale. Il
 dettaglio mostra i campi cambiati. Per le attività, **Usa la versione precedente**

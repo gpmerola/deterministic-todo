@@ -145,7 +145,7 @@ Contratto: [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backu
 - Dopo l'applicazione, alla prima copia giornaliera successiva il client usa
   la v2. Le copie esistenti non vengono toccate finché non arriva una copia
   nuova; a quel punto restano quelle previste dagli scaglioni.
-- Verifica: Impostazioni → Backup → Backup nel cloud → «Crea
+- Verifica: Impostazioni → Backup → Backup automatici → Cloud → «Crea
   ora» dopo una modifica qualsiasi; la copia nuova compare in cima.
 - Ritorno indietro: eseguire
   `drop function public.save_todo_cloud_backup_v2(text, text, text, integer, text);`

@@ -128,7 +128,7 @@ class _AiSettingsViewState extends State<AiSettingsView> {
     final theme = Theme.of(context);
     final current = config;
     return Scaffold(
-      appBar: AppBar(title: const Text('Assistente AI')),
+      appBar: AppBar(title: const Text('Chiavi API AI')),
       body: current == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.158.0 (build 374) · Progetti e strumenti
+
+Il progetto aperto ha una sola barra e un + flottante. La creazione
+rapida mostra il progetto selezionato. L’editor segnala con una nuvola
+le modifiche in attesa e mantiene i messaggi per i conflitti e i rifiuti.
+Routine serale resta visibile. Nei link una sola freccia torna prima ai
+servizi. Svuota appare solo con elementi nel Cestino.
+
+Diagnostica riunisce Salute dati, problemi di sincronizzazione ed export.
+Backup automatici distingue Telefono e Cloud. La configurazione esistente
+dell’AI si chiama Chiavi API AI.
+
 ## 2.157.0 (build 373) · Aggiornamenti
 
 In cima alle Impostazioni, Android e Web mostrano la versione installata

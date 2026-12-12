@@ -58,52 +58,68 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Link per servizio')),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: search,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Servizio, URL, attività o progetto',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Cancella ricerca',
-                        icon: const Icon(Icons.clear),
-                        onPressed: () => setState(search.clear),
-                      ),
+  Widget build(BuildContext context) => PopScope(
+    canPop: service == null,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && service != null) {
+        setState(() {
+          service = null;
+          search.clear();
+        });
+      }
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        leading: service == null
+            ? null
+            : BackButton(onPressed: () => Navigator.maybePop(context)),
+        title: const Text('Link per servizio'),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Servizio, URL, attività o progetto',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Cancella ricerca',
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => setState(search.clear),
+                        ),
+                ),
               ),
             ),
-          ),
-          SwitchListTile(
-            dense: true,
-            title: const Text('Includi attività completate'),
-            value: includeCompleted,
-            onChanged: (value) => setState(() => includeCompleted = value),
-          ),
-          Expanded(
-            child: StreamBuilder<List<LinkOccurrence>>(
-              stream: links,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Impossibile leggere i link.'),
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return _results(snapshot.requireData);
-              },
+            SwitchListTile(
+              dense: true,
+              title: const Text('Includi attività completate'),
+              value: includeCompleted,
+              onChanged: (value) => setState(() => includeCompleted = value),
             ),
-          ),
-        ],
+            Expanded(
+              child: StreamBuilder<List<LinkOccurrence>>(
+                stream: links,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text('Impossibile leggere i link.'),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return _results(snapshot.requireData);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -129,15 +145,13 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         ListTile(
           dense: true,
           title: Text(
-            service ?? (overview ? '${groups.length} servizi' : 'Risultati'),
+            service ??
+                (overview
+                    ? (groups.length == 1
+                          ? '1 servizio'
+                          : '${groups.length} servizi')
+                    : 'Risultati'),
           ),
-          leading: service == null
-              ? null
-              : IconButton(
-                  tooltip: 'Tutti i servizi',
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () => setState(() => service = null),
-                ),
           trailing: Text(
             '${matches.length} link',
             style: Theme.of(context).textTheme.titleMedium,

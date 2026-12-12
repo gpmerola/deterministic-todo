@@ -1,6 +1,6 @@
 # Assistente AI: chiave API e regole sui dati
 
-Dalla build 205 le Impostazioni Android hanno **Assistente AI**, dove salvare
+Dalla build 205 le Impostazioni Android hanno **Chiavi API AI**, dove salvare
 la chiave API di un fornitore LLM: DeepSeek, scelto dall'utente, oppure
 Anthropic (Claude).
 
@@ -16,7 +16,7 @@ tag.
 
 Resta, per un uso futuro, l'infrastruttura:
 
-- la pagina **Impostazioni → Avanzate → Assistente AI** con fornitore, chiave, verifica
+- la pagina **Impostazioni → Avanzate → Chiavi API AI** con fornitore, chiave, verifica
   ed eliminazione (`lib/ui/ai_settings_view.dart`);
 - `AiSettings` e `AiClient` in `lib/services/ai_settings.dart`: una sola
   chiamata `completeJson(system, user)` verso DeepSeek

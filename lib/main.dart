@@ -534,12 +534,13 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 
-  Future<void> _showQuickAddSheet({
-    String? projectId,
-    String? sectionId,
-  }) async {
+  Future<void> _showQuickAddSheet({Project? project, String? sectionId}) async {
     if (!await _closeDesktopEditor() || !mounted) return;
-    final projects = List<Project>.of(services.quickAdd.projects);
+    final projects = [
+      ?project,
+      for (final item in services.quickAdd.projects)
+        if (item.id != project?.id) item,
+    ];
     // Refresh in background for the next opening. The current sheet must be
     // mounted immediately, without waiting for SQLite or preferences.
     unawaited(services.quickAdd.refresh());
@@ -549,7 +550,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       draftStore: EditorDrafts(services.repository.db),
       // Only an explicit project (adding from inside one); never the last
       // project used (build 356).
-      projectId: projectId,
+      projectId: project?.id,
       sectionId: sectionId,
       onSubmit: (input) => _createFrom(input, projects: projects),
     );

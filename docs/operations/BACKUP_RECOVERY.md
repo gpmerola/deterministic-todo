@@ -9,8 +9,8 @@ verificare che il file sia leggibile. Non inserirlo nel repository.
 Dalla build 330 ogni telefono Android collegato a Supabase salva anche una copia
 giornaliera nel cloud (solo se cambiata; ultime 14, oppure 7 giornaliere, 4
 settimanali e 6 mensili dopo la migrazione `202612060001`): per ripristinarla su un
-telefono nuovo collegare lo stesso account, aprire Impostazioni → Dati e
-manutenzione → Backup nel cloud e scegliere la copia; segue anteprima e
+telefono nuovo collegare lo stesso account, aprire Impostazioni → Backup →
+Backup automatici → Cloud e scegliere la copia; segue anteprima e
 conferma. Contratto e limiti:
 [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backup-nel-cloud-android-con-account-build-330).
 

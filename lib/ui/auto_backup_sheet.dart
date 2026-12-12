@@ -67,7 +67,7 @@ class _AutoBackupSheetState extends State<AutoBackupSheet> {
           shrinkWrap: true,
           children: [
             const ListTile(
-              title: Text('Backup automatici'),
+              title: Text('Copie cifrate sul telefono'),
               subtitle: Text('Settimanali, in Documenti/Todo backup'),
             ),
             if (snapshot.hasError || snapshot.data?.unavailable == true)

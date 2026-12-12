@@ -145,17 +145,34 @@ class SettingsView extends StatelessWidget {
     }
   }
 
-  Future<void> _showAutoBackups(
-    BuildContext context,
-    AutoBackupService backups,
-  ) async {
-    final choice = await showModalBottomSheet<Object>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => AutoBackupSheet(backups: backups),
+  Future<void> _showBackups(BuildContext context) async {
+    final local = autoBackup;
+    final remote = cloudBackup;
+    final choice = await Navigator.of(context).push<Object>(
+      MaterialPageRoute<Object>(
+        builder: (_) => _SettingsPage(
+          title: 'Backup automatici',
+          panels: {
+            if (local != null) 'Telefono': AutoBackupSheet(backups: local),
+            if (remote != null)
+              'Cloud': CloudBackupSheet(
+                backups: remote,
+                deviceId: repository.deviceId,
+              ),
+          },
+        ),
+      ),
     );
     if (choice == null || !context.mounted) return;
+    if (choice is CloudBackupEntry && remote != null) {
+      await _restoreCloud(context, remote, choice);
+      return;
+    }
+    if (local == null ||
+        (choice is! AutoBackupEntry && choice != AutoBackupSheet.fromFile)) {
+      return;
+    }
+    final backups = local;
     try {
       final source = choice is AutoBackupEntry
           ? await backups.read(choice)
@@ -184,18 +201,11 @@ class SettingsView extends StatelessWidget {
     }
   }
 
-  Future<void> _showCloudBackups(
+  Future<void> _restoreCloud(
     BuildContext context,
     CloudBackupService backups,
+    CloudBackupEntry choice,
   ) async {
-    final choice = await showModalBottomSheet<CloudBackupEntry>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) =>
-          CloudBackupSheet(backups: backups, deviceId: repository.deviceId),
-    );
-    if (choice == null || !context.mounted) return;
     try {
       final source = await backups.read(choice);
       if (context.mounted) await _previewAndImport(context, source);
@@ -336,25 +346,39 @@ class SettingsView extends StatelessWidget {
     }
   }
 
-  Future<void> _showHealth(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.72,
-      child: DataHealthView(
-        repository: repository,
-        syncService: syncService,
-        onDisconnect: syncClient == null
-            ? null
-            : () => syncClient!.auth.signOut(),
-        serverMigrations: syncClient == null
-            ? null
-            : () => readServerMigrations(syncClient!),
-      ),
-    ),
-  );
+  Future<void> _showHealth(BuildContext context) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (page) => _SettingsPage(
+            title: 'Diagnostica',
+            actions: [
+              IconButton(
+                tooltip: 'Esporta diagnostica',
+                icon: const Icon(Icons.ios_share),
+                onPressed: () => _exportDiagnostics(page),
+              ),
+            ],
+            panels: {
+              'Salute dati': DataHealthView(
+                repository: repository,
+                syncService: syncService,
+                onDisconnect: syncClient == null
+                    ? null
+                    : () => syncClient!.auth.signOut(),
+                serverMigrations: syncClient == null
+                    ? null
+                    : () => readServerMigrations(syncClient!),
+              ),
+              if (syncService case final service?)
+                'Problemi sync': SyncIssuesView(
+                  repository: repository,
+                  service: service,
+                  embedded: true,
+                ),
+            },
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => Align(
@@ -506,18 +530,12 @@ class SettingsView extends StatelessWidget {
                   title: const Text('Backup del Calendario'),
                   onTap: onCalendarBackup,
                 ),
-              if (autoBackup != null)
+              if (autoBackup != null || cloudBackup != null)
                 ListTile(
                   leading: const Icon(Icons.enhanced_encryption_outlined),
                   title: const Text('Backup automatici'),
-                  onTap: () => _showAutoBackups(context, autoBackup!),
-                ),
-              if (cloudBackup != null)
-                ListTile(
-                  key: const ValueKey('cloud-backups'),
-                  leading: const Icon(Icons.cloud_sync_outlined),
-                  title: const Text('Backup nel cloud'),
-                  onTap: () => _showCloudBackups(context, cloudBackup!),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showBackups(context),
                 ),
               ListTile(
                 leading: const Icon(Icons.file_download_outlined),
@@ -547,23 +565,9 @@ class SettingsView extends StatelessWidget {
                   subtitle: const Text('Collegamento al Calendario'),
                   onTap: onPinCalendar,
                 ),
-              if (syncService case final service?)
-                ListTile(
-                  leading: const Icon(Icons.sync_problem_outlined),
-                  title: const Text('Problemi di sincronizzazione'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SyncIssuesView(
-                        repository: repository,
-                        service: service,
-                      ),
-                    ),
-                  ),
-                ),
               ListTile(
                 leading: const Icon(Icons.health_and_safety_outlined),
-                title: const Text('Salute dati'),
+                title: const Text('Diagnostica'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _showHealth(context),
               ),
@@ -572,7 +576,7 @@ class SettingsView extends StatelessWidget {
                 ListTile(
                   key: const ValueKey('settings-ai'),
                   leading: const Icon(Icons.auto_awesome_outlined),
-                  title: const Text('Assistente AI'),
+                  title: const Text('Chiavi API AI'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -580,11 +584,6 @@ class SettingsView extends StatelessWidget {
                     ),
                   ),
                 ),
-              ListTile(
-                leading: const Icon(Icons.bug_report_outlined),
-                title: const Text('Esporta diagnostica'),
-                onTap: () => _exportDiagnostics(context),
-              ),
               ListTile(
                 leading: Icon(
                   Icons.delete_forever_outlined,
@@ -724,4 +723,38 @@ class _SettingsGroup extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage({
+    required this.title,
+    required this.panels,
+    this.actions,
+  });
+  final String title;
+  final Map<String, Widget> panels;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: panels.length,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        actions: actions,
+        bottom: panels.length == 1
+            ? null
+            : TabBar(tabs: [for (final name in panels.keys) Tab(text: name)]),
+      ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: panels.length == 1
+              ? panels.values.single
+              : TabBarView(children: panels.values.toList()),
+        ),
+      ),
+    ),
+  );
 }

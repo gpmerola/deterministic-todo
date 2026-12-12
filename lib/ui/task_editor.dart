@@ -471,68 +471,6 @@ class _TaskEditorState extends State<TaskEditor> {
                         db: widget.repository.db,
                         task: widget.task,
                       ),
-                      StreamBuilder<List<OutboxEntry>>(
-                        stream:
-                            (widget.repository.db.select(
-                                  widget.repository.db.outboxEntries,
-                                )..where(
-                                  (r) => r.entityId.equals(widget.task.id),
-                                ))
-                                .watch(),
-                        builder: (context, snapshot) {
-                          final pending = snapshot.data ?? [];
-                          final conflict = pending.any(
-                            (e) =>
-                                e.lastError == 'intent_conflict' ||
-                                e.lastError == 'purged_entity' ||
-                                e.lastError == 'server_rejected',
-                          );
-                          final rejected = pending.any(
-                            (e) => e.lastError == 'server_rejected',
-                          );
-                          final scheme = Theme.of(context).colorScheme;
-                          // Nothing to say when everything is saved and sent
-                          // (build 347): the line appears only while an edit
-                          // waits for the server or needs a choice.
-                          if (pending.isEmpty) return const SizedBox.shrink();
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              // A confirmation, not an action or an alert.
-                              style: TextButton.styleFrom(
-                                foregroundColor: conflict || rejected
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant,
-                              ),
-                              icon: Icon(
-                                conflict
-                                    ? Icons.sync_problem
-                                    : pending.isEmpty
-                                    ? Icons.check
-                                    : Icons.cloud_upload_outlined,
-                                size: 16,
-                              ),
-                              label: Text(
-                                rejected
-                                    ? 'Salvato sul dispositivo · rifiutato dal server'
-                                    : conflict
-                                    ? 'Serve una scelta · apri storico'
-                                    : pending.isEmpty
-                                    ? 'Salvato sul dispositivo'
-                                    : 'Salvato sul dispositivo · da sincronizzare',
-                              ),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ActivityHistoryView(
-                                    repository: widget.repository,
-                                    entityId: widget.task.id,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                       const SizedBox(height: 8),
                       _notesField(),
                       if (draftRestored)
@@ -545,14 +483,77 @@ class _TaskEditorState extends State<TaskEditor> {
                 ),
               ),
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  key: const ValueKey('task-editor-save'),
-                  onPressed: saving ? null : _commit,
-                  icon: const Icon(Icons.check),
-                  label: Text(saving ? 'Salvataggio' : 'Salva'),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: StreamBuilder<List<OutboxEntry>>(
+                      stream:
+                          (widget.repository.db.select(
+                                widget.repository.db.outboxEntries,
+                              )..where(
+                                (r) => r.entityId.equals(widget.task.id),
+                              ))
+                              .watch(),
+                      builder: (context, snapshot) {
+                        final pending = snapshot.data ?? [];
+                        final conflict = pending.any(
+                          (e) =>
+                              e.lastError == 'intent_conflict' ||
+                              e.lastError == 'purged_entity' ||
+                              e.lastError == 'server_rejected',
+                        );
+                        final rejected = pending.any(
+                          (e) => e.lastError == 'server_rejected',
+                        );
+                        final scheme = Theme.of(context).colorScheme;
+                        // Nothing to say when everything is saved and sent
+                        // (build 347): the line appears only while an edit
+                        // waits for the server or needs a choice.
+                        if (pending.isEmpty) return const SizedBox.shrink();
+                        void history() => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ActivityHistoryView(
+                              repository: widget.repository,
+                              entityId: widget.task.id,
+                            ),
+                          ),
+                        );
+                        if (!conflict) {
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              tooltip:
+                                  'Salvato sul dispositivo · da sincronizzare',
+                              onPressed: history,
+                              icon: const Icon(
+                                Icons.cloud_upload_outlined,
+                                size: 18,
+                              ),
+                            ),
+                          );
+                        }
+                        return TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: scheme.error,
+                          ),
+                          icon: const Icon(Icons.sync_problem, size: 16),
+                          label: Text(
+                            rejected
+                                ? 'Salvato sul dispositivo · rifiutato dal server'
+                                : 'Serve una scelta · apri storico',
+                          ),
+                          onPressed: history,
+                        );
+                      },
+                    ),
+                  ),
+                  FilledButton.icon(
+                    key: const ValueKey('task-editor-save'),
+                    onPressed: saving ? null : _commit,
+                    icon: const Icon(Icons.check),
+                    label: Text(saving ? 'Salvataggio' : 'Salva'),
+                  ),
+                ],
               ),
             ],
           ),

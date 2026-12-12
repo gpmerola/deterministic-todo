@@ -37,7 +37,7 @@ un nuovo elemento. Ripristinare un backup non ricollega account o calendari.
 
 ## Backup automatico cifrato (Android, build 255)
 
-Una volta attivato da Impostazioni → Backup → Backup automatici,
+Una volta attivato da Impostazioni → Backup → Backup automatici → Telefono,
 il telefono salva ogni settimana una copia cifrata del backup JSON 2, senza
 altre azioni dell'utente. Il controllo avviene soltanto all'apertura e al
 ritorno in primo piano, dopo il lavoro di avvio esistente: nessun timer, job,
@@ -69,7 +69,7 @@ Android Keystore diversa (preferenze ripristinate da un backup cloud di
 Android) rende la configurazione locale non valida e richiede una nuova
 attivazione; errori transitori del Keystore non cancellano nulla.
 
-**Ripristino.** Dal foglio Backup automatici si sceglie una copia di questa
+**Ripristino.** Dalla scheda Telefono di Backup automatici si sceglie una copia di questa
 installazione oppure «Ripristina da file .tdb»: con una chiave diversa viene
 chiesto il codice. In entrambi i casi segue la stessa anteprima e la stessa
 importazione transazionale del backup JSON (righe locali più recenti invariate,
@@ -96,7 +96,7 @@ Nessuna migrazione SQL, modifica al formato o nuove copie all'apertura del
 foglio. Il codice di ripristino resta mostrabile anche se il primo backup
 fallisce: il foglio segnala il fallimento e offre «Crea ora».
 
-Salute dati usa conteggi SQL e ricarica con trascinamento verso il basso.
+In Impostazioni → Avanzate → Diagnostica, Salute dati usa conteggi SQL e ricarica con trascinamento verso il basso.
 Problemi di sincronizzazione raggruppa in SQLite l'ultima operazione per
 entità (upsert/delete insieme, domini separati), in ordine della prima
 operazione pendente. Mostra 50 entità alla volta con Precedenti/Successivi;
@@ -175,7 +175,7 @@ chiave andrebbe persa proprio insieme al telefono, rendendo il backup inutile
 per il caso per cui esiste. La protezione è la stessa delle attività
 sincronizzate: RLS per utente, TLS e cifratura a riposo di Supabase.
 
-**Ripristino.** Impostazioni → Backup → Backup nel cloud mostra
+**Ripristino.** Impostazioni → Backup → Backup automatici → Cloud mostra
 l'ultima copia (data, dimensione, se viene da questo o da un altro
 dispositivo), «Ripristina l'ultima copia», le copie precedenti e «Crea ora».
 Da qualsiasi telefono Android collegato allo stesso account la copia scelta

@@ -436,6 +436,7 @@ void main() {
     await tester.tap(find.byTooltip('Ripristina').first);
     await tester.pumpAndSettle();
     expect(find.text('Cestino vuoto'), findsOneWidget);
+    expect(find.text('Svuota'), findsNothing);
     expect(
       (await (db.select(
         db.tasks,
@@ -471,6 +472,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cestino vuoto'), findsOneWidget);
+    expect(find.text('Svuota'), findsNothing);
     expect(await db.select(db.tasks).get(), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
@@ -1003,7 +1005,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Casa'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aggiungi').last);
+    expect(find.text('Aggiungi'), findsNothing);
+    expect(find.byType(AppBar), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Casa'), findsOneWidget);
+    await tester.tap(find.byTooltip('Nuova attività'));
     await tester.pumpAndSettle();
 
     expect(
@@ -1011,9 +1016,19 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byTooltip('Progetto: Casa'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('mobile-quick-add-field')),
+      'Test',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('mobile-quick-add-submit')));
+    await tester.pumpAndSettle();
+    final created = await db.select(db.tasks).getSingle();
+    expect(created.projectId, projectId);
+    expect(created.sectionId, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 50));
-    expect(projectId, isNotEmpty);
     await db.close();
   });
 
@@ -1600,7 +1615,7 @@ void main() {
     final repository = TaskRepository(db, deviceId: 'test-device');
     await tester.pumpWidget(TodoApp(repository: repository));
     await tester.pumpAndSettle();
-    expect(find.text('Salute dati'), findsNothing);
+    expect(find.text('Diagnostica'), findsNothing);
 
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pump();
@@ -1609,7 +1624,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Avanzate'));
     await tester.pumpAndSettle();
-    expect(find.text('Salute dati'), findsOneWidget);
+    expect(find.text('Diagnostica'), findsOneWidget);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: DataHealthView(repository: repository)),

@@ -30,6 +30,7 @@ class ProjectsView extends StatefulWidget {
     required this.onSelectProject,
     required this.beforeLeavingProject,
     required this.onAddTask,
+    required this.actions,
     required this.tileBuilder,
     this.syncService,
     super.key,
@@ -43,7 +44,8 @@ class ProjectsView extends StatefulWidget {
 
   /// Lets the shell save an open desktop editor; false keeps the project.
   final Future<bool> Function() beforeLeavingProject;
-  final void Function(String projectId, String? sectionId) onAddTask;
+  final List<Widget> actions;
+  final void Function(Project project, String? sectionId) onAddTask;
   final Widget Function(Task task) tileBuilder;
 
   @override
@@ -114,7 +116,17 @@ class _ProjectsViewState extends State<ProjectsView> {
         final selected = activeProjects
             .where((item) => item.id == widget.selectedProjectId)
             .firstOrNull;
-        if (selected == null) return _projectIndex(activeProjects);
+        if (selected == null) {
+          if (widget.selectedProjectId == null) {
+            return _projectIndex(activeProjects);
+          }
+          if (projectSnapshot.hasData) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) widget.onSelectProject(null);
+            });
+          }
+          return const SizedBox.shrink();
+        }
         if (sectionSnapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox.shrink();
         }
@@ -122,49 +134,44 @@ class _ProjectsViewState extends State<ProjectsView> {
             sectionSnapshot.data ?? const <ProjectSection>[];
         final projectTasks = List<Task>.of(widget.tasks)
           ..sort((a, b) => compareByPriority(a, b, ''));
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const ValueKey('back-to-projects'),
-                    tooltip: 'Tutti i progetti',
-                    onPressed: () async {
-                      if (await widget.beforeLeavingProject()) {
-                        widget.onSelectProject(null);
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                  Icon(
-                    Icons.circle,
-                    size: 12,
-                    color: projectColor(selected.color),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      selected.name,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Aggiungi sezione',
-                    onPressed: () => _addSection(selected.id),
-                    icon: const Icon(Icons.add_box_outlined),
-                  ),
-                  _projectActions(selected),
-                ],
+        return Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              key: const ValueKey('back-to-projects'),
+              tooltip: 'Tutti i progetti',
+              onPressed: () async {
+                if (await widget.beforeLeavingProject() && mounted) {
+                  widget.onSelectProject(null);
+                }
+              },
+              icon: const Icon(Icons.arrow_back),
+            ),
+            titleSpacing: 0,
+            title: Tooltip(
+              message: selected.name,
+              child: Text(
+                selected.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Divider(height: 1),
-            Expanded(
-              child: _projectList(selected.id, projectSections, projectTasks),
-            ),
-          ],
+            actions: [
+              ...widget.actions,
+              IconButton(
+                tooltip: 'Aggiungi sezione',
+                onPressed: () => _addSection(selected.id),
+                icon: const Icon(Icons.add_box_outlined),
+              ),
+              _projectActions(selected),
+            ],
+          ),
+          body: _projectList(selected, projectSections, projectTasks),
+          floatingActionButton: FloatingActionButton(
+            heroTag: 'project-add-${selected.id}',
+            tooltip: 'Nuova attività',
+            onPressed: () => widget.onAddTask(selected, null),
+            child: const Icon(Icons.add),
+          ),
         );
       },
     ),
@@ -238,10 +245,11 @@ class _ProjectsViewState extends State<ProjectsView> {
   );
 
   Widget _projectList(
-    String projectId,
+    Project project,
     List<ProjectSection> sections,
     List<Task> tasks,
   ) {
+    final projectId = project.id;
     final bySection = <String?, List<Task>>{};
     final ids = sections.map((s) => s.id).toSet();
     for (final task in tasks) {
@@ -249,25 +257,18 @@ class _ProjectsViewState extends State<ProjectsView> {
       bySection.putIfAbsent(id, () => []).add(task);
     }
     final loose = bySection[null] ?? const <Task>[];
-    final add = ListTile(
-      dense: true,
-      leading: const Icon(Icons.add, size: 20),
-      title: const Text('Aggiungi'),
-      onTap: () => widget.onAddTask(projectId, null),
-    );
     final key = PageStorageKey('project-list-$projectId');
     if (sections.isEmpty) {
       return ListView.builder(
         key: key,
-        padding: const EdgeInsets.only(bottom: 24),
-        itemCount: loose.length + 1,
-        itemBuilder: (_, i) =>
-            i == loose.length ? add : widget.tileBuilder(loose[i]),
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: loose.length,
+        itemBuilder: (_, i) => widget.tileBuilder(loose[i]),
       );
     }
     return ReorderableListView.builder(
       key: key,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 96),
       buildDefaultDragHandles: false,
       itemCount: sections.length,
       onReorderItem: (from, to) =>
@@ -285,7 +286,7 @@ class _ProjectsViewState extends State<ProjectsView> {
                 key: ValueKey('add-task-${section.id}'),
                 tooltip: 'Aggiungi attività in ${section.name}',
                 icon: const Icon(Icons.add),
-                onPressed: () => widget.onAddTask(projectId, section.id),
+                onPressed: () => widget.onAddTask(project, section.id),
               ),
               if (sections.length > 1) _handle(section.id, index),
               _sectionActions(section),
@@ -297,24 +298,14 @@ class _ProjectsViewState extends State<ProjectsView> {
           ],
         );
       },
-      footer: Column(
-        children: [
-          if (loose.isNotEmpty)
-            ExpansionTile(
+      footer: loose.isEmpty
+          ? null
+          : ExpansionTile(
               key: PageStorageKey('project-unsectioned-$projectId'),
               initiallyExpanded: true,
               title: const Text('Senza sezione'),
-              trailing: IconButton(
-                tooltip: 'Aggiungi attività senza sezione',
-                icon: const Icon(Icons.add),
-                onPressed: () => widget.onAddTask(projectId, null),
-              ),
               children: [for (final task in loose) widget.tileBuilder(task)],
-            )
-          else
-            add,
-        ],
-      ),
+            ),
     );
   }
 

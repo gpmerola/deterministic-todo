@@ -55,14 +55,17 @@ la versione installata. Se la verifica fallisce, tocca di nuovo per riprovare.
 Account mostra lo stato della sincronizzazione. Attività raccoglie
 Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
 stima del lavoro privato dove disponibili. Movimento contiene l’obiettivo
-passi. Apri Backup per importare o esportare i dati e Avanzate per Salute
-dati, problemi di sincronizzazione, diagnostica, Assistente AI su Android
-e cancellazione locale.
+passi. In Backup → Backup automatici puoi consultare le copie del telefono
+e quelle nel cloud, se disponibili. Avanzate → Diagnostica riunisce
+Salute dati, problemi di sincronizzazione ed esportazione. Avanzate contiene
+anche Chiavi API AI su Android e la cancellazione locale.
+Il comando Svuota compare solo se il Cestino contiene elementi.
 
 ## Attività
 
 In Progetti usa il + in alto per creare un progetto e quello accanto alla
-sezione per aggiungere un’attività. Trascina la maniglia per riordinare
+sezione per aggiungere un’attività. Il nome del progetto aperto è nella
+barra in alto. Il + flottante aggiunge un’attività al progetto senza sezione. Trascina la maniglia per riordinare
 progetti e sezioni. Prossime raggruppa i giorni vuoti consecutivi in una
 riga espandibile. Nell’editor tocca il nome del progetto per cambiare
 assegnazione, la catena per inserire un link o la matita per modificare una
@@ -78,17 +81,17 @@ nota con link. Il Cestino si trova nel menu ⋮.
   anteprima, colore della priorità e menu mostrano gli stessi valori, e
   scegliere un valore dal menu aggiorna il token nel testo;
 - le nuove attività del composer nascono con la data di oggi e senza
-  priorità; il progetto recente viene ricordato;
+  priorità. Il selettore mostra il progetto di destinazione prima del salvataggio;
 - ricorrenze che generano la prossima occorrenza al completamento;
 - priorità P1–P4 con ordinamento automatico;
 - Undo e Cestino per attività, progetti e sezioni; la cancellazione con swipe
   richiede un gesto lungo da destra verso sinistra;
 - descrizioni e link leggibili senza URL estesi;
 - ricerca su attività, progetti e URL, con le attive per prime, fino a 100
-  risultati. La catena apre Link per servizio. Per creare usa il pulsante +;
+  risultati. La catena apre Link per servizio. Indietro torna dal servizio al riepilogo;
 - **Impostazioni → Attività → Storico**: 90 giorni di revisioni locali,
   consultabili, esportabili e ripristinabili per singola attività;
-- «Salute dati» nelle Impostazioni: sync, outbox, backup, quantità locali e
+- «Salute dati» in Diagnostica: sync, outbox, backup, quantità locali e
   versione, senza contenuto delle attività.
 
 Su desktop selezionare un'attività apre l'editor completo sulla destra; `Esc`
@@ -186,8 +189,7 @@ pubblici protetti dalle policy RLS. Una `service_role` non deve mai entrare
 nel client. Sul progetto personale devono essere applicate, nell’ordine dei
 nomi, tutte le migrazioni di `supabase/migrations/`: l'elenco con le impronte
 lo dà `python3 tools/supabase_migrations.py list`, il server lo conserva nel
-registro `schema_migrations` e l’app lo confronta in Impostazioni → Salute
-dati («Funzioni del server»). Applicazione manuale, verifica e ritorno
+registro `schema_migrations` e l’app lo confronta in Impostazioni → Avanzate → Diagnostica → Salute dati («Funzioni del server»). Applicazione manuale, verifica e ritorno
 indietro: [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due
 sono facoltative per il client, che senza di esse usa la versione precedente:
 `202610120001_task_fingerprints_v2.sql` e

@@ -40,6 +40,9 @@ extension _ShellLayout on _TaskShellState {
             return LayoutBuilder(
               builder: (context, constraints) {
                 final desktop = constraints.maxWidth >= 900;
+                final inProject =
+                    navigation.section == AppSection.projects &&
+                    navigation.selectedProjectId != null;
                 final pageIdentity =
                     '${navigation.section.name}:'
                     '${navigation.section == AppSection.projects ? navigation.selectedProjectId ?? 'root' : ''}';
@@ -114,7 +117,7 @@ extension _ShellLayout on _TaskShellState {
                 return Scaffold(
                   // Agenda gives its whole height to the days; search and
                   // settings move into its own header menu.
-                  appBar: navigation.section == AppSection.agenda
+                  appBar: navigation.section == AppSection.agenda || inProject
                       ? null
                       : AppBar(
                           leadingWidth: desktop ? 80 : null,
@@ -235,14 +238,18 @@ extension _ShellLayout on _TaskShellState {
                               onDestinationSelected: (index) =>
                                   _navigateTo(primarySections[index]),
                               labelType: NavigationRailLabelType.all,
-                              leading: Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: IconButton.filled(
-                                  tooltip: 'Nuova attività',
-                                  onPressed: _showQuickAddSheet,
-                                  icon: const Icon(Icons.add),
-                                ),
-                              ),
+                              leading: inProject
+                                  ? null
+                                  : Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: IconButton.filled(
+                                        tooltip: 'Nuova attività',
+                                        onPressed: _showQuickAddSheet,
+                                        icon: const Icon(Icons.add),
+                                      ),
+                                    ),
                               destinations: [
                                 for (final item in primarySections)
                                   NavigationRailDestination(

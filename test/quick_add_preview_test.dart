@@ -39,16 +39,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.textContaining('Nessun progetto · Nessuna priorità'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Nessuna priorità'), findsOneWidget);
       await tester.enterText(field, 'Leggi #Progetto sintetico p1 ogni giorno');
       await tester.pump();
-      expect(
-        find.textContaining('Progetto sintetico · Priorità P1'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Priorità P1'), findsOneWidget);
       expect(find.textContaining('ogni giorno'), findsWidgets);
       final priorityMenu = tester.widget<PopupMenuButton<int>>(
         find.byKey(const ValueKey('mobile-quick-add-priority')),
@@ -61,7 +55,7 @@ void main() {
       );
       expect(projectMenu.tooltip, 'Progetto: Progetto sintetico');
       expect(projectMenu.initialValue, project);
-      expect((projectMenu.icon! as Icon).icon, Icons.folder);
+      expect(find.text('Progetto sintetico'), findsOneWidget);
       await tester.tap(submit);
       await tester.pumpAndSettle();
       final task = await db.select(db.tasks).getSingle();

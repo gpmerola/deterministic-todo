@@ -113,6 +113,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Claude'));
       await tester.pumpAndSettle();
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('1 servizio'), findsOneWidget);
+      await tester.tap(find.text('Claude'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('1 servizio'), findsOneWidget);
+      await tester.tap(find.text('Claude'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'attivita');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Attività'));
