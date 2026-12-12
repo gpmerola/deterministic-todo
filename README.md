@@ -49,12 +49,15 @@ resta recuperabile dal Cestino finché questo non viene svuotato.
 
 ## Impostazioni
 
+Tocca **Controlla aggiornamenti** in cima alle Impostazioni per verificare
+la versione installata. Se la verifica fallisce, tocca di nuovo per riprovare.
+
 Account mostra lo stato della sincronizzazione. Attività raccoglie
 Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
 stima del lavoro privato dove disponibili. Movimento contiene l’obiettivo
 passi. Apri Backup per importare o esportare i dati e Avanzate per Salute
 dati, problemi di sincronizzazione, diagnostica, Assistente AI su Android
-e cancellazione locale. La versione e il controllo aggiornamenti sono in fondo.
+e cancellazione locale.
 
 ## Attività
 

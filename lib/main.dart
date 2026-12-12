@@ -432,7 +432,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _checkForUpdates({bool automatic = false}) =>
+  Future<UpdateResult> _checkForUpdates({bool automatic = false}) =>
       updates.check(context, automatic: automatic);
 
   /// Date-derived views re-query when the civil day changes: see

@@ -10,6 +10,8 @@ import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
 import '../../services/update_service.dart';
 
+enum UpdateResult { current, available, failed }
+
 /// Update check and installation, owned by the shell but independent of its
 /// state. Automatic checks are rate limited by [isDue]; each channel keeps
 /// its own signing line (direct APK with SHA-256; the Play channel was
@@ -21,7 +23,7 @@ class AppUpdateFlow {
   /// learns about a new deployment when it returns to the foreground.
   static const webInterval = Duration(minutes: 30);
 
-  bool _checking = false;
+  Future<UpdateResult>? _pending;
   DateTime? _lastCheck;
 
   bool isDue(DateTime now) =>
@@ -29,19 +31,19 @@ class AppUpdateFlow {
       now.difference(_lastCheck!) >=
           (isWebPlatform ? webInterval : automaticInterval);
 
-  Future<void> check(BuildContext context, {bool automatic = false}) async {
-    if (isWebPlatform) {
-      await _checkWebRelease(context);
-      return;
-    }
-    if (_checking) return;
-    _checking = true;
+  // A manual tap during a foreground check follows the same request.
+  Future<UpdateResult> check(BuildContext context, {bool automatic = false}) =>
+      _pending ??= _run(context, automatic).whenComplete(() => _pending = null);
+
+  Future<UpdateResult> _run(BuildContext context, bool automatic) async {
     _lastCheck = AppClock.now();
+    if (isWebPlatform) return _checkWebRelease(context);
     final elapsed = Stopwatch()..start();
     var result = 'current';
     try {
       final update = await UpdateService().check();
-      if (update == null || !context.mounted) return;
+      if (update == null) return UpdateResult.current;
+      if (!context.mounted) return UpdateResult.available;
       result = 'available';
       await showDialog<void>(
         context: context,
@@ -67,6 +69,7 @@ class AppUpdateFlow {
           ],
         ),
       );
+      return UpdateResult.available;
     } on Object catch (error) {
       result = 'error';
       unawaited(
@@ -82,7 +85,7 @@ class AppUpdateFlow {
           },
         ),
       );
-      // Offline, timeout o manifest non valido: l'uso locale continua.
+      return UpdateResult.failed;
     } finally {
       elapsed.stop();
       if (result != 'error') {
@@ -98,21 +101,18 @@ class AppUpdateFlow {
           ),
         );
       }
-      _checking = false;
     }
   }
 
   /// Proposes a reload when this origin serves a newer build. Local data
   /// stays in the browser's SQLite; unsent edits are sent after the reload.
-  Future<void> _checkWebRelease(BuildContext context) async {
-    if (_checking) return;
-    _checking = true;
-    _lastCheck = AppClock.now();
+  Future<UpdateResult> _checkWebRelease(BuildContext context) async {
     try {
       final update = await UpdateService().checkWebRelease(
         Uri.base.resolve('release-info.json'),
       );
-      if (update == null || !context.mounted) return;
+      if (update == null) return UpdateResult.current;
+      if (!context.mounted) return UpdateResult.available;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -136,6 +136,7 @@ class AppUpdateFlow {
           ],
         ),
       );
+      return UpdateResult.available;
     } on Object catch (error) {
       unawaited(
         DiagnosticLogService.instance.event(
@@ -148,8 +149,7 @@ class AppUpdateFlow {
           },
         ),
       );
-    } finally {
-      _checking = false;
+      return UpdateResult.failed;
     }
   }
 

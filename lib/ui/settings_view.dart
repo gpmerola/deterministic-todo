@@ -33,7 +33,7 @@ class SettingsView extends StatelessWidget {
   final VoidCallback? onCalendarBackup;
   final VoidCallback? onPinCalendar;
   final TaskRepository repository;
-  final Future<void> Function() checkForUpdates;
+  final Future<UpdateResult> Function() checkForUpdates;
   final VoidCallback showCompleted;
   final int dailyStepGoal;
   final Future<void> Function(int) onDailyStepGoalChanged;
@@ -364,6 +364,8 @@ class SettingsView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
+          _UpdateTile(checkForUpdates),
+          const SizedBox(height: 12),
           _SettingsGroup(
             'Account',
             children: [
@@ -593,25 +595,83 @@ class SettingsView extends StatelessWidget {
               ),
             ],
           ),
-          FutureBuilder<PackageInfo>(
-            future: appPackageInfo(),
-            builder: (context, snapshot) => ListTile(
-              leading: const Icon(Icons.system_update_outlined),
-              title: const Text('Controlla aggiornamenti'),
-              subtitle: Text(
-                snapshot.hasData
-                    ? 'Versione ${snapshot.requireData.version} '
-                          '(${snapshot.requireData.buildNumber})'
-                    : 'Verifica la release pubblica più recente',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: checkForUpdates,
-            ),
-          ),
         ],
       ),
     ),
   );
+}
+
+class _UpdateTile extends StatefulWidget {
+  const _UpdateTile(this.check);
+  final Future<UpdateResult> Function() check;
+
+  @override
+  State<_UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<_UpdateTile> {
+  final package = appPackageInfo();
+  bool checking = false;
+  UpdateResult? result;
+
+  Future<void> _check() async {
+    if (checking) return;
+    setState(() => checking = true);
+    final outcome = await widget.check();
+    if (!mounted) return;
+    setState(() {
+      checking = false;
+      result = outcome;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final message = checking
+        ? 'Verifica in corso…'
+        : switch (result) {
+            UpdateResult.current => 'App aggiornata',
+            UpdateResult.failed =>
+              'Verifica non riuscita. Tocca per riprovare.',
+            UpdateResult.available => 'Aggiornamento disponibile',
+            null => null,
+          };
+    return Material(
+      color: colors.primaryContainer,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        textColor: colors.onPrimaryContainer,
+        iconColor: colors.onPrimaryContainer,
+        leading: checking
+            ? SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.onPrimaryContainer,
+                ),
+              )
+            : const Icon(Icons.system_update_outlined),
+        title: const Text('Controlla aggiornamenti'),
+        subtitle: FutureBuilder<PackageInfo>(
+          future: package,
+          builder: (context, snapshot) => Semantics(
+            liveRegion: true,
+            child: Text(
+              [
+                if (snapshot.hasData)
+                  'Versione ${snapshot.requireData.version} (${snapshot.requireData.buildNumber})',
+                ?message,
+              ].join('\n'),
+            ),
+          ),
+        ),
+        enabled: !checking,
+        onTap: checking ? null : _check,
+      ),
+    );
+  }
 }
 
 /// Frequent actions are visible. Groups with an icon expand on demand.

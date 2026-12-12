@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.157.0 (build 373) · Aggiornamenti
+
+In cima alle Impostazioni, Android e Web mostrano la versione installata
+e un pulsante per controllare gli aggiornamenti. Il pulsante indica la
+verifica in corso e distingue un controllo fallito da una versione corrente.
+Il controllo manuale riusa una verifica automatica già avviata.
+
 ## 2.156.0 (build 372) · Progetti, Prossime e editor
 
 Progetti ha un solo titolo e il + nella barra. Se non ci sono sezioni

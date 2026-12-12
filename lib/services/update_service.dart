@@ -58,10 +58,12 @@ class UpdateService {
           headers: const {'Cache-Control': 'no-cache'},
         )
         .timeout(const Duration(seconds: 8));
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) {
+      throw StateError('Update manifest unavailable');
+    }
     final root = jsonDecode(response.body);
     if (root is! Map<String, Object?> || root['schema_version'] != 1) {
-      return null;
+      throw const FormatException('Invalid update manifest');
     }
     final remoteVersion = root['version'];
     final remoteBuild = root['build'];
@@ -69,7 +71,7 @@ class UpdateService {
     if (remoteVersion is! String ||
         remoteBuild is! int ||
         platforms is! Map<String, Object?>) {
-      return null;
+      throw const FormatException('Invalid update manifest');
     }
     String? platformKey;
     if (isAndroidPlatform) {
@@ -80,10 +82,12 @@ class UpdateService {
         available: platforms.keys,
       );
     }
-    if (platformKey == null) return null;
+    if (platformKey == null) {
+      throw const FormatException('No compatible update platform');
+    }
     final platform = platforms[platformKey];
     if (platform is! Map<String, Object?> || platform['url'] is! String) {
-      return null;
+      throw const FormatException('Invalid update manifest');
     }
     final current = await appPackageInfo();
     if (!isNewerRelease(
@@ -104,7 +108,7 @@ class UpdateService {
   }
 
   /// Web: the deployment served by this origin, from `release-info.json`.
-  /// Null when the running bundle is current or has no build identity.
+  /// A missing build identity must not be reported as up to date.
   Future<AvailableUpdate?> checkWebRelease(Uri releaseInfo) async {
     final response = await _client
         .get(
@@ -112,10 +116,20 @@ class UpdateService {
           headers: const {'Cache-Control': 'no-cache'},
         )
         .timeout(const Duration(seconds: 8));
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) {
+      throw StateError('Update manifest unavailable');
+    }
     final current = await appPackageInfo();
+    final root = jsonDecode(response.body);
+    if (root is! Map<String, Object?> ||
+        root['schema_version'] != 1 ||
+        root['version'] is! String ||
+        root['build'] is! int ||
+        int.tryParse(current.buildNumber) == null) {
+      throw const FormatException('Invalid web release identity');
+    }
     return newerWebRelease(
-      jsonDecode(response.body),
+      root,
       installedVersion: current.version,
       installedBuild: int.tryParse(current.buildNumber),
       url: releaseInfo,

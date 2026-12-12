@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/main.dart';
+import 'package:deterministic_todo/ui/shell/app_update_flow.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,13 +15,18 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = TaskRepository(db, deviceId: 'synthetic');
-    var backup = 0, pin = 0;
+    var backup = 0, pin = 0, checks = 0;
+    final pending = Completer<UpdateResult>();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SettingsView(
             repository: repository,
-            checkForUpdates: () async {},
+            checkForUpdates: () async {
+              checks++;
+              if (checks == 1) return pending.future;
+              return UpdateResult.current;
+            },
             showCompleted: () {},
             onPinCalendar: () => pin++,
             onCalendarBackup: () => backup++,
@@ -29,7 +37,24 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Account'), findsOneWidget);
+    final check = find.text('Controlla aggiornamenti');
+    expect(check.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(check).dy,
+      lessThan(tester.getTopLeft(find.text('Account')).dy),
+    );
+    await tester.tap(check);
+    await tester.pump();
+    expect(find.textContaining('Verifica in corso'), findsOneWidget);
+    await tester.tap(check);
+    expect(checks, 1);
+    pending.complete(UpdateResult.failed);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tocca per riprovare'), findsOneWidget);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(checks, 2);
+    expect(find.textContaining('App aggiornata'), findsOneWidget);
     expect(find.text('Manutenzione'), findsNothing);
     await tester.tap(find.text('Storico'));
     await tester.pumpAndSettle();
@@ -58,14 +83,6 @@ void main() {
     await tester.tap(find.text('Aggiungi alla schermata Home'));
     expect(pin, 1);
     expect(find.text('Problemi di sincronizzazione'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Controlla aggiornamenti'), 200);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.text('Controlla aggiornamenti')).dy,
-      greaterThan(
-        tester.getTopLeft(find.text('Cancella tutti i dati locali')).dy,
-      ),
-    );
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
   });
