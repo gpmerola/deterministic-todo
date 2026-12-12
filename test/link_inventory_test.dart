@@ -8,6 +8,50 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('guided changes preserve offsets and skip individual links', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TaskRepository(db, deviceId: 'fixture');
+    await repo.create(
+      'Documenti',
+      notes:
+          '[Uno](https://claude.ai/a) https://claude.ai/b https://claude.ai/c https://example.org',
+    );
+    await tester.pumpWidget(MaterialApp(home: LinkInventoryView(repo)));
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Claude');
+    await tap('Sostituzione guidata');
+    expect(find.text('Claude · 1 di 3'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('link-url')),
+      'https://example.org/longer',
+    );
+    await tap('Sostituisci e continua');
+    await tap('Salta');
+    expect(find.text('Claude · 3 di 3'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('link-url')),
+      'https://example.org/new',
+    );
+    await tap('Sostituisci e continua');
+    expect(
+      (await db.select(db.tasks).getSingle()).notes,
+      '[Uno](https://example.org/longer) https://claude.ai/b https://example.org/new https://example.org',
+    );
+    await tap('Sostituzione guidata');
+    await tap('Esci');
+    expect(find.text('1 link'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   test(
     'detects actual hosts and product paths, not labels or deceptive suffixes',
     () {
@@ -134,7 +178,7 @@ void main() {
       );
       await tester.tap(find.text('Sostituisci'));
       await tester.pumpAndSettle();
-      expect(find.text('0 link'), findsOneWidget);
+      expect(find.text('0 link'), findsNothing);
       expect(
         (await db.select(db.tasks).get())
             .firstWhere((t) => t.title == 'Attività')

@@ -469,22 +469,17 @@ class AgendaEventFlows {
         return;
       }
     }
-    try {
-      if (!context.mounted) return;
+    if (!context.mounted) return;
+    if (service.writesViaPhone) {
       _say(
         context,
-        service.writesViaPhone
-            ? 'Inviato al telefono: comparirà in '
-                  '${target?.name ?? 'calendario'} appena lo applica.'
-            : hidden.contains(draft.calendarId)
-            ? 'Evento salvato in ${target?.name ?? 'calendario'}, '
-                  'nascosto nel Calendario.'
-            : 'Evento salvato in ${target?.name ?? 'calendario'}.',
+        "Inviato al telefono. Comparirà in ${target?.name ?? 'calendario'} appena lo applica.",
       );
-    } catch (error) {
-      reportCaughtError('calendar_event_save', error);
-      // Class and platform code only: the draft carries the user's text.
-      if (context.mounted) _say(context, 'Impossibile salvare l\'evento.');
+    } else if (hidden.contains(draft.calendarId)) {
+      _say(
+        context,
+        "Evento salvato in ${target?.name ?? 'calendario'}, nascosto nel Calendario.",
+      );
     }
   }
 
@@ -529,24 +524,7 @@ class AgendaEventFlows {
       ),
     );
     if (draft == null || !context.mounted) return;
-    try {
-      if (context.mounted) {
-        _say(
-          context,
-          service.writesViaPhone
-              ? 'Modifica inviata al telefono.'
-              : series
-              ? 'Serie aggiornata.'
-              : 'Evento aggiornato.',
-        );
-      }
-    } on AgendaQueueBusy {
-      if (context.mounted) _say(context, _busyMessage);
-    } catch (error) {
-      reportCaughtError('calendar_event_update', error);
-      // Class and platform code only: the draft carries the user's text.
-      if (context.mounted) _say(context, 'Impossibile aggiornare l\'evento.');
-    }
+    if (service.writesViaPhone) _say(context, 'Modifica inviata al telefono.');
   }
 
   Future<void> delete(BuildContext context, AgendaEntry entry) async {

@@ -438,6 +438,34 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                   ),
+                  StreamBuilder<int>(
+                    stream: EveningRoutine(repository.db).watchStart(),
+                    builder: (context, snapshot) {
+                      final minutes =
+                          snapshot.data ?? EveningRoutine.defaultMinutes;
+                      final time = TimeOfDay(
+                        hour: minutes ~/ 60,
+                        minute: minutes % 60,
+                      );
+                      return ListTile(
+                        leading: const Icon(Icons.bedtime_outlined),
+                        title: const Text('Routine serale'),
+                        trailing: Text(time.format(context)),
+                        onTap: () async {
+                          final chosen = await showTimePicker(
+                            context: context,
+                            initialTime: time,
+                            helpText: 'Apri la routine serale dalle',
+                          );
+                          if (chosen != null) {
+                            await EveningRoutine(
+                              repository.db,
+                            ).setStart(chosen.hour * 60 + chosen.minute);
+                          }
+                        },
+                      );
+                    },
+                  ),
                   ListTile(
                     leading: const Icon(Icons.history),
                     title: const Text('Storico'),
@@ -575,6 +603,7 @@ class SettingsView extends StatelessWidget {
                 title: const Text('Esporta backup'),
                 onTap: () => _export(context, true),
               ),
+              _MarkdownTile(repository.db),
               ListTile(
                 leading: const Icon(Icons.table_view_outlined),
                 title: const Text('Esporta CSV'),
@@ -595,7 +624,7 @@ class SettingsView extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.add_to_home_screen),
                   title: const Text('Aggiungi alla schermata Home'),
-                  subtitle: const Text('Collegamento al Calendario'),
+
                   onTap: onPinCalendar,
                 ),
               ListTile(
@@ -790,5 +819,47 @@ class _SettingsPage extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class _MarkdownTile extends StatefulWidget {
+  const _MarkdownTile(this.db);
+  final AppDatabase db;
+  @override
+  State<_MarkdownTile> createState() => _MarkdownTileState();
+}
+
+class _MarkdownTileState extends State<_MarkdownTile> {
+  bool busy = false;
+  Future<void> _save() async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final bytes = await exportMarkdown(widget.db);
+      if (!mounted) return;
+      await FilePicker.saveFile(
+        fileName:
+            'Todo-${AppClock.now().toIso8601String().substring(0, 10)}.zip',
+        bytes: bytes,
+        mimeType: 'application/zip',
+      );
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Esportazione Markdown non riuscita. Riprova.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.folder_zip_outlined),
+    title: Text(busy ? 'Preparo il file…' : 'Esporta Markdown'),
+    onTap: busy ? null : _save,
   );
 }

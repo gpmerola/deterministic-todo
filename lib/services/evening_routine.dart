@@ -11,6 +11,25 @@ class EveningRoutine {
 
   static const prefix = 'evening_routine:';
   final AppDatabase db;
+  static const defaultMinutes = 18 * 60;
+  static const _startKey = 'evening_start_minutes';
+  Stream<int> watchStart() =>
+      (db.select(
+        db.appSettings,
+      )..where((r) => r.key.equals(_startKey))).watchSingleOrNull().map((row) {
+        final value = int.tryParse(row?.value ?? '');
+        return value != null && value >= 0 && value < 1440
+            ? value
+            : defaultMinutes;
+      }).distinct();
+  Future<void> setStart(int minutes) async {
+    RangeError.checkValueInInterval(minutes, 0, 1439);
+    await db
+        .into(db.appSettings)
+        .insertOnConflictUpdate(
+          AppSettingsCompanion.insert(key: _startKey, value: '$minutes'),
+        );
+  }
 
   static String identity(Task task) => task.seriesId ?? task.id;
 

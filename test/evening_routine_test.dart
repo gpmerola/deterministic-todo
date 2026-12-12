@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
+import 'package:deterministic_todo/domain/clock.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/evening_routine.dart';
 import 'package:deterministic_todo/services/export_service.dart';
@@ -55,6 +56,9 @@ void main() {
   testWidgets(
     'manual checkbox groups only flagged tasks; can undo and reopen',
     (tester) async {
+      var now = DateTime(2026, 11, 11, 17, 59);
+      AppClock.source = () => now;
+      addTearDown(AppClock.reset);
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       final repo = TaskRepository(db, deviceId: 'test');
       await repo.create(
@@ -100,6 +104,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Evening'), findsOneWidget);
       await tester.tap(find.byType(ExpansionTile));
+      await tester.pumpAndSettle();
+      expect(find.text('Evening'), findsNothing);
+      now = DateTime(2026, 11, 11, 18);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Evening'), findsOneWidget);
+      await EveningRoutine(db).setStart(19 * 60);
       await tester.pumpAndSettle();
       expect(find.text('Evening'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('task-evening-routine')));

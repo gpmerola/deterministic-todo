@@ -42,8 +42,10 @@ import 'services/calendar_shortcut_service.dart';
 import 'services/cloud_backup_service.dart';
 import 'services/diagnostic_log_service.dart';
 import 'services/error_reporting.dart';
+import 'services/evening_routine.dart';
 import 'services/export_service.dart';
 import 'services/last_exit.dart';
+import 'services/markdown_export.dart';
 import 'services/performance_monitor.dart';
 import 'services/picked_text.dart';
 import 'services/platform_runtime_native.dart'

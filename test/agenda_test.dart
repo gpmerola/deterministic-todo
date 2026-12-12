@@ -645,7 +645,7 @@ void main() {
     expect(draft.title, 'Palestra');
     expect(draft.calendarId, 'gmail');
     expect(draft.end.difference(draft.start), const Duration(hours: 1));
-    expect(find.text('Evento salvato in Personale.'), findsOneWidget);
+    expect(find.text('Evento salvato in Personale.'), findsNothing);
   });
 
   testWidgets('le frecce doppie spostano il Calendario di un mese', (
@@ -1130,7 +1130,7 @@ void main() {
       shortZoneLabel('America/Argentina/Buenos_Aires · UTC−3'),
       'Buenos Aires · UTC−3',
     );
-    expect(shortCalendarName('sennar.pierp@gmail.com'), 'sennar.pierp');
+    expect(shortCalendarName('demo.calendario@example.org'), 'demo.calendario');
     expect(shortCalendarName('✨ Assistente'), '✨ Assistente');
   });
 
@@ -1769,7 +1769,7 @@ void main() {
     expect(draft.title, 'Palestra con Luca');
     expect(draft.start, DateTime(2026, 10, 5, 18));
     expect(draft.end, DateTime(2026, 10, 5, 19));
-    expect(find.text('Evento aggiornato.'), findsOneWidget);
+    expect(find.text('Evento aggiornato.'), findsNothing);
   });
 
   testWidgets('elimina una serie solo dopo la scelta esplicita', (

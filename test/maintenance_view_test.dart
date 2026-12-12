@@ -74,6 +74,7 @@ void main() {
     await tester.tap(find.text('Backup'));
     await tester.pumpAndSettle();
     expect(find.text('Esporta CSV'), findsOneWidget);
+    expect(find.text('Esporta Markdown'), findsOneWidget);
     await tester.ensureVisible(find.text('Backup del Calendario'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backup del Calendario'));

@@ -339,20 +339,21 @@ Future<void> showQuickAddSheet(
                       )
                     else
                       const Spacer(),
-                    IconButton.filled(
-                      key: const ValueKey('mobile-quick-add-submit'),
-                      tooltip: 'Aggiungi attività',
-                      onPressed: submitting || !canSubmit ? null : submit,
-                      icon: submitting
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                semanticsLabel: 'Salvataggio in corso',
-                              ),
-                            )
-                          : const Icon(Icons.arrow_upward),
-                    ),
+                    if (canSubmit || submitting)
+                      IconButton.filled(
+                        key: const ValueKey('mobile-quick-add-submit'),
+                        tooltip: 'Aggiungi attività',
+                        onPressed: submitting ? null : submit,
+                        icon: submitting
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Salvataggio in corso',
+                                ),
+                              )
+                            : const Icon(Icons.arrow_upward),
+                      ),
                   ],
                 ),
                 if (showNotes)

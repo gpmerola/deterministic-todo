@@ -505,15 +505,17 @@ void main() {
     expect(find.text('Attività pianificata'), findsNothing);
     await tester.tap(find.byTooltip('Rimuovi attività senza data'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Rimuovi'));
-    await tester.pumpAndSettle();
     expect(find.text('Nessuna attività senza data'), findsOneWidget);
+    expect(find.text('Senza data (0)'), findsNothing);
     expect(
       (await (db.select(
         db.tasks,
       )..where((row) => row.id.equals(undatedId))).getSingle()).deletedAt,
       isNotNull,
     );
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inbox da ripulire'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
     await db.close();
@@ -1631,7 +1633,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Modifiche in attesa'), findsOneWidget);
+    expect(find.text('Modifiche in attesa'), findsNothing);
     expect(find.text('Dati locali'), findsOneWidget);
     expect(find.text('Ultimo backup'), findsOneWidget);
     expect(find.text('Allineamento con il server'), findsOneWidget);

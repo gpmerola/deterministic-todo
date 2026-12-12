@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/task_repository.dart';
 import '../domain/link_inventory.dart';
@@ -26,34 +27,130 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
     super.dispose();
   }
 
-  Future<void> _edit(LinkOccurrence link) async {
-    final result = await showDialog<({String url, String label})>(
-      context: context,
-      builder: (_) => TaskLinkDialog(
-        initialUrl: link.url,
-        selectedText: link.label == friendlyLinkLabel(link.url)
-            ? null
-            : link.label,
-      ),
-    );
-    if (!mounted || result == null) return;
-    String message;
+  bool running = false;
+
+  Future<void> _open(String url) async {
     try {
-      final changed = await widget.repository.replaceLink(
-        link,
-        result.url,
-        result.label,
-      );
-      message = changed
-          ? 'Link salvato'
-          : 'Il testo è cambiato. Riapri il link.';
-    } catch (_) {
-      message = 'Salvataggio non riuscito. Riprova.';
+      final uri = Uri.parse(normalizeWebUrl(url));
+      if ((uri.isScheme('https') || uri.isScheme('http')) &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } on Object {
+      /* The original URL can still be copied. */
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+    if (mounted) _error('Impossibile aprire il collegamento.');
+  }
+
+  void _error(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _edit(List<LinkOccurrence> queue, {bool guided = false}) async {
+    if (running) return;
+    running = true;
+    FocusScope.of(context).unfocus();
+    try {
+      // The inventory emits each field in textual order. Keep its exact updated
+      // contents and adjust offsets only for edits made in this session.
+      LinkSource? original;
+      late LinkSource current;
+      for (final (index, item) in queue.indexed) {
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        if (!identical(original, item.source)) {
+          original = item.source;
+          current = item.source;
+        }
+        final shift = current.text.length - item.source.text.length;
+        final link = LinkOccurrence(
+          current,
+          item.start + shift,
+          item.end + shift,
+          item.url,
+          item.label,
+          item.service,
+        );
+        var skipped = false;
+        final result = await showDialog<({String url, String label})>(
+          context: context,
+          builder: (dialog) => TaskLinkDialog(
+            progress: guided
+                ? '${link.service} · ${index + 1} di ${queue.length}'
+                : null,
+            details: guided
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        markdownToPlainText(current.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        [
+                          if (current.project.isNotEmpty)
+                            markdownToPlainText(current.project),
+                          current.field.caption,
+                          if (current.completed) 'Completata',
+                        ].join(' · '),
+                        style: Theme.of(dialog).textTheme.bodySmall,
+                      ),
+                      if (current.field == LinkField.notes)
+                        Text(
+                          _excerpt(link),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      TextButton.icon(
+                        onPressed: () => _open(link.url),
+                        icon: const Icon(Icons.open_in_new),
+                        label: const Text('Apri originale'),
+                      ),
+                    ],
+                  )
+                : null,
+            onSkip: guided
+                ? () {
+                    skipped = true;
+                    Navigator.pop(dialog);
+                  }
+                : null,
+            initialUrl: link.url,
+            selectedText: link.label == friendlyLinkLabel(link.url)
+                ? null
+                : link.label,
+          ),
+        );
+        if (!mounted) return;
+        if (skipped) continue;
+        if (result == null) return;
+        final text = link.replace(result.url, result.label);
+        if (text == current.text) continue;
+        final changed = await widget.repository.replaceLink(
+          link,
+          result.url,
+          result.label,
+        );
+        if (!mounted) return;
+        if (!changed) {
+          _error('Il testo è cambiato. Riapri il link.');
+          return;
+        }
+        current = LinkSource(
+          current.id,
+          current.field,
+          text,
+          current.field == LinkField.notes ? current.title : text,
+          current.project,
+          current.completed,
+        );
+      }
+    } on Object {
+      if (mounted) _error('Salvataggio non riuscito. Riprova.');
+    } finally {
+      running = false;
     }
   }
 
@@ -147,16 +244,29 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
           title: Text(
             service ??
                 (overview
-                    ? (groups.length == 1
-                          ? '1 servizio'
-                          : '${groups.length} servizi')
+                    ? groups.isEmpty
+                          ? 'Servizi'
+                          : (groups.length == 1
+                                ? '1 servizio'
+                                : '${groups.length} servizi')
                     : 'Risultati'),
           ),
-          trailing: Text(
-            '${matches.length} link',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          trailing: matches.isEmpty
+              ? null
+              : Text(
+                  '${matches.length} link',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
         ),
+        if (!overview && matches.isNotEmpty)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _edit(matches, guided: true),
+              icon: const Icon(Icons.find_replace),
+              label: const Text('Sostituzione guidata'),
+            ),
+          ),
         const Divider(height: 1),
         Expanded(
           child: matches.isEmpty
@@ -244,7 +354,7 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         Icons.edit_outlined,
         semanticLabel: 'Sostituisci link',
       ),
-      onTap: () => _edit(link),
+      onTap: () => _edit([link]),
     );
   }
 }

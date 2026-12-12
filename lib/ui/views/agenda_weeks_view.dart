@@ -179,16 +179,20 @@ class AgendaWeeksPage extends StatelessWidget {
               children: [
                 for (var column = 0; column < 7; column++)
                   Expanded(
-                    child: AgendaDayCell(
-                      groupVisits: true,
-                      onOpenEntry: onOpenEntry,
-                      date: first.addDays(week * 7 + column),
-                      today: today,
-                      entries:
-                          byDate[first.addDays(week * 7 + column)]?.entries ??
-                          const [],
-                      colors: colors,
-                      onDay: onDay,
+                    child: pastAgendaDay(
+                      context,
+                      first.addDays(week * 7 + column).compareTo(today) < 0,
+                      AgendaDayCell(
+                        groupVisits: true,
+                        onOpenEntry: onOpenEntry,
+                        date: first.addDays(week * 7 + column),
+                        today: today,
+                        entries:
+                            byDate[first.addDays(week * 7 + column)]?.entries ??
+                            const [],
+                        colors: colors,
+                        onDay: onDay,
+                      ),
                     ),
                   ),
               ],

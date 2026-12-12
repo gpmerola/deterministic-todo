@@ -106,22 +106,23 @@ class _SyncIssuesViewState extends State<SyncIssuesView> {
                     : 'Nessun altro elemento',
               ),
             ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextButton(
-                onPressed: offset == 0 ? null : () => _page(offset - pageSize),
-                child: const Text('Precedenti'),
-              ),
-              Text('Pagina ${offset ~/ pageSize + 1}'),
-              TextButton(
-                onPressed: result.length > pageSize
-                    ? () => _page(offset + pageSize)
-                    : null,
-                child: const Text('Successivi'),
-              ),
-            ],
-          ),
+          if (offset > 0 || result.length > pageSize)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (offset > 0)
+                  TextButton(
+                    onPressed: () => _page(offset - pageSize),
+                    child: const Text('Precedenti'),
+                  ),
+                Text('Pagina ${offset ~/ pageSize + 1}'),
+                if (result.length > pageSize)
+                  TextButton(
+                    onPressed: () => _page(offset + pageSize),
+                    child: const Text('Successivi'),
+                  ),
+              ],
+            ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: OutlinedButton(

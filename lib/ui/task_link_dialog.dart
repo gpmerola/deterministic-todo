@@ -3,8 +3,17 @@ import 'package:flutter/material.dart';
 import '../domain/link_syntax.dart';
 
 class TaskLinkDialog extends StatefulWidget {
-  const TaskLinkDialog({this.selectedText, this.initialUrl, super.key});
-  final String? selectedText, initialUrl;
+  const TaskLinkDialog({
+    this.selectedText,
+    this.initialUrl,
+    this.progress,
+    this.details,
+    this.onSkip,
+    super.key,
+  });
+  final String? selectedText, initialUrl, progress;
+  final Widget? details;
+  final VoidCallback? onSkip;
   @override
   State<TaskLinkDialog> createState() => _TaskLinkDialogState();
 }
@@ -49,11 +58,13 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
     title: Text(
-      widget.initialUrl == null ? 'Aggiungi link' : 'Sostituisci link',
+      widget.progress ??
+          (widget.initialUrl == null ? 'Aggiungi link' : 'Sostituisci link'),
     ),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ?widget.details,
         TextField(
           key: const ValueKey('link-url'),
           controller: url,
@@ -77,11 +88,19 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Annulla'),
+        child: Text(widget.onSkip == null ? 'Annulla' : 'Esci'),
       ),
+      if (widget.onSkip != null)
+        TextButton(onPressed: widget.onSkip, child: const Text('Salta')),
       FilledButton(
         onPressed: _submit,
-        child: Text(widget.initialUrl == null ? 'Collega' : 'Sostituisci'),
+        child: Text(
+          widget.initialUrl == null
+              ? 'Collega'
+              : widget.progress == null
+              ? 'Sostituisci'
+              : 'Sostituisci e continua',
+        ),
       ),
     ],
   );

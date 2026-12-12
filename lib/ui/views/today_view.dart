@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/local/database.dart';
+import '../../domain/clock.dart';
 import '../../domain/task.dart';
 import '../../services/evening_routine.dart';
 
@@ -87,11 +90,9 @@ class _TodayTaskListState extends State<TodayTaskList> {
       itemCount: rows.length + (evening.isEmpty ? 0 : 1),
       itemBuilder: (_, index) {
         if (index == rows.length) {
-          return ExpansionTile(
-            key: PageStorageKey('evening-routine-$today'),
-            leading: const Icon(Icons.bedtime_outlined),
-            title: const Text('Routine serale'),
-            subtitle: Text('${evening.length} attività'),
+          return _EveningGroup(
+            db: widget.database!,
+            today: today,
             children: [for (final task in evening) tileBuilder(task)],
           );
         }
@@ -149,4 +150,85 @@ class _GroupHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EveningGroup extends StatefulWidget {
+  const _EveningGroup({
+    required this.db,
+    required this.today,
+    required this.children,
+  });
+  final AppDatabase db;
+  final String today;
+  final List<Widget> children;
+  @override
+  State<_EveningGroup> createState() => _EveningGroupState();
+}
+
+class _EveningGroupState extends State<_EveningGroup>
+    with WidgetsBindingObserver {
+  Timer? timer;
+  StreamSubscription<int>? subscription;
+  int minutes = EveningRoutine.defaultMinutes;
+  bool expanded = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _listen();
+  }
+
+  void _listen() {
+    subscription?.cancel();
+    subscription = EveningRoutine(widget.db).watchStart().listen((value) {
+      minutes = value;
+      _refresh();
+    }, onError: (Object _) => _refresh());
+  }
+
+  @override
+  void didUpdateWidget(_EveningGroup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.db != widget.db) _listen();
+    if (oldWidget.today != widget.today) _refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    timer?.cancel();
+    final now = AppClock.now();
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      minutes ~/ 60,
+      minutes % 60,
+    );
+    final evening = !now.isBefore(start);
+    if (!evening) timer = Timer(start.difference(now), _refresh);
+    setState(() => expanded = evening);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer?.cancel();
+    subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey('evening-${widget.today}-$minutes-$expanded'),
+    initiallyExpanded: expanded,
+    leading: const Icon(Icons.bedtime_outlined),
+    title: const Text('Routine serale'),
+    subtitle: Text('${widget.children.length} attività'),
+    children: widget.children,
+  );
 }

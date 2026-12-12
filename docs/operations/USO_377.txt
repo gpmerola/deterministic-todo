@@ -1,0 +1,34 @@
+Todo 2.160.0 (377)
+
+Routine serale
+In Oggi le attività contrassegnate nell’editor rimangono raccolte fino
+alle 18 locali. Il gruppo si apre anche al rientro nell’app. Puoi aprirlo
+e richiuderlo a mano. Modifica l’orario in Impostazioni → Attività →
+Routine serale. L’orario è locale al dispositivo e incluso nel backup JSON.
+Un timer singolo funziona solo con la sezione montata prima dell’orario.
+
+Calendario
+Le griglie attenuano i giorni precedenti a oggi con un velo del 17%.
+Il contrasto elevato disattiva l’effetto. Il tocco rimane disponibile.
+
+Sostituzione guidata
+Apri la catena nella ricerca, scegli il servizio o cerca un testo.
+Puoi escludere le attività completate. Tocca Sostituzione guidata.
+Apri originale apre il collegamento soltanto su richiesta. Puoi salvare
+il singolo indirizzo, saltarlo o uscire. Le modifiche già confermate
+rimangono salvate. Se il testo cambia altrove, la procedura si ferma.
+
+Esportazione Markdown
+Impostazioni → Backup → Esporta Markdown crea uno ZIP non cifrato.
+Conservalo in un luogo privato. Apri Indice.md per navigare tra Inbox e
+cartelle dei progetti. Le sezioni hanno file separati. Sono incluse anche
+le attività completate, con date, note e link. Sono esclusi il Cestino,
+le bozze e gli eventi dei calendari esterni. Per ripristinare l’app usa
+il backup JSON. La libreria archive genera lo ZIP su richiesta e non
+richiede servizi esterni, permessi aggiuntivi o elaborazioni all’avvio.
+
+Interfaccia
+In Senza data puoi annullare subito una rimozione singola. Le operazioni
+multiple e distruttive conservano la conferma. Le schermate ordinarie
+omettono conteggi vuoti, comandi non applicabili e avvisi di normale
+sincronizzazione. Errori e modifiche in attesa rimangono visibili.

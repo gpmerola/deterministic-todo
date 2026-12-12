@@ -219,12 +219,13 @@ class _DataHealthViewState extends State<DataHealthView> {
                       label: const Text('Riscarica tutto dal server'),
                     ),
                   ),
-                _HealthRow(
-                  ok: data.pending == 0,
-                  icon: Icons.outbox_outlined,
-                  title: 'Modifiche in attesa',
-                  value: '${data.pending}',
-                ),
+                if (data.pending > 0)
+                  _HealthRow(
+                    ok: false,
+                    icon: Icons.outbox_outlined,
+                    title: 'Modifiche in attesa',
+                    value: '${data.pending}',
+                  ),
                 if (sync?.retryAt != null)
                   _HealthRow(
                     ok: false,
@@ -258,7 +259,12 @@ class _DataHealthViewState extends State<DataHealthView> {
                   ok: true,
                   icon: Icons.storage_outlined,
                   title: 'Dati locali',
-                  value: '${data.tasks} attività · ${data.projects} progetti',
+                  value: data.tasks == 0 && data.projects == 0
+                      ? 'Nessun elemento'
+                      : [
+                          if (data.tasks > 0) '${data.tasks} attività',
+                          if (data.projects > 0) '${data.projects} progetti',
+                        ].join(' · '),
                 ),
                 if (BackupIntegrityGate.failing(data.integrity))
                   _HealthRow(
