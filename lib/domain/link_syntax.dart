@@ -12,7 +12,7 @@ final RegExp markdownLinkPattern = RegExp(
   caseSensitive: false,
 );
 final RegExp _markdownLinkPattern = markdownLinkPattern;
-final RegExp _plainLinkPattern = RegExp(
+final RegExp plainLinkPattern = RegExp(
   r'(?<!\]\()(?:https?://|www\.)[^\s<>]+',
   caseSensitive: false,
 );
@@ -38,7 +38,7 @@ String linkifyPlainUrls(String value) {
 }
 
 String _linkifyGap(String value) =>
-    value.replaceAllMapped(_plainLinkPattern, (match) {
+    value.replaceAllMapped(plainLinkPattern, (match) {
       var label = match.group(0)!;
       var suffix = '';
       while (label.isNotEmpty && '.,;:!?'.contains(label[label.length - 1])) {

@@ -4,6 +4,12 @@ Aggiornato il 10 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## In verifica il 12 dicembre 2026
+
+2.154.0 (370, Todo Test 2370), Cerca → Link per servizio. Test mirati con
+SQLite in memoria e widget su dati sintetici. Restano il collaudo sul Galaxy
+e la verifica della persistenza Web dopo ricarica HTTPS.
+
 ## Versioni distribuite
 
 | Canale | Versione | Stato |

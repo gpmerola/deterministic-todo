@@ -3,16 +3,28 @@ import 'package:flutter/material.dart';
 import '../domain/link_syntax.dart';
 
 class TaskLinkDialog extends StatefulWidget {
-  const TaskLinkDialog({this.selectedText, super.key});
-  final String? selectedText;
+  const TaskLinkDialog({this.selectedText, this.initialUrl, super.key});
+  final String? selectedText, initialUrl;
   @override
   State<TaskLinkDialog> createState() => _TaskLinkDialogState();
 }
 
 class _TaskLinkDialogState extends State<TaskLinkDialog> {
-  final url = TextEditingController();
+  late final url = TextEditingController(text: widget.initialUrl);
   late final label = TextEditingController(text: widget.selectedText);
   String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialUrl != null) {
+      url.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: url.text.length,
+      );
+    }
+  }
+
   @override
   void dispose() {
     url.dispose();
@@ -35,7 +47,10 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Aggiungi link'),
+    scrollable: true,
+    title: Text(
+      widget.initialUrl == null ? 'Aggiungi link' : 'Sostituisci link',
+    ),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -64,7 +79,10 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
         onPressed: () => Navigator.pop(context),
         child: const Text('Annulla'),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Collega')),
+      FilledButton(
+        onPressed: _submit,
+        child: Text(widget.initialUrl == null ? 'Collega' : 'Sostituisci'),
+      ),
     ],
   );
 }
