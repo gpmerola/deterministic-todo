@@ -119,18 +119,37 @@ class TaskSearchDelegate extends SearchDelegate<void> {
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
           child: Row(
             children: [
+              PopupMenuButton<TaskSearchFilter>(
+                tooltip: 'Filtri attività',
+                icon: const Icon(Icons.filter_list),
+                onSelected: (value) {
+                  if (!_filters.remove(value)) _filters.add(value);
+                  _revision.value++;
+                },
+                itemBuilder: (_) => [
+                  for (final f in TaskSearchFilter.values)
+                    CheckedPopupMenuItem(
+                      value: f,
+                      checked: _filters.contains(f),
+                      child: Text(f.label),
+                    ),
+                ],
+              ),
               for (final filter in TaskSearchFilter.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: FilterChip(
-                    label: Text(filter.label),
-                    selected: _filters.contains(filter),
-                    onSelected: (selected) {
-                      selected ? _filters.add(filter) : _filters.remove(filter);
-                      _revision.value++;
-                    },
+                if (_filters.contains(filter))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilterChip(
+                      label: Text(filter.label),
+                      selected: _filters.contains(filter),
+                      onSelected: (selected) {
+                        selected
+                            ? _filters.add(filter)
+                            : _filters.remove(filter);
+                        _revision.value++;
+                      },
+                    ),
                   ),
-                ),
             ],
           ),
         ),

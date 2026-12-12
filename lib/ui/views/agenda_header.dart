@@ -21,12 +21,8 @@ class AgendaHeader extends StatelessWidget {
     required this.periodDetails,
     required this.onPickDate,
     this.warning,
-    this.onMonth,
     super.key,
   });
-
-  /// Month-by-month navigation (build 354): -1 previous, +1 next.
-  final ValueChanged<int>? onMonth;
 
   /// Supabase backup of Todo's own Agenda data (phone only).
   final VoidCallback? onBackup;
@@ -142,37 +138,6 @@ class AgendaHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onMonth != null) ...[
-                // Swiping moves one page (days or weeks); these move a month.
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
-                  key: const ValueKey('agenda-month-previous'),
-                  tooltip: 'Mese prima',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => onMonth!(-1),
-                  icon: const Icon(Icons.keyboard_double_arrow_left),
-                ),
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
-                  key: const ValueKey('agenda-month-next'),
-                  tooltip: 'Mese dopo',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => onMonth!(1),
-                  icon: const Icon(Icons.keyboard_double_arrow_right),
-                ),
-              ],
               if (onCreate != null)
                 IconButton(
                   constraints: buttonSize,

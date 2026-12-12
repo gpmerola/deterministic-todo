@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../data/editor_drafts.dart';
 import '../data/local/database.dart';
@@ -11,8 +10,8 @@ import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
 import '../services/diagnostic_log_service.dart';
 import '../services/quick_add_service.dart';
-import 'priority_color.dart';
 import 'smart_date_text_controller.dart';
+import 'task_controls.dart';
 
 export '../services/quick_add_service.dart' show QuickAddInput;
 
@@ -36,7 +35,7 @@ export '../services/quick_add_service.dart' show QuickAddInput;
     final draft = const QuickAddParser().parse(metadata.text, now: now);
     final date = draft.showDate ?? CivilDate.fromDateTime(now);
     final parts = <String>[
-      DateFormat('EEE d MMM yyyy', 'it').format(date.asLocalDate),
+      taskDateLabel(date),
       if (draft.recurrence != null)
         recurrenceSmartLabel(draft.recurrence, date.toString()),
       metadata.priority == 1
@@ -140,10 +139,6 @@ Future<void> showQuickAddSheet(
         );
         final effectivePriority = preview.metadata.priority;
         final effectiveProject = preview.metadata.projectId;
-        final projectName = availableProjects
-            .where((p) => p.id == effectiveProject)
-            .firstOrNull
-            ?.name;
         void updateTitle(String text) {
           if (text == controller.text) return;
           controller.value = TextEditingValue(
@@ -233,78 +228,24 @@ Future<void> showQuickAddSheet(
                             : null,
                       ),
                     ),
-                    PopupMenuButton<int>(
+                    taskPriorityMenu(
                       key: const ValueKey('mobile-quick-add-priority'),
-                      tooltip: effectivePriority == 1
-                          ? 'Nessuna priorità'
-                          : 'Priorità P${5 - effectivePriority}',
-                      initialValue: effectivePriority,
                       enabled: !submitting,
-                      icon: Icon(
-                        Icons.circle,
-                        size: 20,
-                        color: priorityColor(effectivePriority),
-                      ),
+                      effectivePriority: effectivePriority,
                       onSelected: (value) => setSheetState(() {
                         priority = value;
                         updateTitle(
                           selectQuickAddPriority(controller.text, value),
                         );
                       }),
-                      itemBuilder: (_) => [
-                        for (var raw = 4; raw >= 1; raw--)
-                          CheckedPopupMenuItem(
-                            checked: raw == effectivePriority,
-                            value: raw,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.circle,
-                                  size: 18,
-                                  color: priorityColor(raw),
-                                ),
-                                const SizedBox(width: 10),
-                                Flexible(
-                                  child: Text(
-                                    raw == 1
-                                        ? 'Nessuna priorità'
-                                        : 'P${5 - raw}',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
                     ),
                     if (availableProjects.isNotEmpty)
                       Expanded(
-                        child: PopupMenuButton<String>(
+                        child: taskProjectMenu(
                           key: const ValueKey('mobile-quick-add-project'),
-                          tooltip: projectName == null
-                              ? 'Progetto'
-                              : 'Progetto: $projectName',
-                          initialValue: effectiveProject ?? '',
                           enabled: !submitting,
-                          child: SizedBox(
-                            height: 48,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    projectName ?? 'Nessun progetto',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(Icons.arrow_drop_down),
-                              ],
-                            ),
-                          ),
+                          availableProjects: availableProjects,
+                          effectiveProject: effectiveProject,
                           onSelected: (value) => setSheetState(() {
                             final next = value.isEmpty ? null : value;
                             if (next != projectId) sectionId = null;
@@ -322,19 +263,6 @@ Future<void> showQuickAddSheet(
                               ),
                             );
                           }),
-                          itemBuilder: (_) => [
-                            CheckedPopupMenuItem<String>(
-                              checked: effectiveProject == null,
-                              value: '',
-                              child: Text('Nessun progetto'),
-                            ),
-                            for (final project in availableProjects)
-                              CheckedPopupMenuItem<String>(
-                                checked: effectiveProject == project.id,
-                                value: project.id,
-                                child: Text(project.name),
-                              ),
-                          ],
                         ),
                       )
                     else

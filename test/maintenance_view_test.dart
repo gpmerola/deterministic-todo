@@ -73,8 +73,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backup'));
     await tester.pumpAndSettle();
-    expect(find.text('Esporta CSV'), findsOneWidget);
-    expect(find.text('Esporta Markdown'), findsOneWidget);
+    await tester.ensureVisible(find.text('Esporta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Esporta'));
+    await tester.pumpAndSettle();
+    expect(find.text('CSV'), findsOneWidget);
+    expect(find.text('JSON'), findsOneWidget);
+    expect(find.text('Markdown'), findsOneWidget);
     await tester.ensureVisible(find.text('Backup del Calendario'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backup del Calendario'));

@@ -108,7 +108,13 @@ class AgendaEventFlows {
       entry: entry,
       calendarName: calendar == null
           ? ''
-          : calendar.accountName.isEmpty ||
+          : !calendars.any(
+                  (other) =>
+                      other.id != calendar.id &&
+                      other.name.trim().toLowerCase() ==
+                          calendar.name.trim().toLowerCase(),
+                ) ||
+                calendar.accountName.isEmpty ||
                 calendar.accountName == calendar.name
           ? calendar.name
           : '${calendar.name} · ${calendar.accountName}',

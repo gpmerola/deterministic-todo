@@ -41,6 +41,7 @@ class _DataHealthViewState extends State<DataHealthView> {
 
   Future<
     ({
+      int legacyPreferences,
       int tasks,
       int projects,
       int pending,
@@ -60,6 +61,13 @@ class _DataHealthViewState extends State<DataHealthView> {
     return (
       integrity: await BackupIntegrityGate.status(repository.db),
       auto: automatic,
+      legacyPreferences:
+          (await repository.db
+                  .customSelect(
+                    "SELECT COUNT(*) AS n FROM app_settings WHERE key GLOB 'project_view:*' OR key IN ('last_quick_project','agenda_ai_event_calendar','agenda_view_mode_v2','agenda_view_mode_v3','agenda_hidden_calendars')",
+                  )
+                  .getSingle())
+              .read<int>('n'),
       tasks: counts.tasks,
       projects: counts.projects,
       pending: counts.pending,
@@ -266,6 +274,13 @@ class _DataHealthViewState extends State<DataHealthView> {
                           if (data.projects > 0) '${data.projects} progetti',
                         ].join(' · '),
                 ),
+                if (data.legacyPreferences > 0)
+                  _HealthRow(
+                    ok: true,
+                    icon: Icons.settings_backup_restore,
+                    title: 'Preferenze precedenti',
+                    value: '${data.legacyPreferences} di versioni precedenti',
+                  ),
                 if (BackupIntegrityGate.failing(data.integrity))
                   _HealthRow(
                     key: const ValueKey('health-integrity-failed'),

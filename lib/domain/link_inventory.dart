@@ -1,6 +1,20 @@
 import 'link_syntax.dart';
 import 'text_fold.dart';
 
+/// Additional search terms for services whose name differs from their URL.
+List<String> serviceUrlTerms(String query) =>
+    switch (foldForSearch(query.trim())) {
+      'gpt' || 'chatgpt' || 'chat gpt' => ['chat.openai.com', 'chatgpt.com'],
+      'gemini' => ['bard.google.com', 'g.co/gemini/'],
+      'google doc' || 'google docs' => ['docs.google.com/document/'],
+      'google sheets' => ['docs.google.com/spreadsheets/'],
+      'google slides' => ['docs.google.com/presentation/'],
+      'google forms' => ['docs.google.com/forms/'],
+      'google drive' => ['drive.google.com'],
+      'amazon' => ['amzn.to/', 'amzn.eu/', 'a.co/'],
+      _ => const [],
+    };
+
 String linkService(Uri uri) {
   final host = linkHost(uri);
   bool within(String domain) => host == domain || host.endsWith('.$domain');

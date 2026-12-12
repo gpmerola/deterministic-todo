@@ -11,6 +11,7 @@ class UpcomingTaskList extends StatefulWidget {
   final bool loaded;
   const UpcomingTaskList({
     required this.tasks,
+    this.controller,
     required this.today,
     required this.start,
     required this.days,
@@ -24,6 +25,7 @@ class UpcomingTaskList extends StatefulWidget {
   /// Keys the scrollable: a new key restarts from the top, the same key
   /// restores the position after returning from a task.
   final Key? listKey;
+  final ScrollController? controller;
   final List<Task> tasks;
   final CivilDate today;
   final CivilDate start;
@@ -108,6 +110,7 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
         return false;
       },
       child: ListView.builder(
+        controller: widget.controller,
         physics: const AlwaysScrollableScrollPhysics(),
         key: widget.listKey,
         // Room for the + button over the last row (UI review, build 218).
@@ -134,8 +137,9 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
             return ExpansionTile(
               key: PageStorageKey('gap-$date-$end'),
               dense: true,
+              minTileHeight: 34,
               title: Text(
-                '${label(date)} → ${label(end)} · $count giorni senza attività',
+                '${label(date)} → ${label(end)}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               children: [
@@ -164,18 +168,7 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
-              if (dateTasks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: Text(
-                    'Nessuna attività',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                for (final task in dateTasks) widget.tileBuilder(task),
+              for (final task in dateTasks) widget.tileBuilder(task),
               const Divider(height: 1),
             ],
           );

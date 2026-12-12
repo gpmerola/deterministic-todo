@@ -36,7 +36,7 @@ void main({bool resize = true}) {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(ValueKey('drag-$first'))),
     );
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveBy(const Offset(0, 25));
     await tester.pump();
     await gesture.moveBy(const Offset(0, 180));
@@ -46,7 +46,30 @@ void main({bool resize = true}) {
     expect((await repo.activeSections(project).get()).first.id, second);
     await tester.tap(find.text('Bozza'));
     await tester.pumpAndSettle();
-    expect(find.text('Studio / Seconda'), findsOneWidget);
+    expect(find.byTooltip('Progetto: Studio'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TaskEditor),
+        matching: find.text('Seconda'),
+      ),
+      findsOneWidget,
+    );
+    await tester.longPress(find.text('documento').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Modifica link'), findsOneWidget);
+    expect(find.text('Copia link'), findsOneWidget);
+    expect(find.text('Rimuovi link'), findsOneWidget);
+    await tester.tap(find.text('Rimuovi link'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const ValueKey('task-editor-description')),
+          )
+          .controller!
+          .text,
+      'Leggi documento',
+    );
     final trash = find.byKey(const ValueKey('task-editor-delete'));
     expect(trash, findsNothing);
     await tester.tap(find.byTooltip('Altre azioni'));

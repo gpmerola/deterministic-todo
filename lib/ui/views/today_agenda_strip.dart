@@ -65,7 +65,8 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    _paused = state != AppLifecycleState.resumed;
+    if (!_paused) {
       unawaited(_load());
     } else {
       // Nothing ticks in background.
@@ -93,17 +94,22 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     }
   }
 
+  bool _paused = false;
   Timer? _tick;
 
   /// Re-renders at the next minute while a countdown is shown.
-  void _scheduleTick(bool counting) {
+  void _scheduleTick(bool counting, [Duration? expiry]) {
     _tick?.cancel();
     _tick = null;
-    if (!counting) return;
+    if (_paused || (!counting && expiry == null)) return;
     final now = (widget.now ?? AppClock.now)();
-    _tick = Timer(Duration(seconds: 60 - now.second, milliseconds: 50), () {
-      if (mounted) setState(() {});
-    });
+    final minute = Duration(seconds: 60 - now.second, milliseconds: 50);
+    _tick = Timer(
+      !counting || (expiry != null && expiry < minute) ? expiry! : minute,
+      () {
+        if (mounted) setState(() {});
+      },
+    );
   }
 
   @override
@@ -113,12 +119,12 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     final now = (widget.now ?? AppClock.now)();
     final events = [
       for (final entry in all)
-        if (!entry.isTask) entry,
+        if (!entry.isTask && entry.end.isAfter(now)) entry,
     ];
     final allDay = events.where((e) => e.allDay).length;
     final upcoming = [
       for (final entry in events)
-        if (!entry.allDay && entry.end.isAfter(now)) entry,
+        if (!entry.allDay) entry,
     ];
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -140,7 +146,10 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
       if (label != 'ora' && labels.values.any((l) => l != 'ora')) continue;
       labels[entry.instanceId] = compactRelativeLabel(label);
     }
-    _scheduleTick(labels.isNotEmpty);
+    _scheduleTick(
+      labels.isNotEmpty,
+      events.map((e) => e.end.difference(now)).reduce((a, b) => a < b ? a : b),
+    );
     final rowStyle = theme.textTheme.bodyMedium?.copyWith(height: 1.25);
     final Widget body;
     if (shown.isEmpty) {

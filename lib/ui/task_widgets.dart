@@ -443,7 +443,7 @@ class _TaskTileState extends State<TaskTile> {
 String taskAccessibilityLabel(Task task) {
   final details = <String>[
     markdownToPlainText(task.title),
-    'Priorità P${5 - task.priority}',
+    task.priority == 1 ? 'Nessuna priorità' : 'Priorità P${5 - task.priority}',
     if (task.showDate != null) 'Data ${task.showDate}',
     if (task.recurrence != null)
       'Ripetizione ${recurrenceSmartLabel(task.recurrence, task.showDate)}',

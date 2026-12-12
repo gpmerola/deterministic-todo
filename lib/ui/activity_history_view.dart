@@ -161,25 +161,41 @@ class _ActivityHistoryViewState extends State<ActivityHistoryView> {
     );
   }
 
+  Widget _revision(ActivityRevision row) => ListTile(
+    leading: Icon(
+      row.source == 'sync_conflict' ? Icons.warning_amber : Icons.history,
+    ),
+    title: Text(_title(row), maxLines: 2, overflow: TextOverflow.ellipsis),
+    subtitle: Text('${_time(row.recordedAt)} · ${_source(row.source)}'),
+    onTap: () => _details(row),
+  );
   Widget _list() => ListView(
     children: [
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Text('Ultimi 90 giorni su questo dispositivo'),
       ),
-      for (final row in rows)
-        ListTile(
-          leading: Icon(
-            row.source == 'sync_conflict' ? Icons.warning_amber : Icons.history,
+      for (final group in consecutiveRevisions(rows))
+        if (group.length == 1)
+          _revision(group.first)
+        else
+          ExpansionTile(
+            key: PageStorageKey(group.first.sequence),
+            title: Text(
+              _title(group.first),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              '${group.length} modifiche · ${_time(group.first.recordedAt)}',
+            ),
+            leading: Icon(
+              group.any((r) => r.source == 'sync_conflict')
+                  ? Icons.warning_amber
+                  : Icons.history,
+            ),
+            children: group.map(_revision).toList(),
           ),
-          title: Text(
-            _title(row),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text('${_time(row.recordedAt)} · ${_source(row.source)}'),
-          onTap: () => _details(row),
-        ),
       if (rows.isEmpty && !loading && !failed)
         const Padding(
           padding: EdgeInsets.all(16),
@@ -346,3 +362,21 @@ const _fieldLabels = {
   'recurrence': 'Ricorrenza',
   'name': 'Nome',
 };
+
+Iterable<List<ActivityRevision>> consecutiveRevisions(
+  List<ActivityRevision> rows,
+) sync* {
+  var start = 0;
+  while (start < rows.length) {
+    final first = rows[start];
+    var end = start + 1;
+    while (first.entityType == 'tasks' &&
+        end < rows.length &&
+        rows[end].entityType == first.entityType &&
+        rows[end].entityId == first.entityId) {
+      end++;
+    }
+    yield rows.sublist(start, end);
+    start = end;
+  }
+}

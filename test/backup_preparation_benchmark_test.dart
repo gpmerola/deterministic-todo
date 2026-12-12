@@ -105,7 +105,7 @@ class _CaptureStore implements EncryptedBackupStore {
   @override
   Future<String> setup() => throw UnimplementedError();
   @override
-  Future<Uint8List> read(String name) => throw UnimplementedError();
+  Future<Uint8List> read(String name) async => bytes!;
   @override
   Future<Uint8List> decrypt(Uint8List content, {String? code}) =>
       throw UnimplementedError();

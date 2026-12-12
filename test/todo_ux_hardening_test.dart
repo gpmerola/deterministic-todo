@@ -256,6 +256,8 @@ void main({bool includeDesktop = true}) {
         find.byKey(const ValueKey('task-editor-description')),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const ValueKey('task-editor-description')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Aggiungi link'));
       await tester.pumpAndSettle();
       await tester.enterText(

@@ -99,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Morning'), findsOneWidget);
       expect(find.text('Evening'), findsNothing);
-      expect(find.text('1 attività'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
       await tester.tap(find.byType(ExpansionTile));
       await tester.pumpAndSettle();
       expect(find.text('Evening'), findsOneWidget);

@@ -7,6 +7,7 @@ class SettingsView extends StatelessWidget {
     required this.showCompleted,
     required this.dailyStepGoal,
     required this.onDailyStepGoalChanged,
+    this.steps,
     this.syncClient,
     this.syncService,
     this.autoBackup,
@@ -35,13 +36,17 @@ class SettingsView extends StatelessWidget {
   final TaskRepository repository;
   final Future<UpdateResult> Function() checkForUpdates;
   final VoidCallback showCompleted;
+  final DailyStepsController? steps;
   final int dailyStepGoal;
   final Future<void> Function(int) onDailyStepGoalChanged;
   final SupabaseClient? syncClient;
   final SyncService? syncService;
 
   Future<void> _editDailyStepGoal(BuildContext context) async {
-    final value = await showStepGoalDialog(context, dailyStepGoal);
+    final value = await showStepGoalDialog(
+      context,
+      steps?.goal ?? dailyStepGoal,
+    );
     if (value != null) await onDailyStepGoalChanged(value);
   }
 
@@ -65,14 +70,16 @@ class SettingsView extends StatelessWidget {
           title: 'Esporta attività',
         ),
       );
-      await repository.db
-          .into(repository.db.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(
-              key: 'last_backup_at',
-              value: AppClock.nowUtc().toIso8601String(),
-            ),
-          );
+      if (json) {
+        await repository.db
+            .into(repository.db.appSettings)
+            .insertOnConflictUpdate(
+              AppSettingsCompanion.insert(
+                key: 'last_backup_at',
+                value: AppClock.nowUtc().toIso8601String(),
+              ),
+            );
+      }
     }
   }
 
@@ -104,9 +111,14 @@ class SettingsView extends StatelessWidget {
   }
 
   /// Shared by file and automatic backups: preview first, one transaction.
-  Future<void> _previewAndImport(BuildContext context, String source) async {
+  Future<void> _previewAndImport(
+    BuildContext context,
+    String source, {
+    DateTime? savedAt,
+  }) async {
     final service = ExportService(repository.db);
     final preview = await service.preview(source);
+    if (savedAt != null) await recordVerifiedCopy(repository.db, savedAt);
     if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -178,7 +190,11 @@ class SettingsView extends StatelessWidget {
           ? await backups.read(choice)
           : await _decryptPickedBackup(context, backups);
       if (source != null && context.mounted) {
-        await _previewAndImport(context, source);
+        await _previewAndImport(
+          context,
+          source,
+          savedAt: choice is AutoBackupEntry ? choice.savedAt : null,
+        );
       }
     } on Object catch (error) {
       if (context.mounted) {
@@ -208,7 +224,9 @@ class SettingsView extends StatelessWidget {
   ) async {
     try {
       final source = await backups.read(choice);
-      if (context.mounted) await _previewAndImport(context, source);
+      if (context.mounted) {
+        await _previewAndImport(context, source, savedAt: choice.savedAt);
+      }
     } on Object {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -369,6 +387,29 @@ class SettingsView extends StatelessWidget {
                     ? null
                     : () => readServerMigrations(syncClient!),
               ),
+              'Ripristino': ListView(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.file_upload_outlined),
+                    title: const Text('Importa backup'),
+                    onTap: () => _import(page),
+                  ),
+                  if (autoBackup != null || cloudBackup != null)
+                    ListTile(
+                      leading: const Icon(Icons.restore),
+                      title: const Text('Backup automatici'),
+                      onTap: () => _showBackups(page),
+                    ),
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_forever_outlined,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    title: const Text('Cancella tutti i dati locali'),
+                    onTap: () => _resetLocalData(page),
+                  ),
+                ],
+              ),
               if (syncService case final service?)
                 'Problemi sync': SyncIssuesView(
                   repository: repository,
@@ -402,8 +443,9 @@ class SettingsView extends StatelessWidget {
               ),
             ],
           ),
-          StreamBuilder<({int trash, int undated})>(
-            stream: repository.watchSettingsCounts(),
+          _StableStream<({int trash, int undated})>(
+            key: ObjectKey(repository),
+            create: repository.watchSettingsCounts,
             builder: (context, snapshot) {
               Widget counter(int count, String id) => Row(
                 mainAxisSize: MainAxisSize.min,
@@ -438,8 +480,8 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  StreamBuilder<int>(
-                    stream: EveningRoutine(repository.db).watchStart(),
+                  _StableStream<int>(
+                    create: EveningRoutine(repository.db).watchStart,
                     builder: (context, snapshot) {
                       final minutes =
                           snapshot.data ?? EveningRoutine.defaultMinutes;
@@ -522,50 +564,7 @@ class SettingsView extends StatelessWidget {
           if (sembleAvailable)
             _SettingsGroup(
               'Lavoro',
-              children: [
-                ListTile(
-                  key: const ValueKey('settings-semble'),
-                  leading: const Icon(Icons.event_available_outlined),
-                  title: const Text('Semble'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SembleSettingsView(
-                        settings: SembleSettings(),
-                        layer: SembleLayer.shared,
-                        hideAdmin: agendaService == null
-                            ? null
-                            : () async => (await agendaService!().filter())
-                                  .hideSembleAdmin,
-                        setHideAdmin: agendaService == null
-                            ? null
-                            : (hide) async {
-                                final service = agendaService!();
-                                await service.saveFilter(
-                                  (await service.filter()).withSembleAdmin(
-                                    hide,
-                                  ),
-                                );
-                              },
-                      ),
-                    ),
-                  ),
-                ),
-                if (earnings != null)
-                  ListTile(
-                    key: const ValueKey('settings-private-earnings'),
-                    leading: const Icon(Icons.calculate_outlined),
-                    title: const Text('Stima lavoro privato'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      showDragHandle: true,
-                      builder: (_) => PrivateEarningsSheet(service: earnings!),
-                    ),
-                  ),
-              ],
+              children: [...workSettings(context, agendaService, earnings)],
             ),
           _SettingsGroup(
             '',
@@ -573,16 +572,23 @@ class SettingsView extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.track_changes_outlined),
                 title: const Text('Obiettivo passi'),
-                subtitle: Text(
-                  '${NumberFormat.decimalPattern('it').format(dailyStepGoal)} passi al giorno',
-                ),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: steps == null
+                    ? Text(
+                        NumberFormat.decimalPattern('it').format(dailyStepGoal),
+                      )
+                    : ListenableBuilder(
+                        listenable: steps!,
+                        builder: (_, _) => Text(
+                          NumberFormat.decimalPattern('it').format(steps!.goal),
+                        ),
+                      ),
                 onTap: () => _editDailyStepGoal(context),
               ),
             ],
           ),
           _SettingsGroup(
             'Backup',
+            verified: repository.db,
             icon: Icons.backup_outlined,
             children: [
               if (onCalendarBackup != null)
@@ -598,21 +604,21 @@ class SettingsView extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _showBackups(context),
                 ),
-              ListTile(
+              ExpansionTile(
+                key: const PageStorageKey('formats'),
+                title: const Text('Esporta'),
                 leading: const Icon(Icons.file_download_outlined),
-                title: const Text('Esporta backup'),
-                onTap: () => _export(context, true),
-              ),
-              _MarkdownTile(repository.db),
-              ListTile(
-                leading: const Icon(Icons.table_view_outlined),
-                title: const Text('Esporta CSV'),
-                onTap: () => _export(context, false),
-              ),
-              ListTile(
-                leading: const Icon(Icons.file_upload_outlined),
-                title: const Text('Importa backup'),
-                onTap: () => _import(context),
+                children: [
+                  _MarkdownTile(repository.db),
+                  ListTile(
+                    title: const Text('CSV'),
+                    onTap: () => _export(context, false),
+                  ),
+                  ListTile(
+                    title: const Text('JSON'),
+                    onTap: () => _export(context, true),
+                  ),
+                ],
               ),
             ],
           ),
@@ -634,26 +640,7 @@ class SettingsView extends StatelessWidget {
                 onTap: () => _showHealth(context),
               ),
               // Android only: the key lives in the Android Keystore.
-              if (isAndroidPlatform)
-                ListTile(
-                  key: const ValueKey('settings-ai'),
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: const Text('Chiavi API AI'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AiSettingsView(settings: AiSettings()),
-                    ),
-                  ),
-                ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_forever_outlined,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: const Text('Cancella tutti i dati locali'),
-                onTap: () => _resetLocalData(context),
-              ),
+              if (isAndroidPlatform) apiSettings(context),
             ],
           ),
         ],
@@ -715,19 +702,18 @@ class _UpdateTileState extends State<_UpdateTile> {
               )
             : const Icon(Icons.system_update_outlined),
         title: const Text('Controlla aggiornamenti'),
-        subtitle: FutureBuilder<PackageInfo>(
+        trailing: FutureBuilder<PackageInfo>(
           future: package,
-          builder: (context, snapshot) => Semantics(
-            liveRegion: true,
-            child: Text(
-              [
-                if (snapshot.hasData)
-                  'Versione ${snapshot.requireData.version} (${snapshot.requireData.buildNumber})',
-                ?message,
-              ].join('\n'),
-            ),
-          ),
+          builder: (context, snapshot) => snapshot.hasData
+              ? Tooltip(
+                  message: 'Build ${snapshot.requireData.buildNumber}',
+                  child: Text(snapshot.requireData.version),
+                )
+              : const SizedBox.shrink(),
         ),
+        subtitle: message == null
+            ? null
+            : Semantics(liveRegion: true, child: Text(message)),
         enabled: !checking,
         onTap: checking ? null : _check,
       ),
@@ -737,7 +723,13 @@ class _UpdateTileState extends State<_UpdateTile> {
 
 /// Frequent actions are visible. Groups with an icon expand on demand.
 class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup(this.title, {required this.children, this.icon});
+  const _SettingsGroup(
+    this.title, {
+    required this.children,
+    this.icon,
+    this.verified,
+  });
+  final AppDatabase? verified;
   final String title;
   final List<Widget> children;
   final IconData? icon;
@@ -779,7 +771,14 @@ class _SettingsGroup extends StatelessWidget {
                   shape: const Border(),
                   collapsedShape: const Border(),
                   leading: Icon(icon, color: colors.primary),
-                  title: heading,
+                  title: verified == null
+                      ? heading
+                      : Row(
+                          children: [
+                            Expanded(child: heading),
+                            _VerifiedDate(verified!),
+                          ],
+                        ),
                   children: children,
                 ),
         ),
@@ -859,7 +858,40 @@ class _MarkdownTileState extends State<_MarkdownTile> {
   @override
   Widget build(BuildContext context) => ListTile(
     leading: const Icon(Icons.folder_zip_outlined),
-    title: Text(busy ? 'Preparo il file…' : 'Esporta Markdown'),
+    title: Text(busy ? 'Preparo il file…' : 'Markdown'),
     onTap: busy ? null : _save,
+  );
+}
+
+class _StableStream<T> extends StatefulWidget {
+  const _StableStream({required this.create, required this.builder, super.key});
+  final Stream<T> Function() create;
+  final AsyncWidgetBuilder<T> builder;
+  @override
+  State<_StableStream<T>> createState() => _StableStreamState<T>();
+}
+
+class _StableStreamState<T> extends State<_StableStream<T>> {
+  late final stream = widget.create();
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<T>(stream: stream, builder: widget.builder);
+}
+
+class _VerifiedDate extends StatelessWidget {
+  const _VerifiedDate(this.db);
+  final AppDatabase db;
+  @override
+  Widget build(BuildContext context) => _StableStream<DateTime?>(
+    key: ObjectKey(db),
+    create: () => watchVerifiedCopy(db),
+    builder: (context, snapshot) {
+      final date = snapshot.data?.toLocal();
+      if (date == null) return const SizedBox.shrink();
+      return Tooltip(
+        message: 'Ultima copia verificata',
+        child: Text(DateFormat('dd/MM/yy', 'it').format(date)),
+      );
+    },
   );
 }

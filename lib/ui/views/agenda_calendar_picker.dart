@@ -216,86 +216,89 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
         ),
         onChanged: (value) => setState(() => hideHolidays = value),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const ValueKey('agenda-hidden-word'),
-                controller: wordInput,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _addWord(),
-                decoration: const InputDecoration(
-                  labelText: 'Nascondi eventi che contengono…',
-                  hintText: 'es. Live Broadcast',
+      ExpansionTile(
+        key: const ValueKey('agenda-words'),
+        title: Text(
+          words.isEmpty
+              ? 'Filtri per parola'
+              : 'Filtri per parola (${words.length})',
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('agenda-hidden-word'),
+                    controller: wordInput,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _addWord(),
+                    decoration: const InputDecoration(
+                      labelText: 'Nascondi eventi che contengono…',
+                      hintText: 'es. Live Broadcast',
+                    ),
+                  ),
                 ),
+                IconButton(
+                  tooltip: 'Aggiungi parola',
+                  onPressed: _addWord,
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+          ),
+          if (words.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final word in words)
+                    InputChip(
+                      label: Text(word),
+                      onDeleted: () => setState(() => words.remove(word)),
+                    ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: 'Aggiungi parola',
-              onPressed: _addWord,
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
+        ],
       ),
-      if (words.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final word in words)
-                InputChip(
-                  label: Text(word),
-                  onDeleted: () => setState(() => words.remove(word)),
-                ),
-            ],
-          ),
-        ),
-      if (hiddenEvents.isNotEmpty) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text(
+      if (hiddenEvents.isNotEmpty)
+        ExpansionTile(
+          key: const ValueKey('agenda-events'),
+          title: Text(
             'Nascosti in Todo (${hiddenEvents.length})',
             key: const ValueKey('agenda-hidden-events'),
-            style: theme.textTheme.labelLarge,
           ),
+          children: [
+            for (final hidden in hiddenEvents.reversed)
+              ListTile(
+                dense: true,
+                title: Text(
+                  hidden.title.isEmpty ? '(senza titolo)' : hidden.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  hidden.series
+                      ? 'Tutti gli eventi con questo titolo'
+                      : DateFormat(
+                          hidden.allDay
+                              ? 'EEE d MMM yyyy'
+                              : 'EEE d MMM yyyy HH:mm',
+                          'it',
+                        ).format(hidden.start),
+                ),
+                trailing: TextButton(
+                  key: ValueKey('agenda-show-${hidden.key}'),
+                  onPressed: () => setState(() => hiddenEvents.remove(hidden)),
+                  child: const Text('Ripristina'),
+                ),
+              ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Text(
-            'Restano nei loro calendari; qui non compaiono.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        for (final hidden in hiddenEvents.reversed)
-          ListTile(
-            dense: true,
-            title: Text(
-              hidden.title.isEmpty ? '(senza titolo)' : hidden.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              hidden.series
-                  ? 'Tutti gli eventi con questo titolo'
-                  : DateFormat(
-                      hidden.allDay ? 'EEE d MMM yyyy' : 'EEE d MMM yyyy HH:mm',
-                      'it',
-                    ).format(hidden.start),
-            ),
-            trailing: TextButton(
-              key: ValueKey('agenda-show-${hidden.key}'),
-              onPressed: () => setState(() => hiddenEvents.remove(hidden)),
-              child: const Text('Ripristina'),
-            ),
-          ),
-      ],
       const Divider(height: 24),
       if (colors != null)
         Padding(
@@ -314,13 +317,42 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
     }
     for (final group in groups.entries) {
       final account = group.key;
+      final eligible = group.value
+          .where((c) => !hideHolidays || !isHolidayCalendar(c))
+          .map((c) => c.id)
+          .toSet();
+      final visible = eligible.difference(hidden).length;
+
       rows.add(
         ExpansionTile(
           key: PageStorageKey('calendar-account-$account'),
           initiallyExpanded: true,
-          title: Text(
-            account.isEmpty ? 'Sul telefono' : account,
-            style: theme.textTheme.labelLarge,
+          leading: eligible.isEmpty
+              ? null
+              : Switch(
+                  key: ValueKey('toggle-account-$account'),
+                  value: visible == eligible.length,
+                  onChanged: (enabled) => setState(() {
+                    if (enabled) {
+                      hidden.removeAll(eligible);
+                    } else {
+                      hidden.addAll(eligible);
+                    }
+                  }),
+                ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  account.isEmpty ? 'Sul telefono' : account,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              if (visible > 0)
+                Text('$visible', semanticsLabel: '$visible visibili'),
+            ],
           ),
           children: group.value.map((calendar) {
             final holiday = hideHolidays && isHolidayCalendar(calendar);

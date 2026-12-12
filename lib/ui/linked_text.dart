@@ -9,12 +9,14 @@ class LinkedText extends StatefulWidget {
   const LinkedText(
     this.value, {
     this.style,
+    this.onHold,
     this.maxLines,
     this.overflow = TextOverflow.clip,
     super.key,
   });
 
   final String value;
+  final ValueChanged<int>? onHold;
   final TextStyle? style;
   final int? maxLines;
   final TextOverflow overflow;
@@ -60,6 +62,28 @@ class _LinkedTextState extends State<LinkedText> {
         spans.add(TextSpan(text: displayValue.substring(offset, match.start)));
       }
       final uri = Uri.parse(match.group(2)!);
+      if (widget.onHold != null) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: GestureDetector(
+              onTap: () => launchUrl(uri, mode: LaunchMode.externalApplication),
+              onLongPress: () => widget.onHold!(index),
+              child: Text(
+                labels[index],
+                style: (widget.style ?? DefaultTextStyle.of(context).style)
+                    .copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      decoration: TextDecoration.underline,
+                    ),
+              ),
+            ),
+          ),
+        );
+        offset = match.end;
+        continue;
+      }
       final recognizer = TapGestureRecognizer()
         ..onTap = () => launchUrl(uri, mode: LaunchMode.externalApplication);
       recognizers.add(recognizer);

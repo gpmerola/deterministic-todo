@@ -24,7 +24,6 @@ import 'agenda_day_view.dart';
 import 'agenda_event_flows.dart';
 import 'agenda_header.dart';
 import 'agenda_load_controller.dart';
-import 'agenda_month_jump.dart';
 import 'agenda_week_view.dart';
 import 'agenda_weeks_view.dart';
 
@@ -574,23 +573,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     if (mounted && date != null) _goTo(CivilDate.fromDateTime(date));
   }
 
-  void _jumpMonth(int delta) {
-    final (controller, origin, base, pageDays, pageCount) = _grid;
-    if (!controller.hasClients) return;
-    // A jump, not an animation: sliding across four weeks would load
-    // every page in between.
-    controller.jumpToPage(
-      monthJumpPage(
-        currentPage: (controller.page ?? origin.toDouble()).round(),
-        origin: origin,
-        base: base,
-        pageDays: pageDays,
-        delta: delta,
-        pageCount: pageCount,
-      ),
-    );
-  }
-
   Future<void> _requestAccess() async {
     final result = access == AgendaAccess.denied
         ? null
@@ -745,7 +727,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       mode: mode,
       filtered: hasFilters,
       onMode: (next) => unawaited(_setMode(next)),
-      onMonth: _jumpMonth,
       onCreate: widget.service.canWrite
           ? () => unawaited(_createEvent())
           : null,

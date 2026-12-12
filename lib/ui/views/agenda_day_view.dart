@@ -118,12 +118,13 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label[0].toUpperCase() + label.substring(1)),
-            Text(
-              widget.zoneLabel ?? 'Fuso orario non riconosciuto',
-              key: const ValueKey('agenda-day-zone'),
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
+            if (widget.zoneLabel?.split(' · ').first != 'Europe/London')
+              Text(
+                widget.zoneLabel ?? 'Fuso orario non riconosciuto',
+                key: const ValueKey('agenda-day-zone'),
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
           ],
         ),
         // Compact actions: with "Oggi" as text and two full-size arrows the

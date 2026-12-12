@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:uuid/uuid.dart';
 
 import '../domain/clock.dart';
@@ -14,6 +15,20 @@ import 'sync/synced_settings.dart';
 import 'sync/task_sync_writer.dart' show dailyRolloverGuard;
 
 class TaskRepository {
+  Stream<Map<String, int>> watchProjectCounts() => db
+      .customSelect(
+        "SELECT project_id, COUNT(*) AS n FROM tasks WHERE project_id IS NOT NULL AND deleted_at IS NULL AND status != 'completed' GROUP BY project_id",
+        readsFrom: {db.tasks},
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final row in rows)
+            row.read<String>('project_id'): row.read<int>('n'),
+        },
+      )
+      .distinct(mapEquals);
+
   TaskRepository(this.db, {required this.deviceId, Uuid? uuid})
     : _uuid = uuid ?? const Uuid();
 
@@ -125,9 +140,17 @@ class TaskRepository {
   }) {
     final pattern =
         '%${foldAccents(text).replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
-    Expression<bool> matches(String column) => CustomExpression<String>(
-      sqlFoldAccents(column),
-    ).like(pattern, escapeChar: r'\');
+    final terms = serviceUrlTerms(text);
+    Expression<bool> matches(String column) {
+      Expression<bool> result = CustomExpression<String>(
+        sqlFoldAccents(column),
+      ).like(pattern, escapeChar: r'\');
+      for (final term in terms) {
+        result = result | CustomExpression<String>(column).like('%$term%');
+      }
+      return result;
+    }
+
     final matchingProjects = db.selectOnly(db.projects)
       ..addColumns([db.projects.id])
       ..where(matches('"projects"."name"'));
