@@ -181,9 +181,10 @@ void main() {
 
     expect(find.text('Privacy'), findsNothing);
     expect(find.text('Attività completate'), findsOneWidget);
-    // Sections since build 306: maintenance is last, folded.
-    await tester.scrollUntilVisible(find.text('Dati e manutenzione'), 300);
-    expect(find.text('Dati e manutenzione'), findsOneWidget);
+    // Advanced tools are folded.
+    await tester.scrollUntilVisible(find.text('Avanzate'), 300);
+    await tester.pumpAndSettle();
+    expect(find.text('Avanzate'), findsOneWidget);
     expect(find.text('Importa da Todoist'), findsNothing);
     expect(find.byTooltip('Indietro'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -219,7 +220,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('il comando universale crea con + e linguaggio naturale', (
+  testWidgets('la ricerca tratta + e > come testo senza creare attività', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 800);
@@ -231,16 +232,18 @@ void main() {
     await tester.pumpWidget(TodoApp(repository: repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Comando universale'));
+    await tester.tap(find.byTooltip('Cerca'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).first, '+ Report domani');
-    await tester.pump();
-    await tester.tap(find.text('Report'));
-    await tester.pump();
-
-    final task = await db.select(db.tasks).getSingle();
-    expect(task.title, 'Report');
-    expect(task.showDate, isNotNull);
+    expect(find.text('Cerca attività, progetti e link'), findsOneWidget);
+    expect(find.byTooltip('Link per servizio'), findsOneWidget);
+    expect(find.byTooltip('Cancella ricerca'), findsNothing);
+    for (final text in ['+ Report domani', '>']) {
+      await tester.enterText(find.byType(EditableText).first, text);
+      await tester.pumpAndSettle();
+      expect(find.text('Nessuna attività trovata.'), findsOneWidget);
+      expect(find.byTooltip('Cancella ricerca'), findsOneWidget);
+    }
+    expect(await db.select(db.tasks).get(), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
     await db.close();
@@ -348,7 +351,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('mobile-quick-add-field')), findsNothing);
-    expect(find.text('Cerca, + crea, > apri, # progetto'), findsNothing);
+    expect(find.text('Cerca attività, progetti e link'), findsNothing);
     expect(find.byKey(const ValueKey('task-editor-title')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
@@ -495,7 +498,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('settings-maintenance')));
+    await tester.tap(find.text('Senza data'));
     await tester.pumpAndSettle();
 
     expect(find.text('Inbox da ripulire'), findsOneWidget);
@@ -1469,9 +1472,12 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('project-actions-$inboxId')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sposta in Inbox'));
+    expect(find.text('Sposta in Inbox'), findsNothing);
+    await tester.tap(find.text('Elimina'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('confirm-move-to-inbox')));
+    await tester.tap(
+      find.byKey(const ValueKey('confirm-delete-project-with-tasks')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Nessun progetto'), findsOneWidget);
 
@@ -1572,8 +1578,9 @@ void main() {
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pump();
     // Folded with the other rarely used tools (build 342).
-    await tester.scrollUntilVisible(find.text('Dati e manutenzione'), 300);
-    await tester.tap(find.text('Dati e manutenzione'));
+    await tester.scrollUntilVisible(find.text('Avanzate'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avanzate'));
     await tester.pumpAndSettle();
     expect(find.text('Salute dati'), findsOneWidget);
     await tester.pumpWidget(

@@ -1028,8 +1028,6 @@ void main() {
     final queries = <String>[];
     final delegate = TaskSearchDelegate(
       repo,
-      onNavigate: (_) {},
-      onCreate: (_) async {},
       tileBuilder: (task) => ListTile(title: Text(task.title)),
       searchEvents: (text) async {
         queries.add(text);

@@ -24,7 +24,6 @@ import 'data/task_repository.dart';
 import 'domain/agenda.dart';
 import 'domain/clock.dart';
 import 'domain/link_syntax.dart';
-import 'domain/quick_add_metadata.dart';
 import 'domain/quick_add_parser.dart';
 import 'domain/task.dart';
 import 'domain/task_planning.dart';
@@ -91,7 +90,6 @@ import 'ui/views/upcoming_view.dart';
 export 'ui/shell/sync_lifecycle.dart';
 
 part 'ui/data_health_view.dart';
-part 'ui/maintenance_view.dart';
 part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';

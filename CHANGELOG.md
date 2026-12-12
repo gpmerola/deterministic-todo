@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.155.0 (build 371) · Impostazioni e ricerca
+
+Le Impostazioni raggruppano Account, Attività, Lavoro, Movimento, Backup
+e Avanzate. Le ultime due sezioni si espandono al tocco. Versione e
+aggiornamenti sono in fondo. Su Android la configurazione API dell’assistente
+resta in Avanzate. Storico e Senza data si aprono direttamente da Attività.
+
+La lente cerca attività, progetti e link. `+` e `>` sono testo normale,
+`#` limita la ricerca ai progetti. La freccia nell’editor conserva la bozza.
+Il menu dei progetti attivi ha una sola azione di eliminazione, con conferma
+per spostare le attività di un progetto ancora aperto in Inbox.
+
 ## 2.154.0 (build 370) · Link per servizio
 
 Da Cerca, tocca la catena per contare i link web in titoli, note, nomi di

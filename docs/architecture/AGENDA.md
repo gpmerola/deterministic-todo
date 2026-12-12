@@ -845,7 +845,7 @@ Modificando una serie esistente la regola resta quella attuale.
 
 ## Ricerca unificata (build 203)
 
-Il comando universale (lente) mostra, dopo le attività, una sezione
+La ricerca (lente) mostra, dopo le attività, una sezione
 **Eventi**: titoli che contengono il testo, almeno 2 caratteri, nei calendari
 mostrati nell'Agenda, con i filtri applicati. L'intervallo va da un anno
 indietro a due avanti. È una sola query nativa (`instances` con

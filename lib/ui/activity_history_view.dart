@@ -16,14 +16,11 @@ class ActivityHistoryView extends StatefulWidget {
   const ActivityHistoryView({
     required this.repository,
     this.entityId,
-    this.embedded = false,
     super.key,
   });
   final TaskRepository repository;
   final String? entityId;
 
-  /// Inside Manutenzione: the page already has its bar.
-  final bool embedded;
   @override
   State<ActivityHistoryView> createState() => _ActivityHistoryViewState();
 }
@@ -158,25 +155,17 @@ class _ActivityHistoryViewState extends State<ActivityHistoryView> {
         icon: const Icon(Icons.ios_share),
       ),
     ];
-    if (widget.embedded) return _list(actions);
     return Scaffold(
       appBar: AppBar(title: const Text('Storico attività'), actions: actions),
-      body: _list(const []),
+      body: _list(),
     );
   }
 
-  Widget _list(List<Widget> actions) => ListView(
+  Widget _list() => ListView(
     children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Text('Ultimi 90 giorni su questo dispositivo'),
-            ),
-            ...actions,
-          ],
-        ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Text('Ultimi 90 giorni su questo dispositivo'),
       ),
       for (final row in rows)
         ListTile(

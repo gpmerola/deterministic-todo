@@ -599,11 +599,6 @@ class _TaskEditorState extends State<TaskEditor> {
                     icon: const Icon(Icons.delete_outline),
                     label: const Text('Cestino'),
                   ),
-                  if (!widget.embedded)
-                    TextButton(
-                      onPressed: _closeWithDraft,
-                      child: const Text('Chiudi'),
-                    ),
                   FilledButton.icon(
                     key: const ValueKey('task-editor-save'),
                     onPressed: saving ? null : _commit,
@@ -739,7 +734,7 @@ class _TaskEditorState extends State<TaskEditor> {
             IconButton(
               tooltip: 'Chiudi',
               visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.pop(context),
+              onPressed: saving ? null : _closeWithDraft,
               icon: const Icon(Icons.keyboard_arrow_down),
             ),
         ],

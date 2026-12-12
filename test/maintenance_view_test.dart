@@ -6,36 +6,81 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('one page holds undated tasks and history; no sync, two tabs', (
+  testWidgets('Settings separates history, backup and advanced tools', (
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = TaskRepository(db, deviceId: 'synthetic');
-    await repository.create('Fixture senza data');
     await tester.pumpWidget(
       MaterialApp(
-        home: MaintenanceView(
-          repository: repository,
-          // Asked for a tab that is not offered: opens the first one.
-          initial: MaintenanceTab.sync,
+        home: Scaffold(
+          body: SettingsView(
+            repository: repository,
+            checkForUpdates: () async {},
+            showCompleted: () {},
+            dailyStepGoal: 5000,
+            onDailyStepGoalChanged: (_) async {},
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Manutenzione'), findsOneWidget);
-    expect(find.byKey(const ValueKey('maintenance-tab-sync')), findsNothing);
-    expect(find.text('Fixture senza data'), findsOneWidget);
-    expect(find.text('1 senza data'), findsOneWidget);
-    // Embedded: the sheet's own title and close button are gone.
-    expect(find.byTooltip('Chiudi'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('maintenance-tab-history')));
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Manutenzione'), findsNothing);
+    await tester.tap(find.text('Storico'));
     await tester.pumpAndSettle();
     expect(find.text('Ultimi 90 giorni su questo dispositivo'), findsOneWidget);
     expect(find.byTooltip('Esporta storico'), findsOneWidget);
-    // One bar only: the history does not bring its own.
-    expect(find.byType(AppBar), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Backup'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Backup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Esporta CSV'), findsOneWidget);
+    expect(find.text('Salute dati'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Avanzate'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avanzate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salute dati'), findsOneWidget);
+    expect(find.text('Problemi di sincronizzazione'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Controlla aggiornamenti'), 200);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Controlla aggiornamenti')).dy,
+      greaterThan(
+        tester.getTopLeft(find.text('Cancella tutti i dati locali')).dy,
+      ),
+    );
     await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('only close action preserves the unsaved draft', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = TaskRepository(db, deviceId: 'synthetic');
+    await repository.create('Originale');
+    await tester.pumpWidget(TodoApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Originale'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chiudi'), findsNothing);
+    final title = find.byKey(const ValueKey('task-editor-title'));
+    await tester.enterText(title, 'Bozza sintetica');
+    await tester.tap(find.byTooltip('Chiudi'));
+    await tester.pumpAndSettle();
+    expect((await db.select(db.tasks).getSingle()).title, 'Originale');
+    await tester.tap(find.text('Originale'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(title).controller!.text, 'Bozza sintetica');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }

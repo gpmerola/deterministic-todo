@@ -1,25 +1,25 @@
 # Stato corrente
 
-Aggiornato il 10 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
 ## In verifica il 12 dicembre 2026
 
-2.154.0 (370, Todo Test 2370), Cerca → Link per servizio. Test mirati con
-SQLite in memoria e widget su dati sintetici. Restano il collaudo sul Galaxy
-e la verifica della persistenza Web dopo ricarica HTTPS.
+2.155.0 (371, Todo Test 2371), semplificazione di Impostazioni, ricerca,
+editor e progetti. Restano il collaudo fisico sul Galaxy e la persistenza
+Web dopo ricarica HTTPS.
 
 ## Versioni distribuite
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.149.0, build 365 | pubblicata il 10 dicembre 2026 da `main` (merge `a7a9779`, PR 30 e 29) su conferma `PUBBLICA` dell'utente |
-| Todo Test (`.dev`) | 2362 | ultima pubblicata sul manifest rolling (la 2363 è stata installata solo via ADB) |
+| Stabile (Web e APK diretti) | 2.154.0, build 370 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/48967863442) il 12 dicembre 2026 da `main` (merge `a674a10`, PR 34) |
+| Todo Test (`.dev`) | 2370 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/48966926816) il 12 dicembre 2026 |
 | Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
-Release
+Verifiche precedenti sulla build 365. Release
 [48446993503](https://github.com/gpmerola/deterministic-todo/actions/runs/48446993503)
 verde in ogni job (prepare, verify, android-tests, build-web, build-android,
 deploy-web, publish-android, verify-release-parity). `release-info.json` e

@@ -34,7 +34,7 @@ anche che la chiave Keystore funziona con TLS 1.3 verso il box.
 
 Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.
 
-- [ ] Sul Galaxy e sul Web convertire con **Sposta in Inbox** il vecchio
+- [ ] Sul Galaxy e sul Web convertire con **Elimina → Sposta in Inbox ed elimina** il vecchio
   progetto "Inbox", dopo aver aggiornato e ricaricato entrambi i client.
 - [ ] «Tutta la serie» dall'app su un calendario Google reale: provata solo su
   emulatore.
@@ -42,7 +42,7 @@ Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.
   persistenza dopo chiusura completa di Chrome (sul profilo di prova si perde
   solo un completamento chiuso entro circa 12–60 ms,
   [esiti](docs/diagnostics/2026-10-13-web-persistence.md)); import/export
-  JSON con fixture sintetica; rimozione dalla scheda **Manutenzione → Senza data** e
+  JSON con fixture sintetica; rimozione dalla scheda **Attività → Senza data** e
   **Svuota cestino** con dati esclusivamente di prova e autorizzazione
   specifica per la cancellazione permanente.
 

@@ -193,8 +193,8 @@ extension _ShellLayout on _TaskShellState {
                                   }),
                                 ),
                               IconButton(
-                                tooltip: 'Comando universale',
-                                onPressed: _showUniversalCommand,
+                                tooltip: 'Cerca',
+                                onPressed: _showSearch,
                                 icon: const Icon(Icons.search_rounded),
                               ),
                               IconButton(

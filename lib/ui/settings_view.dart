@@ -353,210 +353,296 @@ class SettingsView extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-    children: [
-      // Build 306: grouped by subject, maintenance last and folded.
-      SyncAccountCard(
-        client: syncClient,
-        syncService: syncService,
-        onDetails: syncService == null ? null : () => _showHealth(context),
-      ),
-      FutureBuilder<PackageInfo>(
-        future: appPackageInfo(),
-        builder: (context, snapshot) => ListTile(
-          leading: const Icon(Icons.system_update_outlined),
-          title: const Text('Controlla aggiornamenti'),
-          subtitle: Text(
-            snapshot.hasData
-                ? 'Versione ${snapshot.requireData.version} '
-                      '(${snapshot.requireData.buildNumber})'
-                : 'Verifica la release pubblica più recente',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: checkForUpdates,
-        ),
-      ),
-      const SettingsHeading('Attività'),
-      ListTile(
-        leading: const Icon(Icons.check_circle_outline),
-        title: const Text('Attività completate'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: showCompleted,
-      ),
-      ListTile(
-        key: const ValueKey('settings-maintenance'),
-        leading: const Icon(Icons.build_outlined),
-        title: const Text('Manutenzione'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MaintenanceView(
-              repository: repository,
-              syncService: syncService,
-            ),
-          ),
-        ),
-      ),
-      ListTile(
-        leading: const Icon(Icons.delete_outline),
-        title: const Text('Cestino'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          sheetAnimationStyle: const AnimationStyle(
-            duration: Duration.zero,
-            reverseDuration: Duration.zero,
-          ),
-          builder: (_) =>
-              TrashView(repository: repository, syncService: syncService),
-        ),
-      ),
-      const SettingsHeading('Strumenti'),
-      if (sembleAvailable) ...[
-        // Android (build 285) and browser (build 326), like the Calendar
-        // layer it feeds; the key never leaves the device that saved it.
-        if (sembleAvailable)
-          ListTile(
-            key: const ValueKey('settings-semble'),
-            leading: const Icon(Icons.event_available_outlined),
-            title: const Text('Semble'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SembleSettingsView(
-                  settings: SembleSettings(),
-                  layer: SembleLayer.shared,
-                  hideAdmin: agendaService == null
-                      ? null
-                      : () async =>
-                            (await agendaService!().filter()).hideSembleAdmin,
-                  setHideAdmin: agendaService == null
-                      ? null
-                      : (hide) async {
-                          final service = agendaService!();
-                          await service.saveFilter(
-                            (await service.filter()).withSembleAdmin(hide),
-                          );
-                        },
-                ),
-              ),
-            ),
-          ),
-        if (earnings != null)
-          ListTile(
-            key: const ValueKey('settings-private-earnings'),
-            leading: const Icon(Icons.calculate_outlined),
-            title: const Text('Stima lavoro privato'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              showDragHandle: true,
-              builder: (_) => PrivateEarningsSheet(service: earnings!),
-            ),
-          ),
-      ],
-      ListTile(
-        leading: const Icon(Icons.track_changes_outlined),
-        title: const Text('Obiettivo passi'),
-        subtitle: Text(
-          '${NumberFormat.decimalPattern('it').format(dailyStepGoal)} passi al giorno',
-        ),
-        trailing: const Icon(Icons.edit_outlined),
-        onTap: () => _editDailyStepGoal(context),
-      ),
-      const SizedBox(height: 12),
-      // Rarely used tools and maintenance, folded (build 342).
-      ExpansionTile(
-        leading: const Icon(Icons.storage_outlined),
-        title: const Text('Dati e manutenzione'),
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 720),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          ListTile(
-            leading: const Icon(Icons.health_and_safety_outlined),
-            title: const Text('Salute dati'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showHealth(context),
+          _SettingsGroup(
+            'Account',
+            children: [
+              SyncAccountCard(
+                client: syncClient,
+                syncService: syncService,
+                onDetails: syncService == null
+                    ? null
+                    : () => _showHealth(context),
+              ),
+            ],
           ),
-          // Android only: the key lives in the Android Keystore.
-          if (isAndroidPlatform)
-            ListTile(
-              key: const ValueKey('settings-ai'),
-              leading: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('Assistente AI'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => AiSettingsView(settings: AiSettings()),
+          _SettingsGroup(
+            'Attività',
+            children: [
+              ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: const Text('Attività completate'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: showCompleted,
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.event_busy_outlined),
+                title: const Text('Senza data'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  showDragHandle: true,
+                  builder: (_) => UndatedTasksView(
+                    repository: repository,
+                    syncService: syncService,
+                  ),
                 ),
               ),
-            ),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: const Text('Esporta backup'),
-            onTap: () => _export(context, true),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text('Storico'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ActivityHistoryView(repository: repository),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('Cestino'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  showDragHandle: true,
+                  sheetAnimationStyle: const AnimationStyle(
+                    duration: Duration.zero,
+                    reverseDuration: Duration.zero,
+                  ),
+                  builder: (_) => TrashView(
+                    repository: repository,
+                    syncService: syncService,
+                  ),
+                ),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.table_view_outlined),
-            title: const Text('Esporta CSV'),
-            onTap: () => _export(context, false),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_upload_outlined),
-            title: const Text('Importa backup'),
-            onTap: () => _import(context),
-          ),
-          if (autoBackup != null)
-            ListTile(
-              leading: const Icon(Icons.enhanced_encryption_outlined),
-              title: const Text('Backup automatici'),
-              onTap: () => _showAutoBackups(context, autoBackup!),
+          if (sembleAvailable)
+            _SettingsGroup(
+              'Lavoro',
+              children: [
+                ListTile(
+                  key: const ValueKey('settings-semble'),
+                  leading: const Icon(Icons.event_available_outlined),
+                  title: const Text('Semble'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SembleSettingsView(
+                        settings: SembleSettings(),
+                        layer: SembleLayer.shared,
+                        hideAdmin: agendaService == null
+                            ? null
+                            : () async => (await agendaService!().filter())
+                                  .hideSembleAdmin,
+                        setHideAdmin: agendaService == null
+                            ? null
+                            : (hide) async {
+                                final service = agendaService!();
+                                await service.saveFilter(
+                                  (await service.filter()).withSembleAdmin(
+                                    hide,
+                                  ),
+                                );
+                              },
+                      ),
+                    ),
+                  ),
+                ),
+                if (earnings != null)
+                  ListTile(
+                    key: const ValueKey('settings-private-earnings'),
+                    leading: const Icon(Icons.calculate_outlined),
+                    title: const Text('Stima lavoro privato'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      showDragHandle: true,
+                      builder: (_) => PrivateEarningsSheet(service: earnings!),
+                    ),
+                  ),
+              ],
             ),
-          if (cloudBackup != null)
-            ListTile(
-              key: const ValueKey('cloud-backups'),
-              leading: const Icon(Icons.cloud_sync_outlined),
-              title: const Text('Backup nel cloud'),
-              onTap: () => _showCloudBackups(context, cloudBackup!),
-            ),
-          ListTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: const Text('Esporta diagnostica'),
-            onTap: () => _exportDiagnostics(context),
+          _SettingsGroup(
+            'Movimento',
+            children: [
+              ListTile(
+                leading: const Icon(Icons.track_changes_outlined),
+                title: const Text('Obiettivo passi'),
+                subtitle: Text(
+                  '${NumberFormat.decimalPattern('it').format(dailyStepGoal)} passi al giorno',
+                ),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _editDailyStepGoal(context),
+              ),
+            ],
           ),
-          ListTile(
-            leading: Icon(
-              Icons.delete_forever_outlined,
-              color: Theme.of(context).colorScheme.error,
+          _SettingsGroup(
+            'Backup',
+            icon: Icons.backup_outlined,
+            children: [
+              if (autoBackup != null)
+                ListTile(
+                  leading: const Icon(Icons.enhanced_encryption_outlined),
+                  title: const Text('Backup automatici'),
+                  onTap: () => _showAutoBackups(context, autoBackup!),
+                ),
+              if (cloudBackup != null)
+                ListTile(
+                  key: const ValueKey('cloud-backups'),
+                  leading: const Icon(Icons.cloud_sync_outlined),
+                  title: const Text('Backup nel cloud'),
+                  onTap: () => _showCloudBackups(context, cloudBackup!),
+                ),
+              ListTile(
+                leading: const Icon(Icons.file_download_outlined),
+                title: const Text('Esporta backup'),
+                onTap: () => _export(context, true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.table_view_outlined),
+                title: const Text('Esporta CSV'),
+                onTap: () => _export(context, false),
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_upload_outlined),
+                title: const Text('Importa backup'),
+                onTap: () => _import(context),
+              ),
+            ],
+          ),
+          _SettingsGroup(
+            'Avanzate',
+            icon: Icons.tune,
+            children: [
+              if (syncService case final service?)
+                ListTile(
+                  leading: const Icon(Icons.sync_problem_outlined),
+                  title: const Text('Problemi di sincronizzazione'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SyncIssuesView(
+                        repository: repository,
+                        service: service,
+                      ),
+                    ),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.health_and_safety_outlined),
+                title: const Text('Salute dati'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showHealth(context),
+              ),
+              // Android only: the key lives in the Android Keystore.
+              if (isAndroidPlatform)
+                ListTile(
+                  key: const ValueKey('settings-ai'),
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: const Text('Assistente AI'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AiSettingsView(settings: AiSettings()),
+                    ),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.bug_report_outlined),
+                title: const Text('Esporta diagnostica'),
+                onTap: () => _exportDiagnostics(context),
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: const Text('Cancella tutti i dati locali'),
+                onTap: () => _resetLocalData(context),
+              ),
+            ],
+          ),
+          FutureBuilder<PackageInfo>(
+            future: appPackageInfo(),
+            builder: (context, snapshot) => ListTile(
+              leading: const Icon(Icons.system_update_outlined),
+              title: const Text('Controlla aggiornamenti'),
+              subtitle: Text(
+                snapshot.hasData
+                    ? 'Versione ${snapshot.requireData.version} '
+                          '(${snapshot.requireData.buildNumber})'
+                    : 'Verifica la release pubblica più recente',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: checkForUpdates,
             ),
-            title: const Text('Cancella tutti i dati locali'),
-            onTap: () => _resetLocalData(context),
           ),
         ],
       ),
-    ],
+    ),
   );
 }
 
-/// Section title in Settings (build 306).
-class SettingsHeading extends StatelessWidget {
-  const SettingsHeading(this.text, {super.key});
-
-  final String text;
+/// Frequent actions are visible. Groups with an icon expand on demand.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup(this.title, {required this.children, this.icon});
+  final String title;
+  final List<Widget> children;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final heading = Text(
+      title,
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: colors.primary,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: colors.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(18),
+        child: ListTileTheme.merge(
+          iconColor: colors.onSurfaceVariant,
+          minLeadingWidth: 24,
+          child: icon == null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Semantics(header: true, child: heading),
+                    ),
+                    ...children,
+                  ],
+                )
+              : ExpansionTile(
+                  key: PageStorageKey(title),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  leading: Icon(icon, color: colors.primary),
+                  title: heading,
+                  children: children,
+                ),
         ),
       ),
     );

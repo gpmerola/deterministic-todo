@@ -11,14 +11,10 @@ class SyncIssuesView extends StatefulWidget {
   const SyncIssuesView({
     required this.repository,
     required this.service,
-    this.embedded = false,
     super.key,
   });
   final TaskRepository repository;
   final SyncService service;
-
-  /// Inside Manutenzione: the page already has its bar.
-  final bool embedded;
 
   @override
   State<SyncIssuesView> createState() => _SyncIssuesViewState();
@@ -36,12 +32,10 @@ class _SyncIssuesViewState extends State<SyncIssuesView> {
   });
 
   @override
-  Widget build(BuildContext context) => widget.embedded
-      ? _body()
-      : Scaffold(
-          appBar: AppBar(title: const Text('Sincronizzazione')),
-          body: _body(),
-        );
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Sincronizzazione')),
+    body: _body(),
+  );
 
   Widget _body() => StreamBuilder<List<QueryRow>>(
     key: ValueKey(offset),

@@ -43,9 +43,18 @@ dati del sito se vuoi conservare la copia offline.
 Per togliere la pianificazione, apri l’attività, premi **Senza data** (oppure la
 **X** accanto alla data) e **Salva**: un’attività di progetto rimane nel
 progetto e non compare più in Oggi o Prossime. Le attività rimaste senza data
-e senza progetto si gestiscono da **Impostazioni → Manutenzione → Senza
+e senza progetto si gestiscono da **Impostazioni → Attività → Senza
 data**, una per volta o tutte insieme; la cancellazione viene sincronizzata e
 resta recuperabile dal Cestino finché questo non viene svuotato.
+
+## Impostazioni
+
+Account mostra lo stato della sincronizzazione. Attività raccoglie
+Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
+stima del lavoro privato dove disponibili. Movimento contiene l’obiettivo
+passi. Apri Backup per importare o esportare i dati e Avanzate per Salute
+dati, problemi di sincronizzazione, diagnostica, Assistente AI su Android
+e cancellazione locale. La versione e il controllo aggiornamenti sono in fondo.
 
 ## Attività
 
@@ -66,8 +75,8 @@ resta recuperabile dal Cestino finché questo non viene svuotato.
   richiede un gesto lungo da destra verso sinistra;
 - descrizioni e link leggibili senza URL estesi;
 - ricerca su attività, progetti e URL, con le attive per prime, fino a 100
-  risultati;
-- **Impostazioni → Manutenzione → Storico**: 90 giorni di revisioni locali,
+  risultati. La catena apre Link per servizio. Per creare usa il pulsante +;
+- **Impostazioni → Attività → Storico**: 90 giorni di revisioni locali,
   consultabili, esportabili e ripristinabili per singola attività;
 - «Salute dati» nelle Impostazioni: sync, outbox, backup, quantità locali e
   versione, senza contenuto delle attività.

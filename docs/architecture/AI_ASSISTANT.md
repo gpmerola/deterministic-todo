@@ -16,7 +16,7 @@ tag.
 
 Resta, per un uso futuro, l'infrastruttura:
 
-- la pagina **Impostazioni → Assistente AI** con fornitore, chiave, verifica
+- la pagina **Impostazioni → Avanzate → Assistente AI** con fornitore, chiave, verifica
   ed eliminazione (`lib/ui/ai_settings_view.dart`);
 - `AiSettings` e `AiClient` in `lib/services/ai_settings.dart`: una sola
   chiamata `completeJson(system, user)` verso DeepSeek

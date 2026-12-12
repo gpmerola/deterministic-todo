@@ -380,7 +380,6 @@ class _ProjectsViewState extends State<ProjectsView> {
           child: const Text('Sposta giù'),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'inbox', child: Text('Sposta in Inbox')),
         const PopupMenuItem(value: 'delete', child: Text('Elimina')),
       ],
     );
@@ -404,10 +403,6 @@ class _ProjectsViewState extends State<ProjectsView> {
       await repository.swapProjects(project, projects[index - 1]);
     } else if (action == 'down' && index < projects.length - 1) {
       await repository.swapProjects(project, projects[index + 1]);
-    } else if (action == 'inbox') {
-      if (!await _confirmMoveToInbox(project)) return;
-      await _moveToInbox(project);
-      return;
     } else if (action == 'delete') {
       // Archiving a project with open tasks used to orphan them (seen with
       // «Collaudo Web 250», build 265): they now go to Inbox first.
@@ -466,11 +461,9 @@ class _ProjectsViewState extends State<ProjectsView> {
         builder: (context) => AlertDialog(
           title: Text('Eliminare “${project.name}”?'),
           content: Text(
-            open == 1
-                ? 'Contiene 1 attività aperta: verrà spostata in Inbox, non '
-                      'cancellata. Puoi annullare subito dopo.'
-                : 'Contiene $open attività aperte: verranno spostate in '
-                      'Inbox, non cancellate. Puoi annullare subito dopo.',
+            'Il progetto contiene $open ${open == 1 ? "attività aperta" : "attività aperte"}. '
+            'Tutte le attività, anche quelle completate, perderanno progetto e sezione. '
+            'Le date restano invariate. Puoi annullare subito dopo.',
           ),
           actions: [
             TextButton(
@@ -481,31 +474,6 @@ class _ProjectsViewState extends State<ProjectsView> {
               key: const ValueKey('confirm-delete-project-with-tasks'),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Sposta in Inbox ed elimina'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
-  Future<bool> _confirmMoveToInbox(Project project) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Spostare “${project.name}” in Inbox?'),
-          content: const Text(
-            'Le attività diventeranno senza progetto: quelle senza data '
-            'compariranno in Oggi. Il progetto verrà archiviato; puoi '
-            'annullare subito dopo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annulla'),
-            ),
-            FilledButton(
-              key: const ValueKey('confirm-move-to-inbox'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sposta'),
             ),
           ],
         ),

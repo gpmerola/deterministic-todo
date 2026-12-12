@@ -39,7 +39,7 @@ extension _ShellContent on _TaskShellState {
             today: services.dayClock.today,
             onOpenTask: _openTaskById,
             onCreateTask: _createLinkedTask,
-            onSearch: _showUniversalCommand,
+            onSearch: _showSearch,
             onSettings: () => _navigateTo(AppSection.settings),
             onChanged: () {
               unawaited(services.agendaSync?.changed());

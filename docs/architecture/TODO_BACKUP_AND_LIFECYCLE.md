@@ -37,7 +37,7 @@ un nuovo elemento. Ripristinare un backup non ricollega account o calendari.
 
 ## Backup automatico cifrato (Android, build 255)
 
-Una volta attivato da Impostazioni → Dati e manutenzione → Backup automatici,
+Una volta attivato da Impostazioni → Backup → Backup automatici,
 il telefono salva ogni settimana una copia cifrata del backup JSON 2, senza
 altre azioni dell'utente. Il controllo avviene soltanto all'apertura e al
 ritorno in primo piano, dopo il lavoro di avvio esistente: nessun timer, job,
@@ -175,7 +175,7 @@ chiave andrebbe persa proprio insieme al telefono, rendendo il backup inutile
 per il caso per cui esiste. La protezione è la stessa delle attività
 sincronizzate: RLS per utente, TLS e cifratura a riposo di Supabase.
 
-**Ripristino.** Impostazioni → Dati e manutenzione → Backup nel cloud mostra
+**Ripristino.** Impostazioni → Backup → Backup nel cloud mostra
 l'ultima copia (data, dimensione, se viene da questo o da un altro
 dispositivo), «Ripristina l'ultima copia», le copie precedenti e «Crea ora».
 Da qualsiasi telefono Android collegato allo stesso account la copia scelta
