@@ -10,6 +10,7 @@ import '../domain/task.dart';
 import 'app_section.dart';
 import 'completion_hold.dart';
 import 'event_search_controller.dart';
+import 'link_inventory_view.dart';
 
 /// Universal command: search, `+` create, `>` open a view, `#` project.
 ///
@@ -50,6 +51,18 @@ class TaskSearchDelegate extends SearchDelegate<void> {
 
   @override
   List<Widget> buildActions(BuildContext context) => [
+    IconButton(
+      tooltip: 'Link per servizio',
+      icon: const Icon(Icons.link),
+      onPressed: () {
+        FocusScope.of(context).unfocus();
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => LinkInventoryView(repository),
+          ),
+        );
+      },
+    ),
     IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear)),
   ];
 

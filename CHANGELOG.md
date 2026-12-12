@@ -2,6 +2,19 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.154.0 (build 370) · Link per servizio
+
+Da Cerca, tocca la catena per contare i link web in titoli, note, nomi di
+progetti e sezioni, anche archiviati. Le attività completate si possono
+escludere. Il cestino è escluso. Ogni occorrenza conta separatamente.
+Tocca un servizio o cerca per nome, indirizzo, etichetta, attività o progetto.
+Tocca una riga per sostituire solo quel link. Il filtro resta attivo e i
+conteggi si aggiornano. Se il campo è cambiato occorre riaprire il link.
+
+L'inventario legge SQLite solo a schermata aperta e riconosce indirizzi
+HTTP, HTTPS e www. I servizi sconosciuti compaiono per dominio. Nessuna
+richiesta ai siti o risoluzione dei reindirizzamenti.
+
 ## 2.153.0 (build 369) · Ricette e document fee fuori dal Calendario
 
 - Le voci Semble «Repeat prescription» e «Document fee» (anche al plurale
