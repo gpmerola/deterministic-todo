@@ -1,6 +1,6 @@
 # Promemoria del Calendario Android
 
-Dalla build 245: **Calendario → ⋮ → Promemoria → Avvisa 30 minuti prima**.
+Dalla build 375 in **Impostazioni → Calendario → Promemoria → Avvisa 30 minuti prima**.
 Attivo al primo avvio; scelta locale salvata in SQLite
 `app_settings.agenda_reminders_enabled` (assente = true). Disattivare svuota
 la coda, annulla l'allarme e rimuove soltanto le notifiche del Calendario Todo.

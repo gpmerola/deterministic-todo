@@ -435,21 +435,9 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
       2,
       allDay.fold(0, (rows, list) => math.max(rows, list.length)),
     );
-    final last = dates.last;
-    final title =
-        '${DateFormat(widget.monday.month == last.month ? 'd' : 'd MMM', 'it').format(widget.monday.asLocalDate)}'
-        ' – ${DateFormat('d MMMM yyyy', 'it').format(last.asLocalDate)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-          child: Text(
-            title,
-            key: const ValueKey('agenda-week-range'),
-            style: theme.textTheme.titleSmall,
-          ),
-        ),
         ColoredBox(
           color: agendaDateHeaderFill(theme.colorScheme),
           child: Row(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
@@ -24,7 +25,6 @@ import 'agenda_event_flows.dart';
 import 'agenda_header.dart';
 import 'agenda_load_controller.dart';
 import 'agenda_month_jump.dart';
-import 'agenda_reminder_sheet.dart';
 import 'agenda_week_view.dart';
 import 'agenda_weeks_view.dart';
 
@@ -43,6 +43,7 @@ class AgendaView extends StatefulWidget {
     this.onSettings,
     this.onChanged,
     this.launch,
+    this.todayRequest = 0,
     super.key,
   });
 
@@ -68,6 +69,7 @@ class AgendaView extends StatefulWidget {
   final Future<void> Function(String title, CivilDate date, String notes)?
   onCreateTask;
   final CivilDate today;
+  final int todayRequest;
 
   @override
   State<AgendaView> createState() => _AgendaViewState();
@@ -92,11 +94,14 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
         !selectedDay.asLocalDate.isBefore(last.asLocalDate)) {
       selectedDay = first;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   AgendaViewMode mode = AgendaViewMode.fourWeeks;
 
-  /// Recognised device zone, always shown; null only if Android cannot tell.
+  /// Kept in the date picker and event details.
   String? zone;
 
   /// Bumped on every successful reload so month grids drop cached events.
@@ -136,6 +141,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   void didUpdateWidget(covariant AgendaView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.today != widget.today) unawaited(_load());
+    if (oldWidget.todayRequest != widget.todayRequest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _goTo(widget.today);
+      });
+    }
     if (oldWidget.launch != widget.launch) {
       oldWidget.launch?.removeListener(_launchRequested);
       widget.launch?.addListener(_launchRequested);
@@ -264,6 +274,11 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     try {
       final result = await loader.load(changed: changed);
       if (!mounted || generation != _generation) return;
+      if (zone != null && result.zone != null && zone != result.zone) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('Fuso orario cambiato: ${result.zone}')),
+        );
+      }
       setState(() {
         access = result.access;
         if (result.access == AgendaAccess.granted) {
@@ -501,30 +516,66 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     await _load();
   }
 
+  (PageController, int, CivilDate, int, int) get _grid => switch (mode) {
+    AgendaViewMode.week => (
+      weekPage,
+      AgendaWeekView.weeksBack,
+      mondayOf(widget.today),
+      7,
+      AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
+    ),
+    AgendaViewMode.threeDays => (
+      threeDaysPage,
+      AgendaWeekView.weeksBack,
+      widget.today,
+      3,
+      AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
+    ),
+    AgendaViewMode.twoWeeks || AgendaViewMode.fourWeeks => (
+      weeksPage,
+      AgendaWeeksView.pagesBack,
+      mondayOf(widget.today),
+      mode.gridWeeks * 7,
+      AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
+    ),
+  };
+  CivilDate _firstDay() {
+    final (controller, origin, base, length, _) = _grid;
+    final page = controller.hasClients ? controller.page?.round() : null;
+    return base.addDays(((page ?? controller.initialPage) - origin) * length);
+  }
+
+  void _goTo(CivilDate day) {
+    final (controller, origin, base, length, count) = _grid;
+    if (!controller.hasClients) return;
+    DateTime utc(CivilDate d) => DateTime.utc(d.year, d.month, d.day);
+    final index =
+        origin + (utc(day).difference(utc(base)).inDays / length).floor();
+    if (index < 0 || index >= count) return;
+    selectedDay = day;
+    controller.jumpToPage(index);
+  }
+
+  Future<void> _pickDate() async {
+    final (_, origin, base, length, count) = _grid;
+    final first = _firstDay();
+    final active =
+        selectedDay.compareTo(first) >= 0 &&
+        selectedDay.compareTo(first.addDays(length)) < 0;
+    final date = await showDatePicker(
+      context: context,
+      helpText: zone ?? 'Fuso non riconosciuto',
+      currentDate: widget.today.asLocalDate,
+      initialDate:
+          (active ? selectedDay : first.addDays(length ~/ 2)).asLocalDate,
+      firstDate: base.addDays(-origin * length).asLocalDate,
+      lastDate: base.addDays((count - origin) * length - 1).asLocalDate,
+    );
+    if (mounted && date != null) _goTo(CivilDate.fromDateTime(date));
+  }
+
   void _jumpMonth(int delta) {
-    final (controller, origin, base, pageDays, pageCount) = switch (mode) {
-      AgendaViewMode.week => (
-        weekPage,
-        AgendaWeekView.weeksBack,
-        mondayOf(widget.today),
-        7,
-        AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-      ),
-      AgendaViewMode.threeDays => (
-        threeDaysPage,
-        AgendaWeekView.weeksBack,
-        widget.today,
-        3,
-        AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-      ),
-      AgendaViewMode.twoWeeks || AgendaViewMode.fourWeeks => (
-        weeksPage,
-        AgendaWeeksView.pagesBack,
-        mondayOf(widget.today),
-        mode.gridWeeks * 7,
-        AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
-      ),
-    };
+    final (controller, origin, base, pageDays, pageCount) = _grid;
     if (!controller.hasClients) return;
     // A jump, not an animation: sliding across four weeks would load
     // every page in between.
@@ -660,25 +711,27 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       );
     }
     final colors = _colors;
-    final zoneText = [
-      zone == null
-          // Not yet known while the first load runs.
-          ? (loading ? 'Fuso…' : 'Fuso non riconosciuto')
-          : compactZoneLabel(zone!),
-      ?widget.service.mirrorLabel,
-    ].join(' · ');
+    final first = _firstDay();
+    final length = _grid.$4;
+    final last = first.addDays(length - 1);
+    final anchor = length <= 7 ? last : first.addDays(length ~/ 2);
+    final month = DateFormat('MMM yyyy', 'it').format(anchor.asLocalDate);
+    final detail = DateFormat('d MMM yyyy', 'it');
+    final mirror = widget.service.mirrorLabel;
+    final warnings = [
+      if (zone == null && !loading) 'Fuso non riconosciuto',
+      if (mirror != null && widget.service.mirrorNeedsAttention) mirror,
+    ];
     final backup = AgendaBackup.current;
     final header = AgendaHeader(
-      onReminders: isAndroidPlatform
-          ? () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              isScrollControlled: true,
-              builder: (_) => AgendaReminderSheet(
-                reminders: AgendaReminders(widget.service),
-              ),
-            )
-          : null,
+      period: month[0].toUpperCase() + month.substring(1),
+      periodDetails: [
+        '${detail.format(first.asLocalDate)} → ${detail.format(last.asLocalDate)}',
+        ?zone,
+        ?mirror,
+      ].join(' · '),
+      warning: warnings.isEmpty ? null : warnings.join(' · '),
+      onPickDate: _pickDate,
       backupPending: AgendaBackup.pending.value != null,
       onBackup: backup == null
           ? null
@@ -769,23 +822,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
             ],
           ),
         Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: RefreshIndicator(onRefresh: _load, child: body),
-              ),
-              // Grids have a period title on the left of their first
-              // row; the zone sits on its right, where there is room
-              // (in the header it was cut to "Londo…", build 217).
-              Positioned(
-                top: 1,
-                right: 12,
-                child: IgnorePointer(
-                  child: AgendaZoneLabel(text: zoneText, loading: loading),
-                ),
-              ),
-            ],
-          ),
+          child: RefreshIndicator(onRefresh: _load, child: body),
         ),
       ],
     );

@@ -402,62 +402,95 @@ class SettingsView extends StatelessWidget {
               ),
             ],
           ),
-          _SettingsGroup(
-            'Attività',
-            children: [
-              ListTile(
-                leading: const Icon(Icons.check_circle_outline),
-                title: const Text('Attività completate'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: showCompleted,
-              ),
+          StreamBuilder<({int trash, int undated})>(
+            stream: repository.watchSettingsCounts(),
+            builder: (context, snapshot) {
+              Widget counter(int count, String id) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (count > 0)
+                    Text('$count', key: ValueKey('settings-count-$id')),
+                  const Icon(Icons.chevron_right),
+                ],
+              );
+              return _SettingsGroup(
+                'Attività',
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.check_circle_outline),
+                    title: const Text('Attività completate'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: showCompleted,
+                  ),
 
-              ListTile(
-                leading: const Icon(Icons.event_busy_outlined),
-                title: const Text('Senza data'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  showDragHandle: true,
-                  builder: (_) => UndatedTasksView(
-                    repository: repository,
-                    syncService: syncService,
+                  ListTile(
+                    leading: const Icon(Icons.event_busy_outlined),
+                    title: const Text('Senza data'),
+                    trailing: counter(snapshot.data?.undated ?? 0, 'undated'),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      showDragHandle: true,
+                      builder: (_) => UndatedTasksView(
+                        repository: repository,
+                        syncService: syncService,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text('Storico'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ActivityHistoryView(repository: repository),
+                  ListTile(
+                    leading: const Icon(Icons.history),
+                    title: const Text('Storico'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ActivityHistoryView(repository: repository),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('Cestino'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  showDragHandle: true,
-                  sheetAnimationStyle: const AnimationStyle(
-                    duration: Duration.zero,
-                    reverseDuration: Duration.zero,
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: const Text('Cestino'),
+                    trailing: counter(snapshot.data?.trash ?? 0, 'trash'),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      showDragHandle: true,
+                      sheetAnimationStyle: const AnimationStyle(
+                        duration: Duration.zero,
+                        reverseDuration: Duration.zero,
+                      ),
+                      builder: (_) => TrashView(
+                        repository: repository,
+                        syncService: syncService,
+                      ),
+                    ),
                   ),
-                  builder: (_) => TrashView(
-                    repository: repository,
-                    syncService: syncService,
-                  ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           ),
+          if (isAndroidPlatform && agendaService != null)
+            _SettingsGroup(
+              'Calendario',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: const Text('Promemoria'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (_) => AgendaReminderSheet(
+                      reminders: AgendaReminders(agendaService!()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           if (sembleAvailable)
             _SettingsGroup(
               'Lavoro',
@@ -507,7 +540,7 @@ class SettingsView extends StatelessWidget {
               ],
             ),
           _SettingsGroup(
-            'Movimento',
+            '',
             children: [
               ListTile(
                 leading: const Icon(Icons.track_changes_outlined),
@@ -704,10 +737,11 @@ class _SettingsGroup extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Semantics(header: true, child: heading),
-                    ),
+                    if (title.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Semantics(header: true, child: heading),
+                      ),
                     ...children,
                   ],
                 )

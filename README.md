@@ -54,8 +54,8 @@ la versione installata. Se la verifica fallisce, tocca di nuovo per riprovare.
 
 Account mostra lo stato della sincronizzazione. Attività raccoglie
 Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
-stima del lavoro privato dove disponibili. Movimento contiene l’obiettivo
-passi. In Backup → Backup automatici puoi consultare le copie del telefono
+stima del lavoro privato dove disponibili. Obiettivo passi ha una voce autonoma.
+Senza data e Cestino mostrano il numero di elementi solo se positivo. In Backup → Backup automatici puoi consultare le copie del telefono
 e quelle nel cloud, se disponibili. Avanzate → Diagnostica riunisce
 Salute dati, problemi di sincronizzazione ed esportazione. Avanzate contiene
 anche Chiavi API AI su Android e la cancellazione locale.
@@ -67,7 +67,8 @@ In Progetti usa il + in alto per creare un progetto e quello accanto alla
 sezione per aggiungere un’attività. Il nome del progetto aperto è nella
 barra in alto. Il + flottante aggiunge un’attività al progetto senza sezione. Trascina la maniglia per riordinare
 progetti e sezioni. Prossime raggruppa i giorni vuoti consecutivi in una
-riga espandibile. Nell’editor tocca il nome del progetto per cambiare
+riga espandibile. Scorrendo in fondo carichi altri 30 giorni, fino a 180.
+Usa «Vai a data» per cambiare il punto di partenza. Nell’editor tocca il nome del progetto per cambiare
 assegnazione, la catena per inserire un link o la matita per modificare una
 nota con link. Il Cestino si trova nel menu ⋮.
 
@@ -124,7 +125,10 @@ Google e gli account Microsoft 365 configurati nelle app di sistema. Todo non
 autentica nessun account. Viste: 4 settimane (predefinita), 2 settimane,
 settimana e 3 giorni; toccando un giorno si apre la sua giornata. L'ultima
 vista scelta viene ricordata; i filtri («Altro → Calendari e filtri») sono
-espliciti e azzerabili.
+raggruppati per account richiudibile. Puoi azzerarli quando sono attivi.
+Tocca il mese per scegliere la data e vedere il fuso. Tocca di nuovo
+Calendario per tornare a oggi. L’ingranaggio apre le Impostazioni.
+Nel menu dell’evento, «Crea attività collegata» offre Preparare e Follow-up.
 
 - Nella scheda di un evento restano in vista Partecipa, Modifica ed Elimina;
   nel nuovo evento calendario, ripetizione, fuso, luogo e note sono sotto
@@ -136,7 +140,7 @@ espliciti e azzerabili.
 - Una copia «solo in Todo» è indipendente dall'originale, che viene nascosto
   soltanto in Todo; gli eventi nascosti restano ripristinabili da «Calendari
   e filtri».
-- **⋮ → Promemoria**: avviso locale 30 minuti prima degli eventi con orario,
+- **Impostazioni → Calendario → Promemoria**: avviso locale 30 minuti prima degli eventi con orario,
   attivo per default ([dettagli](docs/architecture/PROMEMORIA_CALENDARIO.md)).
 - **Impostazioni → Avanzate → Aggiungi alla schermata Home** crea un'icona che apre direttamente il
   Calendario.

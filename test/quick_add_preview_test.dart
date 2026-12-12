@@ -31,6 +31,16 @@ void main() {
       final field = find.byKey(const ValueKey('mobile-quick-add-field'));
       final submit = find.byKey(const ValueKey('mobile-quick-add-submit'));
       expect(tester.widget<IconButton>(submit).onPressed, isNull);
+      expect(
+        (tester
+                    .widget<PopupMenuButton<int>>(
+                      find.byKey(const ValueKey('mobile-quick-add-priority')),
+                    )
+                    .icon!
+                as Icon)
+            .color,
+        Colors.grey,
+      );
       await tester.enterText(field, 'Leggi');
       await tester.pump();
       expect(

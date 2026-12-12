@@ -79,6 +79,7 @@ import 'ui/views/agenda_backup_sheet.dart';
 import 'ui/views/agenda_colors.dart';
 import 'ui/views/agenda_day_view.dart';
 import 'ui/views/agenda_event_flows.dart';
+import 'ui/views/agenda_reminder_sheet.dart';
 import 'ui/views/agenda_view.dart';
 import 'ui/views/empty_view_label.dart';
 import 'ui/views/projects_view.dart';
@@ -142,6 +143,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   final updates = AppUpdateFlow();
 
   /// Event or day a conflict notification asked the Calendar to open.
+  int _calendarTodayRequest = 0;
   final calendarLaunch = ValueNotifier<CalendarLaunch?>(null);
   Stream<List<Task>> _visibleTasks() {
     final today = services.dayClock.today;
@@ -559,7 +561,12 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   bool get _canExitFromBack => navigation.canExit;
 
   Future<void> _navigateTo(AppSection destination) async {
-    if (destination == navigation.section) return;
+    if (destination == navigation.section) {
+      if (destination == AppSection.agenda) {
+        setState(() => _calendarTodayRequest++);
+      }
+      return;
+    }
     if (!await _closeDesktopEditor() || !mounted) return;
     final elapsed = Stopwatch()..start();
     setState(() => navigation.navigateTo(destination));
