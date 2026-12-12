@@ -396,6 +396,7 @@ void main() {
       expect((await service.filter()).hideHolidays, true);
       expect(find.text('Azzera filtri'), findsNothing);
       await tester.ensureVisible(find.text('Synthetic'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Synthetic'));
       await tester.pumpAndSettle();
       expect(find.text('Test'), findsNothing);
