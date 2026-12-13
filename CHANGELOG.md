@@ -2,6 +2,27 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.163.0 (build 381) · Rifiniture dopo la 380
+
+Nei risultati della ricerca compaiono pallino e nome del progetto. In Link
+per servizio, la pressione lunga su una riga raggruppata elenca dove si
+trova l'indirizzo. Editor e scheda degli eventi, ricerca degli eventi,
+Semble, stima del lavoro privato, Storico e Diagnostica usano le stesse
+date del resto dell'app, con l'anno solo se diverso da quello corrente.
+In cima alle Impostazioni «Controlla aggiornamenti» è una riga sottile
+finché non c'è nulla da segnalare. In Diagnostica la scheda Problemi sync
+compare solo quando ci sono problemi.
+
+Codice. Le Impostazioni sono divise in `settings_view.dart`,
+`settings_backup.dart`, `settings_diagnostics.dart` e
+`settings_widgets.dart`. Le preferenze solo locali passano da
+`LocalSettings` (`lib/data/local_settings.dart`); quelle condivise restano
+in `SyncedSettings`. Rimosse due funzioni Semble usate solo dai test
+(`sembleOutcomeFor`, `sembleBlockReady`). Il test di leggerezza misura
+anche l'apertura di Prossime e Progetti (al massimo 10 letture, misurate
+1 e 4) e l'assenza di letture a riposo. I colori dell'anello passi sono in
+`AppColors`.
+
 ## 2.162.0 (build 380) · Interfaccia più semplice e codice più ordinato
 
 Oggi, Prossime e attività. Le date omettono l'anno corrente e usano Oggi,

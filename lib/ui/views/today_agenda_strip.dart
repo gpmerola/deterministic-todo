@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/clock.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/error_reporting.dart';
+import '../display_dates.dart';
 
 /// Top of Today: up to two appointments on compact one-line rows; what
 /// does not fit becomes "+N" and an all-day count on the right (build 315).
@@ -128,7 +128,6 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
     ];
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final clock = DateFormat.Hm('it');
     final shown = upcoming.take(TodayAgendaStrip.maxRows).toList();
     final more = upcoming.length - shown.length;
     // Nothing left today: no row at all (build 349), the tasks move up. An
@@ -186,7 +185,7 @@ class _TodayAgendaStripState extends State<TodayAgendaStrip>
                 SizedBox(
                   width: MediaQuery.textScalerOf(context).scale(40),
                   child: Text(
-                    clock.format(entry.start),
+                    clockLabel(entry.start),
                     // Never wraps: a second line would double the row.
                     maxLines: 1,
                     softWrap: false,

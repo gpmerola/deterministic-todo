@@ -81,6 +81,22 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
     expect(counter.selects, 0, reason: 'no polling while idle');
+    // Build 381: opening Prossime and Progetti has its own budget too. The
+    // Calendar tab exists only on Android, where its reads go to the system
+    // calendar, not SQLite.
+    for (final (tab, budget) in [
+      ('Prossime', _tabSelectBudget),
+      ('Progetti', _tabSelectBudget),
+    ]) {
+      counter.selects = 0;
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      expect(counter.selects, lessThanOrEqualTo(budget), reason: tab);
+      counter.selects = 0;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(counter.selects, 0, reason: '$tab idle');
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
     await db.close();
@@ -92,3 +108,4 @@ void main() {
 /// CHANGELOG.
 const _startupSelectBudget = 15; // 7 measured
 const _startupWriteBudget = 4; // 2 measured
+const _tabSelectBudget = 10; // Prossime 1, Progetti 4 measured

@@ -17,6 +17,7 @@ import 'data/diagnostic_queries.dart';
 import 'data/editor_drafts.dart';
 import 'data/local/database.dart';
 import 'data/local/integrity_check.dart';
+import 'data/local_settings.dart';
 import 'data/sync/server_migrations.dart';
 import 'data/sync/sync_service.dart';
 import 'data/task_repository.dart';
@@ -94,7 +95,10 @@ import 'ui/views/upcoming_view.dart';
 export 'ui/shell/sync_lifecycle.dart';
 
 part 'ui/data_health_view.dart';
+part 'ui/settings_backup.dart';
+part 'ui/settings_diagnostics.dart';
 part 'ui/settings_view.dart';
+part 'ui/settings_widgets.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
 part 'ui/shell/shell_content.dart';
@@ -396,13 +400,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<void> _savePreference(String key, String value) => services
-      .repository
-      .db
-      .into(services.repository.db.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: key, value: value),
-      );
+  Future<void> _savePreference(String key, String value) =>
+      LocalSettings(services.repository.db).write(key, value);
 
   @override
   Widget build(BuildContext context) => _buildShell(context);

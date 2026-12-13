@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
@@ -38,7 +37,7 @@ class CalendarVisitGroup extends StatelessWidget {
                 '${item.entries.length} visite',
                 style: Theme.of(sheetContext).textTheme.titleLarge,
               ),
-              Text(DateFormat('EEEE d MMMM', 'it').format(item.first.start)),
+              Text(longDayOfLabel(item.first.start)),
               Expanded(
                 child: ListView.builder(
                   itemCount: item.entries.length,

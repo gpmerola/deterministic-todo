@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../../../domain/clock.dart';
 import '../../../domain/task.dart';
+import '../../../ui/display_dates.dart';
 import '../domain/semble_availability.dart' show SembleRule;
 import '../domain/semble_time.dart' show londonWallClock;
 import '../services/semble_service.dart';
@@ -665,20 +665,19 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
 
   String _summary() {
     final layer = widget.layer;
-    final day = DateFormat('d MMM', 'it');
-    final time = DateFormat.Hm('it');
-    String when(DateTime at) => '${day.format(at)} alle ${time.format(at)}';
+    String when(DateTime at) =>
+        '${formatInstant(at, 'd MMM', yearSuffix: ' y')} alle ${clockLabel(at)}';
     final parts = <String>[
       if (layer.failure case final failure? when failure != SembleFailure.noKey)
         SembleException(failure).message,
     ];
     if (layer.first case final first? when layer.last != null) {
       final rules =
-          '${layer.ruleCount} regole, dal ${day.format(first.asLocalDate)} '
-          'al ${day.format(layer.last!.asLocalDate)}';
+          '${layer.ruleCount} regole, dal ${shortDayLabel(first)} '
+          'al ${shortDayLabel(layer.last!)}';
       final saved = layer.rulesSavedAt;
       parts.add(switch ((layer.rulesFromCache, saved)) {
-        (false, final at?) => '$rules · lette alle ${time.format(at)}',
+        (false, final at?) => '$rules · lette alle ${clockLabel(at)}',
         (true, final at?) => '$rules · ultima lettura il ${when(at)}',
         _ => '$rules · da una lettura precedente',
       });
@@ -690,7 +689,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
         parts.add('$count prenotazioni tue nelle prossime 4 settimane');
       case SembleBookingsSource.ical when bookingsAt != null:
         parts.add(
-          '$count visite dal link iCal, lette alle ${time.format(bookingsAt)}',
+          '$count visite dal link iCal, lette alle ${clockLabel(bookingsAt)}',
         );
       case SembleBookingsSource.google:
         parts.add(
@@ -763,32 +762,29 @@ final class _SembleSingle {
     final end = at(lastDay, rule.endMinute);
     final dayStart = at(rule.startDate, rule.startMinute);
     final dayEnd = at(rule.startDate, rule.endMinute);
-    final days = DateFormat('EEE d MMM', 'it');
-    final time = DateFormat.Hm('it');
     final range = lastDay == rule.startDate
-        ? days.format(start)
-        : '${days.format(start)} – ${days.format(end)}';
+        ? dayOfLabel(start)
+        : '${dayOfLabel(start)} – ${dayOfLabel(end)}';
     return _SembleSingle(
       id: rule.id,
       available: !rule.unavailability,
       start: start,
       end: end,
-      label: '$range · ${time.format(dayStart)}–${time.format(dayEnd)}',
+      label: '$range · ${clockLabel(dayStart)}–${clockLabel(dayEnd)}',
       london: '${_hm(rule.startMinute)}–${_hm(rule.endMinute)}',
       fromTodo: fromTodo,
     );
   }
 
   factory _SembleSingle.fromTodo(SembleTodoBlock block) {
-    final time = DateFormat.Hm('it');
     return _SembleSingle(
       id: block.id,
       available: block.available,
       start: block.start,
       end: block.end,
       label:
-          '${DateFormat('EEE d MMM', 'it').format(block.start)} · '
-          '${time.format(block.start)}–${time.format(block.end)}',
+          '${dayOfLabel(block.start)} · '
+          '${clockLabel(block.start)}–${clockLabel(block.end)}',
       london: '${block.startTime}–${block.endTime}',
       fromTodo: true,
     );

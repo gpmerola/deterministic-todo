@@ -11,6 +11,12 @@ abstract final class AppColors {
   /// build 217 the brand red was the primary colour too, so confirmations,
   /// links and plain buttons looked like errors (UI review, 5 October 2026).
   static const accentSeed = Color(0xff3b6fb6);
+
+  /// The step ring once the daily goal is reached (build 381: moved here
+  /// from the indicator): ring, the darker number on light themes, glow.
+  static const stepGoalRing = Color(0xffffa000);
+  static const stepGoalText = Color(0xffb86e00);
+  static const stepGoalGlow = Color(0xffffc107);
 }
 
 abstract final class AppRadius {

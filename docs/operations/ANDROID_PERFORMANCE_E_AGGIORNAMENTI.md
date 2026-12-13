@@ -46,7 +46,9 @@ Dalla build 380 lo stesso budget vale per l'APK di Todo Test, sia in
 `publish-todo-test-fast.yml` sia in `make todo-test` sul Mac.
 `test/startup_budget_test.dart` apre l'app su Oggi con 200 attività e
 limita le letture SQLite all'avvio (15, misurate 7) e le scritture (4,
-misurate 2); un minuto a riposo non deve produrre alcuna lettura. Alzare un
+misurate 2); un minuto a riposo non deve produrre alcuna lettura. Dalla build 381
+lo stesso test apre Prossime e Progetti (al massimo 10 letture, misurate 1
+e 4) e verifica anche lì un minuto senza letture. Alzare un
 limite richiede una riga nel CHANGELOG. La RAM resta misurata solo sul
 telefono (telemetria locale sotto): nessun numero in CI.
 

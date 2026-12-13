@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
@@ -8,6 +7,7 @@ import '../domain/clock.dart';
 import '../domain/task.dart';
 import '../domain/text_fold.dart';
 import 'completion_hold.dart';
+import 'display_dates.dart';
 import 'event_search_controller.dart';
 import 'link_inventory_view.dart';
 
@@ -301,8 +301,6 @@ class _EventResultsState extends State<_EventResults>
       final events = controller.results;
       if (events.isEmpty) return const SizedBox.shrink();
       final theme = Theme.of(context);
-      final day = DateFormat('EEE d MMM yyyy', 'it');
-      final clock = DateFormat.Hm('it');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -321,8 +319,8 @@ class _EventResultsState extends State<_EventResults>
               title: Text(event.title.isEmpty ? '(senza titolo)' : event.title),
               subtitle: Text(
                 event.allDay
-                    ? day.format(event.start)
-                    : '${day.format(event.start)} · ${clock.format(event.start)}',
+                    ? dayOfLabel(event.start)
+                    : '${dayOfLabel(event.start)} · ${clockLabel(event.start)}',
               ),
               onTap: () async {
                 await widget.open?.call(context, event);

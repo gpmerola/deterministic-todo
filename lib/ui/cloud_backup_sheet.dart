@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../services/cloud_backup_service.dart';
 import 'display_dates.dart';
@@ -111,12 +110,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
                 for (final entry in entries.skip(1))
                   ListTile(
                     leading: const Icon(Icons.cloud_done_outlined),
-                    title: Text(
-                      DateFormat(
-                        'EEEE d MMMM y, HH:mm',
-                        'it',
-                      ).format(entry.savedAt.toLocal()),
-                    ),
+                    title: Text(longMomentLabel(entry.savedAt)),
                     subtitle: Text(
                       '${_size(entry)} · da ${_origin(entry)} · tocca per '
                       'l’anteprima del ripristino',

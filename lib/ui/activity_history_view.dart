@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart'
     show OrderingMode, OrderingTerm, ComparableExpr;
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/local/database.dart';
 import '../data/sync/task_sync_writer.dart';
 import '../data/task_repository.dart';
 import '../domain/clock.dart';
+import 'display_dates.dart';
 
 class ActivityHistoryView extends StatefulWidget {
   const ActivityHistoryView({
@@ -221,9 +221,9 @@ String _title(ActivityRevision row) {
   return (snapshot['title'] ?? snapshot['name'] ?? 'Attività') as String;
 }
 
-String _time(int micros) => DateFormat(
-  'dd/MM/yyyy HH:mm:ss',
-).format(DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true).toLocal());
+String _time(int micros) => momentSecondsLabel(
+  DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true),
+);
 String _source(String value) => switch (value) {
   'user_import' => 'Importazione richiesta',
   'sync_pull' => 'Ricevuta dal server',

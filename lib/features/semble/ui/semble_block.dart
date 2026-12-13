@@ -7,17 +7,6 @@ import '../domain/semble_replace.dart';
 import '../domain/semble_time.dart';
 import '../services/semble_service.dart';
 
-/// Whether Settings hold everything a Semble block needs (build 297).
-Future<bool> sembleBlockReady(SembleSettings settings) async {
-  try {
-    final config = await settings.read();
-    return config.ready && config.roomId != null;
-  } on Object {
-    // No secure storage (web, tests): no block action.
-    return false;
-  }
-}
-
 /// Creates a Semble unavailability of type Other, without comment, for
 /// [start]–[end] (builds 298, 300), or with [available] an extra
 /// availability (build 323) that replaces the one-day unavailability it

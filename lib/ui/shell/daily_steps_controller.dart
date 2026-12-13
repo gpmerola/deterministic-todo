@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../data/local/database.dart';
+import '../../data/local_settings.dart';
 import '../../services/run_tracker_service.dart';
 
 /// Today's phone steps and goal for the shell's step ring.
@@ -49,17 +50,14 @@ class DailyStepsController extends ChangeNotifier {
     final results = await Future.wait<Object?>([
       _readProgress(),
       if (loadSettings) _readGoal(),
-      if (loadSettings)
-        (_database.select(
-          _database.appSettings,
-        )..where((row) => row.key.equals(celebratedDayKey))).getSingleOrNull(),
+      if (loadSettings) LocalSettings(_database).read(celebratedDayKey),
     ]);
     if (_disposed) return;
     final progress = results[0] as DailyMovementProgress?;
     final goal = loadSettings ? results[1] as int : _goal;
     if (loadSettings) {
       _settingsLoaded = true;
-      _celebratedDay ??= (results[2] as AppSetting?)?.value;
+      _celebratedDay ??= results[2] as String?;
     }
     final celebrate =
         progress != null &&
@@ -71,14 +69,7 @@ class DailyStepsController extends ChangeNotifier {
     if (celebrate) _celebratedDay = progress.day;
     notifyListeners();
     if (celebrate) {
-      await _database
-          .into(_database.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(
-              key: celebratedDayKey,
-              value: progress.day,
-            ),
-          );
+      await LocalSettings(_database).write(celebratedDayKey, progress.day);
       if (!_disposed) onGoalReached?.call();
     }
   }

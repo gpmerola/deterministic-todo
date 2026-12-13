@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'local/database.dart';
+import 'local_settings.dart';
 
 /// Private local drafts. Never included in the sync outbox or backup exports.
 class EditorDrafts {
@@ -8,22 +9,13 @@ class EditorDrafts {
   final AppDatabase db;
 
   Future<Map<String, dynamic>?> read(String id) async {
-    final row = await (db.select(
-      db.appSettings,
-    )..where((r) => r.key.equals('editor_draft:$id'))).getSingleOrNull();
-    return row == null ? null : jsonDecode(row.value) as Map<String, dynamic>;
+    final raw = await LocalSettings(db).read('editor_draft:$id');
+    return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
   }
 
-  Future<void> write(String id, Map<String, dynamic> value) => db
-      .into(db.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(
-          key: 'editor_draft:$id',
-          value: jsonEncode(value),
-        ),
-      );
+  Future<void> write(String id, Map<String, dynamic> value) =>
+      LocalSettings(db).write('editor_draft:$id', jsonEncode(value));
 
-  Future<void> remove(String id) => (db.delete(
-    db.appSettings,
-  )..where((r) => r.key.equals('editor_draft:$id'))).go();
+  Future<void> remove(String id) =>
+      LocalSettings(db).remove('editor_draft:$id');
 }

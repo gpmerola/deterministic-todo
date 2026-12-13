@@ -91,7 +91,10 @@ e API per agenti esterni, REST e MCP, senza telefono
   `task_editor_details.dart` (descrizione, link, progetto),
   `task_editor_planning.dart` (data, ripetizione, priorità) e
   `task_editor_save.dart` (salvataggio, calendario, eliminazione), estensioni
-  che usano `_set`. Stato navigazione in
+  che usano `_set`. Le Impostazioni sono `settings_view.dart` (pagina),
+  `settings_backup.dart` (esporta, importa, backup automatici),
+  `settings_diagnostics.dart` (Diagnostica) e `settings_widgets.dart`
+  (gruppi, riga aggiornamenti, pagina a schede), dalla build 381. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in
   `services/quick_add_service.dart`. Calendario: orchestrazione in
   `ui/views/agenda_view.dart`, filtri, header ed elenco in moduli separati

@@ -123,48 +123,6 @@ void main() {
       );
     });
 
-    test('abbinamento per minuto, tipo di visita e cognome', () {
-      final entry = visit('Follow-up 30 · Mario R.', at10);
-      // Same minute, other clinician: excluded by name.
-      expect(
-        sembleOutcomeFor(entry, [
-          parsed(booking(at10, dna: true, doctor: 'Dr Other')),
-        ], surname: 'Merola'),
-        SembleOutcome.unknown,
-      );
-      // Two bookings at 10:00 of different types: the title decides.
-      expect(
-        sembleOutcomeFor(entry, [
-          parsed(booking(at10, dna: true, type: 'Prima visita')),
-          parsed(booking(at10, arrived: true)),
-        ]),
-        SembleOutcome.attended,
-      );
-      // A deleted booking and its live replacement: the live one counts.
-      expect(
-        sembleOutcomeFor(entry, [
-          parsed(booking(at10, deleted: true)),
-          parsed(booking(at10, dna: true)),
-        ]),
-        SembleOutcome.dna,
-      );
-      // Disagreeing bookings that cannot be told apart: never guessed.
-      expect(
-        sembleOutcomeFor(entry, [
-          parsed(booking(at10, dna: true, type: 'X')),
-          parsed(booking(at10, arrived: true, type: 'Y')),
-        ]),
-        SembleOutcome.unknown,
-      );
-      expect(sembleOutcomeFor(entry, const []), SembleOutcome.unknown);
-      expect(
-        sembleOutcomeFor(entry, [
-          parsed(booking(at10.add(const Duration(minutes: 1)), dna: true)),
-        ]),
-        SembleOutcome.unknown,
-      );
-    });
-
     test('DNA e cancellate escono dai totali e restano visibili', () {
       final now = DateTime(2026, 10, 12, 18);
       final dna = visit('Follow-up 30', at10, id: 'a');

@@ -5,10 +5,8 @@ part of '../../main.dart';
 extension _ShellMaintenance on _TaskShellState {
   Future<void> _runDailyMaintenance() async {
     final today = CivilDate.fromDateTime(AppClock.now()).toString();
-    final setting = await (services.repository.db.select(
-      services.repository.db.appSettings,
-    )..where((row) => row.key.equals('maintenance_date'))).getSingleOrNull();
-    if (setting?.value == today) return;
+    final settings = LocalSettings(services.repository.db);
+    if (await settings.read('maintenance_date') == today) return;
     await services.repository.archiveCompletedOlderThan(
       AppClock.now().subtract(const Duration(days: 365)),
     );
@@ -19,19 +17,11 @@ extension _ShellMaintenance on _TaskShellState {
   Future<void> _showDailyPerformanceReminder() async {
     if (!DiagnosticLogService.instance.isInitialized) return;
     final today = CivilDate.fromDateTime(AppClock.now()).toString();
-    final setting =
-        await (services.repository.db.select(services.repository.db.appSettings)
-              ..where((row) => row.key.equals('performance_reminder_date')))
-            .getSingleOrNull();
-    if (setting?.value == today || !mounted) return;
-    await services.repository.db
-        .into(services.repository.db.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: 'performance_reminder_date',
-            value: today,
-          ),
-        );
+    final settings = LocalSettings(services.repository.db);
+    if (await settings.read('performance_reminder_date') == today || !mounted) {
+      return;
+    }
+    await settings.write('performance_reminder_date', today);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

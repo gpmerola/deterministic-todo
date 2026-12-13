@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
@@ -12,6 +11,7 @@ import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/error_reporting.dart';
 import '../app_style.dart';
+import '../display_dates.dart';
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_frame.dart';
@@ -109,10 +109,12 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
   @override
   Widget build(BuildContext context) {
     // The year only when it differs: the full date is cut off on phones.
-    final label = DateFormat(
-      shown.year == widget.today.year ? 'EEE d MMMM' : 'EEE d MMM yyyy',
-      'it',
-    ).format(shown.asLocalDate);
+    final label = formatCivil(
+      shown,
+      'EEE d MMMM',
+      today: widget.today,
+      yearSuffix: ' y',
+    );
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -693,7 +695,6 @@ class _Block extends StatelessWidget {
         : outlined
         ? scheme.onSurface
         : agendaOnFill(color);
-    final format = DateFormat.Hm('it');
     final meeting = entry.meeting;
     return Material(
       color: outlined ? scheme.surface : color,
@@ -738,7 +739,7 @@ class _Block extends StatelessWidget {
                   if (tall)
                     Text(
                       '${clash ? '⚠ ' : ''}'
-                      '${format.format(entry.start)}–${format.format(entry.end)}'
+                      '${clockLabel(entry.start)}–${clockLabel(entry.end)}'
                       '${roomy && (entry.location?.trim().isNotEmpty ?? false) ? ' · ${entry.location!.trim()}' : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

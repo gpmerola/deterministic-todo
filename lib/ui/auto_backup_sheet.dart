@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../services/auto_backup_service.dart';
 import 'display_dates.dart';
@@ -110,12 +109,7 @@ class _AutoBackupSheetState extends State<AutoBackupSheet> {
               for (final entry in items.reversed)
                 ListTile(
                   leading: const Icon(Icons.lock_clock_outlined),
-                  title: Text(
-                    DateFormat(
-                      'EEEE d MMMM y, HH:mm',
-                      'it',
-                    ).format(entry.savedAt.toLocal()),
-                  ),
+                  title: Text(longMomentLabel(entry.savedAt)),
                   subtitle: Text(
                     '${(entry.size / 1024).ceil()} KB · tocca per '
                     'l’anteprima del ripristino',

@@ -246,6 +246,10 @@ void main() {
       await tester.longPress(find.text('Prima'));
       await tester.pumpAndSettle();
       expect(find.text('https://claude.ai/a'), findsOneWidget);
+      // Build 381: the grouped row lists where the address is.
+      expect(find.text('In 3 punti'), findsOneWidget);
+      expect(find.byKey(const ValueKey('link-place-2')), findsOneWidget);
+      expect(find.text('Seconda'), findsWidgets);
       await tester.tap(find.text('Chiudi'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Sostituisci ovunque'));

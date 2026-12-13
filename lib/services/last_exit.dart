@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import 'diagnostic_log_service.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
@@ -93,15 +94,9 @@ class LastExitMonitor {
       if (exit == null) return;
       latest.value = exit;
       final stamp = exit.at.millisecondsSinceEpoch.toString();
-      final stored = await (db.select(
-        db.appSettings,
-      )..where((row) => row.key.equals(settingKey))).getSingleOrNull();
-      if (stored?.value == stamp) return;
-      await db
-          .into(db.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(key: settingKey, value: stamp),
-          );
+      final settings = LocalSettings(db);
+      if (await settings.read(settingKey) == stamp) return;
+      await settings.write(settingKey, stamp);
       await (log ?? DiagnosticLogService.instance.event)(
         'last_exit',
         level: exit.abnormal ? 'warning' : 'info',

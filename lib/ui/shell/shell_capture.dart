@@ -68,6 +68,11 @@ extension _ShellCapture on _TaskShellState {
       tileBuilder: (task, words) => TaskTile(
         key: ValueKey('search-${task.id}'),
         highlight: words,
+        project: task.projectId == null
+            ? null
+            : services.quickAdd.projects
+                  .where((p) => p.id == task.projectId)
+                  .firstOrNull,
         task: task,
         repository: services.repository,
       ),

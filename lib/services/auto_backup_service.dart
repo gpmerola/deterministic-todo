@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
 import '../data/local/integrity_check.dart';
+import '../data/local_settings.dart';
 import '../domain/clock.dart';
 import 'diagnostic_log_service.dart';
 import 'export_service.dart';
@@ -318,16 +319,8 @@ final class AutoBackupService {
         'Z.tdb';
   }
 
-  Future<String?> _value(String key) async => (await (db.select(
-    db.appSettings,
-  )..where((r) => r.key.equals(key))).getSingleOrNull())?.value;
-
-  Future<DateTime?> _instant(String key) async =>
-      DateTime.tryParse(await _value(key) ?? '');
-
-  Future<void> _set(String key, String value) => db
-      .into(db.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: key, value: value),
-      );
+  LocalSettings get _settings => LocalSettings(db);
+  Future<String?> _value(String key) => _settings.read(key);
+  Future<DateTime?> _instant(String key) => _settings.readInstant(key);
+  Future<void> _set(String key, String value) => _settings.write(key, value);
 }

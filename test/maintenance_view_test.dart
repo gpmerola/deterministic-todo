@@ -7,8 +7,11 @@ import 'package:deterministic_todo/ui/shell/app_update_flow.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  // In the app the Material localisations load the Italian dates.
+  setUpAll(() => initializeDateFormatting('it'));
   testWidgets('Settings separates history, backup and advanced tools', (
     tester,
   ) async {
@@ -46,6 +49,8 @@ void main() {
     );
     final check = find.text('Controlla aggiornamenti');
     expect(check.hitTestable(), findsOneWidget);
+    // Build 381: a thin row until something needs attention.
+    expect(find.byKey(const ValueKey('settings-update-quiet')), findsOneWidget);
     expect(
       tester.getTopLeft(check).dy,
       lessThan(tester.getTopLeft(find.text('Account')).dy),
@@ -53,6 +58,7 @@ void main() {
     await tester.tap(check);
     await tester.pump();
     expect(find.textContaining('Verifica in corso'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-update-quiet')), findsNothing);
     await tester.tap(check);
     expect(checks, 1);
     pending.complete(UpdateResult.failed);
@@ -62,6 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(checks, 2);
     expect(find.textContaining('App aggiornata'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-update-quiet')), findsOneWidget);
     expect(find.text('Manutenzione'), findsNothing);
     await tester.tap(find.text('Storico'));
     await tester.pumpAndSettle();

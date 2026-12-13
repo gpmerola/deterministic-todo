@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../data/sync/sync_service.dart';
 import '../domain/clock.dart';
+import '../domain/task.dart';
+import 'display_dates.dart';
 
 /// Pull-to-refresh on task lists: one full check with a fresh remote read.
 /// Without an account it does nothing. The gesture's spinner waits at most
@@ -35,8 +36,9 @@ String syncAgeLabel(DateTime? at, DateTime now) {
       local.year == today.year &&
       local.month == today.month &&
       local.day == today.day;
-  return 'aggiornato alle '
-      '${DateFormat(sameDay ? 'HH:mm' : 'd MMM HH:mm', 'it').format(local)}';
+  return sameDay
+      ? 'aggiornato alle ${clockLabel(local)}'
+      : 'aggiornato il ${momentLabel(local, today: CivilDate.fromDateTime(today))}';
 }
 
 String realtimeLinkLabel(RealtimeLink link) => switch (link) {
@@ -48,10 +50,7 @@ String realtimeLinkLabel(RealtimeLink link) => switch (link) {
 /// Live delay first; changes sent while the app was closed are described
 /// by how soon they appeared after reopening, never as a sync delay.
 String remoteLatencyLabel(RemoteChangeLatency latency) {
-  final time = DateFormat(
-    'HH:mm:ss',
-    'it',
-  ).format(latency.measuredAt.toLocal());
+  final time = clockSecondsLabel(latency.measuredAt.toLocal());
   final reopen = latency.reopenCount == 0
       ? null
       : latency.reopenCount == 1
