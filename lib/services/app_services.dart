@@ -4,15 +4,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/sync/sync_service.dart';
 import '../data/task_repository.dart';
-import '../ui/shell/civil_day_clock.dart';
-import '../ui/shell/foreground_jobs.dart';
 import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
 import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
+import 'civil_day_clock.dart';
 import 'cloud_backup_service.dart';
 import 'diagnostic_log_service.dart';
+import 'foreground_jobs.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
 import 'quick_add_service.dart';

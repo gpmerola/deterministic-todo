@@ -61,6 +61,13 @@ class _TaskEditorState extends State<TaskEditor> {
   bool allowClose = false;
   late Task baseline = widget.task;
   late final drafts = EditorDrafts(widget.repository.db);
+
+  /// Created once: a stream built in [build] re-ran its query at every
+  /// keystroke (build 380).
+  late final Stream<List<OutboxEntry>> pendingChanges =
+      (widget.repository.db.select(
+        widget.repository.db.outboxEntries,
+      )..where((r) => r.entityId.equals(widget.task.id))).watch();
   bool draftRestored = false;
   bool restoringDraft = false;
   Timer? draftTimer;
@@ -79,6 +86,9 @@ class _TaskEditorState extends State<TaskEditor> {
     super.setState(fn);
     _scheduleDraft();
   }
+
+  /// [setState] for the editor's `part` extensions.
+  void _set(VoidCallback fn) => setState(fn);
 
   bool get _longNotes =>
       notes.text.length > 120 || '\n'.allMatches(notes.text).length >= 3;
@@ -259,137 +269,6 @@ class _TaskEditorState extends State<TaskEditor> {
     super.dispose();
   }
 
-  Future<Task> _save() async {
-    final elapsed = Stopwatch()..start();
-    final hasSmartSyntax = const QuickAddParser()
-        .recognizedSyntax(title.text)
-        .isNotEmpty;
-    if (hasSmartSyntax) {
-      final parsed = parsePlannedQuickTask(title.text);
-      title.text = parsed.title;
-      if (!dateExplicitlyCleared && parsed.showDate != null) {
-        showDate.text = parsed.showDate.toString();
-      }
-      if (parsed.recurrence != null) recurrence = parsed.recurrence!;
-    }
-    final plannedDate = plannedEditorDate(showDate.text);
-    await widget.repository.updateDetails(
-      baseline,
-      title: title.toMarkdown(),
-      notes: notes.text.trim().isEmpty ? null : notes.toMarkdown().trim(),
-      showDate: plannedDate?.toString(),
-      recurrence: recurrence == 'none' ? null : recurrence,
-      priority: priority,
-      projectId: projectId,
-      sectionId: projectSectionId,
-      updateProject: true,
-    );
-    final refreshed = await (widget.repository.db.select(
-      widget.repository.db.tasks,
-    )..where((row) => row.id.equals(widget.task.id))).getSingle();
-    elapsed.stop();
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'interaction_latency',
-        fields: {
-          'interaction': 'task_edit_save',
-          'outcome': 'success',
-          'duration_ms': elapsed.elapsedMilliseconds,
-        },
-      ),
-    );
-    return refreshed;
-  }
-
-  Future<void> _commit() async {
-    if (saving) return;
-    setState(() => saving = true);
-    try {
-      final saved = await _save();
-      baseline = saved;
-      await draftWork;
-      await drafts.remove(widget.task.id);
-      if (!mounted) return;
-      setState(() => allowClose = true);
-      if (widget.embedded) {
-        widget.onSaved?.call(saved);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) Navigator.pop(context);
-        });
-      }
-    } on FormatException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString()), showCloseIcon: true),
-      );
-    } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Salvataggio non riuscito. Il testo resta nell’editor.',
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
-
-  KeyEventResult _submitTitleFromKeyboard(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        (event.logicalKey != LogicalKeyboardKey.enter &&
-            event.logicalKey != LogicalKeyboardKey.numpadEnter) ||
-        HardwareKeyboard.instance.isShiftPressed) {
-      return KeyEventResult.ignored;
-    }
-    unawaited(_commit());
-    return KeyEventResult.handled;
-  }
-
-  Future<void> _saveAndExportToCalendar() async {
-    if (saving) return;
-    setState(() => saving = true);
-    try {
-      final saved = await _save();
-      final result = await CalendarService(
-        widget.repository.db,
-      ).exportTask(saved);
-      if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      baseline = saved;
-      await draftWork;
-      await drafts.remove(widget.task.id);
-      if (!mounted) return;
-      setState(() => allowClose = true);
-      if (widget.embedded) {
-        widget.onSaved?.call(saved);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) Navigator.pop(context);
-        });
-      }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Aggiunta a ${result.calendarName}'),
-          showCloseIcon: true,
-        ),
-      );
-    } on Object catch (error) {
-      if (!mounted) return;
-      final message = error is FormatException
-          ? error.message.toString()
-          : 'Impossibile aggiungere al calendario.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message), showCloseIcon: true));
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: widget.embedded || allowClose,
@@ -417,593 +296,148 @@ class _TaskEditorState extends State<TaskEditor> {
                 )
               : 460,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Focus(
-                        key: const ValueKey('task-editor-title-keyboard'),
-                        onKeyEvent: _submitTitleFromKeyboard,
-                        child: TextField(
-                          key: const ValueKey('task-editor-title'),
-                          controller: title,
-                          contextMenuBuilder: (context, state) =>
-                              _linkMenu(title, state),
-                          autofocus: !widget.embedded,
-                          minLines: 1,
-                          maxLines: 3,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _commit(),
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            hintText: 'Cosa devi fare?',
-                            prefixIcon: const Icon(Icons.check_circle_outline),
-                            suffixIcon: notesFocus.hasFocus
-                                ? null
-                                : _linkButton(title),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      _compactActions(),
-                      EveningRoutineToggle(
-                        db: widget.repository.db,
-                        task: widget.task,
-                      ),
-                      const SizedBox(height: 8),
-                      _notesField(),
-                      if (draftRestored)
-                        const Text(
-                          'Bozza ripresa · non ancora salvata nell’attività',
-                        ),
-                      _projectFields(),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: StreamBuilder<List<OutboxEntry>>(
-                      stream:
-                          (widget.repository.db.select(
-                                widget.repository.db.outboxEntries,
-                              )..where(
-                                (r) => r.entityId.equals(widget.task.id),
-                              ))
-                              .watch(),
-                      builder: (context, snapshot) {
-                        final pending = snapshot.data ?? [];
-                        final conflict = pending.any(
-                          (e) =>
-                              e.lastError == 'intent_conflict' ||
-                              e.lastError == 'purged_entity' ||
-                              e.lastError == 'server_rejected',
-                        );
-                        final rejected = pending.any(
-                          (e) => e.lastError == 'server_rejected',
-                        );
-                        final scheme = Theme.of(context).colorScheme;
-                        // Nothing to say when everything is saved and sent
-                        // (build 347): the line appears only while an edit
-                        // waits for the server or needs a choice.
-                        if (pending.isEmpty) return const SizedBox.shrink();
-                        void history() => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ActivityHistoryView(
-                              repository: widget.repository,
-                              entityId: widget.task.id,
+        // Ctrl/Cmd+Invio saves from any field, the description included;
+        // Esc keeps closing with the draft preserved (build 380).
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(
+              LogicalKeyboardKey.enter,
+              control: true,
+            ): () =>
+                unawaited(_commit()),
+            const SingleActivator(LogicalKeyboardKey.enter, meta: true): () =>
+                unawaited(_commit()),
+            const SingleActivator(
+              LogicalKeyboardKey.numpadEnter,
+              control: true,
+            ): () =>
+                unawaited(_commit()),
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Focus(
+                          key: const ValueKey('task-editor-title-keyboard'),
+                          onKeyEvent: _submitTitleFromKeyboard,
+                          child: TextField(
+                            key: const ValueKey('task-editor-title'),
+                            controller: title,
+                            contextMenuBuilder: (context, state) =>
+                                _linkMenu(title, state),
+                            autofocus: !widget.embedded,
+                            minLines: 1,
+                            maxLines: 3,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _commit(),
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: 'Cosa devi fare?',
+                              suffixIcon: notesFocus.hasFocus
+                                  ? null
+                                  : _linkButton(title),
                             ),
                           ),
-                        );
-                        if (!conflict) {
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: IconButton(
-                              tooltip:
-                                  'Salvato sul dispositivo · da sincronizzare',
-                              onPressed: history,
-                              icon: const Icon(
-                                Icons.cloud_upload_outlined,
-                                size: 18,
+                        ),
+                        const SizedBox(height: 6),
+                        _compactActions(),
+                        EveningRoutineToggle(
+                          db: widget.repository.db,
+                          task: widget.task,
+                          compatible: recurrence != 'none',
+                        ),
+                        const SizedBox(height: 8),
+                        _notesField(),
+                        if (draftRestored)
+                          const Text(
+                            'Bozza ripresa · non ancora salvata nell’attività',
+                          ),
+                        _projectFields(),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StreamBuilder<List<OutboxEntry>>(
+                        stream: pendingChanges,
+                        builder: (context, snapshot) {
+                          final pending = snapshot.data ?? [];
+                          final conflict = pending.any(
+                            (e) =>
+                                e.lastError == 'intent_conflict' ||
+                                e.lastError == 'purged_entity' ||
+                                e.lastError == 'server_rejected',
+                          );
+                          final rejected = pending.any(
+                            (e) => e.lastError == 'server_rejected',
+                          );
+                          final scheme = Theme.of(context).colorScheme;
+                          // Nothing to say when everything is saved and sent
+                          // (build 347): the line appears only while an edit
+                          // waits for the server or needs a choice.
+                          if (pending.isEmpty) return const SizedBox.shrink();
+                          void history() => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityHistoryView(
+                                repository: widget.repository,
+                                entityId: widget.task.id,
                               ),
                             ),
                           );
-                        }
-                        return TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: scheme.error,
-                          ),
-                          icon: const Icon(Icons.sync_problem, size: 16),
-                          label: Text(
-                            rejected
-                                ? 'Salvato sul dispositivo · rifiutato dal server'
-                                : 'Serve una scelta · apri storico',
-                          ),
-                          onPressed: history,
-                        );
-                      },
-                    ),
-                  ),
-                  FilledButton.icon(
-                    key: const ValueKey('task-editor-save'),
-                    onPressed: saving ? null : _commit,
-                    icon: const Icon(Icons.check),
-                    label: Text(saving ? 'Salvataggio' : 'Salva'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _compactActions() {
-    const basic = <String>[
-      'none',
-      'calendar:day:1',
-      'calendar:week:1',
-      'calendar:month:1',
-    ];
-    const extra = [
-      'afterCompletion:day:1',
-      'afterCompletion:week:1',
-      'afterCompletion:month:1',
-    ];
-    final values = [...basic, if (!basic.contains(recurrence)) recurrence];
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          // One date control: the chip shows it, its × removes it. A
-          // separate "Senza data" chip beside "4 ott ×" read as two dates
-          // (UI review, build 218).
-          Expanded(
-            child: FittedBox(
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.scaleDown,
-              child: ActionChip(
-                avatar: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(_compactDateLabel()),
-                onPressed: _pickShowDate,
-              ),
-            ),
-          ),
-          // Also when the title implies a date ("domani"): × keeps the
-          // task undated instead.
-          if (showDate.text.isNotEmpty ||
-              (!dateExplicitlyCleared && _titleImpliesDate))
-            IconButton(
-              key: const ValueKey('task-editor-no-date'),
-              tooltip: 'Rimuovi data',
-              visualDensity: VisualDensity.compact,
-              onPressed: _clearShowDate,
-              icon: const Icon(Icons.close, size: 18),
-            ),
-          taskPriorityMenu(
-            effectivePriority: priority,
-            onSelected: (v) => setState(() => priority = v),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Ripetizione',
-            icon: Icon(
-              Icons.repeat,
-              color: recurrence == 'none'
-                  ? Theme.of(context).colorScheme.onSurfaceVariant
-                  : Theme.of(context).colorScheme.primary,
-            ),
-            onSelected: (value) async {
-              final picked = value == 'custom'
-                  ? await showModalBottomSheet<String>(
-                      context: context,
-                      builder: (ctx) => SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final v in extra)
-                              ListTile(
-                                title: Text(
-                                  recurrenceSmartLabel(v, showDate.text),
+                          if (!conflict) {
+                            return Align(
+                              alignment: Alignment.centerLeft,
+                              child: IconButton(
+                                tooltip:
+                                    'Salvato sul dispositivo · da sincronizzare',
+                                onPressed: history,
+                                icon: const Icon(
+                                  Icons.cloud_upload_outlined,
+                                  size: 18,
                                 ),
-                                onTap: () => Navigator.pop(ctx, v),
                               ),
-                          ],
-                        ),
+                            );
+                          }
+                          return TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: scheme.error,
+                            ),
+                            icon: const Icon(Icons.sync_problem, size: 16),
+                            label: Text(
+                              rejected
+                                  ? 'Salvato sul dispositivo · rifiutato dal server'
+                                  : 'Serve una scelta · apri storico',
+                            ),
+                            onPressed: history,
+                          );
+                        },
                       ),
-                    )
-                  : value;
-              if (mounted && picked != null) {
-                setState(() => recurrence = picked);
-              }
-            },
-            itemBuilder: (context) => [
-              for (final value in values)
-                PopupMenuItem(
-                  value: value,
-                  child: Text(
-                    value == 'none'
-                        ? 'Mai'
-                        : recurrenceSmartLabel(value, showDate.text),
-                  ),
-                ),
-              const PopupMenuItem(
-                value: 'custom',
-                child: Text('Personalizzata'),
-              ),
-            ],
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Altre azioni',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'delete') unawaited(_deleteTask());
-              if (value == 'calendar') _saveAndExportToCalendar();
-              if (value == 'agenda') unawaited(_toggleAgenda());
-              if (value == 'history') {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ActivityHistoryView(
-                      repository: widget.repository,
-                      entityId: widget.task.id,
                     ),
-                  ),
-                );
-              }
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'history',
-                child: Text('Storico attività'),
-              ),
-              if (isAndroidPlatform || kIsWeb)
-                CheckedPopupMenuItem(
-                  key: const ValueKey('task-show-in-agenda'),
-                  value: 'agenda',
-                  checked: showInAgenda,
-                  child: const Text('Mostra nel Calendario'),
-                ),
-              if (isAndroidPlatform)
-                const PopupMenuItem(
-                  value: 'calendar',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.event_available_outlined),
-                    title: Text('Aggiungi a Google Calendar'),
-                  ),
-                ),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                key: const ValueKey('task-editor-delete'),
-                value: 'delete',
-                enabled: !saving,
-                child: Text(
-                  'Cestino',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            ],
-          ),
-          if (!widget.embedded)
-            IconButton(
-              tooltip: 'Chiudi',
-              visualDensity: VisualDensity.compact,
-              onPressed: saving ? null : _closeWithDraft,
-              icon: const Icon(Icons.keyboard_arrow_down),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _deleteTask() async {
-    if (saving) return;
-    setState(() => saving = true);
-    draftTimer?.cancel();
-    try {
-      await draftWork;
-      await widget.repository.softDelete(widget.task);
-      await drafts.remove(widget.task.id);
-      if (mounted) setState(() => allowClose = true);
-      if (!mounted) return;
-      AppUndo.show(
-        context,
-        message: 'Spostata nel cestino',
-        undo: () => widget.repository.restore(widget.task),
-      );
-      if (widget.embedded) {
-        widget.onDeleted?.call();
-      } else {
-        Navigator.pop(context);
-      }
-    } finally {
-      if (mounted) setState(() => saving = false);
-    }
-  }
-
-  Widget _notesField() {
-    final linked = notes.links.isNotEmpty;
-    final preview = linked && !editingNotes;
-    if (preview) {
-      void edit() {
-        setState(() => editingNotes = true);
-        notesFocus.requestFocus();
-      }
-
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: edit,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: LinkedText(
-                  notes.toMarkdown(),
-                  onHold: (index) {
-                    final ordered = [...notes.links]
-                      ..sort((a, b) => a.start.compareTo(b.start));
-                    if (index < ordered.length) {
-                      _manageLink(notes, ordered[index]);
-                    }
-                  },
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Modifica descrizione',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: edit,
-          ),
-        ],
-      );
-    }
-    return TextField(
-      key: const ValueKey('task-editor-description'),
-      focusNode: notesFocus,
-      controller: notes,
-      contextMenuBuilder: (context, state) => _linkMenu(notes, state),
-      minLines: 1,
-      maxLines: null,
-      decoration: InputDecoration(
-        hintText: 'Aggiungi una descrizione o incolla un link…',
-        border: InputBorder.none,
-        suffixIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (notesFocus.hasFocus) _linkButton(notes),
-            if (linked)
-              IconButton(
-                tooltip: 'Fine modifica descrizione',
-                icon: const Icon(Icons.check),
-                onPressed: () {
-                  notesFocus.unfocus();
-                  notes.selection = TextSelection.collapsed(
-                    offset: notes.text.length,
-                  );
-                  setState(() => editingNotes = false);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _toggleAgenda() async {
-    final next = !showInAgenda;
-    await agendaLinks.setShown(widget.task, next);
-    if (!mounted) return;
-    setState(() => showInAgenda = next);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          next && showDate.text.isEmpty
-              ? 'Compare nel Calendario quando avrà una data.'
-              : next
-              ? widget.task.seriesId != null
-                    ? 'Tutta la serie compare nel Calendario.'
-                    : 'L\'attività compare nel Calendario.'
-              : 'Tolta dal Calendario.',
-        ),
-      ),
-    );
-  }
-
-  /// The title carries date syntax that saving would apply (see [_save]).
-  bool get _titleImpliesDate =>
-      const QuickAddParser().recognizedSyntax(title.text).isNotEmpty &&
-      parsePlannedQuickTask(title.text).showDate != null;
-
-  String _compactDateLabel() {
-    if (showDate.text.isEmpty) return 'Senza data';
-    try {
-      return taskDateLabel(CivilDate.parse(showDate.text), compact: true);
-    } on FormatException {
-      return 'Data';
-    }
-  }
-
-  void _clearShowDate() {
-    setState(() {
-      showDate.clear();
-      dateExplicitlyCleared = true;
-    });
-  }
-
-  Future<void> _pickShowDate() async {
-    final current = showDate.text.isEmpty
-        ? AppClock.now()
-        : CivilDate.parse(showDate.text).asLocalDate;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: current,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        showDate.text = CivilDate.fromDateTime(picked).toString();
-        dateExplicitlyCleared = false;
-      });
-    }
-  }
-
-  TextLink? _at(LinkTextEditingController c) => c.links
-      .where(
-        (l) =>
-            c.selection.isValid &&
-            c.selection.start < l.end &&
-            c.selection.end >= l.start,
-      )
-      .firstOrNull;
-  Widget _linkButton(LinkTextEditingController c) {
-    final link = _at(c);
-    return IconButton(
-      tooltip: link == null ? 'Aggiungi link' : 'Gestisci link',
-      icon: const Icon(Icons.link),
-      onPressed: () =>
-          link == null ? _addLinkToSelection(c) : _manageLink(c, link),
-    );
-  }
-
-  Widget _linkMenu(LinkTextEditingController c, EditableTextState state) {
-    final link = _at(c);
-    return AdaptiveTextSelectionToolbar.buttonItems(
-      anchors: state.contextMenuAnchors,
-      buttonItems: [
-        if (link != null)
-          for (final action in ['Modifica link', 'Copia link', 'Rimuovi link'])
-            ContextMenuButtonItem(
-              label: action,
-              onPressed: () {
-                state.hideToolbar();
-                _manageLink(c, link, action);
-              },
-            ),
-        ...state.contextMenuButtonItems,
-      ],
-    );
-  }
-
-  Future<void> _manageLink(
-    LinkTextEditingController c,
-    TextLink link, [
-    String? action,
-  ]) async {
-    action ??= await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final a in ['Modifica link', 'Copia link', 'Rimuovi link'])
-              ListTile(title: Text(a), onTap: () => Navigator.pop(ctx, a)),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || action == null || !c.links.contains(link)) return;
-    if (action == 'Copia link') {
-      await Clipboard.setData(ClipboardData(text: link.url));
-      return;
-    }
-    if (action == 'Rimuovi link') {
-      setState(() => c.removeLink(link));
-      return;
-    }
-    final value = await showDialog<({String url, String label})>(
-      context: context,
-      builder: (_) => TaskLinkDialog(
-        initialUrl: link.url,
-        selectedText: c.text.substring(link.start, link.end),
-      ),
-    );
-    if (value == null || !mounted || !c.links.contains(link)) return;
-    c.selection = TextSelection(baseOffset: link.start, extentOffset: link.end);
-    c.insertLink(value.url, label: value.label);
-  }
-
-  Future<void> _addLinkToSelection(LinkTextEditingController controller) async {
-    final value = await showDialog<({String url, String label})>(
-      context: context,
-      builder: (_) => TaskLinkDialog(selectedText: controller.selectedText),
-    );
-    if (value == null || !mounted) return;
-    if (!controller.insertLink(value.url, label: value.label)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Inserisci un indirizzo valido.'),
-          showCloseIcon: true,
-        ),
-      );
-    } else {
-      setState(() {});
-    }
-  }
-
-  Widget _projectFields() => StreamBuilder<List<Project>>(
-    stream: activeProjects,
-    builder: (context, projectSnapshot) => StreamBuilder<List<ProjectSection>>(
-      stream: _sectionsForProject,
-      builder: (context, sectionSnapshot) {
-        final projects = projectSnapshot.data ?? const <Project>[];
-        final sections = (sectionSnapshot.data ?? const <ProjectSection>[])
-            .where((item) => item.projectId == projectId && !item.isArchived)
-            .toList();
-        final project = projects.where((p) => p.id == projectId).firstOrNull;
-        return Row(
-          children: [
-            Expanded(
-              child: taskProjectMenu(
-                availableProjects: projects,
-                effectiveProject: project?.id,
-                onSelected: (v) => setState(() {
-                  final next = v.isEmpty ? null : v;
-                  if (next != projectId) projectSectionId = null;
-                  projectId = next;
-                }),
-              ),
-            ),
-            if (project != null && sections.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                child: DropdownButtonFormField<String?>(
-                  key: ValueKey((projectId, projectSectionId)),
-                  isExpanded: true,
-                  initialValue:
-                      sections.any((item) => item.id == projectSectionId)
-                      ? projectSectionId
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Sezione'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Nessuna')),
-                    for (final section in sections)
-                      DropdownMenuItem(
-                        value: section.id,
-                        child: Text(section.name),
+                    // Salva only once something changed (build 380); the
+                    // arrow beside the actions keeps closing the sheet.
+                    if (saving || !_matchesTask(baseline))
+                      FilledButton.icon(
+                        key: const ValueKey('task-editor-save'),
+                        onPressed: saving ? null : _commit,
+                        icon: const Icon(Icons.check),
+                        label: Text(saving ? 'Salvataggio' : 'Salva'),
                       ),
                   ],
-                  onChanged: projectId == null
-                      ? null
-                      : (value) => setState(() => projectSectionId = value),
                 ),
-              ),
-            ],
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

@@ -1,5 +1,5 @@
 import 'package:deterministic_todo/domain/task.dart';
-import 'package:deterministic_todo/ui/shell/civil_day_clock.dart';
+import 'package:deterministic_todo/services/civil_day_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

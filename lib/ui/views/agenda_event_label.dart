@@ -27,7 +27,8 @@ class AgendaEventLabel extends StatelessWidget {
   /// Title as displayed (marks already applied).
   final String title;
 
-  /// Start time, shown in narrow blocks; [span] in wide ones.
+  /// Start time, the only time a block shows since build 380; [span] is
+  /// kept for the accessibility label and callers that need it.
   final String startTime;
   final String span;
   final Color color;
@@ -166,7 +167,7 @@ void prepareAgendaEventLabel(
     text,
     size,
     title: title,
-    time: agendaLabelWide(size.width) ? span : startTime,
+    time: startTime,
     color: color,
     cancelled: cancelled,
   );
@@ -341,14 +342,15 @@ class _RenderEventLabel extends RenderBox {
     markNeedsSemanticsUpdate();
   }
 
-  String get _time =>
-      agendaLabelWide(size.width) ? _label.span : _label.startTime;
+  /// Start time only, also in wide cells (build 380): the end is in the
+  /// event sheet, and the title gains the room.
+  String get _time => _label.startTime;
 
   String? _semantics;
 
   String get _semanticLabel => !hasSize || agendaLabelTitleOnly(size.height)
       ? _label.title
-      : '$_time\n${_label.title}';
+      : '${_label.span}\n${_label.title}';
 
   @override
   void performLayout() {
@@ -430,7 +432,7 @@ class _WidgetLabel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            wide ? label.span : label.startTime,
+            label.startTime,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,

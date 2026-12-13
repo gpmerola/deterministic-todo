@@ -38,6 +38,10 @@ e raggruppa le righe ricevute ma non le filtra di nuovo
 | Progetto | tutte le non completate del progetto, qualunque data o stato |
 | Completate | stream separato con limite |
 
+Toccare l'intestazione di un giorno (o un intervallo vuoto) in Prossime apre
+la creazione rapida con quella data (build 380): una data scritta nel testo
+vince, `parsePlannedQuickTask` riceve il giorno toccato solo come ripiego.
+
 Differenze rispetto alla 188, entrambe correzioni: un'attività `available` con
 data futura compare in Prossime invece che in Oggi; un'attività senza data ma
 in un progetto compare solo nel progetto. Le sezioni `Inbox` e `In attesa` della
@@ -95,7 +99,7 @@ Limite: `LIKE` di SQLite ignora maiuscole e minuscole solo per ASCII, quindi
 
 ## Cambio di giorno
 
-`CivilDayClock` (`lib/ui/shell/civil_day_clock.dart`) arma un solo timer per la
+`CivilDayClock` (`lib/services/civil_day_clock.dart`) arma un solo timer per la
 mezzanotte locale e lo riarma dopo lo scatto; non esiste polling. Alla ripresa
 dall'uso in background la shell chiama `refresh()`, perché un timer può
 scattare in ritardo mentre il processo è sospeso. Una scheda Web aperta
@@ -156,7 +160,7 @@ resto vive in librerie separate, testabili senza avviare l'app:
 | `ui/search.dart` | ricerca e accesso a Link per servizio |
 | `ui/quick_add_sheet.dart` | composer rapido e bozza locale |
 | `ui/shell/app_update_flow.dart` | controllo e installazione aggiornamenti |
-| `ui/shell/civil_day_clock.dart` | giorno civile corrente |
+| `services/civil_day_clock.dart` | giorno civile corrente |
 | `ui/shell/daily_steps_controller.dart` | passi del giorno, obiettivo e celebrazione |
 
 Le viste ricevono le righe già filtrate e un `tileBuilder`: non dipendono dalla

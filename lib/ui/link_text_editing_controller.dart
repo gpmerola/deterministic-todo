@@ -37,8 +37,63 @@ class LinkTextEditingController extends TextEditingController {
     return result;
   }
 
+  /// Pasting a web address over selected words turns them into a link
+  /// instead of replacing them (build 380). The words stay; the caret goes
+  /// after them. Null when [next] is not such a paste.
+  TextEditingValue? _linkSelectionWithPaste(TextEditingValue next) {
+    final range = selection;
+    final old = text;
+    if (!range.isValid || range.isCollapsed || range.end > old.length) {
+      return null;
+    }
+    final head = old.substring(0, range.start);
+    final tail = old.substring(range.end);
+    if (next.text.length <= head.length + tail.length ||
+        !next.text.startsWith(head) ||
+        !next.text.endsWith(tail)) {
+      return null;
+    }
+    final pasted = next.text.substring(
+      head.length,
+      next.text.length - tail.length,
+    );
+    final label = old.substring(range.start, range.end);
+    if (pasted.length < 8 ||
+        RegExp(r'\s').hasMatch(pasted) ||
+        !RegExp(r'^https?://', caseSensitive: false).hasMatch(pasted) ||
+        label.trim().isEmpty ||
+        label.contains('\n') ||
+        label.contains('[') ||
+        label.contains(']') ||
+        RegExp(
+          r'^\s*(https?://|www\.)',
+          caseSensitive: false,
+        ).hasMatch(label)) {
+      return null;
+    }
+    final uri = Uri.tryParse(pasted);
+    if (uri == null || uri.host.isEmpty || pasted.contains(')')) return null;
+    links.removeWhere(
+      (link) => link.start < range.end && link.end > range.start,
+    );
+    links
+      ..add(TextLink(label, uri.toString(), start: range.start, end: range.end))
+      ..sort((a, b) => a.start.compareTo(b.start));
+    _recentlyDropped = const [];
+    return TextEditingValue(
+      text: old,
+      selection: TextSelection.collapsed(offset: range.end),
+    );
+  }
+
   @override
   set value(TextEditingValue next) {
+    final linked = _linkSelectionWithPaste(next);
+    if (linked != null) {
+      super.value = linked;
+      notifyListeners();
+      return;
+    }
     final old = text;
     if (old != next.text) {
       var prefix = 0;

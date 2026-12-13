@@ -94,7 +94,7 @@ void main() {
     store.corrupt = true;
     store.isConfigured = true;
     expect(await service().runIfDue(), isFalse);
-    expect(await watchVerifiedCopy(db).first, isNull);
+    expect(await BackupIntegrityGate.watchVerifiedCopy(db).first, isNull);
   });
   test('nothing runs until the user activates backups', () async {
     expect(await service().runIfDue(), isFalse);
@@ -109,9 +109,12 @@ void main() {
   test('activation returns the code and writes the first backup', () async {
     expect(await service().activate(), 'SYNTHETIC-CODE');
     expect(store.files.keys, ['todo-20261012T090000Z.tdb']);
-    expect(await watchVerifiedCopy(db).first, now);
-    await recordVerifiedCopy(db, now.subtract(const Duration(days: 2)));
-    expect(await watchVerifiedCopy(db).first, now);
+    expect(await BackupIntegrityGate.watchVerifiedCopy(db).first, now);
+    await BackupIntegrityGate.recordVerifiedCopy(
+      db,
+      now.subtract(const Duration(days: 2)),
+    );
+    expect(await BackupIntegrityGate.watchVerifiedCopy(db).first, now);
   });
 
   test('a failed integrity check writes nothing and rotates nothing', () async {

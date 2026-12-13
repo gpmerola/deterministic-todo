@@ -33,10 +33,15 @@ void main({bool resize = true}) {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Studio'));
     await tester.pumpAndSettle();
+    // Build 380: long press for the actions, then «Riordina» shows handles.
+    await tester.longPress(find.byKey(ValueKey('section-name-$first')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Riordina'));
+    await tester.pumpAndSettle();
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(ValueKey('drag-$first'))),
     );
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
     await gesture.moveBy(const Offset(0, 25));
     await tester.pump();
     await gesture.moveBy(const Offset(0, 180));
@@ -44,6 +49,8 @@ void main({bool resize = true}) {
     await gesture.up();
     await tester.pumpAndSettle();
     expect((await repo.activeSections(project).get()).first.id, second);
+    await tester.tap(find.byKey(const ValueKey('reorder-done')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bozza'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Progetto: Studio'), findsOneWidget);
@@ -210,6 +217,54 @@ void main({bool resize = true}) {
       expect(find.text('Attività libera'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
+      await db.close();
+    },
+  );
+
+  testWidgets(
+    'riaprendo un progetto lungo torna allo stesso punto (build 380)',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      final repo = TaskRepository(db, deviceId: 'synthetic');
+      final project = await repo.createProject('Lungo');
+      await repo.createProject('Vuoto');
+      for (var i = 0; i < 40; i++) {
+        await repo.create('Voce $i', projectId: project);
+      }
+      await tester.pumpWidget(
+        TodoApp(repository: repo, enablePlatformServices: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Progetti'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lungo'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      final before = tester
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position
+          .pixels;
+      expect(before, greaterThan(0));
+      await tester.tap(find.byKey(const ValueKey('back-to-projects')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lungo'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).last)
+            .position
+            .pixels,
+        before,
+      );
+      await tester.tap(find.byKey(const ValueKey('back-to-projects')));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
       await db.close();
     },
   );

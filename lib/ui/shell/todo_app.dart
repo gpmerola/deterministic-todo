@@ -1,14 +1,9 @@
 part of '../../main.dart';
 
 class TodoApp extends StatelessWidget {
-  /// Brand colour: the + button, and red keeps meaning "attention"
-  /// (overdue, high priority, delete, errors).
-  static const brandRed = Color(0xffdb4035);
-
-  /// Seed of the everyday accent (links, selection, today, buttons). Until
-  /// build 217 the brand red was the primary colour too, so confirmations,
-  /// links and plain buttons looked like errors (UI review, 5 October 2026).
-  static const accentSeed = Color(0xff3b6fb6);
+  /// See [AppColors].
+  static const brandRed = AppColors.brandRed;
+  static const accentSeed = AppColors.accentSeed;
 
   const TodoApp({
     required this.repository,
@@ -63,7 +58,7 @@ class TodoApp extends StatelessWidget {
             child: SafeArea(
               child: Material(
                 color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.control,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(

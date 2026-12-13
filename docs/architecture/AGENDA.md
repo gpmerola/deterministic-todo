@@ -91,7 +91,8 @@ quell'account non compare; non esiste un aggiramento lato app.
   (anello passi, sincronizzazione, ricerca, impostazioni) è nascosta. Sopra i
   giorni resta una sola riga di 40 dp con il menu della vista (Settimana,
   2 settimane, Mese, Elenco), **Oggi**, il fuso riconosciuto, i calendari
-  (icona e conteggio) e **⋮** con Cerca e Impostazioni. Intervalli di date e
+  (icona e conteggio) e **⋮** con Cerca e Impostazioni (dalla build 380
+  Cerca e Calendari e filtri sono icone dirette, senza ⋮). Intervalli di date e
   giorni della settimana usano caratteri e margini più piccoli. Dalla build
   219 il fuso delle griglie sta a destra del titolo del periodo, perché
   nella riga veniva tagliato («Londo…»); l'Elenco lo tiene nella riga. La

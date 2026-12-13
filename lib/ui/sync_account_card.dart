@@ -18,9 +18,7 @@ bool isBriefSyncRetry(SyncSnapshot snapshot) {
 /// the technical class stays in the debug provider and diagnostics.
 String syncErrorText(SyncSnapshot snapshot) {
   final retryAt = snapshot.retryAt;
-  final retry = retryAt == null
-      ? null
-      : DateFormat('HH:mm:ss').format(retryAt.toLocal());
+  final retry = retryAt == null ? null : clockSecondsLabel(retryAt.toLocal());
   return switch (snapshot.errorClass) {
     'dns' =>
       'La rete non trova il server: controlla VPN o Wi-Fi'
@@ -104,7 +102,7 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
       return IconButton(
         tooltip:
             'Salvato sul dispositivo · nuovo tentativo alle '
-            '${DateFormat('HH:mm:ss').format(retryAt.toLocal())}',
+            '${clockSecondsLabel(retryAt.toLocal())}',
         onPressed: _openIssues,
         icon: const Icon(Icons.cloud_queue_outlined, size: 20),
       );
@@ -120,7 +118,11 @@ class _SyncStatusActionState extends State<SyncStatusAction> {
           snapshot.phase == SyncPhase.offline
               ? Icons.cloud_off_outlined
               : Icons.sync_problem_outlined,
-          color: Theme.of(context).colorScheme.error,
+          // Offline is expected: changes stay on the device and leave
+          // later. Only a real failure is red (build 380).
+          color: snapshot.phase == SyncPhase.offline
+              ? null
+              : Theme.of(context).colorScheme.error,
         ),
       );
     }
@@ -297,7 +299,7 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
           : 'Sincronizzazione…',
     SyncPhase.error when isBriefSyncRetry(snapshot!) =>
       'Salvato sul dispositivo · nuovo tentativo alle '
-          '${DateFormat('HH:mm:ss').format(snapshot.retryAt!.toLocal())}',
+          '${clockSecondsLabel(snapshot.retryAt!.toLocal())}',
     SyncPhase.current when snapshot!.pending > 0 =>
       'Salvato sul dispositivo · ${snapshot.pending} da sincronizzare',
     SyncPhase.current => 'Sincronizzato',

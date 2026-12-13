@@ -27,6 +27,7 @@ class AgendaWeeksView extends StatefulWidget {
     required this.peekDays,
     required this.colors,
     required this.onOpenDay,
+    this.onCreateOnDay,
     this.weekCount = 2,
     this.onOpenEntry,
     this.controller,
@@ -44,6 +45,9 @@ class AgendaWeeksView extends StatefulWidget {
   final AgendaDaysPeek peekDays;
   final Map<String, Color?> colors;
   final ValueChanged<CivilDate> onOpenDay;
+
+  /// Long press on a day: a new event on that day (build 380).
+  final ValueChanged<CivilDate>? onCreateOnDay;
   final PageController? controller;
   final ValueChanged<CivilDate>? onPeriodChanged;
 
@@ -135,6 +139,7 @@ class _AgendaWeeksViewState extends State<AgendaWeeksView> {
           days: days ?? const [],
           colors: widget.colors,
           onDay: widget.onOpenDay,
+          onCreateOnDay: widget.onCreateOnDay,
         ),
       );
     },
@@ -151,6 +156,7 @@ class AgendaWeeksPage extends StatelessWidget {
     required this.days,
     required this.colors,
     required this.onDay,
+    this.onCreateOnDay,
     this.failed = false,
     super.key,
   });
@@ -162,6 +168,7 @@ class AgendaWeeksPage extends StatelessWidget {
   final List<AgendaDay> days;
   final Map<String, Color?> colors;
   final ValueChanged<CivilDate> onDay;
+  final ValueChanged<CivilDate>? onCreateOnDay;
   final bool failed;
 
   @override
@@ -192,6 +199,7 @@ class AgendaWeeksPage extends StatelessWidget {
                             const [],
                         colors: colors,
                         onDay: onDay,
+                        onCreateOnDay: onCreateOnDay,
                       ),
                     ),
                   ),
@@ -213,6 +221,7 @@ class AgendaDayCell extends StatelessWidget {
     required this.entries,
     required this.colors,
     required this.onDay,
+    this.onCreateOnDay,
     this.outside = false,
     this.groupVisits = false,
     this.onOpenEntry,
@@ -247,6 +256,7 @@ class AgendaDayCell extends StatelessWidget {
   final List<AgendaEntry> entries;
   final Map<String, Color?> colors;
   final ValueChanged<CivilDate> onDay;
+  final ValueChanged<CivilDate>? onCreateOnDay;
   final bool outside;
   final bool groupVisits;
   final Future<void> Function(AgendaEntry)? onOpenEntry;
@@ -262,6 +272,7 @@ class AgendaDayCell extends StatelessWidget {
     return InkWell(
       key: ValueKey('agenda-day-$date'),
       onTap: () => onDay(date),
+      onLongPress: onCreateOnDay == null ? null : () => onCreateOnDay!(date),
       child: DecoratedBox(
         decoration: BoxDecoration(
           // Light weekend tint to find your way around the grid faster.

@@ -138,8 +138,7 @@ class TaskRepository {
     bool highPriority = false,
     int limit = searchLimit,
   }) {
-    final pattern =
-        '%${foldAccents(text).replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
+    final pattern = searchLikePattern(text);
     final terms = serviceUrlTerms(text);
     Expression<bool> matches(String column) {
       Expression<bool> result = CustomExpression<String>(
@@ -240,25 +239,33 @@ class TaskRepository {
   }
 
   /// Offsets are valid only for the exact field seen when opening the dialog.
-  Future<bool> replaceLink(
-    LinkOccurrence link,
-    String address,
-    String name,
-  ) => db.transaction(() async {
-    final source = link.source;
-    final value = link.replace(address, name);
+  Future<bool> replaceLink(LinkOccurrence link, String address, String name) =>
+      setLinkSourceText(
+        link.source,
+        expected: link.source.text,
+        value: link.replace(address, name),
+      );
+
+  /// Writes [value] into the field [source] points to, only while it still
+  /// holds [expected]: a link replacement, or its undo, never overwrites a
+  /// text changed elsewhere in the meantime.
+  Future<bool> setLinkSourceText(
+    LinkSource source, {
+    required String expected,
+    required String value,
+  }) => db.transaction(() async {
     switch (source.field) {
       case LinkField.project:
         final project = await (db.select(
           db.projects,
         )..where((p) => p.id.equals(source.id))).getSingleOrNull();
-        if (project == null || project.name != source.text) return false;
+        if (project == null || project.name != expected) return false;
         await updateProject(project, name: value);
       case LinkField.section:
         final section = await (db.select(
           db.projectSections,
         )..where((s) => s.id.equals(source.id))).getSingleOrNull();
-        if (section == null || section.name != source.text) return false;
+        if (section == null || section.name != expected) return false;
         await updateProjectSection(section, name: value);
       case LinkField.title:
       case LinkField.notes:
@@ -267,7 +274,7 @@ class TaskRepository {
                   ..where((t) => t.id.equals(source.id) & t.deletedAt.isNull()))
                 .getSingleOrNull();
         final title = source.field == LinkField.title;
-        if (task == null || (title ? task.title : task.notes) != source.text) {
+        if (task == null || (title ? task.title : task.notes) != expected) {
           return false;
         }
         await _update(
@@ -415,6 +422,15 @@ class TaskRepository {
           ..limit(limit))
         .watch();
   }
+
+  /// Deletes preferences the app no longer reads (build 380): the last
+  /// quick-add project and the old per-project list/board view. Local only,
+  /// never synced; returns how many rows went.
+  Future<int> removeRetiredSettings() => db.customUpdate(
+    "DELETE FROM app_settings WHERE key = 'last_quick_project' OR key GLOB 'project_view:*'",
+    updates: {db.appSettings},
+    updateKind: UpdateKind.delete,
+  );
 
   Future<int> archiveCompletedOlderThan(DateTime cutoff) async {
     final cutoffMicros = cutoff.toUtc().microsecondsSinceEpoch;
@@ -1239,3 +1255,15 @@ String recurringOccurrenceId(String seriesId, String occurrenceKey) =>
       Namespace.url.value,
       'deterministic-todo:recurrence:$seriesId:$occurrenceKey',
     );
+
+/// `LIKE` pattern for a search: the words of [text], accents folded, in
+/// order with anything between them (build 380). Spacing, apostrophes and
+/// common punctuation no longer have to match: "dell appuntamento" finds
+/// "dell’appuntamento", "follow up" finds "follow-up".
+String searchLikePattern(String text) {
+  String escape(String value) =>
+      value.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}');
+  final words = searchWords(text);
+  if (words.isEmpty) return '%${escape(foldAccents(text))}%';
+  return '%${words.map(escape).join('%')}%';
+}

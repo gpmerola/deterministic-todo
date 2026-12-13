@@ -57,3 +57,39 @@ String likePrefilter(String needle) {
   }
   return buffer.toString();
 }
+
+/// Words of a search query, accents folded and punctuation dropped: "l'idea,
+/// Dott." searches "l", "idea" and "Dott" in that order, so spacing,
+/// apostrophes and punctuation typed differently still match.
+List<String> searchWords(String query) => foldAccents(query)
+    .split(RegExp(r'''[\s'’‘`´.,;:!?¿¡\-–—/()\[\]{}"“”«»]+'''))
+    .where((word) => word.isNotEmpty)
+    .toList();
+
+/// Ranges of [text] that match [words], case and accents ignored, sorted and
+/// not overlapping. Used to highlight what a search found.
+List<(int, int)> searchHighlightRanges(String text, List<String> words) {
+  if (words.isEmpty || text.isEmpty) return const [];
+  final folded = foldForSearch(text);
+  final ranges = <(int, int)>[];
+  for (final word in words) {
+    final needle = foldForSearch(word);
+    if (needle.isEmpty) continue;
+    var start = folded.indexOf(needle);
+    while (start >= 0) {
+      ranges.add((start, start + needle.length));
+      start = folded.indexOf(needle, start + needle.length);
+    }
+  }
+  ranges.sort((a, b) => a.$1.compareTo(b.$1));
+  final merged = <(int, int)>[];
+  for (final range in ranges) {
+    if (merged.isNotEmpty && range.$1 <= merged.last.$2) {
+      final last = merged.removeLast();
+      merged.add((last.$1, range.$2 > last.$2 ? range.$2 : last.$2));
+    } else {
+      merged.add(range);
+    }
+  }
+  return merged;
+}

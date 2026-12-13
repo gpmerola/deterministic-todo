@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../data/local/database.dart';
 import '../domain/task.dart';
+import 'display_dates.dart';
 import 'priority_color.dart';
+import 'project_color.dart';
 
-String taskDateLabel(CivilDate date, {bool compact = false}) => DateFormat(
-  compact ? 'd MMM' : 'EEE d MMM yyyy',
-  'it',
-).format(date.asLocalDate);
+/// "Oggi", "Domani", a weekday in the coming week, then "Sab 12 dic"; the
+/// year only outside the current one (build 380).
+String taskDateLabel(CivilDate date, {CivilDate? today}) =>
+    relativeDayLabel(date, today: today);
 PopupMenuButton<int> taskPriorityMenu({
   Key? key,
   bool enabled = true,
@@ -49,10 +50,10 @@ PopupMenuButton<String> taskProjectMenu({
   required List<Project> availableProjects,
   required String? effectiveProject,
 }) {
-  final projectName = availableProjects
+  final selected = availableProjects
       .where((p) => p.id == effectiveProject)
-      .firstOrNull
-      ?.name;
+      .firstOrNull;
+  final projectName = selected?.name;
   return PopupMenuButton<String>(
     key: key,
     tooltip: projectName == null ? 'Progetto' : 'Progetto: $projectName',
@@ -69,13 +70,23 @@ PopupMenuButton<String> taskProjectMenu({
         CheckedPopupMenuItem<String>(
           checked: effectiveProject == project.id,
           value: project.id,
-          child: Text(project.name),
+          child: Row(
+            children: [
+              ProjectDot(project.color),
+              const SizedBox(width: 8),
+              Flexible(child: Text(project.name)),
+            ],
+          ),
         ),
     ],
     child: SizedBox(
       height: 48,
       child: Row(
         children: [
+          if (selected != null) ...[
+            ProjectDot(selected.color),
+            const SizedBox(width: 8),
+          ],
           Flexible(
             child: Text(
               projectName ?? 'Nessun progetto',

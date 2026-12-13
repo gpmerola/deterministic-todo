@@ -107,6 +107,8 @@ def build(root: Path, version: str, build_number: int) -> Path:
     apk = root / "build/app/outputs/flutter-apk/app-dev-release.apk"
     if not apk.is_file() or apk.stat().st_size == 0:
         raise RuntimeError("Todo Test APK was not produced")
+    # Same size budget as CI and the stable release (build 380).
+    run([sys.executable, "tools/check_release_budgets.py", str(apk)], cwd=root)
     return apk
 
 

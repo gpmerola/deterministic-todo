@@ -12,6 +12,7 @@ extension _ShellMaintenance on _TaskShellState {
     await services.repository.archiveCompletedOlderThan(
       AppClock.now().subtract(const Duration(days: 365)),
     );
+    await services.repository.removeRetiredSettings();
     await _savePreference('maintenance_date', today);
   }
 

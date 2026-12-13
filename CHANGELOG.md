@@ -2,6 +2,78 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.162.0 (build 380) · Interfaccia più semplice e codice più ordinato
+
+Oggi, Prossime e attività. Le date omettono l'anno corrente e usano Oggi,
+Domani, Ieri o il giorno della settimana. Le arretrate dicono «Ieri»,
+«3 giorni fa» e dopo una settimana «dal 21 nov». Toccare un giorno in
+Prossime crea un'attività su quel giorno. Nell'editor Salva compare solo
+con modifiche, la data ha la × nel chip, la ripetizione mostra il proprio
+nome accanto all'icona, il campo note dice «Descrizione» e Routine serale
+compare solo per le attività che si ripetono. Sul Web Ctrl+Invio salva.
+Incollare un indirizzo su un testo selezionato lo trasforma in link.
+
+Progetti. Niente ⋮ fisso: tenere premuto (o passare il mouse sul Web) per
+Rinomina, Riordina ed Elimina; il riordino è una modalità con le maniglie
+e «Fine». Sezioni più compatte, progetti senza attività aperte attenuati,
+lo stesso pallino colorato nel selettore di progetto dell'editor.
+
+Calendario. Cerca e Calendari e filtri sono icone dirette; il filtro si
+colora quando è attivo. Il mese si legge «Dicembre». Le celle mostrano
+solo l'ora di inizio, gli eventi finiti di oggi sono attenuati, tenere
+premuto un giorno crea un evento. La scheda evento nasconde luogo e fuso
+quando ripetono il collegamento o il fuso del dispositivo. Calendari e
+filtri perde le spiegazioni e, con un solo account, il raggruppamento.
+
+Ricerca e link. Oggi e Senza data si escludono. La ricerca tollera spazi,
+apostrofi e punteggiatura diversi ed evidenzia le parole trovate. In Link
+per servizio spariscono barre e icona info (l'indirizzo con pressione
+lunga); lo stesso indirizzo è una riga sola con il numero di occorrenze e
+si sostituisce ovunque in un colpo, Invio conferma, la sostituzione si
+annulla dalla barra e, finito un servizio, si torna all'elenco. Ricerca e
+Link per servizio riconoscono i servizi dalla stessa lista.
+
+Impostazioni. Backup automatici è una sola pagina (telefono e cloud).
+Importa backup sta accanto a Esporta, che chiede il formato in un piccolo
+menu; Diagnostica tiene solo gli strumenti tecnici. Obiettivo passi è nel
+gruppo Attività. Aprire Backup chiude Avanzate e viceversa. Offline non è
+più segnalato in rosso.
+
+Codice. main.dart (413 righe) delega ciclo di vita e azioni della shell a
+`shell_lifecycle.dart` e `shell_actions.dart`; l'editor è diviso in
+dettagli, pianificazione e salvataggio. Date (`display_dates.dart`), colori,
+raggi e larghezze (`app_style.dart`) e fiducia nei backup
+(`BackupIntegrityGate`) hanno un solo punto. Le preferenze dismesse
+`last_quick_project` e `project_view:*` non entrano più nei backup e la
+manutenzione quotidiana le cancella. Cestino, Senza data e l'editor non
+rieseguono le query a ogni ricostruzione. `make check` aggiunge
+`check_layers.py` (livelli e integrazioni separati) e `check_unused.py`
+(codice inutilizzato); un test limita le query all'avvio e vieta il
+polling a riposo; il canale Todo Test applica il budget di dimensione APK.
+Le note di uso delle build 377 e 379 sono confluite qui.
+
+## 2.161.0 (build 379) · Semplificazioni, calendario UK e link guidati
+
+Un secondo tocco sulla scheda riporta in cima. Tenere premuto un link
+nelle note per modificarlo, copiarlo o rimuoverlo. Il grigio indica
+Nessuna priorità. Il giorno del Calendario omette Europe/London. Riprendi
+sostituzione conserva sul dispositivo ricerca, servizio e link corrente.
+Backup → Esporta raccoglie Markdown, CSV e JSON; accanto a Backup la data
+dell'ultima copia verificata. Nessuna dipendenza aggiunta o rimossa.
+
+## 2.160.1 (build 378) · Pagine di Problemi sync
+
+In Problemi sync, Precedenti e Successivi appaiono solo quando servono.
+
+## 2.160.0 (build 377) · Routine serale, giorni passati e archivio Markdown
+
+In Oggi le attività con Routine serale restano raccolte fino all'orario
+scelto (Impostazioni → Attività → Routine serale, incluso nel backup). Le
+griglie del Calendario attenuano i giorni passati. Sostituzione guidata
+dei link per servizio. Backup → Esporta Markdown crea uno ZIP non cifrato
+con Indice.md e una cartella per progetto. In Senza data una rimozione
+singola si annulla subito.
+
 ## 2.159.1 (build 376) · Verifica della settimana
 
 Stesse funzioni della 375. Il test dello scorrimento settimanale verifica

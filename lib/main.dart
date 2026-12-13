@@ -38,6 +38,7 @@ import 'services/app_services.dart';
 import 'services/auto_backup_service.dart';
 import 'services/calendar_service.dart';
 import 'services/calendar_shortcut_service.dart';
+import 'services/civil_day_clock.dart';
 import 'services/cloud_backup_service.dart';
 import 'services/diagnostic_log_service.dart';
 import 'services/error_reporting.dart';
@@ -53,12 +54,14 @@ import 'services/private_earnings_service.dart';
 import 'services/run_tracker_service.dart';
 import 'ui/activity_history_view.dart';
 import 'ui/app_section.dart';
+import 'ui/app_style.dart';
 import 'ui/app_undo.dart';
 import 'ui/auto_backup_sheet.dart';
 import 'ui/cloud_backup_sheet.dart';
 import 'ui/completion_hold.dart';
 import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';
+import 'ui/display_dates.dart';
 import 'ui/evening_routine_toggle.dart';
 import 'ui/link_text_editing_controller.dart';
 import 'ui/linked_text.dart';
@@ -68,7 +71,6 @@ import 'ui/quick_add_sheet.dart';
 import 'ui/search.dart';
 import 'ui/shell/app_services_scope.dart';
 import 'ui/shell/app_update_flow.dart';
-import 'ui/shell/civil_day_clock.dart';
 import 'ui/shell/daily_steps_controller.dart';
 import 'ui/shell/shell_navigation.dart';
 import 'ui/shell/sync_lifecycle.dart';
@@ -96,11 +98,16 @@ part 'ui/settings_view.dart';
 part 'ui/shell/bootstrap_app.dart';
 part 'ui/shell/shell_capture.dart';
 part 'ui/shell/shell_content.dart';
+part 'ui/shell/shell_actions.dart';
 part 'ui/shell/shell_layout.dart';
+part 'ui/shell/shell_lifecycle.dart';
 part 'ui/shell/shell_maintenance.dart';
 part 'ui/shell/todo_app.dart';
 part 'ui/sync_account_card.dart';
 part 'ui/task_editor.dart';
+part 'ui/task_editor_details.dart';
+part 'ui/task_editor_planning.dart';
+part 'ui/task_editor_save.dart';
 part 'ui/task_widgets.dart';
 part 'ui/trash_view.dart';
 part 'ui/undated_tasks_view.dart';
@@ -336,71 +343,6 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  void _runForegroundJobs({bool initial = false}) {
-    unawaited(services.foregroundJobs.run('steps', _refreshDailyMovement));
-    if (initial || updates.isDue(AppClock.now())) {
-      // The network request already has a deadline. An update dialog may wait
-      // for the user indefinitely, so it must not be classified as a timeout.
-      unawaited(
-        services.foregroundJobs.run(
-          'updates',
-          () => _checkForUpdates(automatic: true),
-          timeout: null,
-        ),
-      );
-    }
-    unawaited(
-      services.foregroundJobs.run('backup', () async {
-        await services.autoBackup?.runIfDue();
-      }, timeout: const Duration(minutes: 2)),
-    );
-    unawaited(
-      services.foregroundJobs.run('cloud_backup', () async {
-        await services.cloudBackup?.runIfDue();
-      }, timeout: const Duration(minutes: 2)),
-    );
-    if (initial) {
-      unawaited(
-        services.foregroundJobs.run('maintenance', _runDailyMaintenance),
-      );
-      unawaited(
-        services.foregroundJobs.run(
-          'diagnostic_reminder',
-          _showDailyPerformanceReminder,
-        ),
-      );
-    } else {
-      unawaited(
-        services.foregroundJobs.run(
-          'performance',
-          () => PerformanceMonitor.instance.snapshot(
-            'resumed',
-            services.repository.db,
-          ),
-        ),
-      );
-      unawaited(
-        services.foregroundJobs.run('calendar_sync', () async {
-          await services.agendaSync?.foreground();
-        }),
-      );
-    }
-    if (isAndroidPlatform) {
-      // Back from background: fetch Google changes made elsewhere.
-      unawaited(services.agendaService.requestCloudSync());
-      // Preserve the ordering of permission-dependent calendar operations.
-      unawaited(
-        services.foregroundJobs.run('calendar_reminders', () async {
-          await AgendaReminders(
-            services.agendaService,
-          ).foreground(requestPermission: true);
-          if (!mounted) return;
-          await AgendaUrgentVisits(services.agendaService).foreground();
-        }, timeout: null),
-      );
-    }
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!services.enablePlatformServices) return;
@@ -411,33 +353,21 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       services.dayClock.refresh();
       _runForegroundJobs();
     } else if (isBackgroundLifecycle(state)) {
-      // Sync pause/resume is owned by [bindSyncToLifecycle].
-      appIsForeground = false;
-      if (!backgroundSnapshotTaken) {
-        backgroundSnapshotTaken = true;
-        // Events created or seen in the app with an amber edge were left
-        // to a background run; notify them now that the app is away
-        // (build 305). Cached rules only, no Semble call.
-        if (isAndroidPlatform) {
-          unawaited(SembleConflicts(services.agendaService).check());
-        }
-        unawaited(PerformanceMonitor.instance.flushFrames());
-        final imageCache = PaintingBinding.instance.imageCache;
-        imageCache
-          ..clear()
-          ..clearLiveImages();
-        unawaited(
-          PerformanceMonitor.instance.snapshot(
-            'background',
-            services.repository.db,
-          ),
-        );
-      }
+      _enterBackground();
     }
   }
 
-  Future<UpdateResult> _checkForUpdates({bool automatic = false}) =>
-      updates.check(context, automatic: automatic);
+  // Kept as members: a listener must be the same tear-off when removed,
+  // which extension methods do not guarantee.
+  bool _handleDesktopEscape(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        selectedDesktopTaskId == null) {
+      return false;
+    }
+    unawaited(_closeDesktopEditor());
+    return true;
+  }
 
   /// Date-derived views re-query when the civil day changes: see
   /// [CivilDayClock]. Only overdue daily tasks are rescheduled.
@@ -446,22 +376,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  void _maintainDailyTasks() {
-    unawaited(dailyTaskSubscription?.cancel());
-    dailyTaskSubscription = services.repository
-        .maintainDailyTasks(services.dayClock.today.toString())
-        .listen(
-          (_) {},
-          onError: (Object error) {
-            unawaited(
-              DiagnosticLogService.instance.event(
-                'daily_reschedule_failed',
-                fields: {'error_type': error.runtimeType.toString()},
-              ),
-            );
-          },
-        );
-  }
+  Future<UpdateResult> _checkForUpdates({bool automatic = false}) =>
+      updates.check(context, automatic: automatic);
 
   @override
   void dispose() {
@@ -480,58 +396,6 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  bool _handleDesktopEscape(KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.escape ||
-        selectedDesktopTaskId == null) {
-      return false;
-    }
-    unawaited(_closeDesktopEditor());
-    return true;
-  }
-
-  Future<bool> _createFrom(
-    QuickAddInput input, {
-    required List<Project> projects,
-  }) async {
-    if (input.text.trim().isEmpty) return false;
-    final elapsed = Stopwatch()..start();
-    try {
-      await services.quickAdd.create(input, projects: projects);
-      if (mounted) setState(() => selectedDesktopTaskId = null);
-      elapsed.stop();
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'interaction_latency',
-          fields: {
-            'interaction': 'task_submit',
-            'outcome': 'success',
-            'duration_ms': elapsed.elapsedMilliseconds,
-          },
-        ),
-      );
-      return true;
-    } on FormatException catch (error) {
-      elapsed.stop();
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'interaction_latency',
-          level: 'warning',
-          fields: {
-            'interaction': 'task_submit',
-            'outcome': 'invalid',
-            'duration_ms': elapsed.elapsedMilliseconds,
-          },
-        ),
-      );
-      if (!mounted) return false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString()), showCloseIcon: true),
-      );
-      return false;
-    }
-  }
-
   Future<void> _savePreference(String key, String value) => services
       .repository
       .db
@@ -539,76 +403,6 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       .insertOnConflictUpdate(
         AppSettingsCompanion.insert(key: key, value: value),
       );
-
-  Future<void> _showQuickAddSheet({Project? project, String? sectionId}) async {
-    if (!await _closeDesktopEditor() || !mounted) return;
-    final projects = [
-      ?project,
-      for (final item in services.quickAdd.projects)
-        if (item.id != project?.id) item,
-    ];
-    // Refresh in background for the next opening. The current sheet must be
-    // mounted immediately, without waiting for SQLite or preferences.
-    unawaited(services.quickAdd.refresh());
-    await showQuickAddSheet(
-      context,
-      projects: projects,
-      draftStore: EditorDrafts(services.repository.db),
-      // Only an explicit project (adding from inside one); never the last
-      // project used (build 356).
-      projectId: project?.id,
-      sectionId: sectionId,
-      onSubmit: (input) => _createFrom(input, projects: projects),
-    );
-  }
-
-  bool get _canExitFromBack => navigation.canExit;
-
-  Future<void> _navigateTo(AppSection destination) async {
-    if (destination == navigation.section) {
-      if (destination == AppSection.today ||
-          destination == AppSection.upcoming) {
-        final scroll = destination == AppSection.today
-            ? _todayScroll
-            : _upcomingScroll;
-        if (scroll.hasClients) {
-          await scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOut,
-          );
-        }
-      }
-      if (destination == AppSection.agenda) {
-        setState(() => _calendarTodayRequest++);
-      }
-      return;
-    }
-    if (!await _closeDesktopEditor() || !mounted) return;
-    final elapsed = Stopwatch()..start();
-    setState(() => navigation.navigateTo(destination));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      elapsed.stop();
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'interaction_latency',
-          fields: {
-            'interaction': 'screen_change',
-            'outcome': 'visible',
-            'duration_ms': elapsed.elapsedMilliseconds,
-          },
-        ),
-      );
-    });
-  }
-
-  Future<void> _handleBack() async {
-    if (selectedDesktopTaskId != null) {
-      await _closeDesktopEditor();
-      return;
-    }
-    setState(navigation.back);
-  }
 
   @override
   Widget build(BuildContext context) => _buildShell(context);

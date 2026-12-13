@@ -70,6 +70,7 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
           controller: url,
           autofocus: true,
           keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             labelText: 'Indirizzo',
             hintText: 'https://…',
@@ -80,6 +81,7 @@ class _TaskLinkDialogState extends State<TaskLinkDialog> {
         TextField(
           key: const ValueKey('link-label'),
           controller: label,
+          textInputAction: TextInputAction.done,
           decoration: const InputDecoration(labelText: 'Nome (facoltativo)'),
           onSubmitted: (_) => _submit(),
         ),

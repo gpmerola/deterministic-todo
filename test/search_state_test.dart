@@ -31,7 +31,7 @@ void main() {
     });
     final delegate = TaskSearchDelegate(
       repo,
-      tileBuilder: (task) => Text(task.title),
+      tileBuilder: (task, _) => Text(task.title),
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -106,5 +106,65 @@ void main() {
     for (final read in reads) {
       unawaited(read.close());
     }
+  });
+
+  testWidgets('Oggi e Senza data si escludono a vicenda (build 380)', (
+    tester,
+  ) async {
+    final repo = _Repository();
+    final calls = <(bool, bool)>[];
+    when(
+      () => repo.watchSearch(
+        text: any(named: 'text'),
+        projectOnly: any(named: 'projectOnly'),
+        onDate: any(named: 'onDate'),
+        undated: any(named: 'undated'),
+        recurring: any(named: 'recurring'),
+        highPriority: any(named: 'highPriority'),
+      ),
+    ).thenAnswer((invocation) {
+      calls.add((
+        invocation.namedArguments[#onDate] != null,
+        invocation.namedArguments[#undated] as bool,
+      ));
+      return Stream.value(const []);
+    });
+    final delegate = TaskSearchDelegate(
+      repo,
+      tileBuilder: (task, _) => Text(task.title),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                showSearch<void>(context: context, delegate: delegate),
+            child: const Text('Apri'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Apri'));
+    await tester.pumpAndSettle();
+    Future<void> choose(String label) async {
+      await tester.tap(find.byTooltip('Filtri attività'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.byWidgetPredicate((w) => w is CheckedPopupMenuItem),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Oggi');
+    expect(calls.last, (true, false));
+    await choose('Senza data');
+    expect(calls.last, (false, true));
+    expect(find.widgetWithText(FilterChip, 'Oggi'), findsNothing);
+    expect(find.widgetWithText(FilterChip, 'Senza data'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    delegate.dispose();
   });
 }

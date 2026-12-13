@@ -42,10 +42,41 @@ Future<DatabaseIntegrity> quickCheck(AppDatabase db) async {
   }
 }
 
-/// Gate in front of every automatic copy (local encrypted file and cloud).
+/// The one place for backup trust (build 380): the integrity gate in front
+/// of every automatic copy (local encrypted file and cloud), the manual
+/// check of Salute dati and the date of the last verified copy shown next to
+/// Backup in the Settings.
 abstract final class BackupIntegrityGate {
   static const okAtKey = 'db_integrity_ok_at';
   static const failedAtKey = 'db_integrity_failed_at';
+  static const verifiedCopyKey = 'backup_verified_saved_at';
+
+  /// Creation time of the newest copy read back and compared after writing,
+  /// or validated in an import preview. Null before the first one.
+  static Stream<DateTime?> watchVerifiedCopy(AppDatabase db) =>
+      (db.select(db.appSettings)
+            ..where((row) => row.key.equals(verifiedCopyKey)))
+          .watchSingleOrNull()
+          .map((row) => DateTime.tryParse(row?.value ?? ''))
+          .distinct();
+
+  /// Records [savedAt] unless a newer verified copy is already known.
+  static Future<void> recordVerifiedCopy(AppDatabase db, DateTime savedAt) =>
+      db.transaction(() async {
+        final previous = await (db.select(
+          db.appSettings,
+        )..where((row) => row.key.equals(verifiedCopyKey))).getSingleOrNull();
+        final last = DateTime.tryParse(previous?.value ?? '');
+        if (last != null && !savedAt.isAfter(last)) return;
+        await db
+            .into(db.appSettings)
+            .insertOnConflictUpdate(
+              AppSettingsCompanion.insert(
+                key: verifiedCopyKey,
+                value: savedAt.toUtc().toIso8601String(),
+              ),
+            );
+      });
 
   /// Throws [DatabaseIntegrityException] when the check fails, before
   /// anything is exported, written or rotated. [purpose] is a fixed

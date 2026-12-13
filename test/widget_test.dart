@@ -4,6 +4,7 @@ import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/link_syntax.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/main.dart';
+import 'package:deterministic_todo/ui/display_dates.dart';
 import 'package:deterministic_todo/ui/linked_text.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
@@ -543,7 +544,7 @@ void main() {
     expect(find.textContaining('https://example.com'), findsNothing);
     await tester.tap(find.text('Update PhD'));
     await tester.pumpAndSettle();
-    expect(find.byType(InputChip), findsNothing);
+    expect(find.widgetWithText(InputChip, 'Paper1'), findsNothing);
     expect(find.byTooltip('Modifica descrizione'), findsOneWidget);
     await tester.tap(find.byTooltip('Modifica descrizione'));
     await tester.pumpAndSettle();
@@ -1050,17 +1051,19 @@ void main() {
       await tester.tap(find.text('Progetti'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(ValueKey('project-actions-$firstId')));
+      // Build 380: no permanent ⋮; a long press opens the actions.
+      expect(find.byKey(ValueKey('project-actions-$firstId')), findsNothing);
+      await tester.longPress(find.text('Primo'));
       await tester.pumpAndSettle();
       expect(find.text('Rinomina'), findsOneWidget);
       expect(find.text('Sposta giù'), findsNothing);
       expect(find.text('Elimina'), findsOneWidget);
-      await tester.tapAt(const Offset(5, 5));
+      await tester.tap(find.text('Riordina'));
       await tester.pumpAndSettle();
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(ValueKey('drag-$firstId'))),
       );
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
       await gesture.moveBy(const Offset(0, 25));
       await tester.pump();
       await gesture.moveBy(const Offset(0, 60));
@@ -1071,8 +1074,10 @@ void main() {
         db.projects,
       )..orderBy([(row) => OrderingTerm(expression: row.position)])).get();
       expect(ordered.last.id, firstId);
+      await tester.tap(find.byKey(const ValueKey('reorder-done')));
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(ValueKey('project-actions-$firstId')));
+      await tester.longPress(find.text('Primo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Elimina'));
       await tester.pumpAndSettle();
@@ -1269,10 +1274,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump();
 
+    final next = today.addDays(1);
+    // Build 380: the year only outside the current one.
     final expected = DateFormat(
-      'EEEE d MMMM yyyy',
+      next.year == today.year ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy',
       'it',
-    ).format(today.addDays(1).asLocalDate);
+    ).format(next.asLocalDate);
     expect(find.text('Completata · prossima: $expected'), findsOneWidget);
     expect(find.byTooltip('Chiudi'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1368,7 +1375,8 @@ void main() {
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byKey(const ValueKey('task-editor-title')), findsOneWidget);
-    expect(find.byKey(const ValueKey('task-editor-save')), findsOneWidget);
+    // Build 380: Salva appears only after a change.
+    expect(find.byKey(const ValueKey('task-editor-save')), findsNothing);
     expect(find.text('Ora'), findsNothing);
     expect(find.text('Stato'), findsNothing);
     expect(find.text('Scadenza'), findsNothing);
@@ -1425,7 +1433,7 @@ void main() {
 
     await tester.tap(find.text('Riprogramma attività'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ActionChip, 'Senza data'));
+    await tester.tap(find.widgetWithText(InputChip, 'Senza data'));
     // Until the dialog transition ends, a day cell near the screen centre
     // does not receive taps: the outcome depended on today's date.
     await tester.pumpAndSettle();
@@ -1514,7 +1522,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Inbox'), findsOneWidget);
 
-    await tester.tap(find.byKey(ValueKey('project-actions-$inboxId')));
+    await tester.longPress(find.text('Inbox'));
     await tester.pumpAndSettle();
     expect(find.text('Sposta in Inbox'), findsNothing);
     await tester.tap(find.text('Elimina'));
@@ -1648,7 +1656,7 @@ void main() {
     () async {
       await initializeDateFormatting('it');
       final at = DateTime.utc(2026, 10, 12, 9);
-      final time = DateFormat('d MMM, HH:mm', 'it').format(at.toLocal());
+      final time = momentLabel(at);
       expect(
         syncAlignmentLabel(
           SyncAlignment(0, checkedAt: at, contentChecked: true),

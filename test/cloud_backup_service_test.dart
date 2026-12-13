@@ -137,10 +137,12 @@ void main() {
     expect(find.text('Backup nel cloud'), findsNothing);
     await tester.tap(find.text('Backup automatici'));
     await tester.pumpAndSettle();
-    expect(find.text('Telefono'), findsOneWidget);
+    // One page, no tabs (build 380): phone copies, then the cloud.
+    expect(find.byType(TabBar), findsNothing);
     expect(find.text('Attiva e mostra il codice'), findsOneWidget);
-    await tester.tap(find.text('Cloud'));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('cloud-backup-latest')),
+    );
     expect(find.byKey(const ValueKey('cloud-backup-latest')), findsOneWidget);
     expect(remote.saves, 0);
     await tester.pumpWidget(const SizedBox());

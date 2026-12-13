@@ -10,7 +10,7 @@ import 'package:deterministic_todo/domain/quick_add_parser.dart';
 import 'package:deterministic_todo/domain/recurrence.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/domain/task_planning.dart';
-import 'package:deterministic_todo/ui/shell/civil_day_clock.dart';
+import 'package:deterministic_todo/services/civil_day_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Days on which some zone changes its offset in 2026.

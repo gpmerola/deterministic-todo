@@ -4,6 +4,22 @@
 
 Un solo client Flutter/Dart genera l’app nativa Android e la web app per Chrome/Edge su macOS e Windows. La UI legge e scrive esclusivamente SQLite locale; Supabase non è mai nel percorso critico dell'interfaccia. Android usa `NativeDatabase` in background e il browser usa `WasmDatabase` con OPFS o IndexedDB. Se il browser offre soltanto memoria volatile, il bootstrap fallisce esplicitamente per evitare falsi salvataggi. Il codice è diviso in `domain` (regole pure), `data/local` (Drift/SQLite), `data/sync` (outbox e Supabase), `services` (calendario, diagnostica e import/export) e `ui`.
 
+### Livelli controllati (build 380)
+
+`make check` esegue `tools/check_layers.py`: `domain` è Dart puro e importa
+solo `domain` (e il file pubblico di una feature); `data` e `services` non
+importano mai `ui`; Supabase si raggiunge solo da `data/sync`, `services`,
+`background`, `main.dart` e dallo scope dei servizi; le schermate Todo
+(`lib/ui/*.dart`) non importano il Calendario (`ui/views/agenda*`,
+`services/agenda*`), tranne `optional_settings.dart`, punto unico delle
+integrazioni opzionali. `CivilDayClock` e `ForegroundJobs` stanno per questo
+in `services/`. `tools/check_unused.py` rifiuta simboli di primo livello mai
+usati e segnala quelli usati solo dai test.
+
+Nell'interfaccia le date passano da `ui/display_dates.dart` (anno solo se
+diverso da quello corrente), colori fissi, raggi e larghezze da
+`ui/app_style.dart`.
+
 ## Dati e tempo
 
 `tasks` conserva UUID v4, proprietario, titolo, note, `item_kind`, stato e `show_date` come data civile ISO `YYYY-MM-DD` (la colonna locale `due_date` è rimossa dallo schema 11), posizione manuale, ricorrenza, serie/occorrenza, metadati di versione e tombstone. `item_kind` è una colonna di compatibilità introdotta dalla 2.18.0: dalla 2.18.1 ogni valore viene presentato come normale attività e non esiste una seconda sezione organizzativa. Il default `task` mantiene compatibili database, backup e import precedenti. Le colonne orarie legacy restano nullable solo per compatibilità. Le date civili non vengono convertite in UTC: questo impedisce che cambino giorno attraversando un fuso. Gli istanti (`created_at`, `updated_at`, `completed_at`, `deleted_at`) sono microsecondi UTC Unix.
@@ -113,7 +129,7 @@ dura due secondi; quello delle cancellazioni resta di cinque secondi.
 
 ## Privacy e backup
 
-Titoli e note risiedono nel database locale e, dopo login/sync, nel progetto Supabase dell'utente. Non ci sono analytics né logging del contenuto. La diagnostica salva esclusivamente eventi e conteggi consentiti, con versione/build e un ID casuale limitato alla singola apertura; ruota su file Android o IndexedDB browser e viene esportata soltanto su comando. JSON versionato è il formato completo e validato; CSV è interoperabile ma non costituisce un backup completo. L'interfaccia di backup separa serializzazione e destinazione, così potrà aggiungere cifratura autenticata senza cambiare il dominio.
+Titoli e note risiedono nel database locale e, dopo login/sync, nel progetto Supabase dell'utente. Non ci sono analytics né logging del contenuto. La diagnostica salva esclusivamente eventi e conteggi consentiti, con versione/build e un ID casuale limitato alla singola apertura; ruota su file Android o IndexedDB browser e viene esportata soltanto su comando. JSON versionato è il formato completo e validato; CSV è interoperabile ma non costituisce un backup completo. Integrità prima di ogni copia, verifica manuale e data dell'ultima copia verificata stanno solo in `BackupIntegrityGate` (`data/local/integrity_check.dart`, build 380). L'interfaccia di backup separa serializzazione e destinazione, così potrà aggiungere cifratura autenticata senza cambiare il dominio.
 
 ## Radice di composizione (build 358)
 

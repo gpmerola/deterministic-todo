@@ -11,6 +11,7 @@ import '../../domain/clock.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
+import '../app_style.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';
@@ -561,6 +562,13 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
     return InkWell(
       key: ValueKey('agenda-week-day-$date'),
       onTap: () => widget.onOpenDay(date),
+      // Long press on the day: a new event that morning (build 380).
+      onLongPress: widget.onCreate == null
+          ? null
+          : () => widget.onCreate!(
+              DateTime(date.year, date.month, date.day, 9),
+              end: DateTime(date.year, date.month, date.day, 10),
+            ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Column(
@@ -737,26 +745,58 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
               if (date == widget.today)
                 AgendaNowTick(
                   now: widget.now,
-                  builder: (context, now) => Positioned(
-                    key: const ValueKey('agenda-week-now'),
-                    top: scale.y(now.hour * 60 + now.minute) - 4,
-                    left: 0,
-                    right: 0,
+                  // Events of today already over sit under a light veil
+                  // (build 380), redrawn with the line by the same tick.
+                  builder: (context, now) => Positioned.fill(
                     child: IgnorePointer(
-                      child: Row(
+                      child: Stack(
                         children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
-                          Expanded(
-                            child: Container(
-                              height: 2,
-                              color: theme.colorScheme.error,
+                          if (!MediaQuery.highContrastOf(context))
+                            for (final block in blocks)
+                              if (!block.entry.end.isAfter(now))
+                                Positioned(
+                                  key: ValueKey(
+                                    'agenda-week-ended-${block.entry.instanceId}',
+                                  ),
+                                  top: scale.y(block.startMinute) + 0.5,
+                                  height:
+                                      scale.y(block.endMinute) -
+                                      scale.y(block.startMinute) -
+                                      1,
+                                  left: timelineSlot(block, width).left + 0.5,
+                                  width: timelineSlot(block, width).width - 1,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: AppRadius.chip,
+                                      color: theme.colorScheme.surface
+                                          .withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                ),
+                          Positioned(
+                            key: const ValueKey('agenda-week-now'),
+                            top: scale.y(now.hour * 60 + now.minute) - 4,
+                            left: 0,
+                            right: 0,
+                            child: IgnorePointer(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Container(
+                                      height: 2,
+                                      color: theme.colorScheme.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -785,7 +825,7 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
       color: outlined ? scheme.surface : fill,
       // Overlapping another timed event: outlined in the error colour.
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: AppRadius.chip,
         side: clash
             ? BorderSide(color: scheme.error, width: 1.5)
             // Not a visit, inside bookable Semble time (build 300).

@@ -31,11 +31,11 @@ class ImportPreview {
 
 /// Portable preferences only. Identity, sync receipts, purge markers, calendar
 /// mappings, maintenance timestamps, drafts and health data are never imported.
+/// `last_quick_project` and `project_view:*` are no longer read by the app
+/// (builds 356 and 361): since build 380 they are neither exported nor
+/// imported, and `TaskRepository.removeRetiredSettings` removes them from the device.
 bool isPortableTodoSetting(String key) =>
-    key == 'last_quick_project' ||
-    key == 'evening_start_minutes' ||
-    key.startsWith('project_view:') ||
-    key.startsWith('evening_routine:');
+    key == 'evening_start_minutes' || key.startsWith('evening_routine:');
 
 class _Backup {
   _Backup(this.tasks, this.projects, this.sections, this.settings, this.legacy);
@@ -336,10 +336,6 @@ class ExportService {
             );
       }
       for (final setting in backup.settings) {
-        if (setting.key.startsWith('project_view:') &&
-            !const ['list', 'board'].contains(setting.value)) {
-          continue;
-        }
         await db.into(db.appSettings).insertOnConflictUpdate(setting);
       }
       return result;

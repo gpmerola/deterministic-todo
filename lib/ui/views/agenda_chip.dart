@@ -4,6 +4,7 @@ import '../../domain/agenda.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
+import '../app_style.dart';
 import 'agenda_colors.dart';
 
 /// Pieces shared by the grids (2 and 4 weeks) and the week strip: the
@@ -93,7 +94,7 @@ class AgendaChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0.5),
         decoration: BoxDecoration(
           border: Border.all(color: theme.colorScheme.primary, width: 0.8),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: AppRadius.chip,
         ),
         child: Row(
           children: [

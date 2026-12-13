@@ -191,4 +191,40 @@ void main() {
     );
     controller.dispose();
   });
+
+  test(
+    'incollare un indirizzo su parole selezionate crea un link (build 380)',
+    () {
+      final controller = LinkTextEditingController.fromMarkdown(
+        'Leggi il protocollo oggi',
+      );
+      controller.selection = const TextSelection(
+        baseOffset: 9,
+        extentOffset: 19,
+      );
+      // What a paste over the selection produces.
+      controller.value = const TextEditingValue(
+        text: 'Leggi il https://example.com/protocollo oggi',
+        selection: TextSelection.collapsed(offset: 39),
+      );
+      expect(controller.text, 'Leggi il protocollo oggi');
+      expect(
+        controller.toMarkdown(),
+        'Leggi il [protocollo](https://example.com/protocollo) oggi',
+      );
+      expect(controller.selection, const TextSelection.collapsed(offset: 19));
+
+      // Ordinary text still replaces the selection.
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 5,
+      );
+      controller.value = const TextEditingValue(
+        text: 'Studia il protocollo oggi',
+        selection: TextSelection.collapsed(offset: 6),
+      );
+      expect(controller.text, 'Studia il protocollo oggi');
+      controller.dispose();
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/cloud_backup_service.dart';
+import 'display_dates.dart';
 
 /// Copies of the Todo backup in the user's Supabase account. Returns the
 /// [CloudBackupEntry] to restore; the caller previews it and asks for
@@ -43,9 +44,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
     });
   }
 
-  String _date(DateTime? value) => value == null
-      ? 'Mai'
-      : DateFormat('d MMM y, HH:mm', 'it').format(value.toLocal());
+  String _date(DateTime? value) => value == null ? 'Mai' : momentLabel(value);
 
   String _origin(CloudBackupEntry entry) => entry.deviceId == widget.deviceId
       ? 'questo dispositivo'

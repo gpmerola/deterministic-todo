@@ -89,14 +89,19 @@ nota con link. Il Cestino si trova nel menu ⋮.
   richiede un gesto lungo da destra verso sinistra;
 - descrizioni e link leggibili senza URL estesi;
 - ricerca su attività, progetti e URL, con le attive per prime, fino a 100
-  risultati. La catena apre Link per servizio. Indietro torna dal servizio al riepilogo;
+  risultati, tollerante a spazi, apostrofi e punteggiatura e con le parole
+  trovate evidenziate. La catena apre Link per servizio, dove lo stesso
+  indirizzo è una riga sola e si sostituisce ovunque con annullamento.
+  Indietro torna dal servizio al riepilogo;
+- **Impostazioni → Backup**: Backup automatici (telefono e cloud in una
+  pagina), Esporta (Markdown, CSV o JSON) e Importa backup;
 - **Impostazioni → Attività → Storico**: 90 giorni di revisioni locali,
   consultabili, esportabili e ripristinabili per singola attività;
 - «Salute dati» in Diagnostica: sync, outbox, backup, quantità locali e
   versione, senza contenuto delle attività.
 
 Su desktop selezionare un'attività apre l'editor completo sulla destra; `Esc`
-chiude o torna indietro e Invio conferma il titolo. Non ci sono scorciatoie
+chiude o torna indietro, Invio conferma il titolo e Ctrl+Invio salva. Non ci sono scorciatoie
 globali di creazione o ricerca. L'app rispetta testo di sistema, alto
 contrasto e navigazione da tastiera; priorità, date e ricorrenze hanno
 descrizioni accessibili indipendenti dal colore.

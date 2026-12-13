@@ -57,10 +57,7 @@ void main() {
     expect(back.hideHolidays, isFalse);
     expect(back.hiddenWords, ['x']);
     // Hiding one event keeps the flag.
-    expect(
-      back.copyWith(hiddenEvents: const []).hideSembleAdmin,
-      isFalse,
-    );
+    expect(back.copyWith(hiddenEvents: const []).hideSembleAdmin, isFalse);
   });
 
   List<String> titles(AgendaFilter filter) => [

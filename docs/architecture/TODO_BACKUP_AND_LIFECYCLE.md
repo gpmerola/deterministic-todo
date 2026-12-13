@@ -7,8 +7,12 @@ completate e il cestino), progetti, sezioni e preferenze Todo trasferibili. Le
 liste sono ordinate per ID e le preferenze per chiave. Il formato 1 resta
 importabile, con avviso perché può non contenere la struttura dei progetti.
 
-Le preferenze trasferibili sono `last_quick_project` (non più letta né scritta
-dalla build 356, resta per i backup vecchi) e `project_view:*`.
+Le preferenze trasferibili sono l'orario della Routine serale
+(`evening_start_minutes`) e le attività contrassegnate (`evening_routine:*`).
+Dalla build 380 `last_quick_project` (non più letta dalla 356) e
+`project_view:*` (non più letta) non vengono esportate né importate da backup
+vecchi, e la manutenzione quotidiana le cancella dal dispositivo
+(`TaskRepository.removeRetiredSettings`).
 Identità del dispositivo, sessioni, contatori Lamport, ricevute, associazioni al
 calendario, marker di manutenzione e bozze non vengono trasferiti. Movimento
 resta separato. Non è un'immagine del database: storico locale, outbox e registro
@@ -37,7 +41,7 @@ un nuovo elemento. Ripristinare un backup non ricollega account o calendari.
 
 ## Backup automatico cifrato (Android, build 255)
 
-Una volta attivato da Impostazioni → Backup → Backup automatici → Telefono,
+Una volta attivato da Impostazioni → Backup → Backup automatici (una sola pagina dalla build 380: prima le copie del telefono, sotto il cloud),
 il telefono salva ogni settimana una copia cifrata del backup JSON 2, senza
 altre azioni dell'utente. Il controllo avviene soltanto all'apertura e al
 ritorno in primo piano, dopo il lavoro di avvio esistente: nessun timer, job,
@@ -69,7 +73,7 @@ Android Keystore diversa (preferenze ripristinate da un backup cloud di
 Android) rende la configurazione locale non valida e richiede una nuova
 attivazione; errori transitori del Keystore non cancellano nulla.
 
-**Ripristino.** Dalla scheda Telefono di Backup automatici si sceglie una copia di questa
+**Ripristino.** Dalla parte Telefono di Backup automatici si sceglie una copia di questa
 installazione oppure «Ripristina da file .tdb»: con una chiave diversa viene
 chiesto il codice. In entrambi i casi segue la stessa anteprima e la stessa
 importazione transazionale del backup JSON (righe locali più recenti invariate,
@@ -175,7 +179,7 @@ chiave andrebbe persa proprio insieme al telefono, rendendo il backup inutile
 per il caso per cui esiste. La protezione è la stessa delle attività
 sincronizzate: RLS per utente, TLS e cifratura a riposo di Supabase.
 
-**Ripristino.** Impostazioni → Backup → Backup automatici → Cloud mostra
+**Ripristino.** Impostazioni → Backup → Backup automatici, sotto le copie del telefono, mostra
 l'ultima copia (data, dimensione, se viene da questo o da un altro
 dispositivo), «Ripristina l'ultima copia», le copie precedenti e «Crea ora».
 Da qualsiasi telefono Android collegato allo stesso account la copia scelta

@@ -1,45 +1,100 @@
 import 'link_syntax.dart';
 import 'text_fold.dart';
 
-/// Additional search terms for services whose name differs from their URL.
-List<String> serviceUrlTerms(String query) =>
-    switch (foldForSearch(query.trim())) {
-      'gpt' || 'chatgpt' || 'chat gpt' => ['chat.openai.com', 'chatgpt.com'],
-      'gemini' => ['bard.google.com', 'g.co/gemini/'],
-      'google doc' || 'google docs' => ['docs.google.com/document/'],
-      'google sheets' => ['docs.google.com/spreadsheets/'],
-      'google slides' => ['docs.google.com/presentation/'],
-      'google forms' => ['docs.google.com/forms/'],
-      'google drive' => ['drive.google.com'],
-      'amazon' => ['amzn.to/', 'amzn.eu/', 'a.co/'],
-      _ => const [],
-    };
+/// A web service known by name. The one list the link inventory and the
+/// task search share (build 380): a service added here is grouped under its
+/// name in "Link per servizio" and found by its name in the search.
+class WebService {
+  const WebService(
+    this.name, {
+    required this.matches,
+    this.aliases = const [],
+    this.urlTerms = const [],
+  });
 
+  final String name;
+
+  /// What a user types for it, folded: "chat gpt" for ChatGPT.
+  final List<String> aliases;
+
+  /// Fragments of its URLs the search adds when the name itself does not
+  /// appear in them.
+  final List<String> urlTerms;
+
+  /// Whether [uri], whose host is [host], belongs to this service.
+  final bool Function(Uri uri, String host) matches;
+}
+
+bool _within(String host, String domain) =>
+    host == domain || host.endsWith('.$domain');
+
+final knownWebServices = <WebService>[
+  WebService(
+    'ChatGPT',
+    aliases: const ['gpt', 'chatgpt', 'chat gpt'],
+    urlTerms: const ['chat.openai.com', 'chatgpt.com'],
+    matches: (_, host) =>
+        _within(host, 'chatgpt.com') || host == 'chat.openai.com',
+  ),
+  WebService(
+    'Claude',
+    matches: (_, host) => _within(host, 'claude.ai') || host == 'claude.com',
+  ),
+  WebService(
+    'Gemini',
+    aliases: const ['gemini'],
+    urlTerms: const ['bard.google.com', 'g.co/gemini/'],
+    matches: (uri, host) =>
+        host == 'gemini.google.com' ||
+        host == 'bard.google.com' ||
+        (host == 'g.co' && uri.path.startsWith('/gemini/')),
+  ),
+  for (final (name, path) in const [
+    ('Google Docs', 'document'),
+    ('Google Sheets', 'spreadsheets'),
+    ('Google Slides', 'presentation'),
+    ('Google Forms', 'forms'),
+  ])
+    WebService(
+      name,
+      aliases: [foldForSearch(name), if (name == 'Google Docs') 'google doc'],
+      urlTerms: ['docs.google.com/$path/'],
+      matches: (uri, host) =>
+          host == 'docs.google.com' &&
+          uri.path.split('/').elementAtOrNull(1) == path,
+    ),
+  WebService(
+    'Google Drive',
+    aliases: const ['google drive'],
+    urlTerms: const ['drive.google.com'],
+    matches: (_, host) => host == 'drive.google.com',
+  ),
+  WebService(
+    'Amazon',
+    aliases: const ['amazon'],
+    urlTerms: const ['amzn.to/', 'amzn.eu/', 'a.co/'],
+    matches: (_, host) =>
+        host == 'amzn.to' ||
+        host == 'amzn.eu' ||
+        host == 'a.co' ||
+        _amazon.hasMatch(host),
+  ),
+];
+
+/// Additional search terms for services whose name differs from their URL.
+List<String> serviceUrlTerms(String query) {
+  final folded = foldForSearch(query.trim());
+  for (final service in knownWebServices) {
+    if (service.aliases.contains(folded)) return service.urlTerms;
+  }
+  return const [];
+}
+
+/// The service a link belongs to: a known name, or else its host.
 String linkService(Uri uri) {
   final host = linkHost(uri);
-  bool within(String domain) => host == domain || host.endsWith('.$domain');
-  if (within('chatgpt.com') || host == 'chat.openai.com') return 'ChatGPT';
-  if (within('claude.ai') || host == 'claude.com') return 'Claude';
-  if (host == 'gemini.google.com' ||
-      host == 'bard.google.com' ||
-      (host == 'g.co' && uri.path.startsWith('/gemini/'))) {
-    return 'Gemini';
-  }
-  if (host == 'docs.google.com') {
-    return switch (uri.path.split('/').elementAtOrNull(1)) {
-      'document' => 'Google Docs',
-      'spreadsheets' => 'Google Sheets',
-      'presentation' => 'Google Slides',
-      'forms' => 'Google Forms',
-      _ => host,
-    };
-  }
-  if (host == 'drive.google.com') return 'Google Drive';
-  if (host == 'amzn.to' ||
-      host == 'amzn.eu' ||
-      host == 'a.co' ||
-      _amazon.hasMatch(host)) {
-    return 'Amazon';
+  for (final service in knownWebServices) {
+    if (service.matches(uri, host)) return service.name;
   }
   return host;
 }
@@ -139,4 +194,15 @@ class LinkOccurrence {
         : '[${name.isEmpty ? friendlyLinkLabel(address) : name}]($address)';
     return source.text.replaceRange(start, end, replacement);
   }
+}
+
+/// [links] grouped by address, in order of first appearance. Each group keeps
+/// the inventory order, so links of one text stay consecutive and in textual
+/// order, as a replacement run needs.
+List<List<LinkOccurrence>> groupSameUrl(List<LinkOccurrence> links) {
+  final groups = <String, List<LinkOccurrence>>{};
+  for (final link in links) {
+    groups.putIfAbsent(normalizeWebUrl(link.url), () => []).add(link);
+  }
+  return groups.values.toList();
 }

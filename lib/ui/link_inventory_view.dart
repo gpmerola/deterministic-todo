@@ -9,6 +9,7 @@ import '../data/task_repository.dart';
 import '../domain/link_inventory.dart';
 import '../domain/link_syntax.dart';
 import '../domain/text_fold.dart';
+import 'app_undo.dart';
 import 'task_link_dialog.dart';
 
 class LinkInventoryView extends StatefulWidget {
@@ -117,11 +118,15 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
   Future<void> _edit(
     List<LinkOccurrence> queue, {
     bool guided = false,
+    bool sameForAll = false,
     int offset = 0,
   }) async {
     if (running) return;
     running = true;
     FocusScope.of(context).unfocus();
+    // Original and final text of every field changed in this run, for undo.
+    final changes = <(LinkField, String), (LinkSource, String)>{};
+    ({String url, String label})? shared;
     try {
       // The inventory emits each field in textual order. Keep its exact updated
       // contents and adjust offsets only for edits made in this session.
@@ -155,71 +160,83 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
           checkpoint = saved;
         }
         var skipped = false;
-        final result = await showDialog<({String url, String label})>(
-          context: context,
-          builder: (dialog) => TaskLinkDialog(
-            progress: guided
-                ? '${link.service} · ${offset + index + 1} di ${offset + queue.length}'
-                : null,
-            details: guided
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        markdownToPlainText(current.title),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        [
-                          if (current.project.isNotEmpty)
-                            markdownToPlainText(current.project),
-                          current.field.caption,
-                          if (current.completed) 'Completata',
-                        ].join(' · '),
-                        style: Theme.of(dialog).textTheme.bodySmall,
-                      ),
-                      if (current.field == LinkField.notes)
-                        Text(
-                          _excerpt(link),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      TextButton.icon(
-                        onPressed: () => _open(link.url),
-                        icon: const Icon(Icons.open_in_new),
-                        label: const Text('Apri originale'),
-                      ),
-                    ],
-                  )
-                : null,
-            onSkip: guided
-                ? () {
-                    skipped = true;
-                    Navigator.pop(dialog);
-                  }
-                : null,
-            initialUrl: link.url,
-            selectedText: link.label == friendlyLinkLabel(link.url)
-                ? null
-                : link.label,
-          ),
-        );
+        // Replacing everywhere keeps each link's own name unless one is given.
+        final reused = shared == null
+            ? null
+            : (
+                url: shared.url,
+                label: shared.label.isEmpty ? link.label ?? '' : shared.label,
+              );
+        final asked =
+            reused ??
+            await showDialog<({String url, String label})>(
+              context: context,
+              builder: (dialog) => TaskLinkDialog(
+                progress: guided
+                    ? '${link.service} · ${offset + index + 1} di ${offset + queue.length}'
+                    : null,
+                details: guided
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            markdownToPlainText(current.title),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            [
+                              if (current.project.isNotEmpty)
+                                markdownToPlainText(current.project),
+                              current.field.caption,
+                              if (current.completed) 'Completata',
+                            ].join(' · '),
+                            style: Theme.of(dialog).textTheme.bodySmall,
+                          ),
+                          if (current.field == LinkField.notes)
+                            Text(
+                              _excerpt(link),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          TextButton.icon(
+                            onPressed: () => _open(link.url),
+                            icon: const Icon(Icons.open_in_new),
+                            label: const Text('Apri originale'),
+                          ),
+                        ],
+                      )
+                    : null,
+                onSkip: guided
+                    ? () {
+                        skipped = true;
+                        Navigator.pop(dialog);
+                      }
+                    : null,
+                initialUrl: link.url,
+                selectedText: link.label == friendlyLinkLabel(link.url)
+                    ? null
+                    : link.label,
+              ),
+            );
         if (!mounted) return;
         if (skipped) continue;
-        if (result == null) return;
-        final text = link.replace(result.url, result.label);
+        if (asked == null) return;
+        if (sameForAll) shared ??= asked;
+        final text = link.replace(asked.url, asked.label);
         if (text == current.text) continue;
         final changed = await widget.repository.replaceLink(
           link,
-          result.url,
-          result.label,
+          asked.url,
+          asked.label,
         );
         if (!mounted) return;
         if (!changed) {
           _error('Il testo è cambiato. Riapri il link.');
           return;
         }
+        final key = (current.field, current.id);
+        changes[key] = (changes[key]?.$1 ?? current, text);
         current = LinkSource(
           current.id,
           current.field,
@@ -235,10 +252,38 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
       }
     } on Object {
       if (mounted) _error('Salvataggio non riuscito. Riprova.');
+      return;
     } finally {
       running = false;
       if (mounted && guided) setState(() {});
+      if (mounted && changes.isNotEmpty) _offerUndo(changes.values.toList());
     }
+  }
+
+  /// One undo for the whole run: each field goes back to its text before the
+  /// first replacement, only if nobody changed it since (build 380).
+  void _offerUndo(List<(LinkSource, String)> changes) {
+    final count = changes.length;
+    AppUndo.show(
+      context,
+      message: count == 1
+          ? 'Link sostituito'
+          : 'Link sostituiti in $count testi',
+      undo: () async {
+        var failed = false;
+        for (final (source, text) in changes.reversed) {
+          final ok = await widget.repository.setLinkSourceText(
+            source,
+            expected: text,
+            value: source.text,
+          );
+          failed |= !ok;
+        }
+        if (failed && mounted) {
+          _error('Alcuni testi sono cambiati e non sono stati ripristinati.');
+        }
+      },
+    );
   }
 
   @override
@@ -333,7 +378,21 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         final order = counts[b]!.compareTo(counts[a]!);
         return order == 0 ? a.compareTo(b) : order;
       });
+    if (service != null &&
+        !running &&
+        !all.any(
+          (l) =>
+              l.service == service && (includeCompleted || !l.source.completed),
+        )) {
+      // The last link of this service was replaced: back to the services.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && service != null && !running) {
+          setState(() => service = null);
+        }
+      });
+    }
     final overview = service == null && query.isEmpty;
+    final rows = groupSameUrl(matches);
     return Column(
       children: [
         ListTile(
@@ -398,15 +457,12 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
                   key: ValueKey((service, query)),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  itemCount: overview ? groups.length : matches.length,
+                  itemCount: overview ? groups.length : rows.length,
                   itemBuilder: (context, index) {
-                    if (!overview) return _row(matches[index]);
+                    if (!overview) return _row(rows[index]);
                     final group = groups[index];
                     return ListTile(
                       title: Text(group),
-                      subtitle: LinearProgressIndicator(
-                        value: counts[group]! / matches.length,
-                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -436,13 +492,34 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         .trim();
   }
 
-  Widget _row(LinkOccurrence link) {
+  Future<void> _showUrl(LinkOccurrence link) => showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(link.service),
+      content: SingleChildScrollView(child: SelectableText(link.url)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Chiudi'),
+        ),
+      ],
+    ),
+  );
+
+  /// One row per address: the same URL saved in several places shows once,
+  /// with how many times, and is replaced everywhere in one go.
+  Widget _row(List<LinkOccurrence> same) {
+    final link = same.first;
     final source = link.source;
     final contextText = [
       link.service,
-      if (source.project.isNotEmpty) markdownToPlainText(source.project),
-      source.field.caption,
-      if (source.completed) 'Completata',
+      if (same.length > 1)
+        '${same.length} volte'
+      else ...[
+        if (source.project.isNotEmpty) markdownToPlainText(source.project),
+        source.field.caption,
+        if (source.completed) 'Completata',
+      ],
     ].join(' · ');
     return ListTile(
       title: Text(
@@ -454,7 +531,8 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(contextText),
-          if (source.field == LinkField.notes &&
+          if (same.length == 1 &&
+              source.field == LinkField.notes &&
               (link.start > 0 || link.end < source.text.length))
             Text(_excerpt(link), maxLines: 2, overflow: TextOverflow.ellipsis),
           Text(
@@ -467,34 +545,13 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
           ),
         ],
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: 'Mostra URL completo',
-            icon: const Icon(Icons.info_outline),
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(link.service),
-                content: SingleChildScrollView(child: SelectableText(link.url)),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Chiudi'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Sostituisci link',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _edit([link]),
-          ),
-        ],
+      trailing: IconButton(
+        tooltip: same.length == 1 ? 'Sostituisci link' : 'Sostituisci ovunque',
+        icon: const Icon(Icons.edit_outlined),
+        onPressed: () => _edit(same, sameForAll: same.length > 1),
       ),
       onTap: () => _open(link.url),
+      onLongPress: () => _showUrl(link),
     );
   }
 }
