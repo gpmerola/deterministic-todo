@@ -13,7 +13,7 @@ import '../../services/error_reporting.dart';
 import '../app_style.dart';
 import '../display_dates.dart';
 import 'agenda_colors.dart';
-import 'agenda_now_tick.dart';
+import 'agenda_grid_parts.dart';
 import 'agenda_page_frame.dart';
 import 'calendar_visit_group.dart';
 
@@ -249,9 +249,8 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
   bool loading = false, failed = false;
   ScrollController? scroll;
 
-  /// Press-and-drag on free time: pressed minute and current span.
-  int? _pressed;
-  ({int start, int end})? _drag;
+  /// Press-and-drag on free time.
+  final _drag = AgendaDragCreate();
 
   /// Hours of the current layout; empty night hours are folded.
   TimelineScale scale = TimelineScale.forBlocks(
@@ -318,36 +317,11 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     await _load();
   }
 
-  Future<void> _createAt(double dy) async {
-    final minutes = scale.minuteAt(dy);
-    final slot = (minutes ~/ 30 * 30).clamp(0, 23 * 60 + 30);
+  Future<void> _create(int start, [int? end]) async {
     await widget.onCreate!(
-      DateTime(
-        widget.day.year,
-        widget.day.month,
-        widget.day.day,
-        slot ~/ 60,
-        slot % 60,
-      ),
+      agendaAt(widget.day, start),
+      end: end == null ? null : agendaAt(widget.day, end),
     );
-    await _load();
-  }
-
-  Future<void> _createDragged() async {
-    final span = _drag;
-    setState(() {
-      _pressed = null;
-      _drag = null;
-    });
-    if (span == null) return;
-    DateTime at(int minute) => DateTime(
-      widget.day.year,
-      widget.day.month,
-      widget.day.day,
-      minute ~/ 60,
-      minute % 60,
-    );
-    await widget.onCreate!(at(span.start), end: at(span.end));
     await _load();
   }
 
@@ -464,34 +438,15 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                 child: LayoutBuilder(
                   builder: (context, constraints) => Stack(
                     children: [
-                      // Tapping free time creates an event there, rounded
-                      // down to the half hour, like Google Calendar.
                       if (widget.onCreate != null)
-                        Positioned.fill(
-                          child: GestureDetector(
-                            key: const ValueKey('agenda-day-free-time'),
-                            behavior: HitTestBehavior.opaque,
-                            onTapUp: (details) =>
-                                unawaited(_createAt(details.localPosition.dy)),
-                            // Hold and drag: the event's length (build 221).
-                            onLongPressStart: (details) => setState(() {
-                              _pressed = scale.minuteAt(
-                                details.localPosition.dy,
-                              );
-                              _drag = dragSpan(_pressed!, _pressed! + 60);
-                            }),
-                            onLongPressMoveUpdate: (details) => setState(() {
-                              _drag = dragSpan(
-                                _pressed!,
-                                scale.minuteAt(details.localPosition.dy),
-                              );
-                            }),
-                            onLongPressEnd: (_) => unawaited(_createDragged()),
-                            onLongPressCancel: () => setState(() {
-                              _pressed = null;
-                              _drag = null;
-                            }),
-                          ),
+                        agendaFreeTime(
+                          key: const ValueKey('agenda-day-free-time'),
+                          scale: scale,
+                          drag: _drag,
+                          update: setState,
+                          onTap: (minute) => unawaited(_create(minute)),
+                          onDragged: (span) =>
+                              unawaited(_create(span.start, span.end)),
                         ),
                       AgendaSembleBands(
                         day: widget.day,
@@ -511,29 +466,21 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                           groups[block.entry.instanceId],
                         ),
                       if (widget.day == widget.today)
-                        AgendaNowTick(
+                        agendaNowLayer(
                           now: widget.now,
-                          // Events already over under a light veil, with
-                          // the line, by the same tick (build 380).
-                          builder: (context, now) => Positioned.fill(
-                            child: IgnorePointer(
-                              child: Stack(
-                                children: [
-                                  if (!MediaQuery.highContrastOf(context))
-                                    for (final block in blocks)
-                                      if (!block.entry.end.isAfter(now))
-                                        _endedVeil(
-                                          context,
-                                          block,
-                                          constraints.maxWidth,
-                                        ),
-                                  _nowLine(context, now),
-                                ],
-                              ),
-                            ),
+                          blocks: blocks,
+                          scale: scale,
+                          keyPrefix: 'agenda-day',
+                          radius: AppRadius.block,
+                          lineLeft: _gutter - 4,
+                          place: (block, key, child) => _box(
+                            block,
+                            constraints.maxWidth,
+                            key: key,
+                            child: child,
                           ),
                         ),
-                      if (_drag case final span?)
+                      if (_drag.span case final span?)
                         Positioned(
                           key: const ValueKey('agenda-day-drag'),
                           top: scale.y(span.start),
@@ -559,18 +506,7 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     final folded = scale.isFolded(hour);
     return [
       // Folded hours: a faint band, labelled only where it starts.
-      if (folded)
-        Positioned(
-          top: top,
-          left: _gutter,
-          right: 0,
-          height: scale.hourHeights[hour],
-          child: IgnorePointer(
-            child: ColoredBox(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.03),
-            ),
-          ),
-        ),
+      if (folded) agendaFoldedHour(context, scale, hour, left: _gutter),
       Positioned(
         top: top,
         left: _gutter,
@@ -596,6 +532,21 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     ];
   }
 
+  Positioned _box(
+    TimelineBlock block,
+    double width, {
+    required Widget child,
+    Key? key,
+  }) => agendaBlockBox(
+    key: key,
+    block: block,
+    scale: scale,
+    width: width - _gutter - 4,
+    left: _gutter,
+    gap: 2,
+    child: child,
+  );
+
   Widget _positioned(
     BuildContext context,
     TimelineBlock block,
@@ -604,18 +555,15 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     Set<String> inSemble,
     CalendarVisitItem? group,
   ) {
-    final slot = timelineSlot(block, width - _gutter - 4);
     final scheme = Theme.of(context).colorScheme;
     final color = agendaEventFill(
       widget.colors[block.entry.calendarIds.first] ?? scheme.primary,
       scheme,
     );
-    return Positioned(
+    return _box(
+      block,
+      width,
       key: ValueKey('agenda-block-${block.entry.instanceId}'),
-      top: scale.y(block.startMinute) + 1,
-      left: _gutter + slot.left,
-      width: slot.width - 2,
-      height: scale.y(block.endMinute) - scale.y(block.startMinute) - 2,
       child: group != null
           ? CalendarVisitGroup(item: group, color: color, onOpen: _open)
           : _Block(
@@ -631,46 +579,6 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
               clash: clashing.contains(block.entry.instanceId),
               inSemble: inSemble.contains(block.entry.instanceId),
             ),
-    );
-  }
-
-  Widget _endedVeil(BuildContext context, TimelineBlock block, double width) {
-    final slot = timelineSlot(block, width - _gutter - 4);
-    return Positioned(
-      key: ValueKey('agenda-day-ended-${block.entry.instanceId}'),
-      top: scale.y(block.startMinute) + 1,
-      left: _gutter + slot.left,
-      width: slot.width - 2,
-      height: scale.y(block.endMinute) - scale.y(block.startMinute) - 2,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.block,
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.45),
-        ),
-      ),
-    );
-  }
-
-  Widget _nowLine(BuildContext context, DateTime now) {
-    final top = scale.y(now.hour * 60 + now.minute);
-    final color = Theme.of(context).colorScheme.error;
-    return Positioned(
-      key: const ValueKey('agenda-day-now'),
-      top: top - 4,
-      left: _gutter - 4,
-      right: 0,
-      child: IgnorePointer(
-        child: Row(
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            Expanded(child: Container(height: 2, color: color)),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -789,42 +697,6 @@ class _Block extends StatelessWidget {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// The span being dragged out for a new event, with its times.
-class AgendaDragGhost extends StatelessWidget {
-  const AgendaDragGhost({required this.span, super.key});
-
-  final ({int start, int end}) span;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    String time(int minute) =>
-        '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.25),
-          border: Border.all(color: scheme.primary, width: 1.5),
-          borderRadius: AppRadius.block,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 4, 0),
-          child: Text(
-            '${time(span.start)}–${time(span.end)}',
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            style: TextStyle(
-              color: scheme.onSurface,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
         ),
       ),
     );
