@@ -6,6 +6,15 @@ dettaglio delle verifiche passate negli archivi in fondo.
 
 ## Verifiche del 13 dicembre 2026
 
+Release 2.164.0 (build 382) pubblicata da `main` (PR 41 e 42, merge
+`d613b59`, [run 49052225090](https://github.com/gpmerola/deterministic-todo/actions/runs/49052225090)):
+tutti gli otto job superati, incluso il confronto fra Web e Android. Prima,
+via ADB (USB) il Galaxy ha ricevuto Todo Test 2.164.0-dev, versionCode 2382,
+alle 01:27, installata da un `git worktree` con le chiavi trovate da sola
+nella cartella principale; l'utente l'ha provata. Con il codice della 382 e
+le immagini della PR 41, 4 test golden su 4. Spento sul Mac il LaunchAgent
+`local.s21-adb.reconnect` (plist in `~/Library/LaunchAgents/disabled/`).
+
 Release 2.162.0 (build 380) pubblicata da `main` (PR 39 e 40,
 [run 49047046109](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109)):
 tutti i job superati, incluso il confronto di versione, build e commit fra Web
@@ -29,9 +38,9 @@ l’ultima verificata direttamente.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.162.0, build 380 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109) il 13 dicembre 2026 da `main` (merge `78b24d4`, PR 40) |
-| Todo Test (`.dev`) | 2380 | [manifest pubblicato](https://github.com/gpmerola/deterministic-todo/actions/runs/49045783526) il 13 dicembre 2026 |
-| Todo Test installata sul Galaxy | 2380 | verificata via ADB il 13 dicembre 2026, aggiornata dall'app alle 00:33 |
+| Stabile (Web e APK diretti) | 2.164.0, build 382 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49052225090) il 13 dicembre 2026 da `main` (merge `d613b59`, PR 42) |
+| Todo Test (`.dev`) | 2382 | [manifest pubblicato](https://github.com/gpmerola/deterministic-todo/actions/runs/49051107261) il 13 dicembre 2026 |
+| Todo Test installata sul Galaxy | 2382 | installata e verificata via ADB (USB) il 13 dicembre 2026 alle 01:27 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 Verifiche precedenti sulla build 365. Release
