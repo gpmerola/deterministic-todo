@@ -122,27 +122,45 @@ class _AgendaWeeksViewState extends State<AgendaWeeksView> {
           if (mounted) unawaited(_fetch(page));
         });
       }
-      return AgendaPageFrame(
-        failed: _cache.failed(page),
-        loading: _cache.loading(page),
-        onRetry: () => unawaited(
-          _cache.retry(
-            page,
-            () => widget.loadDays(_firstOf(page), widget.pageDays),
+      return _PullableHeight(
+        child: AgendaPageFrame(
+          failed: _cache.failed(page),
+          loading: _cache.loading(page),
+          onRetry: () => unawaited(
+            _cache.retry(
+              page,
+              () => widget.loadDays(_firstOf(page), widget.pageDays),
+            ),
           ),
-        ),
-        child: AgendaWeeksPage(
-          onOpenEntry: widget.onOpenEntry,
-          weekCount: widget.weekCount,
-          first: first,
-          today: widget.today,
-          days: days ?? const [],
-          colors: widget.colors,
-          onDay: widget.onOpenDay,
-          onCreateOnDay: widget.onCreateOnDay,
+          child: AgendaWeeksPage(
+            onOpenEntry: widget.onOpenEntry,
+            weekCount: widget.weekCount,
+            first: first,
+            today: widget.today,
+            days: days ?? const [],
+            colors: widget.colors,
+            onDay: widget.onOpenDay,
+            onCreateOnDay: widget.onCreateOnDay,
+          ),
         ),
       );
     },
+  );
+}
+
+/// The weeks grid fills the page and never scrolls; this vertical scroll of
+/// exactly the page's height lets a downward drag reach the Calendar's pull
+/// to refresh (build 383) without moving the grid.
+class _PullableHeight extends StatelessWidget {
+  const _PullableHeight({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: SizedBox(height: constraints.maxHeight, child: child),
+    ),
   );
 }
 

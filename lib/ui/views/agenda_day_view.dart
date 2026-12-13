@@ -39,8 +39,13 @@ class AgendaDayPage extends StatefulWidget {
     this.zoneLabel,
     this.now,
     this.onDayChanged,
+    this.onPull,
     super.key,
   });
+
+  /// Pull to refresh: the general sync, before the day is read again
+  /// (build 383); null: the gesture only rereads the day.
+  final Future<void> Function()? onPull;
 
   /// Quick actions on long press; null: none.
   final Future<void> Function(AgendaEntry entry)? onLongPress;
@@ -176,6 +181,7 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
           onLongPress: widget.onLongPress,
           onCreate: widget.onCreate,
           now: widget.now ?? AppClock.now,
+          onPull: widget.onPull,
         ),
       ),
       floatingActionButton: widget.onCreate == null
@@ -218,10 +224,12 @@ class AgendaDayTimeline extends StatefulWidget {
     required this.onCreate,
     required this.now,
     this.onLongPress,
+    this.onPull,
     super.key,
   });
 
   final Future<void> Function(AgendaEntry entry)? onLongPress;
+  final Future<void> Function()? onPull;
   final AgendaCreateAt? onCreate;
   final CivilDate day;
   final CivilDate today;
@@ -269,6 +277,11 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     SembleLayer.shared.removeListener(_sembleChanged);
     scroll?.dispose();
     super.dispose();
+  }
+
+  Future<void> _pull() async {
+    await widget.onPull?.call();
+    await _load();
   }
 
   Future<void> _load() async {
@@ -438,7 +451,7 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
         const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _load,
+            onRefresh: _pull,
             child: SingleChildScrollView(
               controller: scroll,
               physics: const AlwaysScrollableScrollPhysics(),

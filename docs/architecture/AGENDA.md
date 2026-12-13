@@ -175,7 +175,13 @@ quell'account non compare; non esiste un aggiramento lato app.
 - **Riunioni online.** Il primo link Teams (`teams.microsoft.com/l/meetup-join`,
   `teams.microsoft.com/meet`, `teams.live.com/meet`), Zoom (`*.zoom.us/j/`) o
   Google Meet trovato in URL, luogo o descrizione diventa un pulsante che apre
-  l'app esterna.
+  l'app esterna. Dalla build 384 un codice Meet scritto senza `https://`
+  (`meet.google.com/abc-defg-hij`) vale come link, e il canale Android cerca
+  il link Meet anche nelle proprietà estese dell'evento
+  (`CalendarContract.ExtendedProperties`, una sola query per finestra, solo
+  righe che contengono `meet.google.com/`, ridotte al link). Se Google non
+  scrive il link in nessun campo del calendario di Android, l'app non può
+  leggerlo: nessuna chiamata alle API di Google.
 - **Giorni.** Un evento compare in ogni giorno civile che interseca (fine
   esclusa); un evento di durata zero compare nel giorno di inizio. Prima gli
   eventi di giornata intera, poi per inizio, fine, titolo e ID occorrenza. Gli
@@ -677,6 +683,15 @@ e urgente (`ContentResolver.requestSync` con `SYNC_EXTRAS_MANUAL` ed
 - all'apertura e a ogni ritorno in primo piano;
 - con il trascinamento per aggiornare e dopo ogni modifica fatta nel
   Calendario (ogni `_load` con `changed`).
+
+Dalla build 383 il trascinamento risponde in ogni vista: il
+`RefreshIndicator` del Calendario usa `agendaPullPredicate` (scorrimenti
+verticali a qualsiasi profondità, quindi la griglia oraria dentro le pagine
+laterali, solo quando è in cima) e la griglia a 2 o 4 settimane è avvolta in
+uno scorrimento verticale alto quanto la pagina (`_PullableHeight`). Il
+gesto unisce `_load` alla sincronizzazione generale della shell
+(`_pullToSyncAll`: attività, `AgendaPhoneSync.foreground` con i suoi limiti,
+messaggio finale); la vista giorno la esegue prima di rileggere il giorno.
 
 Dalla build 363 la richiesta non nomina un account:
 `ContentResolver.requestSync(null, CalendarContract.AUTHORITY, extras)`.

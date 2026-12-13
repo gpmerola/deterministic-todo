@@ -33,6 +33,9 @@ import java.util.regex.Pattern;
 public final class AgendaChannel {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Pattern URL = Pattern.compile("https://[^\\s<>\"]+");
+    /** Meet codes also written without a scheme (build 384). */
+    private static final Pattern MEET = Pattern.compile(
+        "(?:https?://)?meet\\.google\\.com/[a-z]+-[a-z]+-[a-z]+");
     private static final String[] PROJECTION = {
         CalendarContract.Instances.EVENT_ID,
         CalendarContract.Instances.CALENDAR_ID,
@@ -356,7 +359,67 @@ public final class AgendaChannel {
                 rows.add(row);
             }
         }
+        addExtendedMeetLinks(context, rows);
         return rows;
+    }
+
+    /**
+     * Google keeps some Meet links outside the description: in the event's
+     * extended properties (build 384). One query for the whole window, only
+     * rows that mention Meet; values are reduced to the link and never logged.
+     * A provider that refuses the read leaves the rows as they are.
+     */
+    static void addExtendedMeetLinks(Context context, List<Map<String, Object>> rows) {
+        if (rows.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> byEvent = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            String id = String.valueOf(row.get("instanceId"));
+            int at = id.indexOf('@');
+            String eventId = at < 0 ? id : id.substring(0, at);
+            byEvent.computeIfAbsent(eventId, key -> new ArrayList<>()).add(row);
+        }
+        List<String> ids = new ArrayList<>(byEvent.keySet());
+        for (int from = 0; from < ids.size(); from += 500) {
+            List<String> chunk = ids.subList(from, Math.min(ids.size(), from + 500));
+            String placeholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+            List<String> args = new ArrayList<>(chunk);
+            args.add("%meet.google.com/%");
+            try (Cursor cursor = context.getContentResolver().query(
+                    CalendarContract.ExtendedProperties.CONTENT_URI,
+                    new String[] {
+                        CalendarContract.ExtendedProperties.EVENT_ID,
+                        CalendarContract.ExtendedProperties.VALUE,
+                    },
+                    CalendarContract.ExtendedProperties.EVENT_ID + " IN (" + placeholders + ") AND "
+                        + CalendarContract.ExtendedProperties.VALUE + " LIKE ?",
+                    args.toArray(new String[0]), null)) {
+                if (cursor == null) continue;
+                while (cursor.moveToNext()) {
+                    String link = meetLink(cursor.getString(1));
+                    if (link == null) continue;
+                    for (Map<String, Object> row : byEvent.getOrDefault(cursor.getString(0), List.of())) {
+                        Object links = row.get("links");
+                        if (links == null) {
+                            row.put("links", link);
+                        } else if (!links.toString().contains(link)) {
+                            row.put("links", links + "\n" + link);
+                        }
+                    }
+                }
+            } catch (RuntimeException error) {
+                return;
+            }
+        }
+    }
+
+    /** First Meet link in [text], always with https. */
+    static String meetLink(String text) {
+        if (text == null) return null;
+        Matcher matcher = MEET.matcher(text);
+        if (!matcher.find()) return null;
+        String found = matcher.group();
+        if (found.startsWith("http://")) return "https://" + found.substring(7);
+        return found.startsWith("https://") ? found : "https://" + found;
     }
 
     static boolean answered(int status) {
@@ -428,6 +491,12 @@ public final class AgendaChannel {
                 if (out.length() > 0) out.append('\n');
                 out.append(url);
             }
+        }
+        // A Meet code without "https://" (pasted or typed by hand).
+        String meet = meetLink(description);
+        if (meet != null && out.indexOf(meet) < 0) {
+            if (out.length() > 0) out.append('\n');
+            out.append(meet);
         }
         return out.length() == 0 ? null : out.toString();
     }

@@ -52,6 +52,10 @@ resta recuperabile dal Cestino finché questo non viene svuotato.
 Tocca **Controlla aggiornamenti** in cima alle Impostazioni per verificare
 la versione installata. Se la verifica fallisce, tocca di nuovo per riprovare.
 
+Trascina verso il basso una lista di attività o il Calendario per
+sincronizzare subito attività, Google Calendar, copia Web e Semble; un breve
+messaggio dice com'è andata.
+
 Account mostra lo stato della sincronizzazione. Attività raccoglie
 Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
 stima del lavoro privato dove disponibili. Obiettivo passi ha una voce autonoma.

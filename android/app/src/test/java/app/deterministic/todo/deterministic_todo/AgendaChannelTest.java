@@ -19,6 +19,16 @@ public final class AgendaChannelTest {
         assertNull(AgendaChannel.links(null));
     }
 
+    @Test public void keepsMeetCodesWrittenWithoutScheme() {
+        assertEquals("https://meet.google.com/abc-defg-hij",
+            AgendaChannel.links("Join: meet.google.com/abc-defg-hij (optional)"));
+        assertEquals("https://meet.google.com/abc-defg-hij",
+            AgendaChannel.links("https://meet.google.com/abc-defg-hij"));
+        assertEquals("https://meet.google.com/abc-defg-hij",
+            AgendaChannel.meetLink("{\"uri\":\"http://meet.google.com/abc-defg-hij\"}"));
+        assertNull(AgendaChannel.meetLink("meet.google.com/"));
+    }
+
     @Test public void showsOriginalTimesOnlyForAnotherOffset() {
         ZoneId london = ZoneId.of("Europe/London");
         long begin = java.time.ZonedDateTime.of(2026, 10, 22, 12, 0, 0, 0, london)

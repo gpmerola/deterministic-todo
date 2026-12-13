@@ -51,6 +51,7 @@ extension _ShellContent on _TaskShellState {
             onSearch: _showSearch,
             onSettings: () => _navigateTo(AppSection.settings),
             onChanged: _agendaChanged,
+            onPull: () => _pullToSyncAll(fromCalendar: true),
           ),
         ),
       );
@@ -65,16 +66,57 @@ extension _ShellContent on _TaskShellState {
     }
   }
 
-  /// Pull-to-refresh on task lists runs one fresh check; without a sync
-  /// service (or account, see [pullToSync]) the gesture is not offered.
+  /// Pull-to-refresh on task lists; without a sync service the gesture is
+  /// not offered (an account signed out still answers, see [pullToSync]).
   Widget _withPullToSync(Widget child) {
-    final service = services.syncService;
-    if (service == null) return child;
+    if (services.syncService == null) return child;
     return RefreshIndicator(
       key: const ValueKey('pull-to-sync'),
-      onRefresh: () => pullToSync(service),
+      onRefresh: _pullToSyncAll,
       child: child,
     );
+  }
+
+  /// One sync for the gesture, from any screen (build 383): tasks with a
+  /// fresh read; on the phone Google Calendar and the web copy of the
+  /// Calendar; Semble forced. The Calendar's own reload already asks Google
+  /// and Semble ([fromCalendar]). Each keeps its own limits; only the task
+  /// check holds the spinner, and a short message says how it ended.
+  Future<void> _pullToSyncAll({bool fromCalendar = false}) async {
+    void aside(String where, Future<void> Function() work) => unawaited(
+      Future<void>.sync(work).catchError((Object error) {
+        reportCaughtError(where, error);
+      }),
+    );
+    if (services.agendaAvailable) {
+      if (!fromCalendar) {
+        aside('pull_calendar', services.agendaService.requestCloudSync);
+        if (sembleAvailable) {
+          aside(
+            'pull_semble',
+            () => SembleLayer.shared.refresh(
+              today: services.dayClock.today,
+              zoneLabel: services.agendaService.lastZoneLabel,
+              force: true,
+            ),
+          );
+        }
+      }
+      if (services.agendaSync case final agenda?) {
+        aside('pull_agenda_web', agenda.foreground);
+      }
+    }
+    final result = await pullToSync(services.syncService);
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const ValueKey('pull-sync-message'),
+          duration: const Duration(seconds: 3),
+          content: Text(pullSyncMessage(result, reason: syncErrorText)),
+        ),
+      );
   }
 
   /// Task sections: Today, Inbox, Upcoming, Completed, projects and lists.
@@ -234,6 +276,10 @@ extension _ShellContent on _TaskShellState {
           onCreate: (start, {end}) =>
               flows.create(pageContext, start: start, end: end),
           zoneLabel: services.agendaService.lastZoneLabel,
+          onPull: () {
+            services.agendaService.invalidateEventCache();
+            return _pullToSyncAll();
+          },
         ),
       ),
     );

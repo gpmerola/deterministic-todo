@@ -41,10 +41,15 @@ class AgendaView extends StatefulWidget {
     this.onSearch,
     this.onSettings,
     this.onChanged,
+    this.onPull,
     this.launch,
     this.todayRequest = 0,
     super.key,
   });
+
+  /// Pull to refresh: the shell's general sync (tasks, web copy, message),
+  /// run beside this view's own reload (build 383).
+  final Future<void> Function()? onPull;
 
   /// Set by a Semble conflict notification's tap; consumed (reset to null)
   /// once the event's sheet or its day is open.
@@ -257,6 +262,15 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
 
   void _backupChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// The gesture: this view's reload (Google and Semble asked too) and the
+  /// shell's general sync, together.
+  Future<void> _pull() async {
+    await Future.wait<void>([
+      _load(),
+      if (widget.onPull case final pull?) pull(),
+    ]);
   }
 
   Future<void> _load({bool changed = true}) async {
@@ -649,6 +663,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                   ? (start, {end}) => _createEvent(start: start, end: end)
                   : null,
               zoneLabel: zone,
+              onPull: _pull,
             ),
           ),
         ),
@@ -810,7 +825,15 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
             ],
           ),
         Expanded(
-          child: RefreshIndicator(onRefresh: _load, child: body),
+          child: RefreshIndicator(
+            key: const ValueKey('agenda-pull-to-sync'),
+            onRefresh: _pull,
+            // The vertical scroll sits inside the sideways pages (week,
+            // three days, and the weeks grid's pull wrapper): accept it at
+            // any depth, only at its top (build 383).
+            notificationPredicate: agendaPullPredicate,
+            child: body,
+          ),
         ),
       ],
     );
@@ -847,3 +870,8 @@ class _Message extends StatelessWidget {
     ),
   );
 }
+
+/// Pull to refresh in the Calendar: vertical scrolls at any depth, so the
+/// time grid inside the sideways pages answers when it is at its top.
+bool agendaPullPredicate(ScrollNotification notification) =>
+    notification.metrics.axis == Axis.vertical;

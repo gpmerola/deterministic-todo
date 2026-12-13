@@ -14,7 +14,8 @@ final _meetingPatterns = <(String, RegExp)>[
   ('Teams', RegExp(r'https://teams\.microsoft\.com/meet/[^\s<>"]+')),
   ('Teams', RegExp(r'https://teams\.live\.com/meet/[^\s<>"]+')),
   ('Zoom', RegExp(r'https://[\w.-]*zoom\.us/j/[^\s<>"]+')),
-  ('Meet', RegExp(r'https://meet\.google\.com/[a-z]+-[a-z]+-[a-z]+')),
+  // With or without the scheme: typed by hand or pasted (build 384).
+  ('Meet', RegExp(r'(?:https?://)?meet\.google\.com/[a-z]+-[a-z]+-[a-z]+')),
 ];
 
 /// First online-meeting link in url, then location, then description.
@@ -25,7 +26,9 @@ MeetingLink? findMeetingLink(AgendaSourceEvent event) {
       final match = pattern.firstMatch(text);
       if (match == null) continue;
       // Outlook wraps links in <…> or ends them with punctuation.
-      final raw = match.group(0)!.replaceFirst(RegExp(r'[>)\].,;]+$'), '');
+      var raw = match.group(0)!.replaceFirst(RegExp(r'[>)\].,;]+$'), '');
+      raw = raw.replaceFirst(RegExp(r'^http://'), 'https://');
+      if (!raw.startsWith('https://')) raw = 'https://$raw';
       final uri = Uri.tryParse(raw);
       if (uri != null) return MeetingLink(provider, uri);
     }
@@ -41,7 +44,10 @@ MeetingLink? findMeetingLink(AgendaSourceEvent event) {
 Uri? agendaMapsUri(String? location) {
   final place = location?.trim().replaceAll(RegExp(r'\s+'), ' ') ?? '';
   if (place.isEmpty) return null;
-  if (RegExp(r'https?://|www\.', caseSensitive: false).hasMatch(place)) {
+  if (RegExp(
+    r'https?://|www\.|meet\.google\.com/',
+    caseSensitive: false,
+  ).hasMatch(place)) {
     return null;
   }
   if (RegExp(
