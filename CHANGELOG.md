@@ -2,6 +2,20 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.169.0 (build 387) · Ancora più snella
+
+Nessun cambiamento visibile.
+
+- Documentazione: architettura, editor, backup, pianificazione,
+  prestazioni e telecomando descrivono il funzionamento attuale; HANDOFF e
+  STATUS senza doppioni; i report di misura datati restano su GitHub al
+  commit `258e1a5`. Ancore interne corrette.
+- Codice: un solo dialogo di conferma (`confirmAction`) al posto di
+  diciassette copie; icone dell'intestazione del Calendario, viste a 3 e
+  7 giorni, chiusura dell'editor dopo il salvataggio, nomi italiani di
+  giorni e mesi, calendari visibili (`AgendaVisibility`) e azzeramento di
+  Semble scritti una volta sola.
+
 ## 2.168.0 (build 386) · Codice e documentazione più snelli
 
 Nessun cambiamento visibile.
