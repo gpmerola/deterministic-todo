@@ -344,41 +344,40 @@ class AgendaService {
 
   /// Colours the user picked, by calendar id.
   Future<Map<String, String>> calendarColors() async {
-    final row =
-        await (_database.select(_database.appSettings)
-              ..where((setting) => setting.key.equals(calendarColorsKey)))
-            .getSingleOrNull();
-    var result = <String, String>{};
-    if (row != null) {
-      try {
-        result = {
-          for (final entry in (jsonDecode(row.value) as Map).entries)
-            entry.key as String: entry.value as String,
-        };
-      } on FormatException {
-        result = {};
-      } on TypeError {
-        result = {};
-      }
-    }
-    return lastColors = result;
+    final colors = _decoded<Map<String, String>>(
+      await localSetting(calendarColorsKey),
+      (json) => {
+        for (final entry in (json as Map).entries)
+          entry.key as String: entry.value as String,
+      },
+      {},
+    );
+    return lastColors = colors;
   }
+
+  /// [raw] JSON read by [read]; [fallback] when absent or malformed.
+  static T _decoded<T>(String? raw, T Function(Object? json) read, T fallback) {
+    if (raw == null) return fallback;
+    try {
+      return read(jsonDecode(raw));
+    } on FormatException {
+      return fallback;
+    } on TypeError {
+      return fallback;
+    }
+  }
+
+  /// [map] as JSON with sorted keys, so equal maps save equal text.
+  static String _sortedJson(Map<String, Object> map) => jsonEncode(
+    Map.fromEntries(
+      map.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+    ),
+  );
 
   Future<void> saveCalendarColors(Map<String, String> colors) {
     lastColors = Map.of(colors);
     lastCalendars = null;
-    return _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: calendarColorsKey,
-            value: jsonEncode(
-              Map.fromEntries(
-                colors.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
-              ),
-            ),
-          ),
-        );
+    return saveLocalSetting(calendarColorsKey, _sortedJson(colors));
   }
 
   /// This device's own choices by calendar ID, without the shared ones.
@@ -428,31 +427,22 @@ class AgendaService {
   }
 
   Future<Map<String, bool>> _readChoices() async {
-    final rows =
-        await (_database.select(_database.appSettings)..where(
-              (setting) => setting.key.isIn([
-                calendarChoicesKey,
-                legacyHiddenCalendarsKey,
-              ]),
-            ))
-            .get();
-    final values = {for (final row in rows) row.key: row.value};
-    try {
-      final current = values[calendarChoicesKey];
-      if (current != null) {
-        return {
-          for (final entry in (jsonDecode(current) as Map).entries)
+    final current = await localSetting(calendarChoicesKey);
+    if (current != null) {
+      return _decoded(
+        current,
+        (json) => {
+          for (final entry in (json as Map).entries)
             entry.key as String: entry.value as bool,
-        };
-      }
-      final legacy = values[legacyHiddenCalendarsKey];
-      if (legacy == null) return {};
-      return {for (final id in jsonDecode(legacy) as List) id as String: false};
-    } on FormatException {
-      return {};
-    } on TypeError {
-      return {};
+        },
+        {},
+      );
     }
+    return _decoded(
+      await localSetting(legacyHiddenCalendarsKey),
+      (json) => {for (final id in json as List) id as String: false},
+      {},
+    );
   }
 
   /// Saves this device's choices by ID and shares those that change what is
@@ -484,18 +474,8 @@ class AgendaService {
     await _synced.writeAll(shared);
   }
 
-  Future<void> _saveChoices(Map<String, bool> choices) => _database
-      .into(_database.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(
-          key: calendarChoicesKey,
-          value: jsonEncode(
-            Map.fromEntries(
-              choices.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
-            ),
-          ),
-        ),
-      );
+  Future<void> _saveChoices(Map<String, bool> choices) =>
+      saveLocalSetting(calendarChoicesKey, _sortedJson(choices));
 
   /// Four current/future weeks; preserve other explicitly selected views.
   Future<AgendaViewMode> viewMode() async => lastMode = await _readMode();
@@ -504,11 +484,9 @@ class AgendaService {
     // Older keys are read once and moved to the current one: v3 may hold a
     // view removed in build 299, v2 the old month default.
     for (final key in [viewModeKey, legacyViewModeKey, 'agenda_view_mode_v2']) {
-      final row = await (_database.select(
-        _database.appSettings,
-      )..where((setting) => setting.key.equals(key))).getSingleOrNull();
-      if (row == null) continue;
-      final mode = AgendaViewMode.parse(row.value);
+      final value = await localSetting(key);
+      if (value == null) continue;
+      final mode = AgendaViewMode.parse(value);
       if (key != viewModeKey) await _saveMode(mode);
       return mode;
     }
@@ -521,11 +499,8 @@ class AgendaService {
     return _saveMode(mode);
   }
 
-  Future<void> _saveMode(AgendaViewMode mode) => _database
-      .into(_database.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: viewModeKey, value: mode.name),
-      );
+  Future<void> _saveMode(AgendaViewMode mode) =>
+      saveLocalSetting(viewModeKey, mode.name);
 
   SyncedSettings get _synced {
     final shared = SyncedSettings.shared;
@@ -535,36 +510,25 @@ class AgendaService {
   }
 
   Future<AgendaFilter> filter() async {
-    final legacy = await (_database.select(
-      _database.appSettings,
-    )..where((setting) => setting.key.equals(filterKey))).getSingleOrNull();
+    final legacy = await localSetting(filterKey);
     if (legacy != null) {
       // One-time split of the pre-352 filter into synced keys.
-      var old = AgendaFilter.none;
-      try {
-        old = filterFromJson(jsonDecode(legacy.value) as Map);
-      } on FormatException {
-        old = AgendaFilter.none;
-      } on TypeError {
-        old = AgendaFilter.none;
-      }
+      final old = _decoded(
+        legacy,
+        (json) => filterFromJson(json as Map),
+        AgendaFilter.none,
+      );
       await _writeFilter(old, AgendaFilter.none, force: true);
       await (_database.delete(
         _database.appSettings,
       )..where((setting) => setting.key.equals(filterKey))).go();
       return lastFilter = old;
     }
-    var flags = const <Object?, Object?>{};
-    final rawFlags = await _synced.read(filterFlagsKey);
-    if (rawFlags != null) {
-      try {
-        flags = jsonDecode(rawFlags) as Map;
-      } on FormatException {
-        flags = const {};
-      } on TypeError {
-        flags = const {};
-      }
-    }
+    final flags = _decoded<Map<Object?, Object?>>(
+      await _synced.read(filterFlagsKey),
+      (json) => json as Map,
+      const {},
+    );
     final hidden = <HiddenAgendaEvent>[];
     for (final raw in (await _synced.readPrefix(hiddenEventPrefix)).values) {
       try {
@@ -670,11 +634,7 @@ class AgendaService {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 
-  Future<String?> lastEventCalendar() async =>
-      (await (_database.select(_database.appSettings)
-                ..where((setting) => setting.key.equals(lastEventCalendarKey)))
-              .getSingleOrNull())
-          ?.value;
+  Future<String?> lastEventCalendar() => localSetting(lastEventCalendarKey);
 
   /// Writes [draft] into its phone calendar with the system IANA time zone;
   /// the account's own sync uploads it. Returns the new event id.
@@ -1016,14 +976,8 @@ class AgendaService {
 
   /// Explicit choice of the calendar for new events (Agenda › Calendari);
   /// the same key also remembers the last calendar used.
-  Future<void> saveEventCalendar(String calendarId) => _database
-      .into(_database.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(
-          key: lastEventCalendarKey,
-          value: calendarId,
-        ),
-      );
+  Future<void> saveEventCalendar(String calendarId) =>
+      saveLocalSetting(lastEventCalendarKey, calendarId);
 
   /// Agenda days outside the Agenda view (Today strip, day page from Today):
   /// calendars shown, filters and flagged tasks, as the Agenda shows them.
