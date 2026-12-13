@@ -59,7 +59,8 @@ e API per agenti esterni, REST e MCP, senza telefono
   decisioni in `sync_machine.dart` (macchina a stati pura: fasi, pausa,
   ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#macchina-a-stati-build-358)),
   esecuzione in `sync_service.dart` (`_syncOnce` delega a
-  `_uploadOutbox` e `_fullPull`). Preferenze condivise (eventi nascosti,
+  `_uploadOutbox` in `sync_upload.dart` e `_fullPull` in `sync_pull.dart`,
+  estensioni private della stessa libreria dalla build 382). Preferenze condivise (eventi nascosti,
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
   `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.

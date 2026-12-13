@@ -5,17 +5,6 @@ Solo voci **aperte**. Esiti in [STATUS](STATUS.md), storia in
 regole di consegna e stato del dispositivo in [`docs/HANDOFF.md`](docs/HANDOFF.md)
 e `AGENTS.md`, da leggere prima di modificare.
 
-## Collaudo build 380 (semplificazioni)
-
-Ramo `agent/ui-simplify-380`, sopra la PR 39. Sul Mac rigenerare le golden
-della settimana (`flutter test --update-goldens test/agenda_week_golden_test.dart`):
-le celle mostrano ora solo l'ora di inizio e gli eventi finiti di oggi hanno
-un velo. Sul Galaxy provare: tocco su un giorno di Prossime, Salva che
-compare solo con modifiche, pressione lunga su progetti e sezioni con
-Riordina, Link per servizio con indirizzi ripetuti e Annulla, Esporta con il
-menu dei formati, Backup automatici in una pagina, Backup e Avanzate che si
-chiudono a vicenda.
-
 ## Attivazione API per agenti esterni
 
 Branch `agent/agent-api` ([AGENT_API](docs/architecture/AGENT_API.md)).
@@ -28,18 +17,11 @@ telefono). Verificato da Claude: OpenAPI 200, token assente o falso 401
 dal database. Restano: ripubblicare la funzione con l'URL OpenAPI
 corretto, prova con il token vero (attività, calendario, Semble) e il GPT.
 
-## Collaudo Routine serale
+## Collaudi fisici ancora da confermare
 
-Pubblicazione completata e verificata: esiti in [STATUS](STATUS.md).
-Resta il collaudo fisico sul Galaxy, non raggiungibile l'11 novembre 2026:
-aggiornare Todo Test e provare la spunta nell'editor e il gruppo in Oggi.
-
-## Collaudo Telecomando TV (build 331)
-
-Aggiornare Todo Test sul Galaxy, Impostazioni → Casa → Telecomando TV:
-ricerca del box, abbinamento con il codice, frecce, OK, Home, Indietro,
-volume, testo con accenti, uscita e rientro (riconnessione). Conferma
-anche che la chiave Keystore funziona con TLS 1.3 verso il box.
+Sul Galaxy, quando capita: spunta Routine serale nell'editor e gruppo in Oggi;
+Telecomando TV (ricerca, abbinamento, tasti, testo accentato, riconnessione).
+Dettagli in CHANGELOG alle rispettive build.
 
 ## Da fare con l'utente
 
@@ -57,24 +39,10 @@ Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.
   **Svuota cestino** con dati esclusivamente di prova e autorizzazione
   specifica per la cancellazione permanente.
 
-- [ ] Build 288–289: scrivere il cognome in Impostazioni → Semble,
-  confrontare i DNA della Stima lavoro privato con Semble e verificare che
-  una prenotazione nuova compaia subito e non si duplichi all'arrivo della
-  copia iCal. Successivi possibili, solo su richiesta: `availabilitySlots`
-  (slot davvero prenotabili); blocchi di indisponibilità dalla build 297,
-  semplificati nella 298 (provare sul Galaxy con l'ID stanza in
-  Impostazioni). Semplificazione del Calendario fatta nella build 299:
-  provarla sul Galaxy. Build 300: verificare che il primo blocco reale
-  (Other, senza commento) sia accettato da Semble, il bordo ambra e la
-  palette verde in tema chiaro e scuro. Idee non ancora approvate: blocco
-  Semble da pressione lunga su una fascia libera, interruttore per le
-  fasce Semble. I gruppi «N visite» restano (scelta dell'utente).
-  Build 303–304: provare la proposta di blocco dopo «Salva», una visita
-  annullata come sagoma e la notifica creando, ad app chiusa, un evento in
-  una fascia prenotabile da Google Calendar. Build 306: toccare la notifica
-  (deve aprire la scheda con «Blocca in Semble»), controllare intestazione e
-  Impostazioni riordinate. Build 307: bordo ambra sull'invito Teams del
-  4 novembre e «Togli il bordo ambra» su un evento.
+- [ ] Semble sul Galaxy (build 288–307, dettagli in CHANGELOG): una
+  prenotazione nuova compare subito e non si duplica all'arrivo della copia
+  iCal; il primo blocco reale viene accettato da Semble. Idee non approvate:
+  blocco da pressione lunga su una fascia libera, interruttore per le fasce.
 
 - [ ] Avviso Semble ad app chiusa con la chiave del 2 novembre 2026: da
   osservare al prossimo evento che arriva in una fascia prenotabile. Lettura,

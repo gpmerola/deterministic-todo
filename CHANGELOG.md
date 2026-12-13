@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.164.0 (build 382) · Codice più ordinato prima della stabile
+
+Nessun cambiamento visibile. `sync_service.dart` (da 1407 a circa 970
+righe) è diviso con `sync_upload.dart` (invio dell'outbox e ricevute) e
+`sync_pull.dart` (lettura completa, progetti, eliminazioni definitive,
+ricorrenze); `task_repository.dart` (da 1269 a circa 790) con
+`task_repository_links.dart`, `task_repository_projects.dart` e
+`task_repository_occurrences.dart`, tutti `part` della stessa libreria.
+`make todo-test` trova le chiavi di firma anche da una copia di lavoro
+separata (`git worktree`), cercandole nella cartella principale del clone,
+o in `TODO_TEST_KEY_DIR`. TODO_NEXT ripulito dalle prove superate.
+
 ## 2.163.0 (build 381) · Rifiniture dopo la 380
 
 Nei risultati della ricerca compaiono pallino e nome del progetto. In Link
