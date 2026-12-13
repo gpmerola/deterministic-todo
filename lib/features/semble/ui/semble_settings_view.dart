@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../domain/clock.dart';
 import '../../../domain/task.dart';
+import '../../../ui/confirm_dialog.dart';
 import '../../../ui/display_dates.dart';
 import '../domain/semble_availability.dart' show SembleRule;
 import '../domain/semble_time.dart' show londonWallClock;
@@ -249,30 +250,16 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   /// 317, 323).
   Future<void> _removeSingle(_SembleSingle single) async {
     final what = single.available ? 'la disponibilità' : 'il blocco';
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text('Rimuovere $what da Semble?'),
-            content: Text(
-              '${single.label}: in Semble '
-              '${single.available ? 'non sarai più prenotabile' : 'tornerai disponibile'}'
-              ' in questo orario.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annulla'),
-              ),
-              FilledButton(
-                key: const ValueKey('semble-confirm-remove'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Rimuovi'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final confirmed = await confirmAction(
+      context,
+      title: 'Rimuovere $what da Semble?',
+      content:
+          '${single.label}: in Semble '
+          '${single.available ? 'non sarai più prenotabile' : 'tornerai disponibile'}'
+          ' in questo orario.',
+      confirm: 'Rimuovi',
+      confirmKey: const ValueKey('semble-confirm-remove'),
+    );
     if (!confirmed) return;
     final key = await widget.settings.apiKey();
     if (key == null) return;
@@ -309,26 +296,13 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   /// user needs it elsewhere and has no other copy. The clipboard is
   /// emptied after [copiedKeyLifetime] if it still holds the key.
   Future<void> _copyKey() async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Copiare la chiave Semble?'),
-            content: const Text('Gli appunti si svuotano tra un minuto.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annulla'),
-              ),
-              FilledButton(
-                key: const ValueKey('semble-confirm-copy'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Copia'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final confirmed = await confirmAction(
+      context,
+      title: 'Copiare la chiave Semble?',
+      content: 'Gli appunti si svuotano tra un minuto.',
+      confirm: 'Copia',
+      confirmKey: const ValueKey('semble-confirm-copy'),
+    );
     if (!confirmed) return;
     final key = await widget.settings.apiKey();
     if (key == null) return;
@@ -350,28 +324,13 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   }
 
   Future<void> _clear() async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Eliminare la chiave Semble?'),
-            content: Text(
-              'Chiave e User ID vengono cancellati da $_thisDevice.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annulla'),
-              ),
-              FilledButton(
-                key: const ValueKey('semble-confirm-clear'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Elimina'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final confirmed = await confirmAction(
+      context,
+      title: 'Eliminare la chiave Semble?',
+      content: 'Chiave e User ID vengono cancellati da $_thisDevice.',
+      confirm: 'Elimina',
+      confirmKey: const ValueKey('semble-confirm-clear'),
+    );
     if (!confirmed) return;
     await widget.settings.clear();
     userInput.clear();

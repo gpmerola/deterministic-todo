@@ -26,25 +26,13 @@ class UndatedTasksView extends StatelessWidget {
   }
 
   Future<void> _deleteAll(BuildContext context, List<Task> tasks) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Rimuovere ${tasks.length} attività?'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Rimuovere ${tasks.length} attività?',
+      content:
           'Tutte le attività attive senza data saranno rimosse e '
           'sincronizzate. Potrai ancora recuperarle dal Cestino.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Rimuovi tutte'),
-          ),
-        ],
-      ),
+      confirm: 'Rimuovi tutte',
     );
     if (confirmed != true) return;
     for (final task in tasks) {

@@ -68,9 +68,28 @@ class AgendaHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final narrow = MediaQuery.sizeOf(context).width < 365;
-    final buttonSize = narrow
-        ? const BoxConstraints.tightFor(width: 36, height: 36)
-        : null;
+    // Header icons: 36 px squares on narrow phones.
+    Widget button({
+      Key? key,
+      required String tooltip,
+      required VoidCallback? onPressed,
+      required Widget icon,
+    }) => IconButton(
+      key: key,
+      constraints: narrow
+          ? const BoxConstraints.tightFor(width: 36, height: 36)
+          : null,
+      style: narrow
+          ? IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null,
+      padding: EdgeInsets.zero,
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onPressed,
+      icon: icon,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -139,32 +158,16 @@ class AgendaHeader extends StatelessWidget {
                 ),
               ),
               if (onCreate != null)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-new-event'),
                   tooltip: 'Nuovo evento',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onCreate,
                   icon: Icon(Icons.add, color: theme.colorScheme.primary),
                 ),
               if (onSettings != null)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-settings'),
                   tooltip: 'Impostazioni',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onSettings,
                   icon: const Icon(Icons.settings_outlined),
                 ),
@@ -172,34 +175,18 @@ class AgendaHeader extends StatelessWidget {
               // menu held only these two. The filter icon is filled and
               // coloured while something is hidden.
               if (onSearch != null)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-search'),
                   tooltip: 'Cerca',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onSearch,
                   icon: const Icon(Icons.search_rounded),
                 ),
               if (onChoose != null)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-choose-calendars'),
                   tooltip: filtered
                       ? 'Calendari e filtri · qualcosa è nascosto'
                       : 'Calendari e filtri',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onChoose,
                   icon: Icon(
                     filtered ? Icons.filter_alt : Icons.filter_alt_outlined,
@@ -233,17 +220,9 @@ class AgendaHeader extends StatelessWidget {
                       ),
               ),
               if (failures > 0)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-failures'),
                   tooltip: 'Modifiche non applicate dal telefono',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onFailures,
                   icon: Badge.count(
                     count: failures,
@@ -254,17 +233,9 @@ class AgendaHeader extends StatelessWidget {
                   ),
                 ),
               if (backupPending && onBackup != null)
-                IconButton(
-                  constraints: buttonSize,
-                  style: narrow
-                      ? IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        )
-                      : null,
-                  padding: EdgeInsets.zero,
+                button(
                   key: const ValueKey('agenda-backup-pending'),
                   tooltip: 'Backup del Calendario da ripristinare',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onBackup,
                   icon: Badge(
                     child: Icon(

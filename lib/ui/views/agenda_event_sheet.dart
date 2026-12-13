@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../domain/agenda.dart';
 import '../../services/agenda_marks.dart';
 import '../app_style.dart';
+import '../confirm_dialog.dart';
 import '../display_dates.dart';
 
 enum AgendaEventAction {
@@ -434,56 +435,47 @@ class AgendaEventSheet extends StatelessWidget {
 /// Asks whether a change applies to one occurrence or the whole series.
 /// Returns null when cancelled.
 Future<bool?> askSeriesScope(BuildContext context, {required bool delete}) =>
-    showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          delete ? 'Elimina evento ricorrente' : 'Modifica evento ricorrente',
-        ),
-        content: const Text(
-          'Vale solo per questa occorrenza o per tutta la serie?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annulla'),
-          ),
-          TextButton(
-            key: const ValueKey('agenda-scope-series'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Tutta la serie'),
-          ),
-          FilledButton(
-            key: const ValueKey('agenda-scope-one'),
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Solo questa'),
-          ),
-        ],
-      ),
+    _askScope(
+      context,
+      delete ? 'Elimina evento ricorrente' : 'Modifica evento ricorrente',
+      'Vale solo per questa occorrenza o per tutta la serie?',
+      'agenda-scope',
     );
 
 /// Asks whether "Nascondi" applies to one occurrence or every event with
 /// this title. Returns null when cancelled.
-Future<bool?> askHideScope(BuildContext context) => showDialog<bool>(
+Future<bool?> askHideScope(BuildContext context) => _askScope(
+  context,
+  'Nascondi evento ricorrente',
+  'Solo in Todo: il calendario non cambia. Nascondere questa occorrenza '
+      'o tutti gli eventi con questo titolo?',
+  'agenda-hide',
+);
+
+/// True for the whole series, false for one occurrence, null if cancelled;
+/// the two buttons are keyed `<keyPrefix>-series` and `<keyPrefix>-one`.
+Future<bool?> _askScope(
+  BuildContext context,
+  String title,
+  String content,
+  String keyPrefix,
+) => showDialog<bool>(
   context: context,
   builder: (dialogContext) => AlertDialog(
-    title: const Text('Nascondi evento ricorrente'),
-    content: const Text(
-      'Solo in Todo: il calendario non cambia. Nascondere questa occorrenza '
-      'o tutti gli eventi con questo titolo?',
-    ),
+    title: Text(title),
+    content: Text(content),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(dialogContext),
         child: const Text('Annulla'),
       ),
       TextButton(
-        key: const ValueKey('agenda-hide-series'),
+        key: ValueKey('$keyPrefix-series'),
         onPressed: () => Navigator.pop(dialogContext, true),
         child: const Text('Tutta la serie'),
       ),
       FilledButton(
-        key: const ValueKey('agenda-hide-one'),
+        key: ValueKey('$keyPrefix-one'),
         onPressed: () => Navigator.pop(dialogContext, false),
         child: const Text('Solo questa'),
       ),
@@ -497,29 +489,14 @@ Future<bool> confirmDelete(
   BuildContext context,
   String title, {
   bool localOnly = false,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminare l\'evento?'),
-        content: Text(
-          localOnly
-              ? '«$title» sarà eliminato da Todo.'
-              : '«$title» sarà eliminato dal calendario del telefono e dal '
-                    'suo account. Per toglierlo solo da Todo usa «Nascondi '
-                    'in Todo».',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            key: const ValueKey('agenda-confirm-delete'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Elimina'),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) async => await confirmAction(
+  context,
+  title: 'Eliminare l\'evento?',
+  content: localOnly
+      ? '«$title» sarà eliminato da Todo.'
+      : '«$title» sarà eliminato dal calendario del telefono e dal '
+            'suo account. Per toglierlo solo da Todo usa «Nascondi '
+            'in Todo».',
+  confirm: 'Elimina',
+  confirmKey: const ValueKey('agenda-confirm-delete'),
+);

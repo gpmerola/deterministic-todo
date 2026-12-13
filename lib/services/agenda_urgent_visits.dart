@@ -75,29 +75,19 @@ class AgendaUrgentVisits {
       if (await service.access() != AgendaAccess.granted) return;
       final now = AppClock.now();
       final until = DateTime(now.year, now.month, now.day + 90);
-      final calendars = await service.calendars();
-      final filter = await service.filter();
-      final hidden = hiddenAgendaCalendars(
-        calendars,
-        await service.calendarChoices(),
-        hideHolidays: filter.hideHolidays,
-      );
-      final ids = [
-        for (final c in calendars)
-          if (!hidden.contains(c.id)) c.id,
-      ];
-      final events = ids.isEmpty
-          ? <AgendaSourceEvent>[]
-          : await service.events(
-              DateTime(now.year, now.month, now.day),
-              until,
-              ids,
-            );
+      final seen = await service.visibility(cached: false);
+      final ids = seen.shownIds;
       final entries = mergeAgendaEntries(
-        events: events,
-        calendars: calendars,
-        hiddenCalendarIds: hidden,
-        filter: filter,
+        events: ids.isEmpty
+            ? const <AgendaSourceEvent>[]
+            : await service.events(
+                DateTime(now.year, now.month, now.day),
+                until,
+                ids,
+              ),
+        calendars: seen.calendars,
+        hiddenCalendarIds: seen.hidden,
+        filter: seen.filter,
       );
       await AgendaReminders.channel.invokeMethod<int>('notifyUrgentVisits', {
         'events': urgentVisitPlan(entries, now, until),

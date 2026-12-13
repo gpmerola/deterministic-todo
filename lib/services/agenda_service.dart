@@ -138,24 +138,33 @@ class AgendaService {
   /// Queues a refused web request again (web only).
   Future<void> retryRequest(String id) async {}
 
-  /// Calendars shown in Agenda (choices applied), from memory or storage.
-  /// Calendars not shown here (choices, system setting, holidays).
-  Future<Set<String>> hiddenCalendarIds() async => hiddenAgendaCalendars(
-    lastCalendars ?? await calendars(),
-    lastChoices ?? await calendarChoices(),
-    hideHolidays: (lastFilter ?? await filter()).hideHolidays,
-  );
-
-  Future<List<AgendaCalendar>> shownCalendars() async {
-    final all = lastCalendars ?? await calendars();
-    final hidden = hiddenAgendaCalendars(
+  /// Calendars, hidden ids and filter as the Calendar applies them. With
+  /// [cached] the last results in memory are preferred; without, work
+  /// outside the view (reminders, urgent visits, Semble alerts) reads
+  /// storage afresh.
+  Future<AgendaVisibility> visibility({bool cached = true}) async {
+    final all = (cached ? lastCalendars : null) ?? await calendars();
+    final user = (cached ? lastFilter : null) ?? await filter();
+    return AgendaVisibility(
       all,
-      lastChoices ?? await calendarChoices(),
-      hideHolidays: (lastFilter ?? await filter()).hideHolidays,
+      hiddenAgendaCalendars(
+        all,
+        (cached ? lastChoices : null) ?? await calendarChoices(),
+        hideHolidays: user.hideHolidays,
+      ),
+      user,
     );
+  }
+
+  /// Calendars not shown here (choices, system setting, holidays).
+  Future<Set<String>> hiddenCalendarIds() async => (await visibility()).hidden;
+
+  /// Calendars shown in Agenda (choices applied), from memory or storage.
+  Future<List<AgendaCalendar>> shownCalendars() async {
+    final seen = await visibility();
     return [
-      for (final calendar in all)
-        if (!hidden.contains(calendar.id)) calendar,
+      for (final calendar in seen.calendars)
+        if (!seen.hidden.contains(calendar.id)) calendar,
     ];
   }
 
@@ -931,16 +940,8 @@ class AgendaService {
     if (query.length < 2 || await access() != AgendaAccess.granted) {
       return const [];
     }
-    final calendarList = lastCalendars ?? await calendars();
-    final hidden = hiddenAgendaCalendars(
-      calendarList,
-      lastChoices ?? await calendarChoices(),
-      hideHolidays: (lastFilter ?? await filter()).hideHolidays,
-    );
-    final ids = [
-      for (final calendar in calendarList)
-        if (!hidden.contains(calendar.id)) calendar.id,
-    ];
+    final seen = await visibility();
+    final ids = seen.shownIds;
     if (ids.isEmpty) return const [];
     final rows =
         await _channel.invokeListMethod<Map<Object?, Object?>>('instances', {
@@ -961,9 +962,9 @@ class AgendaService {
     return orderSearchResults(
       mergeAgendaEntries(
         events: [for (final row in rows) agendaEventFromRow(row)],
-        calendars: calendarList,
-        hiddenCalendarIds: hidden,
-        filter: lastFilter ?? await filter(),
+        calendars: seen.calendars,
+        hiddenCalendarIds: seen.hidden,
+        filter: seen.filter,
       ),
       now,
     );
@@ -989,26 +990,33 @@ class AgendaService {
         for (var i = 0; i < count; i++) AgendaDay(first.addDays(i), const []),
       ];
     }
-    final calendarList = lastCalendars ?? await calendars();
-    final user = lastFilter ?? await this.filter();
-    final hidden = hiddenAgendaCalendars(
-      calendarList,
-      lastChoices ?? await calendarChoices(),
-      hideHolidays: user.hideHolidays,
-    );
-    final found =
-        await events(first.asLocalDate, first.addDays(count).asLocalDate, [
-          for (final calendar in calendarList)
-            if (!hidden.contains(calendar.id)) calendar.id,
-        ]);
+    final seen = await visibility();
     return buildAgenda(
-      events: found,
+      events: await events(
+        first.asLocalDate,
+        first.addDays(count).asLocalDate,
+        seen.shownIds,
+      ),
       tasks: await tasks(first, count),
-      calendars: calendarList,
-      hiddenCalendarIds: hidden,
-      filter: filter == null ? user : filter(user),
+      calendars: seen.calendars,
+      hiddenCalendarIds: seen.hidden,
+      filter: filter == null ? seen.filter : filter(seen.filter),
       first: first,
       days: count,
     );
   }
+}
+
+/// What the Calendar shows: every calendar, the hidden ones, the filter.
+class AgendaVisibility {
+  const AgendaVisibility(this.calendars, this.hidden, this.filter);
+
+  final List<AgendaCalendar> calendars;
+  final Set<String> hidden;
+  final AgendaFilter filter;
+
+  List<String> get shownIds => [
+    for (final calendar in calendars)
+      if (!hidden.contains(calendar.id)) calendar.id,
+  ];
 }

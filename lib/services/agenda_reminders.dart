@@ -63,27 +63,17 @@ class AgendaReminders {
     }
     final now = AppClock.now();
     final first = CivilDate.fromDateTime(now);
-    final calendars = await service.calendars();
-    final filter = await service.filter();
-    final hidden = hiddenAgendaCalendars(
-      calendars,
-      await service.calendarChoices(),
-      hideHolidays: filter.hideHolidays,
-    );
-    final events = await service.events(
-      first.asLocalDate,
-      first.addDays(8).asLocalDate,
-      [
-        for (final c in calendars)
-          if (!hidden.contains(c.id)) c.id,
-      ],
-    );
+    final seen = await service.visibility(cached: false);
     final days = buildAgenda(
-      events: events,
+      events: await service.events(
+        first.asLocalDate,
+        first.addDays(8).asLocalDate,
+        seen.shownIds,
+      ),
       tasks: const [],
-      calendars: calendars,
-      hiddenCalendarIds: hidden,
-      filter: filter,
+      calendars: seen.calendars,
+      hiddenCalendarIds: seen.hidden,
+      filter: seen.filter,
       first: first,
       days: 8,
     );

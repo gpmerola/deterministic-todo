@@ -7,31 +7,18 @@ class TrashView extends StatelessWidget {
   final SyncService? syncService;
 
   Future<void> _emptyTrash(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Svuotare il Cestino?'),
-        content: Text(
-          syncService == null
-              ? 'Tutti gli elementi nel Cestino saranno eliminati '
-                    'definitivamente da questo dispositivo. Questa azione '
-                    'non può essere annullata.'
-              : 'Tutti gli elementi nel Cestino saranno eliminati '
-                    'definitivamente dal cloud e da questo dispositivo. '
-                    'Una traccia della cancellazione impedirà la ricomparsa dagli altri dispositivi. '
-                    'Questa azione non può essere annullata.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Svuota cestino'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: 'Svuotare il Cestino?',
+      content: syncService == null
+          ? 'Tutti gli elementi nel Cestino saranno eliminati '
+                'definitivamente da questo dispositivo. Questa azione '
+                'non può essere annullata.'
+          : 'Tutti gli elementi nel Cestino saranno eliminati '
+                'definitivamente dal cloud e da questo dispositivo. '
+                'Una traccia della cancellazione impedirà la ricomparsa dagli altri dispositivi. '
+                'Questa azione non può essere annullata.',
+      confirm: 'Svuota cestino',
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);

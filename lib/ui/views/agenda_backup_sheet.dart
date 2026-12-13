@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/agenda_backup.dart';
 import '../../services/error_reporting.dart';
+import '../confirm_dialog.dart';
 import '../display_dates.dart';
 
 /// Status of the Supabase backup of Todo's own Agenda data, with "Salva
@@ -93,27 +94,15 @@ class _AgendaBackupSheetState extends State<_AgendaBackupSheet> {
   });
 
   Future<void> _replace() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Usare questo telefono?'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Usare questo telefono?',
+      content:
           'Il backup sull\'account sarà sostituito da quello di questo '
           'telefono. Gli eventi Todo e le scelte che contiene e che qui '
           'mancano andranno persi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            key: const ValueKey('agenda-backup-replace-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sostituisci'),
-          ),
-        ],
-      ),
+      confirm: 'Sostituisci',
+      confirmKey: const ValueKey('agenda-backup-replace-confirm'),
     );
     if (confirmed != true || !mounted) return;
     await _run(() async => _status(await widget.backup.save(force: true)));

@@ -35,20 +35,6 @@ class QuickAddParser {
       'sabato',
       'domenica',
     ];
-    const monthNumbers = <String, int>{
-      'gennaio': 1,
-      'febbraio': 2,
-      'marzo': 3,
-      'aprile': 4,
-      'maggio': 5,
-      'giugno': 6,
-      'luglio': 7,
-      'agosto': 8,
-      'settembre': 9,
-      'ottobre': 10,
-      'novembre': 11,
-      'dicembre': 12,
-    };
 
     final afterCompletion = RegExp(
       r'\bogni\s+(?:(\d+)\s+)?(giorno|giorni|settimana|settimane|mese|mesi|anno|anni)\s+dopo\s+il\s+completamento(?=\s|$)',
@@ -211,7 +197,7 @@ class QuickAddParser {
     ).firstMatch(title);
     if (recurringAnnualDate != null) {
       final day = int.parse(recurringAnnualDate.group(1)!);
-      final month = monthNumbers[recurringAnnualDate.group(2)!.toLowerCase()]!;
+      final month = _months[recurringAnnualDate.group(2)!.toLowerCase()]!;
       var candidate = _validatedDate(reference.year, month, day);
       if (candidate.asLocalDate.isBefore(
         DateTime(reference.year, reference.month, reference.day),
@@ -386,27 +372,13 @@ class QuickAddParser {
     }
 
     if (date == null) {
-      const months = <String, int>{
-        'gennaio': 1,
-        'febbraio': 2,
-        'marzo': 3,
-        'aprile': 4,
-        'maggio': 5,
-        'giugno': 6,
-        'luglio': 7,
-        'agosto': 8,
-        'settembre': 9,
-        'ottobre': 10,
-        'novembre': 11,
-        'dicembre': 12,
-      };
       final named = RegExp(
         r'\b(?:il\s+)?([0-3]?\d)\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+(\d{4}))?(?=\s|$)',
         caseSensitive: false,
       ).firstMatch(title);
       if (named != null) {
         final day = int.parse(named.group(1)!);
-        final month = months[named.group(2)!.toLowerCase()]!;
+        final month = _months[named.group(2)!.toLowerCase()]!;
         var year = named.group(3) == null
             ? reference.year
             : int.parse(named.group(3)!);
@@ -493,3 +465,18 @@ class QuickAddParser {
   String _removeMatch(String source, RegExpMatch match) =>
       source.replaceRange(match.start, match.end, ' ');
 }
+
+const _months = <String, int>{
+  'gennaio': 1,
+  'febbraio': 2,
+  'marzo': 3,
+  'aprile': 4,
+  'maggio': 5,
+  'giugno': 6,
+  'luglio': 7,
+  'agosto': 8,
+  'settembre': 9,
+  'ottobre': 10,
+  'novembre': 11,
+  'dicembre': 12,
+};

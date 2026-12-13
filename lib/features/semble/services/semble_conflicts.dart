@@ -37,20 +37,11 @@ class SembleConflicts {
       if (await service.access() != AgendaAccess.granted) return;
       final at = now();
       final until = DateTime(at.year, at.month, at.day + days);
-      final calendars = await service.calendars();
-      final filter = await service.filter();
-      final hidden = hiddenAgendaCalendars(
-        calendars,
-        await service.calendarChoices(),
-        hideHolidays: filter.hideHolidays,
-      );
-      final ids = [
-        for (final c in calendars)
-          if (!hidden.contains(c.id)) c.id,
-      ];
+      final seen = await service.visibility(cached: false);
+      final ids = seen.shownIds;
       if (ids.isEmpty) return;
       final semble = {
-        for (final c in calendars)
+        for (final c in seen.calendars)
           if (isSembleCalendar(c)) c.id,
       };
       final entries = mergeAgendaEntries(
@@ -59,9 +50,9 @@ class SembleConflicts {
           until,
           ids,
         ),
-        calendars: calendars,
-        hiddenCalendarIds: hidden,
-        filter: filter,
+        calendars: seen.calendars,
+        hiddenCalendarIds: seen.hidden,
+        filter: seen.filter,
       );
       final found = sembleConflicts(
         entries: entries,
