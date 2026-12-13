@@ -5,25 +5,17 @@ Telecomando per il TV Box H96 Max dentro Todo, introdotto nella build 331.
 cancellando due cartelle e poche righe, e il modulo nativo può diventare
 un'app autonoma (repository `h96-remote`) senza modifiche al protocollo.
 
-## Fase 0: compatibilità verificata (24 novembre 2026)
+## Scelte
 
-Box: modello `H96_Max_3518_TS`, chipset RK3518, Android TV OS 14 ufficiale
-(launcher Android TV Home, Google Play), build `RZX.V01.20260812.1019`,
-servizio Android TV Remote 7.00.
-
-Dal Mac sulla stessa Wi-Fi, senza scansioni di porte: `dns-sd -B
-_androidtvremote2._tcp` trova il box, che risolve sulle porte 6466
-(controllo) e 6467 (abbinamento) con TLS 1.3 e certificato autofirmato.
-Abbinamento con codice esadecimale a 6 caratteri mostrato sulla TV riuscito
-con la libreria di riferimento `androidtvremote2` (Apache 2.0, usata solo
-come prova, non inclusa). Connessione in 0,3 s; Home, frecce e volume
-eseguiti; testo sintetico «Prova perché città ç € ? 123» comparso identico
-nella ricerca del Play Store (conferma visiva dell'utente). Poi lo stesso
-codice Java del modulo, eseguito sulla JVM del Mac, ha raggiunto lo stato
-pronto in 0,35 s, inviato frecce e rifiutato un pin errato.
-
-Decisione: trasporto **Android TV Remote v2**. ADB non serve. Il box espone
-anche ADB di rete sulla porta 5555, consigliato disattivarlo se non usato.
+Box `H96_Max_3518_TS` (RK3518, Android TV OS 14, servizio Android TV Remote
+7.00). Trasporto **Android TV Remote v2**: scoperta mDNS
+`_androidtvremote2._tcp`, porte 6466 (controllo) e 6467 (abbinamento), TLS
+con certificato autofirmato fissato all'abbinamento, codice esadecimale di 6
+caratteri sulla TV. ADB non serve (meglio disattivare quello di rete sul box,
+porta 5555). Il Bluetooth HID è stato provato il 24 novembre 2026 e scartato:
+il box non accetta il telefono come accessorio; il trasporto resta
+sostituibile tramite `TvTransport`. Verifiche e misure di allora nella
+cronologia git di questo file.
 
 ## Struttura
 
@@ -162,31 +154,8 @@ un'API cloud pubblica: il foglio mostra «Fuori dalla Wi-Fi di casa» e «Apri
 WiZ», che lancia `com.wizconnected.wiz2` (dichiarato in `<queries>` del
 modulo). Verificato sul Galaxy in rete mobile: il pulsante apre l'app WiZ.
 
-## Bluetooth: provato e scartato (24 novembre 2026)
-
-Con il Wi-Fi del box lento è stato provato un secondo trasporto Bluetooth
-HID (telefono come tastiera e telecomando consumer, `BluetoothHidDevice`,
-build 334–335 di Todo Test). Il profilo HID Device c'è sul Galaxy (Android
-15), ma «Add accessory» sul box elenca solo dispositivi con classe periferica
-e non vede il telefono; l'abbinamento avviato dal telefono arriva alla
-finestra di conferma sulla TV, che però non accetta la conferma né dal
-telecomando fisico né da quello Wi-Fi, e fallisce dopo circa 25 s. Senza
-permessi di sistema non c'è via d'uscita: codice rimosso per tenere il modulo
-leggero. Il trasporto resta sostituibile tramite `TvTransport`.
-
-## Collaudo sul Galaxy (24 novembre 2026)
-
-Build 331: abbinamento sempre fallito per la chiave Keystore senza
-decifratura raw, necessaria a Conscrypt per RSA-PSS con TLS 1.3 (corretto
-nella 332, alias `h96remote_client_v2`). Build 332: abbinamento e comandi
-riusciti; tasti a volte poco reattivi. Misura via ADB: ping telefono → box
-2,4–3,8 s contro 50 ms verso il router, poi box irraggiungibile anche dal
-Mac. La lentezza dipende soprattutto dal collegamento Wi-Fi del box; la 333
-migliora la parte dell'app.
-
 ## Limiti noti
 
 Non ancora: touchpad e puntatore, dettatura, risveglio dallo
-standby (il comando POWER esiste ma non è nella UI), ripetizione a pressione
-lunga. Il collegamento Wi-Fi del box può introdurre secondi di ritardo che
+standby (il comando POWER esiste ma non è nella UI). Il collegamento Wi-Fi del box può introdurre secondi di ritardo che
 l'app non può eliminare: con il cavo Ethernet il problema sparisce.

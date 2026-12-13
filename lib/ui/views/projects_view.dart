@@ -4,6 +4,7 @@ import '../../data/local/database.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/task_repository.dart';
 import '../app_undo.dart';
+import '../confirm_dialog.dart';
 import '../project_color.dart';
 import 'empty_view_label.dart';
 import 'task_order.dart';
@@ -548,30 +549,19 @@ class _ProjectsViewState extends State<ProjectsView> {
     await _sync();
   }
 
-  Future<bool> _confirmDeleteWithTasks(Project project, int open) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Eliminare “${project.name}”?'),
-          content: Text(
-            'Il progetto contiene $open ${open == 1 ? "attività aperta" : "attività aperte"}. '
-            'Tutte le attività, anche quelle completate, perderanno progetto e sezione. '
-            'Le date restano invariate. Puoi annullare subito dopo.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annulla'),
-            ),
-            FilledButton(
-              key: const ValueKey('confirm-delete-project-with-tasks'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Sposta in Inbox ed elimina'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirmDeleteWithTasks(
+    Project project,
+    int open,
+  ) async => await confirmAction(
+    context,
+    title: 'Eliminare “${project.name}”?',
+    content:
+        'Il progetto contiene $open ${open == 1 ? "attività aperta" : "attività aperte"}. '
+        'Tutte le attività, anche quelle completate, perderanno progetto e sezione. '
+        'Le date restano invariate. Puoi annullare subito dopo.',
+    confirm: 'Sposta in Inbox ed elimina',
+    confirmKey: const ValueKey('confirm-delete-project-with-tasks'),
+  );
 
   Widget _sectionActions(ProjectSection section, {Widget? child}) {
     return PopupMenuButton<String>(

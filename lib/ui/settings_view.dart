@@ -10,6 +10,7 @@ class SettingsView extends StatelessWidget {
     this.steps,
     this.syncClient,
     this.syncService,
+    this.agentProposals,
     this.autoBackup,
     this.cloudBackup,
     this.earnings,
@@ -18,6 +19,9 @@ class SettingsView extends StatelessWidget {
     this.onPinCalendar,
     super.key,
   });
+
+  /// «Da approvare» (build 385): shown once the server has proposals.
+  final AgentProposalsService? agentProposals;
 
   /// Android only: weekly encrypted backups kept on this phone.
   final AutoBackupService? autoBackup;
@@ -87,6 +91,23 @@ class SettingsView extends StatelessWidget {
               return _SettingsGroup(
                 'Attività',
                 children: [
+                  if (agentProposals case final proposals?)
+                    ListenableBuilder(
+                      listenable: proposals,
+                      builder: (context, _) => !proposals.available
+                          ? const SizedBox.shrink()
+                          : ListTile(
+                              key: const ValueKey('settings-agent-proposals'),
+                              leading: const Icon(Icons.smart_toy_outlined),
+                              title: const Text('Da approvare'),
+                              trailing: counter(
+                                proposals.pending.length,
+                                'agent-proposals',
+                              ),
+                              onTap: () =>
+                                  showAgentProposals(context, proposals),
+                            ),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.check_circle_outline),
                     title: const Text('Attività completate'),
@@ -136,17 +157,6 @@ class SettingsView extends StatelessWidget {
                         },
                       );
                     },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.history),
-                    title: const Text('Storico'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            ActivityHistoryView(repository: repository),
-                      ),
-                    ),
                   ),
                   ListTile(
                     leading: const Icon(Icons.delete_outline),
@@ -216,58 +226,123 @@ class SettingsView extends StatelessWidget {
               'Lavoro',
               children: [...workSettings(context, agendaService, earnings)],
             ),
+          // Build 385: backup, history, links and diagnostics live on one
+          // page of their own; the main page keeps what is used every day.
           _SettingsGroup(
-            'Backup',
-            verified: repository.db,
-            icon: Icons.backup_outlined,
+            '',
             children: [
-              if (onCalendarBackup != null)
-                ListTile(
-                  leading: const Icon(Icons.calendar_month_outlined),
-                  title: const Text('Backup del Calendario'),
-                  onTap: onCalendarBackup,
-                ),
-              if (autoBackup != null || cloudBackup != null)
-                ListTile(
-                  leading: const Icon(Icons.enhanced_encryption_outlined),
-                  title: const Text('Backup automatici'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showBackups(context),
-                ),
-              _ExportTile(
-                db: repository.db,
-                onExport: (json) => _export(context, json),
-              ),
               ListTile(
-                leading: const Icon(Icons.file_upload_outlined),
-                title: const Text('Importa backup'),
-                onTap: () => _import(context),
-              ),
-            ],
-          ),
-          _SettingsGroup(
-            'Avanzate',
-            icon: Icons.tune,
-            children: [
-              if (onPinCalendar != null)
-                ListTile(
-                  leading: const Icon(Icons.add_to_home_screen),
-                  title: const Text('Aggiungi alla schermata Home'),
-
-                  onTap: onPinCalendar,
-                ),
-              ListTile(
-                leading: const Icon(Icons.health_and_safety_outlined),
-                title: const Text('Diagnostica'),
+                key: const ValueKey('settings-advanced'),
+                leading: const Icon(Icons.tune),
+                title: const Text('Avanzate'),
+                subtitle: const Text('Backup, storico, link, diagnostica'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showHealth(context),
+                onTap: () => _openAdvanced(context),
               ),
-              // Android only: the key lives in the Android Keystore.
-              if (isAndroidPlatform) apiSettings(context),
             ],
           ),
         ],
       ),
     ),
   );
+}
+
+/// The «Avanzate» page (build 385): every tool that is not used every day.
+extension _SettingsAdvanced on SettingsView {
+  Future<void> _openAdvanced(BuildContext context) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (page) => Scaffold(
+            appBar: AppBar(title: const Text('Avanzate')),
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.readableWidth,
+                ),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  children: [
+                    _SettingsGroup(
+                      'Cronologia e link',
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.history),
+                          title: const Text('Storico'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(page).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ActivityHistoryView(repository: repository),
+                            ),
+                          ),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.link),
+                          title: const Text('Link salvati'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(page).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => LinkInventoryView(repository),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _SettingsGroup(
+                      'Backup',
+                      verified: repository.db,
+                      children: [
+                        if (onCalendarBackup != null)
+                          ListTile(
+                            leading: const Icon(Icons.calendar_month_outlined),
+                            title: const Text('Backup del Calendario'),
+                            onTap: onCalendarBackup,
+                          ),
+                        if (autoBackup != null || cloudBackup != null)
+                          ListTile(
+                            leading: const Icon(
+                              Icons.enhanced_encryption_outlined,
+                            ),
+                            title: const Text('Backup automatici'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _showBackups(page),
+                          ),
+                        _ExportTile(
+                          db: repository.db,
+                          onExport: (json) => _export(page, json),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.file_upload_outlined),
+                          title: const Text('Importa backup'),
+                          onTap: () => _import(page),
+                        ),
+                      ],
+                    ),
+                    _SettingsGroup(
+                      'Sistema',
+                      children: [
+                        if (onPinCalendar != null)
+                          ListTile(
+                            leading: const Icon(Icons.add_to_home_screen),
+                            title: const Text('Aggiungi alla schermata Home'),
+                            onTap: onPinCalendar,
+                          ),
+                        ListTile(
+                          leading: const Icon(Icons.health_and_safety_outlined),
+                          title: const Text('Diagnostica'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _showHealth(page),
+                        ),
+                        // Android only: the key lives in the Android Keystore.
+                        if (isAndroidPlatform) apiSettings(page),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }

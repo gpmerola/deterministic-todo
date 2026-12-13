@@ -46,37 +46,14 @@ enum AgendaRepeat { none, daily, weekdays, weekly, monthly, yearly }
 
 /// Italian label for [repeat], anchored on the event's [start] day.
 String agendaRepeatLabel(AgendaRepeat repeat, DateTime start) {
-  const weekdays = [
-    'lunedì',
-    'martedì',
-    'mercoledì',
-    'giovedì',
-    'venerdì',
-    'sabato',
-    'domenica',
-  ];
-  const months = [
-    'gennaio',
-    'febbraio',
-    'marzo',
-    'aprile',
-    'maggio',
-    'giugno',
-    'luglio',
-    'agosto',
-    'settembre',
-    'ottobre',
-    'novembre',
-    'dicembre',
-  ];
   return switch (repeat) {
     AgendaRepeat.none => 'Non si ripete',
     AgendaRepeat.daily => 'Ogni giorno',
     AgendaRepeat.weekdays => 'Giorni feriali (lun–ven)',
-    AgendaRepeat.weekly => 'Ogni settimana di ${weekdays[start.weekday - 1]}',
+    AgendaRepeat.weekly => 'Ogni settimana di ${italianWeekday(start.weekday)}',
     AgendaRepeat.monthly => 'Ogni mese il giorno ${start.day}',
     AgendaRepeat.yearly =>
-      'Ogni anno il ${start.day} ${months[start.month - 1]}',
+      'Ogni anno il ${start.day} ${italianMonth(start.month)}',
   };
 }
 

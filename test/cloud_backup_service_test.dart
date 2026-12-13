@@ -128,9 +128,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Backup'), 200);
+    await tester.scrollUntilVisible(find.text('Avanzate'), 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Backup'));
+    await tester.tap(find.text('Avanzate'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Backup automatici'));
     await tester.pumpAndSettle();

@@ -15,4 +15,4 @@ sola memoria non è accettata dal client.
 
 Dalla build 172 il client aggiunge una barriera di persistenza dopo le
 transazioni tramite `QueryInterceptor`, senza modificare questi asset.
-Motivazione e test: [sincronizzazione e storico](../docs/architecture/TODO_SYNC_AND_HISTORY.md#persistenza-web--build-172).
+Motivazione e test: [sincronizzazione e storico](../docs/architecture/TODO_SYNC_AND_HISTORY.md#ciclo-di-vita-e-ritmo).

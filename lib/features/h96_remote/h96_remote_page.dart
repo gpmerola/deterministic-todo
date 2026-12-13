@@ -70,10 +70,13 @@ class _H96RemotePageState extends State<H96RemotePage>
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _press(String command) async {
+  Future<void> _press(String command) => _tap(_client.send(command));
+
+  Future<void> _launch(String app) => _tap(_client.launch(app));
+
+  Future<void> _tap(Future<bool> sent) async {
     unawaited(HapticFeedback.selectionClick());
-    final sent = await _client.send(command);
-    if (!sent && mounted) _snack('Telecomando non connesso');
+    if (!await sent && mounted) _snack('Telecomando non connesso');
   }
 
   /// Keys currently held, so leaving the screen always ends the repetition.
@@ -295,46 +298,34 @@ class _H96RemotePageState extends State<H96RemotePage>
             children: [
               _DirectionPad(enabled: ready, onPressed: _press, onHold: _hold),
               const SizedBox(height: 20),
-              Row(
-                children: [
-                  _RemoteButton(
-                    icon: Icons.arrow_back,
-                    label: 'Indietro',
-                    enabled: ready,
-                    onPressed: () => _press('BACK'),
-                  ),
-                  _RemoteButton(
-                    icon: Icons.home_outlined,
-                    label: 'Home',
-                    enabled: ready,
-                    onPressed: () => _press('HOME'),
-                  ),
+              for (final row in [
+                [
+                  (Icons.arrow_back, 'Indietro', 'BACK', false),
+                  (Icons.home_outlined, 'Home', 'HOME', false),
                 ],
-              ),
-              Row(
-                children: [
-                  _RemoteButton(
-                    icon: Icons.volume_down,
-                    label: 'Volume giù',
-                    enabled: ready,
-                    onPressed: () => _press('VOLUME_DOWN'),
-                    onHold: (start) => _hold('VOLUME_DOWN', start),
+                [
+                  (Icons.volume_down, 'Volume giù', 'VOLUME_DOWN', true),
+                  (
+                    status.muted ? Icons.volume_off : Icons.volume_mute,
+                    'Muto',
+                    'MUTE',
+                    false,
                   ),
-                  _RemoteButton(
-                    icon: status.muted ? Icons.volume_off : Icons.volume_mute,
-                    label: 'Muto',
-                    enabled: ready,
-                    onPressed: () => _press('MUTE'),
-                  ),
-                  _RemoteButton(
-                    icon: Icons.volume_up,
-                    label: 'Volume su',
-                    enabled: ready,
-                    onPressed: () => _press('VOLUME_UP'),
-                    onHold: (start) => _hold('VOLUME_UP', start),
-                  ),
+                  (Icons.volume_up, 'Volume su', 'VOLUME_UP', true),
                 ],
-              ),
+              ])
+                Row(
+                  children: [
+                    for (final (icon, label, command, holds) in row)
+                      _RemoteButton(
+                        icon: icon,
+                        label: label,
+                        enabled: ready,
+                        onPressed: () => _press(command),
+                        onHold: holds ? (start) => _hold(command, start) : null,
+                      ),
+                  ],
+                ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -381,12 +372,6 @@ class _H96RemotePageState extends State<H96RemotePage>
     ('PRIME_VIDEO', 'Prime'),
     ('GOOGLE_PLAY', 'Play'),
   ];
-
-  Future<void> _launch(String app) async {
-    unawaited(HapticFeedback.selectionClick());
-    final sent = await _client.launch(app);
-    if (!sent && mounted) _snack('Telecomando non connesso');
-  }
 
   Future<void> _openSettings(H96Status status) async {
     await showModalBottomSheet<void>(

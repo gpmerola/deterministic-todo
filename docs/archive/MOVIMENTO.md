@@ -33,11 +33,9 @@ git checkout refs/tags/archive/movimento-completo-b189 -- <percorso>
 | Distanza e calorie stimate, profilo peso/falcata | `LocalDailyMovementModel`, `MovementEstimate`, `MovementProfile` | nessuno a runtime; rimosso per semplicità |
 | Scheda **Movimento** Flutter | `movement_view.dart`, `movement_profile_dialog.dart` | polling del canale nativo ogni secondo |
 
-Documentazione storica spostata qui: [autonomia](MOVEMENT_AUTONOMY.md),
-[diagnostica intensiva](MOVEMENT_INTENSIVE_DIAGNOSTICS.md),
-[run tracker e Bip U](RUN_TRACKER_BIP_U.md),
-[Bip U su Samsung](BIP_U_SAMSUNG.md),
-[manutenzione 19 agosto](2026-08-19-movement-maintenance.md).
+La documentazione storica del modulo (autonomia, diagnostica intensiva,
+run tracker e Bip U, manutenzione) è nella cronologia git
+([archivio al commit `258e1a5`](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive)).
 
 Dipendenze rimosse dal modulo `runtracker`: `health.connect`,
 `play-services-location`, `kotlinx-coroutines-android`, `androidx.activity` e il

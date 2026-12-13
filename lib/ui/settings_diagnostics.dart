@@ -41,25 +41,13 @@ extension _SettingsDiagnostics on SettingsView {
       );
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancellare tutti i dati locali?'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Cancellare tutti i dati locali?',
+      content:
           'Attività, progetti, sezioni e preferenze saranno cancellati in '
           'un’unica operazione. Questa azione non può essere annullata.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancella tutto'),
-          ),
-        ],
-      ),
+      confirm: 'Cancella tutto',
     );
     if (confirmed != true) return;
     await repository.resetAllLocalData();

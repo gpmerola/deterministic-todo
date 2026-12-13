@@ -22,7 +22,7 @@ type Json = Record<string, unknown>;
 type Token = { token_id: string; user_id: string; label: string; scopes: string[] };
 type Ctx = { env: Env; fetch: Fetch; token: Token };
 
-export const API_VERSION = '1.0.0';
+export const API_VERSION = '2.0.0';
 const LONDON = 'Europe/London';
 
 export class ApiError extends Error {
@@ -162,11 +162,32 @@ async function listTasks(ctx: Ctx, q: URLSearchParams) {
   return result;
 }
 
-async function writeTask(ctx: Ctx, op: string, id: string | null, fields: Json) {
+// Since API 2.0 (build 385) an agent never writes a task: every write
+// becomes a proposal that the user approves or rejects in the app («Da
+// approvare»). See docs/architecture/AGENT_PROPOSALS.md.
+async function proposeTask(ctx: Ctx, op: string, id: string | null, input: Json) {
   need(ctx, 'tasks:write');
-  return await rpc(ctx.env, ctx.fetch, 'agent_api_task_write_v1', {
-    p_token_id: ctx.token.token_id, op, task_id: id, fields,
-  });
+  const { reason, ...fields } = input;
+  if (reason != null && typeof reason !== 'string') {
+    throw new ApiError(400, 'invalid', 'reason deve essere un testo.');
+  }
+  const result = await rpc(ctx.env, ctx.fetch, 'agent_api_propose_v1', {
+    p_token_id: ctx.token.token_id, p_kind: `task.${op}`, p_task_id: id,
+    p_fields: fields, p_reason: reason ?? null,
+  }) as Json;
+  return { ...result, message: 'Proposta in attesa: l\'utente la approva o la rifiuta nell\'app.' };
+}
+
+async function listProposals(ctx: Ctx, q: URLSearchParams) {
+  need(ctx, 'tasks:write');
+  return { proposals: await rpc(ctx.env, ctx.fetch, 'agent_api_proposals_v1', {
+    p_token_id: ctx.token.token_id, max_count: Number(q.get('limit') ?? 50) || 50,
+  }) };
+}
+
+function proposalsOnly(): never {
+  throw new ApiError(403, 'proposals_only',
+    'Gli agenti non scrivono direttamente nel calendario né in Semble: le proposte valgono per ora solo per le attività.');
 }
 
 // ---------------------------------------------------------------- Google
@@ -340,7 +361,8 @@ function span(body: Json): Json {
   return { start: s?.dateTime ?? s?.date ?? null, end: e?.dateTime ?? e?.date ?? null };
 }
 
-async function writeEvent(ctx: Ctx, op: 'create' | 'update' | 'delete', id: string | null, input: Json) {
+// Not reachable from any route since API 2.0: kept for an approval flow.
+export async function writeEvent(ctx: Ctx, op: 'create' | 'update' | 'delete', id: string | null, input: Json) {
   need(ctx, 'calendar:write');
   const main = encodeURIComponent(ctx.env.GOOGLE_CALENDAR_ID ?? '');
   await googleAccess(ctx.env, ctx.fetch);
@@ -547,7 +569,8 @@ async function createRule(ctx: Ctx, date: string, start: string, end: string, av
   return id;
 }
 
-async function addAvailability(ctx: Ctx, input: Json) {
+// Not reachable from any route since API 2.0: kept for an approval flow.
+export async function addAvailability(ctx: Ctx, input: Json) {
   need(ctx, 'semble:write');
   const date = civil(input.date, 'date');
   const start = String(input.start_time ?? ''); const end = String(input.end_time ?? '');
@@ -580,7 +603,8 @@ async function addAvailability(ctx: Ctx, input: Json) {
   return result;
 }
 
-async function removeRule(ctx: Ctx, id: string, q: URLSearchParams) {
+// Not reachable from any route since API 2.0: kept for an approval flow.
+export async function removeRule(ctx: Ctx, id: string, q: URLSearchParams) {
   need(ctx, 'semble:write');
   const date = civil(q.get('date'), 'date');
   const rule = (await sembleRules(ctx, date, date)).find(r => r.id === id && appliesOn(r, date));
@@ -608,12 +632,13 @@ const params = (a: Json, keys: string[]) => {
   return p;
 };
 const pick = (a: Json, keys: string[]) => Object.fromEntries(keys.filter(k => k in a).map(k => [k, a[k]]));
-const TASK_FIELDS = ['title', 'notes', 'show_date', 'priority', 'project_id', 'section_id'];
+const TASK_FIELDS = ['title', 'notes', 'show_date', 'priority', 'project_id', 'section_id', 'reason'];
 const taskProps = {
   title: str('Titolo'), notes: str('Note (solo scrittura: le note non si leggono)'),
   show_date: { type: ['string', 'null'], description: 'Giorno AAAA-MM-GG in cui l\'attività compare; null = Inbox' },
   priority: { type: 'integer', minimum: 1, maximum: 4, description: '4 = P1 (massima), 1 = nessuna' },
   project_id: { type: ['string', 'null'] }, section_id: { type: ['string', 'null'] },
+  reason: str('Perché lo proponi, in una frase: l\'utente lo legge prima di decidere'),
 };
 
 export const TOOLS: Tool[] = [
@@ -624,57 +649,36 @@ export const TOOLS: Tool[] = [
       limit: { type: 'integer' } } },
     run: (c, a) => listTasks(c, params(a, ['from', 'to', 'project_id', 'q', 'include_completed', 'limit'])) },
   { name: 'create_task', scope: 'tasks:write', write: true,
-    description: 'Crea un\'attività in TodoApp.',
+    description: 'Propone una nuova attività: compare in «Da approvare» e viene creata solo se l\'utente approva.',
     schema: { type: 'object', properties: taskProps, required: ['title'] },
-    run: (c, a) => writeTask(c, 'create', null, pick(a, TASK_FIELDS)) },
+    run: (c, a) => proposeTask(c, 'create', null, pick(a, TASK_FIELDS)) },
   { name: 'update_task', scope: 'tasks:write', write: true,
-    description: 'Modifica titolo, note, giorno, priorità o progetto di un\'attività. Per le ricorrenti il giorno si cambia solo dall\'app.',
+    description: 'Propone di modificare titolo, note, giorno, priorità o progetto di un\'attività; vale solo se l\'utente approva.',
     schema: { type: 'object', properties: { id: str('ID attività'), ...taskProps }, required: ['id'] },
-    run: (c, a) => writeTask(c, 'update', String(a.id), pick(a, TASK_FIELDS)) },
+    run: (c, a) => proposeTask(c, 'update', String(a.id), pick(a, TASK_FIELDS)) },
   { name: 'set_task_state', scope: 'tasks:write', write: true,
-    description: 'Completa, riapre, sposta nel cestino o ripristina un\'attività (non ricorrente per completa/riapri).',
+    description: 'Propone di completare, riaprire, spostare nel cestino o ripristinare un\'attività; vale solo se l\'utente approva.',
     schema: { type: 'object', properties: { id: str('ID attività'),
-      action: { type: 'string', enum: ['complete', 'reopen', 'delete', 'restore'] } }, required: ['id', 'action'] },
+      action: { type: 'string', enum: ['complete', 'reopen', 'delete', 'restore'] }, reason: taskProps.reason },
+      required: ['id', 'action'] },
     run: (c, a) => {
       if (!['complete', 'reopen', 'delete', 'restore'].includes(String(a.action))) {
         throw new ApiError(400, 'invalid', 'action non valida.');
       }
-      return writeTask(c, String(a.action), String(a.id), {});
+      return proposeTask(c, String(a.action), String(a.id), pick(a, ['reason']));
     } },
+  { name: 'list_proposals', scope: 'tasks:write', write: false,
+    description: 'Stato delle tue proposte (in attesa, approvate, rifiutate), senza testi.',
+    schema: { type: 'object', properties: { limit: { type: 'integer' } } },
+    run: (c, a) => listProposals(c, params(a, ['limit'])) },
   { name: 'list_events', scope: 'calendar:read', write: false,
     description: 'Eventi del calendario (Google in diretta, calendari di lavoro dalla copia del telefono, visite Semble solo come orari) in un intervallo fino a 62 giorni.',
     schema: { type: 'object', properties: { from: str('AAAA-MM-GG (default oggi)'), to: str('AAAA-MM-GG incluso (default +7)') } },
     run: (c, a) => listEvents(c, params(a, ['from', 'to'])) },
-  { name: 'create_event', scope: 'calendar:write', write: true,
-    description: 'Crea un evento nel calendario Google principale. Orari ISO; senza offset valgono come ora di Londra.',
-    schema: { type: 'object', properties: { title: str('Titolo'), start: str('Inizio ISO'), end: str('Fine ISO'),
-      all_day: { type: 'boolean' }, date: str('Giorno se all_day'), end_date: str('Ultimo giorno se all_day'),
-      description: str('Descrizione'), location: str('Luogo') }, required: ['title'] },
-    run: (c, a) => writeEvent(c, 'create', null, a) },
-  { name: 'update_event', scope: 'calendar:write', write: true,
-    description: 'Modifica un evento creato tramite questa API (titolo, orari, descrizione, luogo).',
-    schema: { type: 'object', properties: { id: str('ID evento Google'), title: str('Titolo'), start: str('Inizio ISO'),
-      end: str('Fine ISO'), all_day: { type: 'boolean' }, date: str(''), end_date: str(''),
-      description: str(''), location: str('') }, required: ['id'] },
-    run: (c, a) => { const { id, ...rest } = a; return writeEvent(c, 'update', String(id), rest); } },
-  { name: 'delete_event', scope: 'calendar:write', write: true,
-    description: 'Cancella un evento creato tramite questa API.',
-    schema: { type: 'object', properties: { id: str('ID evento Google') }, required: ['id'] },
-    run: (c, a) => writeEvent(c, 'delete', String(a.id), {}) },
   { name: 'semble_availability', scope: 'semble:read', write: false,
     description: 'Fasce Semble per giorno (disponibile, indisponibile, slot liberi), ora di Londra, fino a 28 giorni. Nessun dato di prenotazioni o pazienti.',
     schema: { type: 'object', properties: { from: str('AAAA-MM-GG'), to: str('AAAA-MM-GG incluso') } },
     run: (c, a) => readAvailability(c, params(a, ['from', 'to'])) },
-  { name: 'semble_set_availability', scope: 'semble:write', write: true,
-    description: 'Aggiunge in Semble una disponibilità (available=true) o indisponibilità (false) di un giorno, orari di Londra. Una disponibilità sopra un\'indisponibilità di un solo giorno la sostituisce, come nell\'app.',
-    schema: { type: 'object', properties: { date: str('AAAA-MM-GG'), start_time: str('HH:MM'), end_time: str('HH:MM'),
-      available: { type: 'boolean' } }, required: ['date', 'start_time', 'end_time', 'available'] },
-    run: (c, a) => addAvailability(c, a) },
-  { name: 'semble_remove_rule', scope: 'semble:write', write: true,
-    description: 'Toglie da Semble una regola di un solo giorno (mai le ricorrenti).',
-    schema: { type: 'object', properties: { rule_id: str('rule_id da semble_availability'), date: str('AAAA-MM-GG') },
-      required: ['rule_id', 'date'] },
-    run: (c, a) => removeRule(c, String(a.rule_id), params(a, ['date'])) },
 ];
 
 async function mcp(ctx: Ctx, message: Json): Promise<Json | null> {
@@ -687,7 +691,8 @@ async function mcp(ctx: Ctx, message: Json): Promise<Json | null> {
       return ok({ protocolVersion: (message.params as Json | undefined)?.protocolVersion ?? '2025-06-18',
         capabilities: { tools: {} }, serverInfo: { name: 'todoapp', version: API_VERSION },
         instructions: 'TodoApp del Dr Merola: attività, calendario e fasce Semble. Ora di Londra. ' +
-          'Nessun dato clinico o di pazienti è disponibile. Chiedi conferma all\'utente prima di ogni scrittura.' });
+          'Nessun dato clinico o di pazienti è disponibile. Le scritture sulle attività sono proposte: ' +
+          'l\'utente le approva o le rifiuta nell\'app. Calendario e Semble sono in sola lettura.' });
     case 'ping': return ok({});
     case 'tools/list':
       return ok({ tools: TOOLS.filter(t => ctx.token.scopes.includes(t.scope)).map(t => ({
@@ -787,24 +792,26 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
     if (area === 'me' && m === 'GET') return json(200, { label: ctx.token.label, scopes: ctx.token.scopes, time_zone: LONDON, api_version: API_VERSION });
     if (area === 'tasks') {
       if (!id && m === 'GET') return json(200, await listTasks(ctx, q));
-      if (!id && m === 'POST') return json(201, await writeTask(ctx, 'create', null, await body()));
-      if (id && !action && m === 'PATCH') return json(200, await writeTask(ctx, 'update', id, await body()));
-      if (id && !action && m === 'DELETE') return json(200, await writeTask(ctx, 'delete', id, {}));
+      if (!id && m === 'POST') return json(202, await proposeTask(ctx, 'create', null, await body()));
+      if (id && !action && m === 'PATCH') return json(202, await proposeTask(ctx, 'update', id, await body()));
+      if (id && !action && m === 'DELETE') return json(202, await proposeTask(ctx, 'delete', id, {}));
       if (id && m === 'POST' && ['complete', 'reopen', 'restore'].includes(action)) {
-        return json(200, await writeTask(ctx, action, id, {}));
+        return json(202, await proposeTask(ctx, action, id, pick(await body().catch(() => ({})), ['reason'])));
+      }
+    }
+    if (area === 'proposals' && !id && m === 'GET') return json(200, await listProposals(ctx, q));
+    if (area === 'calendar' || area === 'semble') {
+      if (m !== 'GET') {
+        need(ctx, area === 'calendar' ? 'calendar:read' : 'semble:read');
+        proposalsOnly();
       }
     }
     if (area === 'calendar' && id === 'events') {
       const eventId = action;
       if (!eventId && m === 'GET') return json(200, await listEvents(ctx, q));
-      if (!eventId && m === 'POST') return json(201, await writeEvent(ctx, 'create', null, await body()));
-      if (eventId && m === 'PATCH') return json(200, await writeEvent(ctx, 'update', eventId, await body()));
-      if (eventId && m === 'DELETE') return json(200, await writeEvent(ctx, 'delete', eventId, {}));
     }
     if (area === 'semble' && id === 'availability') {
       if (!action && m === 'GET') return json(200, await readAvailability(ctx, q));
-      if (!action && m === 'POST') return json(201, await addAvailability(ctx, await body()));
-      if (action && m === 'DELETE') return json(200, await removeRule(ctx, action, q));
     }
     throw new ApiError(404, 'not_found', 'Percorso sconosciuto.');
   } catch (e) {
@@ -825,11 +832,14 @@ export function openapi(server: string): Json {
   const bodyOf = (properties: Json, required: string[] = []) =>
     ({ required: true, content: { 'application/json': { schema: { type: 'object', properties, required } } } });
   const idParam = { name: 'id', in: 'path', required: true, schema: { type: 'string' } };
-  const tool = (n: string) => TOOLS.find(t => t.name === n)!.schema.properties as Json;
+  const reasonBody = { required: false, content: { 'application/json': { schema: { type: 'object',
+    properties: { reason: taskProps.reason } } } } };
   return {
     openapi: '3.1.0',
     info: { title: 'TodoApp Agent API', version: API_VERSION,
-      description: 'Attività, calendario e fasce Semble di TodoApp. Orari di Londra. Nessun dato clinico. Chiedere conferma all\'utente prima di ogni scrittura.' },
+      description: 'Attività, calendario e fasce Semble di TodoApp. Orari di Londra. Nessun dato clinico. ' +
+        'Ogni scrittura sulle attività è una proposta (202): l\'utente la approva o la rifiuta nell\'app. ' +
+        'Calendario e Semble in sola lettura.' },
     servers: [{ url: server }],
     components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } }, schemas: {} },
     security: bearer,
@@ -839,29 +849,21 @@ export function openapi(server: string): Json {
         get: { operationId: 'listTasks', summary: 'Attività aperte e progetti (senza note)',
           parameters: [q('from', 'AAAA-MM-GG'), q('to', 'AAAA-MM-GG'), q('project_id', ''), q('q', 'Testo nel titolo'),
             q('include_completed', 'true per includere le completate'), q('limit', 'max 500')], responses: ok },
-        post: { operationId: 'createTask', summary: 'Crea attività', requestBody: bodyOf(taskProps, ['title']), responses: ok },
+        post: { operationId: 'proposeTask', summary: 'Propone una nuova attività', requestBody: bodyOf(taskProps, ['title']), responses: ok },
       },
       '/v1/tasks/{id}': {
-        patch: { operationId: 'updateTask', summary: 'Modifica attività', parameters: [idParam], requestBody: bodyOf(taskProps), responses: ok },
-        delete: { operationId: 'deleteTask', summary: 'Sposta nel cestino', parameters: [idParam], responses: ok },
+        patch: { operationId: 'proposeTaskUpdate', summary: 'Propone una modifica', parameters: [idParam], requestBody: bodyOf(taskProps), responses: ok },
+        delete: { operationId: 'proposeTaskDelete', summary: 'Propone di spostare nel cestino', parameters: [idParam], responses: ok },
       },
-      '/v1/tasks/{id}/complete': { post: { operationId: 'completeTask', summary: 'Completa', parameters: [idParam], responses: ok } },
-      '/v1/tasks/{id}/reopen': { post: { operationId: 'reopenTask', summary: 'Riapri', parameters: [idParam], responses: ok } },
-      '/v1/tasks/{id}/restore': { post: { operationId: 'restoreTask', summary: 'Ripristina dal cestino', parameters: [idParam], responses: ok } },
+      '/v1/tasks/{id}/complete': { post: { operationId: 'proposeTaskComplete', summary: 'Propone di completare', parameters: [idParam], requestBody: reasonBody, responses: ok } },
+      '/v1/tasks/{id}/reopen': { post: { operationId: 'proposeTaskReopen', summary: 'Propone di riaprire', parameters: [idParam], requestBody: reasonBody, responses: ok } },
+      '/v1/tasks/{id}/restore': { post: { operationId: 'proposeTaskRestore', summary: 'Propone di ripristinare dal cestino', parameters: [idParam], requestBody: reasonBody, responses: ok } },
+      '/v1/proposals': { get: { operationId: 'listProposals', summary: 'Stato delle proprie proposte, senza testi', parameters: [q('limit', 'max 200')], responses: ok } },
       '/v1/calendar/events': {
         get: { operationId: 'listEvents', summary: 'Eventi (max 62 giorni)', parameters: [q('from', 'AAAA-MM-GG'), q('to', 'AAAA-MM-GG incluso')], responses: ok },
-        post: { operationId: 'createEvent', summary: 'Crea evento nel calendario Google principale', requestBody: bodyOf(tool('create_event'), ['title']), responses: ok },
-      },
-      '/v1/calendar/events/{id}': {
-        patch: { operationId: 'updateEvent', summary: 'Modifica evento creato dall\'API', parameters: [idParam], requestBody: bodyOf(tool('create_event')), responses: ok },
-        delete: { operationId: 'deleteEvent', summary: 'Cancella evento creato dall\'API', parameters: [idParam], responses: ok },
       },
       '/v1/semble/availability': {
         get: { operationId: 'sembleAvailability', summary: 'Fasce Semble per giorno (max 28 giorni)', parameters: [q('from', 'AAAA-MM-GG'), q('to', 'AAAA-MM-GG incluso')], responses: ok },
-        post: { operationId: 'sembleSetAvailability', summary: 'Aggiunge disponibilità o indisponibilità di un giorno', requestBody: bodyOf(tool('semble_set_availability'), ['date', 'start_time', 'end_time', 'available']), responses: ok },
-      },
-      '/v1/semble/availability/{id}': {
-        delete: { operationId: 'sembleRemoveRule', summary: 'Toglie una regola di un solo giorno', parameters: [idParam, q('date', 'AAAA-MM-GG', true)], responses: ok },
       },
     },
   };

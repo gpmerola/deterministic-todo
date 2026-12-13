@@ -45,23 +45,28 @@ extension _TaskEditorSave on _TaskEditorState {
     return refreshed;
   }
 
+  /// After a successful save: forgets the draft and closes the editor.
+  Future<void> _closeSaved(Task saved) async {
+    baseline = saved;
+    await draftWork;
+    await drafts.remove(widget.task.id);
+    if (!mounted) return;
+    _set(() => allowClose = true);
+    if (widget.embedded) {
+      widget.onSaved?.call(saved);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pop(context);
+      });
+    }
+  }
+
   Future<void> _commit() async {
     if (saving) return;
     _set(() => saving = true);
     try {
       final saved = await _save();
-      baseline = saved;
-      await draftWork;
-      await drafts.remove(widget.task.id);
-      if (!mounted) return;
-      _set(() => allowClose = true);
-      if (widget.embedded) {
-        widget.onSaved?.call(saved);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) Navigator.pop(context);
-        });
-      }
+      await _closeSaved(saved);
     } on FormatException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -103,18 +108,8 @@ extension _TaskEditorSave on _TaskEditorState {
       ).exportTask(saved);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      baseline = saved;
-      await draftWork;
-      await drafts.remove(widget.task.id);
+      await _closeSaved(saved);
       if (!mounted) return;
-      _set(() => allowClose = true);
-      if (widget.embedded) {
-        widget.onSaved?.call(saved);
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) Navigator.pop(context);
-        });
-      }
       messenger.showSnackBar(
         SnackBar(
           content: Text('Aggiunta a ${result.calendarName}'),

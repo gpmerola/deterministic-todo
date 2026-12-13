@@ -7,6 +7,7 @@ import '../data/task_repository.dart';
 import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
+import 'agent_proposals.dart';
 import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
 import 'civil_day_clock.dart';
@@ -90,10 +91,16 @@ final class AppServices {
   CloudBackupService? get cloudBackup => _cloudBackup;
   CloudBackupService? _cloudBackup;
 
+  /// «Da approvare»: proposals of external assistants (build 385); null
+  /// without an account.
+  AgentProposalsService? get agentProposals => _agentProposals;
+  AgentProposalsService? _agentProposals;
+
   /// Remote startup finished, failed or was retried: the services that need
   /// the account are rebuilt for the new client. The caller attaches them.
   void bindRemote(SupabaseClient? client, SyncService? service) {
     _agendaSync?.detach();
+    _agentProposals?.dispose();
     _syncClient = client;
     _syncService = service;
     final remote =
@@ -104,6 +111,9 @@ final class AppServices {
             client: client,
             deviceId: repository.deviceId,
           )
+        : null;
+    _agentProposals = enablePlatformServices && client != null
+        ? AgentProposalsService(repository, SupabaseAgentProposalRemote(client))
         : null;
     _cloudBackup = remote
         ? CloudBackupService(
@@ -118,6 +128,7 @@ final class AppServices {
   /// and are not closed here.
   void dispose() {
     _agendaSync?.detach();
+    _agentProposals?.dispose();
     if (enablePlatformServices && isAndroidPlatform) calendarShortcut.detach();
     foregroundJobs.dispose();
     dayClock.dispose();

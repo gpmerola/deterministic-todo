@@ -117,24 +117,21 @@ class H96RemoteClient {
 
   Future<void> disconnect() => _channel.invokeMethod('disconnect');
 
+  /// [method]'s yes/no answer; false when the box did not take it.
+  Future<bool> _ok(String method, [Map<String, Object?>? args]) async =>
+      await _channel.invokeMethod<bool>(method, args) ?? false;
+
   /// Returns false when the command was dropped because the box is not ready.
-  Future<bool> send(String command) async =>
-      await _channel.invokeMethod<bool>('send', {'command': command}) ?? false;
+  Future<bool> send(String command) => _ok('send', {'command': command});
 
   /// Starts or ends a held key; the box repeats it until the end.
-  Future<bool> hold(String command, {required bool start}) async =>
-      await _channel.invokeMethod<bool>('hold', {
-        'command': command,
-        'start': start,
-      }) ??
-      false;
+  Future<bool> hold(String command, {required bool start}) =>
+      _ok('hold', {'command': command, 'start': start});
 
   /// Opens YOUTUBE, NETFLIX, PRIME_VIDEO or GOOGLE_PLAY on the box.
-  Future<bool> launch(String app) async =>
-      await _channel.invokeMethod<bool>('launch', {'app': app}) ?? false;
+  Future<bool> launch(String app) => _ok('launch', {'app': app});
 
-  Future<bool> sendText(String text) async =>
-      await _channel.invokeMethod<bool>('sendText', {'text': text}) ?? false;
+  Future<bool> sendText(String text) => _ok('sendText', {'text': text});
 
   Future<void> forget() async {
     await _channel.invokeMethod('forget');
@@ -251,8 +248,7 @@ extension H96LightControl on H96RemoteClient {
   Future<void> forgetLight() => _channel.invokeMethod('lightForget');
 
   /// Opens the official WiZ app (works away from home); false if missing.
-  Future<bool> openWizApp() async =>
-      await _channel.invokeMethod<bool>('openWizApp') ?? false;
+  Future<bool> openWizApp() => _ok('openWizApp');
 
   /// Returns true when the bulb acknowledged the command.
   Future<bool> lightCommand(
@@ -260,11 +256,7 @@ extension H96LightControl on H96RemoteClient {
     Map<String, Object> args = const {},
   ]) async {
     try {
-      return await _channel.invokeMethod<bool>('lightCommand', {
-            'kind': kind,
-            ...args,
-          }) ??
-          false;
+      return await _ok('lightCommand', {'kind': kind, ...args});
     } on PlatformException {
       return false;
     }

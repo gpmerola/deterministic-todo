@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/ai_settings.dart';
+import 'confirm_dialog.dart';
 
 /// Where the user stores an LLM API key. Nothing in the app sends data to the
 /// provider yet; future features must ask explicitly each time.
@@ -95,28 +96,13 @@ class _AiSettingsViewState extends State<AiSettingsView> {
   }
 
   Future<void> _clear() async {
-    final confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Eliminare la chiave?'),
-            content: const Text(
-              'La chiave viene cancellata da questo telefono.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annulla'),
-              ),
-              FilledButton(
-                key: const ValueKey('ai-confirm-clear'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Elimina'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final confirmed = await confirmAction(
+      context,
+      title: 'Eliminare la chiave?',
+      content: 'La chiave viene cancellata da questo telefono.',
+      confirm: 'Elimina',
+      confirmKey: const ValueKey('ai-confirm-clear'),
+    );
     if (!confirmed) return;
     await widget.settings.clear();
     await _reload();

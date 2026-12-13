@@ -752,31 +752,15 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       onSearch: widget.onSearch,
       onSettings: widget.onSettings,
     );
-    final body = mode == AgendaViewMode.threeDays
+    final three = mode == AgendaViewMode.threeDays;
+    final body = three || mode == AgendaViewMode.week
         ? AgendaWeekView(
-            key: const ValueKey('agenda-three-days'),
-            dayCount: 3,
+            key: three ? const ValueKey('agenda-three-days') : null,
+            dayCount: three ? 3 : 7,
             today: widget.today,
             revision: revision,
-            controller: threeDaysPage,
-            onPeriodChanged: (day) => _periodChanged(day, 3),
-            colors: colors,
-            loadDays: (first, count) =>
-                _readDays(calendars, hidden, filter, first, count),
-            peekDays: _peekDays,
-            onOpenDay: _openDay,
-            onOpen: _showEvent,
-            onLongPress: _quickEvent,
-            onCreate: widget.service.canWrite
-                ? (start, {end}) => _createEvent(start: start, end: end)
-                : null,
-          )
-        : mode == AgendaViewMode.week
-        ? AgendaWeekView(
-            today: widget.today,
-            revision: revision,
-            controller: weekPage,
-            onPeriodChanged: (day) => _periodChanged(day, 7),
+            controller: three ? threeDaysPage : weekPage,
+            onPeriodChanged: (day) => _periodChanged(day, three ? 3 : 7),
             colors: colors,
             loadDays: (first, count) =>
                 _readDays(calendars, hidden, filter, first, count),

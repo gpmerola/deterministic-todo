@@ -17,6 +17,14 @@ telefono). Verificato da Claude: OpenAPI 200, token assente o falso 401
 dal database. Restano: ripubblicare la funzione con l'URL OpenAPI
 corretto, prova con il token vero (attività, calendario, Semble) e il GPT.
 
+## Sportello «Da approvare» (build 385)
+
+Codice, test e documentazione pronti ([AGENT_PROPOSALS](docs/architecture/AGENT_PROPOSALS.md)).
+Con il consenso esplicito dell'utente e insieme: applicare
+`supabase/migrations/202612130001_agent_proposals.sql` e ripubblicare
+`todo-agent-api` (API 2.0). Poi prova con un token: una proposta compare
+in Oggi, Approva la crea con «da <nome>», Rifiuta non tocca nulla.
+
 ## Collaudi fisici ancora da confermare
 
 Sul Galaxy, quando capita: spunta Routine serale nell'editor e gruppo in Oggi;
@@ -34,7 +42,7 @@ Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.
 - [ ] Collaudi Web sul profilo Chrome reale ([WEB](docs/operations/WEB.md)):
   persistenza dopo chiusura completa di Chrome (sul profilo di prova si perde
   solo un completamento chiuso entro circa 12–60 ms,
-  [esiti](docs/diagnostics/2026-10-13-web-persistence.md)); import/export
+  [esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-persistence.md)); import/export
   JSON con fixture sintetica; rimozione dalla scheda **Attività → Senza data** e
   **Svuota cestino** con dati esclusivamente di prova e autorizzazione
   specifica per la cancellazione permanente.
@@ -88,8 +96,8 @@ link nelle righe delle attività; pulsanti piccoli nella barra del Calendario
 («Nuovo evento», «Altro») e anello dei passi in Oggi.
 
 Prima di ottimizzare, misurare: baseline in
-`docs/diagnostics/2026-08-08-web-android.md`; ultimi esiti
-[Settimana](docs/diagnostics/2026-10-13-calendar-week-build.md),
-[backup](docs/diagnostics/2026-10-16-backup-isolate-and-week-wrap.md),
-[avvio Web](docs/diagnostics/2026-10-13-web-startup.md). Non introdurre
+[baseline](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-08-08-web-android.md); ultimi esiti
+[Settimana](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-calendar-week-build.md),
+[backup](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-16-backup-isolate-and-week-wrap.md),
+[avvio Web](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-startup.md). Non introdurre
 polling, timer o dipendenze senza una misura che li giustifichi.

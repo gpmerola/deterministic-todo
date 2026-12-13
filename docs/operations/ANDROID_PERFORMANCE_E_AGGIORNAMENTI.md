@@ -4,7 +4,7 @@ Regole e budget in vigore. La procedura di pubblicazione è in
 [RELEASE](RELEASE.md), il canale di collaudo in
 [ANDROID_DEV_CHANNEL](ANDROID_DEV_CHANNEL.md); misure storiche, motivazioni
 versione per versione e audit passati sono nella
-[cronologia archiviata](../archive/ANDROID_PERFORMANCE_CRONOLOGIA.md).
+[cronologia git](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/ANDROID_PERFORMANCE_CRONOLOGIA.md).
 
 ## Identità visiva
 
@@ -119,20 +119,12 @@ Il Galaxy S21 usa un processore ARM a 64 bit e riceve quindi `android-arm64-v8a`
 
 L’accesso al calendario avviene esclusivamente premendo “Salva + calendario” e crea un evento giornaliero; non introduce servizi, polling, OAuth o processi Google aggiuntivi. La sincronizzazione remota dell’evento è quella già gestita dall’account calendario del telefono.
 
-Per i collaudi senza cavo, pairing, connessione, riconnessione e limiti di ADB
-wireless sono documentati in
-[`ADB_WIFI.md`](ADB_WIFI.md). Il pairing persistente non
-garantisce una sessione sempre connessa: IP e porta vanno trattati come valori
-effimeri e mai salvati nel repository.
+ADB senza cavo: [`ADB_WIFI.md`](ADB_WIFI.md).
 
 ## Telemetria prestazionale locale
 
-Le istruzioni del dialogo prestazioni sono indipendenti dal fornitore AI:
-l'utente può portare il prompt e i log esportati all'assistente che preferisce.
-«Copia prompt» ed «Esporta log» restano azioni esplicite; l'app non apre né
-invia automaticamente il materiale a un servizio AI.
-
-Dalla 2.2.0 la diagnostica registra solo sul dispositivo, senza timer o invii esterni:
+La diagnostica registra solo sul dispositivo, senza timer o invii esterni, e
+si esporta solo con «Esporta log»:
 
 - `performance_snapshot`: millisecondi di avvio, RAM RSS e, su Android dalla
   2.24.1, PSS totale con ripartizione Java/native/grafica, byte SQLite,
@@ -145,22 +137,9 @@ Dalla 2.2.0 la diagnostica registra solo sul dispositivo, senza timer o invii es
 - `interaction_latency`: durata di apertura composer/editor, cambio schermata,
   creazione, modifica e completamento. Non contiene ID, titoli, note o URL.
 
-La 2.16.14 inizializza l'identità auth prima di ascoltare gli eventi Supabase:
-la notifica iniziale della stessa sessione non duplica più il primo sync
-completo; login e cambio account continuano invece a forzarlo.
-
-La 2.24.1 limita la cache immagini Flutter a 16 MiB e la svuota quando l'app
-passa in background. Nello stesso momento rimuove il canale Supabase Realtime;
-al resume lo ricrea e avvia il pull completo già previsto, quindi la riduzione
-di socket e memoria non introduce finestre di perdita. RSS resta utile per
-confrontare il processo nel tempo, ma PSS è la misura primaria per attribuire
-al processo pagine condivise in modo proporzionale.
-
-La 2.16.20 sovrappone durante il bootstrap diagnostica, attivazione delle task
-pianificate e inizializzazione Supabase. Sul Web il documento precarica
-`sqlite3.wasm` e `drift_worker.js` e mostra uno stato HTML immediato prima del
-primo frame Flutter. Il report reale del 5–8 agosto 2026 è in
-[`../diagnostics/2026-08-08-web-android.md`](../diagnostics/2026-08-08-web-android.md).
+All'andare in background l'app svuota la cache immagini (limitata a 16 MiB)
+e chiude il canale Realtime, che riapre al ritorno con un controllo completo.
+PSS è la misura primaria della memoria, RSS serve a confrontare nel tempo.
 
 Su Android i dati sono segmentati per giorno e dimensione nello storage privato,
 con retention locale di 7 giorni. Non contengono titoli, note, email, URL, token,

@@ -10,6 +10,7 @@ import '../data/local/database.dart';
 import '../data/sync/task_sync_writer.dart';
 import '../data/task_repository.dart';
 import '../domain/clock.dart';
+import 'confirm_dialog.dart';
 import 'display_dates.dart';
 
 class ActivityHistoryView extends StatefulWidget {
@@ -71,24 +72,12 @@ class _ActivityHistoryViewState extends State<ActivityHistoryView> {
   }
 
   Future<void> _export() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Esporta storico'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Esporta storico',
+      content:
           'Il file include titoli, note e valori precedenti. Condividilo soltanto con chi può leggere questi dati.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Esporta'),
-          ),
-        ],
-      ),
+      confirm: 'Esporta',
     );
     if (confirmed != true) return;
     try {
@@ -244,24 +233,12 @@ class _RevisionDetail extends StatelessWidget {
     BuildContext context,
     Map<String, dynamic> snapshot,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Usa questa versione?'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Usa questa versione?',
+      content:
           'I valori selezionati diventeranno una nuova modifica da sincronizzare. La versione attuale resterà nello storico.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Usa questa versione'),
-          ),
-        ],
-      ),
+      confirm: 'Usa questa versione',
     );
     if (confirmed != true) return;
     try {

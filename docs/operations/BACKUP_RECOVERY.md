@@ -12,7 +12,7 @@ settimanali e 6 mensili dopo la migrazione `202612060001`): per ripristinarla su
 telefono nuovo collegare lo stesso account, aprire Impostazioni → Backup →
 Backup automatici, scorrere alla parte Cloud e scegliere la copia; segue anteprima e
 conferma. Contratto e limiti:
-[backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backup-nel-cloud-android-con-account-build-330).
+[backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#copia-nel-cloud-android-con-account).
 
 Dalla build 357 nessuna copia automatica, locale o nel cloud, viene creata
 se `PRAGMA quick_check` segnala un database danneggiato: Salute dati mostra

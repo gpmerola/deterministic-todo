@@ -159,4 +159,4 @@ la build Play e diagnosticare Supabase leggendo il provider `todo_sync_debug`
 ([ADB_WIFI](ADB_WIFI.md#stato-sincronizzazione-todo)).
 
 Le procedure del periodo con monitor passivo, Drive e Movimento su due client
-sono in [archivio](../archive/ADB_TAILSCALE_E_MOVIMENTO.md).
+sono nella [cronologia git](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/ADB_TAILSCALE_E_MOVIMENTO.md).

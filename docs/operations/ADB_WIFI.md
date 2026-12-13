@@ -11,8 +11,8 @@ indirizzi: il suo timeout non indica un guasto del telefono. Il LaunchAgent
 `local.s21-adb.reconnect`, che lo lanciava ogni 30 secondi, è spento dal
 13 dicembre 2026: il plist è in `~/Library/LaunchAgents/disabled/` e si
 ripristina riportandolo in `~/Library/LaunchAgents/` e con
-`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.s21-adb.reconnect.plist`. La vecchia procedura è in
-[archivio](../archive/ADB_TAILSCALE_E_MOVIMENTO.md).
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.s21-adb.reconnect.plist`. La vecchia procedura è nella
+[cronologia git](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/ADB_TAILSCALE_E_MOVIMENTO.md).
 
 ## Regole
 

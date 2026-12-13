@@ -70,29 +70,17 @@ extension _SettingsBackup on SettingsView {
       await BackupIntegrityGate.recordVerifiedCopy(repository.db, savedAt);
     }
     if (!context.mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Anteprima importazione'),
-        content: Text(
+    final confirmed = await confirmAction(
+      context,
+      title: 'Anteprima importazione',
+      content:
           'Attività da aggiungere: ${preview.added}\n'
           'Attività da aggiornare: ${preview.updated}\nInvariate: ${preview.unchanged}\n'
           'Progetti: ${preview.projects} · Sezioni: ${preview.sections}\n'
           'Preferenze: ${preview.settings}\n'
           'Eliminati definitivamente, esclusi: ${preview.skippedPurged}'
           '${preview.legacy ? '\nBackup precedente: progetti e sezioni potrebbero mancare.' : ''}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Importa'),
-          ),
-        ],
-      ),
+      confirm: 'Importa',
     );
     if (confirmed == true) {
       await service.importValidated(source);

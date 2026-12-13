@@ -9,6 +9,7 @@ import '../../domain/agenda.dart';
 import '../../domain/task.dart' show CivilDate;
 import '../../features/semble/semble.dart';
 import '../../services/error_reporting.dart';
+import '../confirm_dialog.dart';
 import '../display_dates.dart';
 import 'agenda_zone_picker.dart';
 
@@ -168,28 +169,17 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
           : await widget.drafts?.read(widget.draftId!);
       if (!mounted) return;
       if (value != null) {
-        final resume = await showDialog<bool>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            title: const Text('Bozza non salvata'),
-            content: const Text(
+        final resume = await confirmAction(
+          context,
+          title: 'Bozza non salvata',
+          content:
               'Riprendere la bozza locale? Verifica date e calendario prima di salvare.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Scarta bozza'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Riprendi'),
-              ),
-            ],
-          ),
+          confirm: 'Riprendi',
+          cancel: 'Scarta bozza',
+          dismissible: false,
         );
         if (!mounted) return;
-        if (resume == true && value['schema'] == 1) {
+        if (resume && value['schema'] == 1) {
           final selected = value['calendar'] as String;
           if (!widget.calendars.any((c) => c.id == selected)) {
             missingCalendar = true;
@@ -277,30 +267,16 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
   Future<void> _close() async {
     if (saving || !ready) return;
     if (_dirty) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Modifiche non salvate'),
-          content: Text(
-            widget.drafts == null
-                ? 'Scartare le modifiche alla proposta?'
-                : 'Uscire conservando la bozza su questo dispositivo?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Continua a modificare'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(
-                widget.drafts == null ? 'Scarta ed esci' : 'Conserva ed esci',
-              ),
-            ),
-          ],
-        ),
+      final discard = await confirmAction(
+        context,
+        title: 'Modifiche non salvate',
+        content: widget.drafts == null
+            ? 'Scartare le modifiche alla proposta?'
+            : 'Uscire conservando la bozza su questo dispositivo?',
+        confirm: widget.drafts == null ? 'Scarta ed esci' : 'Conserva ed esci',
+        cancel: 'Continua a modificare',
       );
-      if (discard != true || !mounted) return;
+      if (!discard || !mounted) return;
       await _persist();
       if (_draftWriteFailed) return;
     }

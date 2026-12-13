@@ -325,14 +325,7 @@ class SembleLayer extends ChangeNotifier {
       final changed = _enabled || _first != null || _bookings.isNotEmpty;
       _enabled = false;
       _canBlock = false;
-      _rules = const [];
-      _setBookings(const []);
-      _first = _last = _fetchedAt = _readFor = _attemptedAt = null;
-      _rulesSavedAt = _bookingsSavedAt = null;
-      _slots = _slotsFirst = _slotsLast = null;
-      rulesFromCache = false;
-      bookingsSource = SembleBookingsSource.none;
-      failure = icalFailure = null;
+      _forget();
       if (changed) notifyListeners();
       return;
     }
@@ -492,8 +485,8 @@ class SembleLayer extends ChangeNotifier {
     bookingsRevision++;
   }
 
-  /// After Settings changes: drop everything and read again.
-  Future<void> reset({required CivilDate today, String? zoneLabel}) async {
+  /// Drops every rule, booking, slot and failure read so far.
+  void _forget() {
     _rules = const [];
     _setBookings(const []);
     _first = _last = _fetchedAt = _readFor = _attemptedAt = null;
@@ -502,6 +495,11 @@ class SembleLayer extends ChangeNotifier {
     rulesFromCache = false;
     bookingsSource = SembleBookingsSource.none;
     failure = icalFailure = null;
+  }
+
+  /// After Settings changes: drop everything and read again.
+  Future<void> reset({required CivilDate today, String? zoneLabel}) async {
+    _forget();
     notifyListeners();
     await refresh(today: today, zoneLabel: zoneLabel, force: true);
   }

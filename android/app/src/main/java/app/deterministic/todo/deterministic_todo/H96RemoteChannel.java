@@ -3,7 +3,6 @@ package app.deterministic.todo.deterministic_todo;
 import android.app.Activity;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import app.deterministic.todo.h96remote.H96RemoteController;
@@ -26,36 +25,24 @@ public final class H96RemoteChannel {
             if (controller[0] == null) {
                 controller[0] = new H96RemoteController(activity, new H96RemoteController.Events() {
                     @Override public void onState(String state, String failure) {
-                        Map<String, Object> value = new HashMap<>();
-                        value.put("state", state);
-                        value.put("failure", failure);
-                        channel.invokeMethod("state", value);
+                        channel.invokeMethod("state", map("state", state, "failure", failure));
                     }
 
                     @Override public void onVolume(int level, int max, boolean muted) {
-                        Map<String, Object> value = new HashMap<>();
-                        value.put("level", level);
-                        value.put("max", max);
-                        value.put("muted", muted);
-                        channel.invokeMethod("volume", value);
+                        channel.invokeMethod("volume", map("level", level, "max", max, "muted", muted));
                     }
 
                     @Override public void onLatency(long millis) {
-                        Map<String, Object> value = new HashMap<>();
-                        value.put("millis", millis);
-                        channel.invokeMethod("latency", value);
+                        channel.invokeMethod("latency", map("millis", millis));
                     }
                 });
             }
             H96RemoteController remote = controller[0];
             switch (call.method) {
                 case "status" -> result.success(remote.status());
-                case "discover" -> remote.discover(new H96RemoteController.Result<List<Map<String, Object>>>() {
-                    @Override public void ok(List<Map<String, Object>> value) { result.success(value); }
-                    @Override public void error(String code) { result.error(code, code, null); }
-                });
-                case "startPairing" -> remote.startPairing(call.argument("host"), call.argument("name"), voidResult(result));
-                case "finishPairing" -> remote.finishPairing(call.argument("code"), voidResult(result));
+                case "discover" -> remote.discover(reply(result));
+                case "startPairing" -> remote.startPairing(call.argument("host"), call.argument("name"), reply(result));
+                case "finishPairing" -> remote.finishPairing(call.argument("code"), reply(result));
                 case "cancelPairing" -> { remote.cancelPairing(); result.success(null); }
                 case "connect" -> { remote.connect(); result.success(null); }
                 case "disconnect" -> { remote.disconnect(); result.success(null); }
@@ -64,11 +51,8 @@ public final class H96RemoteChannel {
                     Boolean.TRUE.equals(call.argument("start"))));
                 case "launch" -> result.success(remote.launch(call.argument("app")));
                 case "sendText" -> result.success(remote.sendText(call.argument("text")));
-                case "lightState" -> remote.lightState(mapResult(result));
-                case "lightDiscover" -> remote.lightDiscover(new H96RemoteController.Result<List<Map<String, Object>>>() {
-                    @Override public void ok(List<Map<String, Object>> value) { result.success(value); }
-                    @Override public void error(String code) { result.error(code, code, null); }
-                });
+                case "lightState" -> remote.lightState(reply(result));
+                case "lightDiscover" -> remote.lightDiscover(reply(result));
                 case "lightChoose" -> {
                     remote.lightChoose(call.argument("host"), call.argument("mac"));
                     result.success(null);
@@ -77,10 +61,7 @@ public final class H96RemoteChannel {
                 case "lightForget" -> { remote.lightForget(); result.success(null); }
                 case "lightCommand" -> {
                     Map<String, Object> args = call.arguments();
-                    remote.lightCommand((String) args.get("kind"), args, new H96RemoteController.Result<Boolean>() {
-                        @Override public void ok(Boolean value) { result.success(value); }
-                        @Override public void error(String code) { result.error(code, code, null); }
-                    });
+                    remote.lightCommand((String) args.get("kind"), args, reply(result));
                 }
                 case "forget" -> { remote.forget(); result.success(null); }
                 default -> result.notImplemented();
@@ -88,16 +69,17 @@ public final class H96RemoteChannel {
         });
     }
 
-    private static H96RemoteController.Result<Map<String, Object>> mapResult(MethodChannel.Result result) {
-        return new H96RemoteController.Result<Map<String, Object>>() {
-            @Override public void ok(Map<String, Object> value) { result.success(value); }
-            @Override public void error(String code) { result.error(code, code, null); }
-        };
+    /** Key/value pairs as a channel map. */
+    private static Map<String, Object> map(Object... pairs) {
+        Map<String, Object> value = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) value.put((String) pairs[i], pairs[i + 1]);
+        return value;
     }
 
-    private static H96RemoteController.Result<Void> voidResult(MethodChannel.Result result) {
-        return new H96RemoteController.Result<Void>() {
-            @Override public void ok(Void value) { result.success(null); }
+    /** The controller's answer, sent back over the channel; an error keeps its code. */
+    private static <T> H96RemoteController.Result<T> reply(MethodChannel.Result result) {
+        return new H96RemoteController.Result<T>() {
+            @Override public void ok(T value) { result.success(value); }
             @Override public void error(String code) { result.error(code, code, null); }
         };
     }

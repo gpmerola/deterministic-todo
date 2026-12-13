@@ -16,7 +16,7 @@ import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';
 import 'agenda_event_label.dart';
-import 'agenda_now_tick.dart';
+import 'agenda_grid_parts.dart';
 import 'agenda_page_cache.dart';
 import 'agenda_page_frame.dart';
 import 'agenda_weeks_view.dart' show mondayOf;
@@ -376,9 +376,7 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
   ScrollController? _scroll;
 
   /// Press-and-drag on free time (build 221).
-  CivilDate? _dragDate;
-  int? _pressed;
-  ({int start, int end})? _drag;
+  final _drag = AgendaDragCreate();
 
   /// Hours of the page, shared by all its columns so they line up; empty
   /// night hours are folded.
@@ -619,86 +617,42 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        Positioned box(TimelineBlock block, Key key, Widget child) =>
+            agendaBlockBox(
+              key: key,
+              block: block,
+              scale: scale,
+              width: width,
+              left: 0.5,
+              gap: 1,
+              child: child,
+            );
         return DecoratedBox(
           decoration: BoxDecoration(
             border: Border(left: BorderSide(color: line, width: 0.5)),
           ),
           child: Stack(
             children: [
-              // Tapping free time creates an event at that half hour.
               if (widget.onCreate != null)
-                Positioned.fill(
-                  child: GestureDetector(
-                    key: ValueKey('agenda-week-free-$date'),
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) {
-                      final minutes = scale.minuteAt(details.localPosition.dy);
-                      final slot = (minutes ~/ 30 * 30).clamp(0, 23 * 60 + 30);
-                      unawaited(
-                        widget.onCreate!(
-                          DateTime(
-                            date.year,
-                            date.month,
-                            date.day,
-                            slot ~/ 60,
-                            slot % 60,
-                          ),
-                        ),
-                      );
-                    },
-                    onLongPressStart: (details) => setState(() {
-                      _dragDate = date;
-                      _pressed = scale.minuteAt(details.localPosition.dy);
-                      _drag = dragSpan(_pressed!, _pressed! + 60);
-                    }),
-                    onLongPressMoveUpdate: (details) => setState(() {
-                      _drag = dragSpan(
-                        _pressed!,
-                        scale.minuteAt(details.localPosition.dy),
-                      );
-                    }),
-                    onLongPressEnd: (_) {
-                      final span = _drag;
-                      setState(() {
-                        _dragDate = null;
-                        _pressed = null;
-                        _drag = null;
-                      });
-                      if (span == null) return;
-                      DateTime at(int minute) => DateTime(
-                        date.year,
-                        date.month,
-                        date.day,
-                        minute ~/ 60,
-                        minute % 60,
-                      );
-                      unawaited(
-                        widget.onCreate!(at(span.start), end: at(span.end)),
-                      );
-                    },
-                    onLongPressCancel: () => setState(() {
-                      _dragDate = null;
-                      _pressed = null;
-                      _drag = null;
-                    }),
+                agendaFreeTime(
+                  key: ValueKey('agenda-week-free-$date'),
+                  scale: scale,
+                  drag: _drag,
+                  date: date,
+                  update: setState,
+                  onTap: (minute) =>
+                      unawaited(widget.onCreate!(agendaAt(date, minute))),
+                  onDragged: (span) => unawaited(
+                    widget.onCreate!(
+                      agendaAt(date, span.start),
+                      end: agendaAt(date, span.end),
+                    ),
                   ),
                 ),
               AgendaSembleBands(day: date, scale: scale, entries: entries),
               for (var hour = 0; hour < 24; hour++)
                 if (scale.isFolded(hour))
-                  Positioned(
-                    top: scale.y(hour * 60),
-                    height: scale.hourHeights[hour],
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: ColoredBox(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.03,
-                        ),
-                      ),
-                    ),
-                  ),
+                  agendaFoldedHour(context, scale, hour),
               for (var hour = 1; hour < 24; hour++)
                 Positioned(
                   top: scale.y(hour * 60),
@@ -709,14 +663,10 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                   ),
                 ),
               for (final block in blocks)
-                Positioned(
-                  key: ValueKey('agenda-week-block-${block.entry.instanceId}'),
-                  top: scale.y(block.startMinute) + 0.5,
-                  height:
-                      scale.y(block.endMinute) - scale.y(block.startMinute) - 1,
-                  left: timelineSlot(block, width).left + 0.5,
-                  width: timelineSlot(block, width).width - 1,
-                  child: groups[block.entry.instanceId] != null
+                box(
+                  block,
+                  ValueKey('agenda-week-block-${block.entry.instanceId}'),
+                  groups[block.entry.instanceId] != null
                       ? CalendarVisitGroup(
                           item: groups[block.entry.instanceId]!,
                           color:
@@ -733,76 +683,23 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                           inSemble: inSemble.contains(block.entry.instanceId),
                         ),
                 ),
-              if (_dragDate == date && _drag != null)
+              if (_drag.date == date && _drag.span != null)
                 Positioned(
                   key: ValueKey('agenda-week-drag-$date'),
-                  top: scale.y(_drag!.start),
-                  height: scale.y(_drag!.end) - scale.y(_drag!.start),
+                  top: scale.y(_drag.span!.start),
+                  height: scale.y(_drag.span!.end) - scale.y(_drag.span!.start),
                   left: 0.5,
                   right: 0.5,
-                  child: AgendaDragGhost(span: _drag!),
+                  child: AgendaDragGhost(span: _drag.span!),
                 ),
               if (date == widget.today)
-                AgendaNowTick(
+                agendaNowLayer(
                   now: widget.now,
-                  // Events of today already over sit under a light veil
-                  // (build 380), redrawn with the line by the same tick.
-                  builder: (context, now) => Positioned.fill(
-                    child: IgnorePointer(
-                      child: Stack(
-                        children: [
-                          if (!MediaQuery.highContrastOf(context))
-                            for (final block in blocks)
-                              if (!block.entry.end.isAfter(now))
-                                Positioned(
-                                  key: ValueKey(
-                                    'agenda-week-ended-${block.entry.instanceId}',
-                                  ),
-                                  top: scale.y(block.startMinute) + 0.5,
-                                  height:
-                                      scale.y(block.endMinute) -
-                                      scale.y(block.startMinute) -
-                                      1,
-                                  left: timelineSlot(block, width).left + 0.5,
-                                  width: timelineSlot(block, width).width - 1,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: AppRadius.chip,
-                                      color: theme.colorScheme.surface
-                                          .withValues(alpha: 0.45),
-                                    ),
-                                  ),
-                                ),
-                          Positioned(
-                            key: const ValueKey('agenda-week-now'),
-                            top: scale.y(now.hour * 60 + now.minute) - 4,
-                            left: 0,
-                            right: 0,
-                            child: IgnorePointer(
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: theme.colorScheme.error,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Container(
-                                      height: 2,
-                                      color: theme.colorScheme.error,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  blocks: blocks,
+                  scale: scale,
+                  keyPrefix: 'agenda-week',
+                  radius: AppRadius.chip,
+                  place: box,
                 ),
             ],
           ),

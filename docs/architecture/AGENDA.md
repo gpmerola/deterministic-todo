@@ -1,1257 +1,264 @@
-# Calendario unificato (Android)
+# Calendario (Android, copia sul Web)
 
-Nome visibile «Calendario» dalla build 233. Identificatori di dominio, canali,
-chiavi SQLite e contratti Supabase restano `agenda`: nessuna migrazione dati
-legata alla rinomina.
-
-In testa fonte dei dati e contratto; seguono le sezioni per funzione, con la
-build che le ha introdotte, e in fondo codice e test. Disponibilità, blocchi,
-bordo ambra e avvisi Semble sono in [SEMBLE](SEMBLE.md#comportamento-nel-calendario).
+Come funziona oggi. La storia build per build è nel [CHANGELOG](../../CHANGELOG.md)
+e nella cronologia git di questo file. Nel codice il Calendario si chiama
+ancora `agenda` (domini, canali, chiavi SQLite, tabelle Supabase): la
+rinomina della build 233 è solo visibile. Disponibilità, blocchi e avvisi
+Semble sono in [SEMBLE](SEMBLE.md#comportamento-nel-calendario).
 
 ## Fonte dei dati
 
-L'agenda legge il **calendario di sistema Android** (`CalendarContract`). Il
-plugin `device_calendar_plus`, già usato per l'esportazione, gestisce permesso,
-elenco calendari e apertura degli eventi. Dalla build 196 gli eventi arrivano da
-`AgendaChannel`, nativo: una sola query `Instances` per intervallo, con solo le
-colonne necessarie. Il plugin eseguiva due query extra per ogni evento
-(partecipanti e promemoria) e trasferiva le descrizioni HTML complete degli
-inviti. Le descrizioni sono ridotte in Java ai soli URL Teams, Zoom e Meet. Vi compaiono
-tutti gli account che il telefono sincronizza: Google e qualsiasi account
-Exchange o Outlook per cui l'app Outlook ha attivo **Sincronizza calendari**.
-Todo non autentica nessun account e non contatta Microsoft o Google.
+Il Calendario legge il **calendario di sistema Android** (`CalendarContract`):
+tutti gli account che il telefono sincronizza, cioè Google e gli account
+Exchange/Outlook (Outlook con «Sincronizza calendari», oppure Samsung Email
+via Exchange ActiveSync). Todo non autentica nessun account e non chiama le
+API di Google o Microsoft. Un account bloccato da Intune non compare.
 
-Se un'organizzazione vieta via Intune la copia del calendario sul telefono,
-quell'account non compare; non esiste un aggiramento lato app.
+`AgendaChannel` (Java) fa una sola query `Instances` per intervallo con le
+sole colonne necessarie; le descrizioni sono ridotte in Java ai link di
+riunione. Il link Meet è cercato anche nelle proprietà estese dell'evento
+(una query per finestra). Il plugin `device_calendar_plus` gestisce permesso,
+elenco calendari, creazione, modifica ed eliminazione.
 
-## Contratto
+Account di lavoro (diagnosi del 5 ottobre 2026): KCL arriva da Samsung Email
+(Outlook per Android aveva smesso di inserire eventi), SLaM solo come
+libero/occupato pubblicato e abbonato in Google; KCL non pubblica ICS.
 
-- **Scrittura solo esplicita.** Toccare un evento apre un dettaglio (build 201)
-  con orario, fuso, luogo, calendario, «Partecipa» e le azioni **Modifica**,
-  **Elimina** e **Apri nel calendario** (`showEventModal`). Modifica ed
-  eliminazione compaiono solo se il calendario è scrivibile e sei tu
-  l'organizzatore (`IS_ORGANIZER`). Gli inviti di altri si cambiano dal
-  calendario di chi li organizza, altrimenti la loro sincronizzazione
-  sovrascriverebbe la modifica. Per un evento ricorrente si sceglie **Solo
-  questa** occorrenza (`updateEvent`/`deleteEvent` con l'id d'istanza) o
-  **Tutta la serie** (`updateRecurring`/`deleteRecurring` con
-  `EventSpan.allEvents`: la serie si sposta dello stesso scarto
-  dell'occorrenza). L'eliminazione singola chiede conferma. Il modulo di
-  modifica rilegge l'evento completo con `getEvent`, note comprese, e non
-  permette di cambiare calendario. Dalla build 199 si possono **creare** eventi: con il pulsante
-  **+** dell'Agenda o della vista giorno, oppure toccando uno spazio libero
-  nella vista giorno, che preimposta la mezz'ora toccata. Il modulo chiede
-  titolo, calendario, giornata intera o orari (un'ora di default), luogo e note
-  facoltativi. L'evento è scritto nel calendario scelto con il plugin
-  (`createEvent`) e con il fuso IANA del sistema; lo carica online la
-  sincronizzazione dell'account (Google o Outlook). Sono proposti solo i
-  calendari modificabili. Quello preselezionato è l'ultimo usato
-  (`app_settings.agenda_last_event_calendar`, locale). In mancanza, un
-  primario Google mostrato nell'Agenda: il telefono ha più account Google,
-  ognuno con il proprio primario, e dalla build 200 quelli nascosti
-  nell'Agenda vengono saltati. Poi qualsiasi calendario mostrato, poi un
-  primario Google, poi il primo modificabile. Gli eventi creati non entrano in SQLite Todo né in Supabase.
-- **Solo locale.** Eventi, titoli, luoghi e descrizioni non vengono salvati in
-  SQLite (salvo titolo e inizio degli eventi nascosti in Todo, dalla
-  226), nei log, nei backup o su Supabase: possono contenere dati clinici.
-  Eccezioni scelte dall'utente: la copia per il Web (build 212) e il backup
-  del calendario di Todo e delle scelte (build 227). È
-  salvata soltanto la scelta dei calendari in
-  `app_settings.agenda_calendar_choices`, una mappa `{id: mostrato}`. La build
-  191 usava `agenda_hidden_calendars`, letta una volta come "nascosti". Gli ID
-  sono locali al dispositivo e non vengono sincronizzati.
-- **Fuso orario (build 375).** Il selettore della data mostra il nome IANA
-  e lo scarto UTC. Il fuso resta visibile anche nella vista
-  giorno, nel dettaglio e nel modulo dell'evento. Lo fornisce
-  `AgendaChannel.deviceZone` (`ZoneId.systemDefault()`), mai abbreviazioni, e
-  viene riletto a ogni caricamento e al rientro in primo piano: in viaggio
-  segue il telefono. Tutti gli orari sono mostrati in quel fuso. Se il fuso
-  proprio dell'evento (`EVENT_TIMEZONE`) ha in quel momento uno scarto
-  diverso, il dettaglio aggiunge «Orario originale 13:00–14:00 Europe/Rome»,
-  calcolato in Java. I nuovi eventi usano il fuso del sistema. Se Android non
-  lo riconosce, l'interfaccia lo dice invece di indovinare.
-- **Settimana (build 203).** Sette colonne con le ore in scala (48 dp per
-  ora), come la vista giorno: i buchi liberi della settimana si vedono a
-  colpo d'occhio. Gli eventi di giornata intera e le attività stanno in una
-  fascia in alto (al massimo due righe, poi «+N»). Scorrendo in orizzontale si
-  cambia settimana, da un anno indietro a tre avanti. Toccando un evento si apre
-  il dettaglio, toccando l'intestazione di un giorno la vista giorno, toccando
-  uno spazio libero un nuovo evento alla mezz'ora toccata.
-- **Mese a schermo intero (build 205; opzionale dalla 231).** Ogni mese occupa tutta
-  l'altezza: le righe (5 o 6 settimane, dal lunedì) si dividono lo spazio e
-  ogni giorno mostra tutte le voci che ci stanno, poi «+N». I giorni dei mesi
-  vicini completano le settimane; dalla 238 è distinto solo il numero giorno. Dalla build 206 si cambia mese
-  scorrendo di lato, come in Settimana e Giorno; lo stesso vale per la vista
-  2 settimane. L'intervallo va da un anno indietro a tre avanti. La preferenza della vista ha una
-  nuova chiave (`agenda_view_mode_v2`), così una scelta «2 settimane» salvata
-  in precedenza non sostituisce il nuovo predefinito. Nell'Agenda la barra di
-  navigazione in basso è più bassa (56 dp, etichetta solo sulla voce
-  attiva), il **+** è piccolo e la riga in alto misura 36 dp.
-- **Spazio ai giorni (build 204).** Nell'Agenda la barra superiore dell'app
-  (anello passi, sincronizzazione, ricerca, impostazioni) è nascosta. Sopra i
-  giorni resta una sola riga di 40 dp con il menu della vista (Settimana,
-  2 settimane, Mese, Elenco), **Oggi**, il fuso riconosciuto, i calendari
-  (icona e conteggio) e **⋮** con Cerca e Impostazioni (dalla build 380
-  Cerca e Calendari e filtri sono icone dirette, senza ⋮). Intervalli di date e
-  giorni della settimana usano caratteri e margini più piccoli. Dalla build
-  219 il fuso delle griglie sta a destra del titolo del periodo, perché
-  nella riga veniva tagliato («Londo…»); l'Elenco lo tiene nella riga. La
-  barra in basso è la stessa di tutte le sezioni.
-- **Celle (build 203; orario dalla 204; due righe dalla 219).** Nelle viste
-  2 settimane e Mese gli eventi di giornata intera hanno lo sfondo del
-  colore del calendario. Quelli con orario mostrano l'ora d'inizio compatta
-  («9», «16:30»: `compactTime`) in grassetto nel colore del calendario e,
-  sotto, il titolo su tutta la larghezza. Prima stavano sulla stessa riga e
-  il titolo restava di 4–5 lettere. Le attività hanno una casella di
-  spunta. Nel tema scuro i colori dei calendari sono smorzati
-  (`agenda_colors.dart`); nella settimana i titoli vanno a capo solo tra le
-  parole (`agenda_word_wrap.dart`). L'aspetto di Settimana e 3 giorni è
-  bloccato da immagini di riferimento (`test/agenda_week_golden_test.dart`,
-  build 270), generate su macOS: le verifica `make check` sul Mac, mentre
-  la CI Linux le salta perché vi rasterizza il testo in modo diverso.
-  Dalla build 365 orario e titolo di ogni blocco sono disegnati da un solo
-  elemento (`agenda_event_label.dart`) che riusa i paragrafi già impaginati
-  fra una pagina e l'altra, con lo stesso aspetto della 268 pixel per
-  pixel; a pagina ferma la settimana precedente e la successiva vengono
-  impaginate in anticipo, un giorno per passo, solo dai dati già in
-  memoria ([misure](../diagnostics/2026-12-10-week-page-365.md)).
-- **2 settimane (build 201, predefinita).** Due settimane dal lunedì riempiono
-  lo schermo, così ogni giorno ha spazio per più eventi, con l'ora d'inizio
-  davanti al titolo. Scorrendo in verticale si passa alla quindicina
-  successiva o precedente, fino a 6 mesi indietro e 3 anni avanti. Ogni giorno
-  mostra tutti gli eventi che ci stanno, oppure «+N». **Mese** ed **Elenco**
-  restano selezionabili; la scelta è salvata.
-- **Viste.** Dalla build 194 alla 200 la vista predefinita era **Mese**: griglie mensili
-  con lunedì come primo giorno, da 12 mesi indietro a 36 avanti, che scorrono in
-  verticale come in Google Calendar. Ogni cella mostra fino a tre eventi colorati
-  dal calendario, o due più «+N»; i giorni passati mantengono testo a piena opacità dalla 238. Toccare un
-  giorno apre il dettaglio con orari, luoghi e pulsante riunione. **Oggi**
-  riporta al mese corrente. **Elenco** è la vista per giorni delle build
-  191–193. La scelta è salvata in `app_settings.agenda_view_mode`.
-- **Cache in memoria.** Calendari, scelte, vista e intervalli letti restano in
-  memoria per la sessione dell'app (al massimo 64 intervalli, mai su disco).
-  Riaprendo l'Agenda la vista li mostra subito e li rilegge in background; un
-  mese già visibile non si svuota durante la rilettura.
-- **Lettura su richiesta.** Nessun polling né worker. Nella vista Mese ogni mese
-  interroga il provider solo quando viene costruito sullo schermo, e il
-  risultato resta in memoria finché la vista non si ricarica. Si ricarica
-  all'apertura, al ritorno in primo piano mentre è visibile, al
-  pull-to-refresh e al cambio di calendari. L'Elenco parte da 14 giorni e cresce
-  di 14 alla volta.
-- **Calendari.** Sono elencati tutti, ordinati per account e nome. Una scelta
-  esplicita in **Calendari** prevale; altrimenti vale la visibilità impostata
-  nell'app calendario del telefono, quindi i calendari che il telefono nasconde
-  (festività, account secondari) partono spenti ma si possono accendere.
-- **Duplicati.** Lo stesso evento presente in più calendari (titolo uguale senza
-  distinzione di maiuscole e spazi finali, stesso inizio, fine e flag giornata
-  intera) appare una volta. Il colore viene dal primo calendario nell'ordine
-  sopra, e sotto il titolo sono elencati tutti i calendari di provenienza.
-- **Annullati.** Le occorrenze con stato `canceled` non sono mostrate.
-- **Filtri (build 197).** Si impostano in **Calendari** e sono salvati in
-  `app_settings.agenda_filter`, solo sul dispositivo. **Nascondi inviti senza
-  risposta** esclude le occorrenze con `SELF_ATTENDEE_STATUS = INVITED`, cioè
-  gli eventi tratteggiati di Outlook (broadcast e simili). Gli inviti accettati,
-  provvisori o creati da te restano. **Nascondi eventi che contengono…**
-  esclude i titoli che contengono una delle parole, senza distinguere le
-  maiuscole. Con il libero/occupato SLaM pubblicato su Google i blocchi senza
-  risposta hanno titolo «Tentative»: la parola «Tentative» li nasconde. I filtri
-  si applicano prima dell'unione dei duplicati; con un filtro attivo l'icona di
-  **Calendari** diventa un imbuto.
-- **Vista giorno (build 197).** Toccare un giorno nella vista Mese apre una
-  pagina con le 24 ore in scala (64 dp per ora), così i vuoti tra gli impegni
-  sono proporzionali. Gli eventi sovrapposti vanno in colonne affiancate, con
-  durata minima visibile di 20 minuti; gli eventi a cavallo della mezzanotte
-  sono tagliati al giorno; quelli di giornata intera stanno in alto. La pagina
-  si apre poco prima del primo impegno, oppure intorno all'ora attuale se il
-  giorno è vuoto. Oggi ha una linea dell'ora corrente (Giorno, 3 giorni,
-  Settimana): dalla build 283 `AgendaNowTick` la ridisegna da sola a ogni nuovo
-  minuto con un timer allineato al minuto, attivo solo in primo piano, e la
-  rilegge subito al ritorno in primo piano (anche sul Web, scheda di nuovo
-  visibile); si ricostruisce solo la linea, non la griglia. Il cambio di giorno
-  resta a `CivilDayClock`. Scorrendo in orizzontale
-  si passa al giorno precedente o successivo. Un blocco di almeno un'ora mostra
-  «Partecipa · Teams/Zoom/Meet». Il calcolo è `layoutDayTimeline`, puro e
-  testato.
-- **Riunioni online.** Il primo link Teams (`teams.microsoft.com/l/meetup-join`,
-  `teams.microsoft.com/meet`, `teams.live.com/meet`), Zoom (`*.zoom.us/j/`) o
-  Google Meet trovato in URL, luogo o descrizione diventa un pulsante che apre
-  l'app esterna. Dalla build 384 un codice Meet scritto senza `https://`
-  (`meet.google.com/abc-defg-hij`) vale come link, e il canale Android cerca
-  il link Meet anche nelle proprietà estese dell'evento
-  (`CalendarContract.ExtendedProperties`, una sola query per finestra, solo
-  righe che contengono `meet.google.com/`, ridotte al link). Se Google non
-  scrive il link in nessun campo del calendario di Android, l'app non può
-  leggerlo: nessuna chiamata alle API di Google.
+## Regole
+
+- **Solo locale.** Eventi, titoli, luoghi e note non vanno in SQLite, log,
+  backup Todo o Supabase, perché possono contenere dati clinici. Eccezioni
+  scelte dall'utente: la copia per il Web (titoli e luoghi, senza note), il
+  backup del calendario «Todo» e delle scelte, e titolo e inizio degli eventi
+  nascosti in Todo.
+- **Scrittura solo esplicita.** Nessuna modifica automatica agli eventi.
+  Modifica ed eliminazione solo se il calendario è scrivibile e l'utente è
+  l'organizzatore (`IS_ORGANIZER`); gli inviti altrui si cambiano da chi li
+  organizza.
+- **Lettura su richiesta.** Nessun polling. Rilettura all'apertura, al ritorno
+  in primo piano mentre è visibile, al trascinamento, dopo una modifica e al
+  cambio di calendari o filtri. Calendari, scelte e intervalli letti restano
+  in memoria per la sessione (al massimo 64 intervalli), così riaprendo la
+  vista compare subito e si aggiorna dietro.
+- **Fuso.** Sempre l'IANA del sistema (`AgendaChannel.deviceZone`), riletto a
+  ogni caricamento: in viaggio segue il telefono. Se il fuso proprio
+  dell'evento ha uno scarto diverso, il dettaglio aggiunge l'orario originale.
+  Nuovi eventi nel fuso del sistema o in uno IANA scelto; gap e ambiguità del
+  cambio d'ora chiedono un altro orario.
 - **Giorni.** Un evento compare in ogni giorno civile che interseca (fine
-  esclusa); un evento di durata zero compare nel giorno di inizio. Prima gli
-  eventi di giornata intera, poi per inizio, fine, titolo e ID occorrenza. Gli
-  eventi a cavallo della mezzanotte mostrano «dalle 22:00» o «fino 02:00».
-- **Piattaforme.** Solo Android. Sul Web la sezione non è mostrata.
-
-## Calendario più semplice — build 299
-
-Richiesta dell'utente (23 ottobre 2026: «il calendario è inondato di
-funzioni»). Scelte confermate da lui: la vista 4 settimane resta; via
-3 settimane, Mese ed Elenco; il resto della proposta approvato.
-
-- **Viste.** `AgendaViewMode.offered` esclude `threeWeeks`, `month` e
-  `list`: il menu le mostra solo se sono la vista corrente. La preferenza
-  passa alla chiave v4: alla prima lettura la v3 (o la v2) viene copiata con
-  `orOffered`, quindi una vista tolta diventa 4 settimane una sola volta; il
-  ripristino di un backup fa lo stesso. I renderer restano nel codice (test e
-  griglia condivisa con 4 settimane).
-- **Barra (build 375).** Vista, mese toccabile, frecce mensili, nuovo evento,
-  ingranaggio e Altro. Il secondo tocco sulla scheda Calendario riporta a
-  oggi. Il salto usa direttamente la pagina della data scelta. In Altro si
-  trovano ricerca e filtri con account richiudibili. Sul Web la copia del
-  telefono compare nella barra se ha almeno 24 ore o ci sono modifiche in
-  attesa. Una pressione lunga sul mese mostra periodo, fuso e copia disponibile.
-- **Scheda evento.** In vista Partecipa, Modifica ed Elimina; Modifica solo
-  in Todo, Nascondi, Crea attività collegata (Preparare o Follow-up) e Apri nel calendario sono nel menu
-  `agenda-sheet-more`, con le stesse azioni di prima.
-- **Nuovo evento.** Titolo, «Tutto il giorno», giorno e ore in vista;
-  calendario, ripetizione, fuso, luogo e note dietro «Altre opzioni»
-  (`agenda-event-more`). Restano aperti modificando un evento, con una
-  proposta che ha luogo o note, con una bozza ripristinata che li usa e
-  quando il calendario predefinito manca.
-
-## Promemoria locali — build 245
-
-**Impostazioni → Calendario → Promemoria** controlla un avviso a 30 minuti per tutti gli
-eventi con orario visibili, anche già presenti. Dettagli, permessi e collaudo:
-[PROMEMORIA_CALENDARIO](PROMEMORIA_CALENDARIO.md).
-
-## Serie, occorrenze modificate e ripristino — build 241
-
-`device_calendar_plus` 0.10: `updateEvent`/`deleteEvent` agiscono su un solo
-evento o una sola occorrenza (`instanceId`); le serie passano da
-`updateRecurring`/`deleteRecurring`. La 0.9 porta al server di Google/Exchange
-le eliminazioni e le modifiche di serie, che prima tornavano al sync
-successivo, e non fa più sparire le altre occorrenze modificandone una in un
-calendario locale.
-
-Un'occorrenza già modificata è una riga eccezione con un id proprio, senza
-«@». `AgendaService` la risolve con `seriesOccurrence` (nativo) nello slot
-«serieId@inizioOriginale»:
-
-- «solo questa», eliminazione: `cancelOccurrence` marca l'eccezione
-  `STATUS_CANCELED`, come il Calendario di Android. Cancellare la riga
-  avrebbe fatto ricomparire l'occorrenza originale;
-- «tutta la serie», modifica o eliminazione: si usa la serie, non la riga.
-
-Dalla build 244 la query `instances` legge anche `ORIGINAL_ID` e passa
-`changedOccurrence`: `AgendaEntry.recurring` è vero anche per queste righe,
-così il dettaglio mostra «Evento ricorrente» e i flussi chiedono la portata.
-Verificato su Google reale (build 243): modifica di una sola occorrenza,
-eliminazione di un'occorrenza modificata (eccezione annullata) e di
-un'occorrenza normale arrivano al server senza toccare le altre.
-
-Ripristino del backup: il provider abbina le eccezioni alla serie tramite
-`_sync_id`. Una serie del calendario locale «Todo» non ne ha, e un'eccezione
-inserita contro di essa toglieva dalle Instances tutte le altre occorrenze:
-una serie ripristinata mostrava solo le occorrenze modificate.
-`AgendaLocalEvents.keySeries` assegna prima un `_sync_id` come sync adapter
-dell'account locale (mai su calendari sincronizzati), come fa la libreria.
-
-Verificato su emulatore con `tools/agenda_provider_smoke.py`: ripristino con
-occorrenze visibili, modifica ed eliminazione di una occorrenza senza effetti
-sulla serie, eliminazione della serie da un'occorrenza modificata, nessun
-evento sintetico residuo. Regressioni Dart in `agenda_occurrence_delete_test.dart`.
-
-## Conferme temporanee e contrasto — build 238
-
-La conferma di `hide` imposta `persist: false`, durata 6 secondi e X; svuota
-le conferme precedenti per evitare code. «Annulla» ripristina l’evento;
-chiusura e timeout lasciano intatto il filtro salvato. Con la versione Flutter
-in uso l’azione rendeva la SnackBar persistente per default: test di regressione
-coprono timeout, ripetizione, X, annullamento e persistenza del filtro.
-
-Rimossa l’opacità globale dalle celle passate/fuori mese e dagli eventi
-terminati nell’elenco; fuori mese cambia solo il colore del numero giorno.
-Testo base più netto. `agendaOnFill` sceglie nero/bianco opachi con contrasto
-maggiore; gli orari colorati vengono corretti verso nero/bianco fino a un
-contrasto di almeno 4.5:1 rispetto alla superficie. Test con colori chiari,
-scuri e intermedi, più regressioni su celle passate e lista.
-
-## Stima lavoro privato — build 258
-
-Solo Android, **Impostazioni → Stima lavoro privato**, senza importi visibili
-prima del tap. Dalla build 259 mostra due misure: **Maturato finora**, per gli
-appuntamenti già terminati, e **Totale previsto del mese**, maturato più quanto
-già programmato (inclusi gli appuntamenti in corso). Mostra anche la quota
-programmata e dettagli separati con i rispettivi eventi non valorizzati.
-Nessuna estrapolazione per giorni liberi o prenotazioni non ancora presenti.
-`PrivateEarningsService` legge su richiesta dal provider locale gli eventi
-dal primo giorno del mese civile corrente al primo del mese successivo escluso
-(fuso del dispositivo). Nessun polling, rete, persistenza dei risultati o
-log dei contenuti. Il pulsante Aggiorna ricalcola anche il mese dopo un cambio
-data. Il Web non espone la funzione: la finestra del mirror può non contenere
-l'intero mese corrente.
-
-Calendari individuati per nome/account OPUK, Semble, heydoc o Online Psychiatry;
-la visibilità nell'agenda non influisce sul conteggio. Si riusa la deduplicazione
-esatta del calendario (titolo, inizio, fine, all-day); copie con titoli diversi
-restano distinte e il limite è dichiarato nella scheda. Nessun dato personale
-viene usato come fixture. Permessi mancanti, calendari assenti o errore provider
-producono un messaggio, mai un falso importo zero.
-
-**Stima dalle prenotazioni (build 293).** Quando le prenotazioni del mese
-sono state lette, `estimateWithSembleBookings` le trasforma in voci con il
-tipo di visita come titolo e l'esito della prenotazione, scarta le voci dei
-calendari Semble e ogni altra voce privata che inizia al minuto di una
-prenotazione o un `deviceOffset` prima, e passa tutto a
-`estimatePrivateEarnings`. Le prenotazioni cancellate con una prenotazione
-viva nello stesso minuto sono ignorate. La scheda mostra quante visite
-vengono da Semble; senza prenotazioni resta il calcolo per titolo descritto
-sotto.
-
-**DNA da Semble (build 288).** Con chiave e cognome in Impostazioni →
-Semble, `PrivateEarningsService` legge con `SembleClient.bookings` le
-prenotazioni del mese (query `bookings` per intervallo di date, pagine da
-100, al massimo 20, timeout 12 s) selezionando solo `start`, `end`,
-`deleted`, `doctorName`, `appointment { title }` e `bookingJourney { arrived
-consultation departed dna }`. La chiave non può leggere il medico come
-utente (`settingsSeeUsers`), quindi le prenotazioni dell'utente si
-riconoscono dal cognome contenuto in `doctorName`; la query restituisce
-quelle di tutta la clinica, scartate in memoria. Semble non ha uno stato di
-presenza: l'esito viene dal percorso (`dna` valorizzato = DNA; arrivo, visita
-o uscita = svolta; `deleted` = cancellata). `sembleOutcomeFor` abbina ogni
-evento del calendario Semble (`isSembleCalendar`) alla prenotazione che
-inizia nello stesso minuto, restringendo per tipo di visita contenuto nel
-titolo se più medici iniziano insieme; esiti discordi o assenti restano
-sconosciuti e non cambiano nulla. DNA e cancellate escono da maturato e
-previsto e compaiono a parte. Nessun dato viene salvato; senza cognome, senza
-rete o con errore la stima resta quella per titolo e la scheda lo dice.
-
-**Orari dell'API Semble (build 295).** L'API etichetta come UTC l'ora di
-Londra della clinica: una visita alle 10:00 in BST arriva come
-`10:00:00.000Z`, e la schermata di Semble e la copia iCal mostrano 10:00
-(verificato il 23 ottobre 2026). `SembleBooking.fromJson` legge quindi le
-cifre come ora di Londra (`londonWallClock`: BST dall'ultima domenica di marzo
-all'ultima di ottobre, alle 01:00 UTC) e le converte nel fuso del telefono
-(build 296); un offset esplicito diverso da `Z` resta un istante. Anche le
-fasce di disponibilità, scritte in ora di Londra, sono spostate di
-`sembleZoneShift` (differenza a mezzogiorno di Londra) e tagliate alla
-mezzanotte locale: il layer non è più nascosto fuori da Europe/London. Le build 291–294 interpretavano la `Z` come UTC, mostravano le
-prenotazioni un'ora dopo e spostavano di conseguenza il calendario Semble:
-quello spostamento è stato tolto e il calendario non viene mai spostato.
-
-**Durata dal titolo (build 295).** Ogni slot Semble aggiunge 15 minuti di
-pausa (`appointment.duration` = titolo + 15). `sembleTitleMinutes` legge i
-minuti dal titolo («15 min», «60'»); `sembleClinicalEntry` fa finire lì le
-voci del calendario Semble e le prenotazioni aggiunte, solo in
-visualizzazione. `sembleFreeBands` scarta i pezzi liberi più corti di 30
-minuti, così la pausa non diventa verde. `buildAgenda` accetta `adjust`
-(lista completa, ordinata con `compareAgendaEntries`), a cui
-`SembleLayer.adjustEntries` passa `sembleAdjustEntries`.
-
-**Blocchi verso Semble (build 297).** È l'unica scrittura verso Semble. Nel
-nuovo evento, quando `SembleLayer.canBlock` (chiave, User ID e ID stanza
-salvati, noto dall'ultima lettura, senza rete), la scelta in cima «Evento |
-Blocco Semble» (build 298) riduce il modulo a giorno, orari del telefono e
-tipo (Admin, Ferie, Malattia, Altro, gli altri sotto «Altri tipi»; l'ultimo
-usato resta in memoria). Il pulsante «Blocca» è la conferma e chiama
-`createSembleBlock`; se Semble rifiuta, il modulo resta aperto col motivo. `sembleBlockFor` converte gli orari del telefono in
-ora di Londra (`londonDigitsOf`) e rifiuta un blocco che attraversa la
-mezzanotte di Londra (24:00 ammesso come fine). Al tocco su «Blocca»
-`createUnavailability` invia `createAvailability` con `unavailability`,
-`room`, `user`, `startDate`, `startTime`, `endTime`, tipo e commento «Da
-Todo», **senza `endDate`** (Semble lo rifiuta senza ricorrenza). Lo
-snackbar «Annulla» chiama `deleteAvailability` solo sull'id restituito. Il
-modulo si chiude e la bozza viene rimossa; il calendario del telefono non
-cambia. Il layer viene riletto subito.
-
-**Prenotazioni dirette (build 289).** `SembleLayer`, insieme alle regole e
-con lo stesso limite di 15 minuti, legge con `SembleClient.bookings` le
-prenotazioni con il cognome da ieri a +28 giorni e le tiene solo in memoria
-(`bookingsRevision`). La stessa `sembleAdjustEntries` aggiunge le
-prenotazioni non cancellate solo se un calendario Semble è visibile e nessuna
-voce con orario, di qualsiasi calendario, inizia nello stesso minuto
-(build 290). Le voci
-aggiunte hanno `instanceId` con prefisso `semble-booking:`, il primo
-calendario Semble, titolo uguale al tipo di visita, `isOrganizer` falso; il
-tocco apre una scheda di sola lettura e non esistono modifica, eliminazione
-o scrittura verso Semble.
-
-Tariffario OPUK di settembre 2026 verificato nel Second Brain il 12 ottobre;
-regole e importi in pence in `lib/domain/private_earnings.dart`. La stima è
-lorda, non certifica l'esecuzione della prestazione né l'incasso. Il previsto
-assume che tutte le prenotazioni incluse si svolgano. Attribuzione al mese
-della data di inizio: un evento a cavallo di mesi appartiene solo al mese in
-cui inizia. Alla fine esatta dell'evento il valore passa da programmato a
-maturato senza cambiare il totale. Esclusi annullati, no-show/DNA, inviti senza
-risposta, all-day e task da entrambe le misure. Riconoscimento da etichette esplicite e
-durata (non da nomi di persone). Una durata esplicita nel titolo prevale sulla
-durata dello slot se è unica e non supera lo slot, che può includere tempo
-amministrativo. ADHD adulti conta separatamente valutazione e feedback,
-senza un secondo addebito per report/admin; ASD è escluso perché la tariffa
-risulta ancora in revisione; assessment ADHD C&A escluso perché manca una fee
-documentata. Tipi e durate non riconosciuti sono contati come
-non valorizzati. Nessuna estrapolazione per prestazioni fuori calendario.
-
-Dalla build 341 la scheda mostra solo importi, dettaglio, non valorizzati,
-DNA/cancellazioni e l'ora del calcolo. Le note prima visibili in app restano
-valide qui: mese scelto (corrente o uno dei 3 precedenti) per data di inizio;
-calendari OPUK, Semble e heydoc anche se nascosti; annullati e assenze
-esclusi; con chiave e cognome Semble le visite Semble vengono dalle
-prenotazioni; il previsto assume che gli appuntamenti si svolgano; tariffario
-di settembre 2026, ADHD con valutazione e feedback separati e report
-incluso, minori come adulti da confermare con OPUK, ASD e tipi non
-riconosciuti esclusi, prestazioni fuori calendario non comprese, copie con
-titoli diversi possono essere contate due volte; importi lordi stimati, non
-incassi confermati.
-
-## Palette dedicata — build 237
-
-`AgendaPalette` applica al solo Calendario superfici neutre (chiare o ardesia),
-accenti blu e fasce data grigio-azzurre. La pagina giorno mantiene la palette
-quando viene aperta come nuova route. Tipografia, luminosità, outline per
-alto contrasto e impostazioni dell’app sono conservati. Nessuna modifica alle
-preferenze dei colori: il rendering miscela il colore degli eventi alla
-superficie (20% chiaro, 40% scuro), con bordi nelle viste orarie e testo
-scelto in base alla luminosità. Gruppi con tinta al 16% e bordo nel colore
-del calendario. Le altre sezioni continuano a usare il tema dell’app.
-
-## Tre settimane e vista memorizzata — build 236
-
-`threeWeeks` riusa `AgendaWeeksView` con 21 giorni: dal lunedì della settimana
-corrente fino alla domenica della seconda successiva, anche tra mesi/anni.
-Paginazione di 21 giorni; «Oggi» torna alla settimana corrente. Cambio vista
-conserva la data selezionata. Il raggruppamento visite è attivo anche qui.
-La scelta dal menu continua a salvare il nome della modalità in SQLite
-(`agenda_view_mode_v3`): una nuova istanza legge l’ultima scelta. Nessuna
-migrazione o modifica delle preferenze esistenti; quattro settimane resta
-il valore iniziale quando manca una preferenza. Testano il ripristino tutte
-le modalità scelte dal menu, oltre a 21 celle, cambio anno, paging e «Oggi».
-
-## Visite compatte e collegamento Home — build 233
-
-Dalla build 235 tutte le viste (giorno, tre giorni, settimana, due, tre e quattro
-settimane, mese ed elenco) raggruppano tre o più visite dello stesso
-insieme ordinato di calendari. Dalla build 234 la pausa tra fine e inizio
-successivo può essere compresa tra zero e 15 minuti inclusi (nella 233
-era richiesta la contiguità esatta).
-Riconoscimento prudente tramite etichette visita/visite, consulto/consultazione,
-consultation, appointment, assessment e follow-up. Titoli non riconosciuti,
-eventi di giornata intera, task, inviti senza risposta, modifiche Web in attesa,
-eventi a cavallo di giorni e sovrapposizioni visibili restano singoli. Una pausa
-superiore a 15 minuti interrompe il gruppo. La trasformazione è pura, senza persistenza: conserva
-gli oggetti originali e non modifica provider, mirror, backup o sincronizzazione.
-Il blocco mostra entrambi gli orari completi e il numero di visite; un tap
-apre una lista degli originali, selezionabili per il dettaglio normale.
-Il conteggio «+N» conta eventi nascosti, non gruppi.
-Nelle viste orarie il blocco copre l’intervallo dalla prima all’ultima visita,
-senza alterare la scala del tempo. La geometria usa un proxy solo di presentazione;
-il tap apre sempre gli eventi originali, mai il proxy. Giorno ricarica dopo
-l’apertura del dettaglio come per i singoli eventi.
-
-Android: «Impostazioni → Avanzate → Aggiungi alla schermata Home» usa
-[`ShortcutManager.requestPinShortcut`](https://developer.android.com/reference/android/content/pm/ShortcutManager#requestPinShortcut(android.content.pm.ShortcutInfo,%20android.content.IntentSender)),
-senza dipendenze né nuovi permessi. ID stabile `calendar`, icona vettoriale e
-Intent esplicito al package corrente: Todo Test non apre il fallback Play.
-Richiesta accettata dal launcher e icona effettivamente aggiunta sono stati
-distinti; la UI invita alla conferma Android senza dichiarare prematuramente
-il successo. Se già presente non richiede un duplicato; launcher non supportato
-ed errori hanno messaggi espliciti.
-
-La Activity condivisa gestisce avvio a freddo e `onNewIntent`; Dart consuma una
-richiesta pendente una sola volta, anche se arriva prima del listener. Il bridge
-è solo foreground e indipendente dal motore di sincronizzazione. La shell usa
-la normale navigazione: un editor/modal già aperto non viene chiuso forzatamente
-dal collegamento e conserva le modifiche. Test con fixture sintetiche in
-`calendar_visit_groups_test.dart`, `calendar_shortcut_test.dart` e JVM
-`CalendarLaunchRequestTest`.
-
-Dalla build 191. Problema: KCL, SLaM e gli altri account Microsoft 365, insieme
-alle riunioni Teams, si integrano male in Google Calendar (link ICS lenti o
-disattivati, abbonamenti incompleti). Un collegamento diretto a Microsoft Graph
-richiederebbe il consenso dell'amministratore di ogni tenant, di solito negato
-dall'NHS e dalle università.
-
-## Affidabilità e uso quotidiano — build 229
-
-Dalla build 231 la vista predefinita mostra quattro settimane: dal lunedì
-della settimana corrente alla domenica della terza successiva, esattamente
-28 giorni anche a cavallo di mese e anno. Scorrimento laterale di 28 giorni;
-«Oggi» riporta alla settimana corrente. Riusa la griglia parametrica delle due
-settimane, senza query a mesi interi né nuove dipendenze. La preferenza v3
-migrava una volta il vecchio «Mese» a «4 settimane»; dalla build 299 Mese
-non è più offerto e la v4 sposta anche un «Mese» esplicito (vedi sopra).
-
-Dalla build 232 il «+» per creare un evento è nella barra superiore, accanto
-a «Oggi», con gli stessi permessi e flusso di salvataggio. Il pulsante flottante
-sulla griglia è rimosso; nessun raggruppamento automatico delle visite.
-
-- L'editor attende la conferma della scrittura prima di chiudersi, blocca i
-  doppi tap e conserva i campi in caso di errore. Le bozze `editor_draft:agenda:*`
-  usano SQLite locale, debounce di 300 ms e flush alla pausa/uscita; nessun
-  invio cloud o inclusione nel backup Agenda. Alla riapertura si sceglie
-  «Riprendi» o «Scarta bozza». Il calendario mancante richiede una nuova
-  selezione; le bozze di modifica sono separate per evento e ambito della serie.
-- Il salvataggio esplicita calendario, copia personale o coda verso il
-  telefono. Le proposte AI restano proposte fino alla loro conferma dedicata.
-- Un refresh generale fallito mantiene l'ultima vista disponibile in memoria,
-  con avviso e «Riprova». Una revoca dei permessi impedisce invece la lettura
-  e nasconde gli eventi. Questa cache non garantisce riapertura Web offline
-  dopo la terminazione del processo/browser.
-- Un cambio vista mantiene la data selezionata; lo scorrimento cambia il
-  periodo di riferimento. «Oggi» riporta al giorno corrente anche nell'elenco.
-  Dalla build 230 il riepilogo filtri è nel pannello «Calendari», insieme ad
-  «Azzera filtri»: la scelta mostra tutto, inclusi gli originali nascosti,
-  solo dopo «Applica». Il calendario non ha più una riga aggiuntiva di filtri.
-  Le righe delle date hanno uno sfondo leggermente distinto in mese, due
-  settimane, settimana, tre giorni ed elenco, senza aumentare l'altezza.
-- La data finale è modificabile anche per eventi con orario: una fine
-  precedente all'inizio è un errore, non uno spostamento implicito a domani.
-  I nuovi eventi Android possono scegliere un fuso IANA da quelli di sistema.
-  Le ore civili sono convertite nativamente; gap e ambiguità del cambio d'ora
-  richiedono un altro orario. La durata nel fuso scelto è etichettata nominale;
-  l'intervallo effettivo segue gli offset delle due date. Il termine delle
-  ricorrenze include l'intera data finale nel fuso scelto. Eventi esistenti e
-  Web usano gli orari del dispositivo/browser; il selettore è per le nuove
-  creazioni Android. Nessuna nuova dipendenza.
-- «Modifica solo in Todo» salva un'identità opaca `todo-copy:*` insieme alla
-  copia nel provider Android (`CUSTOM_APP_URI`). Un retry aggiorna la stessa
-  copia anche se il processo termina prima che SQLite nasconda l'originale.
-  Il provider accetta questo percorso solo nel calendario locale Todo. Il
-  marker sopravvive al backup/ripristino. Il ripristino delle eccezioni usa
-  DURATION e lascia al provider ORIGINAL_ALL_DAY, entrambi vincoli verificati
-  con una serie sintetica sul provider reale. La copia è indipendente dalle future
-  modifiche dell'originale; nascondere/ripristinare è una scelta locale.
-- «Nascondi» offre un annullamento che rimuove soltanto la relativa regola,
-  senza riscrivere gli altri filtri.
-
-Verifica: `make check`, `:app:testDevDebugUnitTest`, build release Android/Web.
-Regressioni in `test/agenda_hardening_test.dart`, `AgendaTimeZonesTest.java` e
-`AgendaCopyOperationTest.java`. Il collaudo riproducibile
-`python3 tools/agenda_provider_smoke.py --serial emulator-5554` rifiuta i
-telefoni reali: usa il package separato `.dev.validation` sul solo emulatore, verifica
-copia/retry, ripristino ripetuto, relazione serie/occorrenza modificata, note e
-fusi, poi rimuove i propri eventi. Usa un database Todo in memoria e conserva
-gli APK di distribuzione preesistenti. Richiede emulatore arm64 acceso, SDK,
-JDK 17 e firma Todo Test locale. Esito atteso: `Agenda native provider smoke:
-PASS`; un fallimento non autorizza cancellazioni dei calendari. Il package Todo Test ordinario non viene sostituito.
-Restano distinti il test sintetico e il ripristino di serie reali su un telefono
-vuoto, che richiede un collaudo dedicato senza alterare i calendari personali.
-
-## Agenda sul Web (build 212)
-
-Il browser non vede i calendari del telefono. Il telefono quindi carica su
-Supabase una **copia** di ciò che mostra la sua Agenda, e il Web la legge.
-Dalla build 213 il Web può anche creare, modificare ed eliminare eventi
-tramite una coda applicata dal telefono (sezione successiva). L'utente ha accettato la presenza dei titoli degli eventi su
-Supabase, dichiarando che non contengono dati di pazienti.
-
-**Cosa entra nella copia** (`buildAgendaMirror`):
-
-- calendari mostrati (con colore e nome), duplicati uniti, inviti senza
-  risposta e calendari delle festività esclusi secondo i filtri. Dalla build
-  366 gli eventi nascosti uno per uno e quelli filtrati per parola restano
-  nella copia (`agendaMirrorFilter`): il Web li toglie da sé con le
-  preferenze condivise, così mostrarli di nuovo lì ha effetto subito. Un Web
-  più vecchio applica già le stesse preferenze dalla 352;
-- finestra da 30 giorni indietro a 90 avanti;
-- per ogni evento: titolo, luogo, inizio e fine in UTC (gli eventi di
-  giornata intera anche come date civili), link della riunione, fuso
-  dell'evento e orario originale;
-- per ogni calendario anche se è scrivibile (`writable`, dalla 213), così il
-  Web offre la modifica solo dove il telefono può scrivere. Dalla 215
-  la copia segna anche `main` («Nuovi eventi in»), predefinito salvo scelta
-  nel browser. Dalla 372 il vecchio campo `ai` viene ignorato e omesso nelle nuove copie;
-- le chiavi «Mostra in agenda» delle attività. Le attività stesse arrivano al
-  Web dalla normale sincronizzazione.
-
-Note e descrizioni non vengono inviate.
-
-**Scrittura.** Una sola RPC, `replace_agenda_snapshot_v1(jsonb)`
-(migrazione `202610040001_agenda_mirror.sql`), sostituisce l'intera copia
-dell'utente in un'unica transazione: elimina gli eventi precedenti, inserisce i
-nuovi e aggiorna `agenda_snapshots`. È `security definer` con `auth.uid()`
-come proprietario. Le tabelle hanno RLS «select own»; INSERT, UPDATE, DELETE e
-TRUNCATE sono revocati a `anon` e `authenticated`; `anon` non legge. Limite:
-5.000 eventi. Verificata con PGlite (`tools/sql-tests/agenda_mirror.mjs`).
-
-**Quando il telefono carica** (`AgendaMirror`):
-
-- all'avvio e al ritorno in primo piano, al massimo ogni 10 minuti;
-- subito dopo una modifica nell'Agenda, un'attività
-  collegata o un cambio di calendari o filtri.
-
-Dalla build 213 anche in background, quando cambia il calendario del
-telefono (vedi «Aggiornamento in background»). Se fallisce, nessun errore
-visibile: riprova al passaggio successivo.
-
-**Per differenze (build 367).** Con la migrazione
-`202612100002_agenda_snapshot_delta.sql` il telefono invia solo gli eventi
-aggiunti o cambiati e le chiavi rimosse, con la RPC atomica
-`apply_agenda_snapshot_delta_v1`. Il telefono tiene in `app_settings`
-(`agenda_mirror_events`, solo locale) un'impronta di 16 caratteri per evento
-e l'impronta dell'insieme; il server conserva quest'ultima in
-`agenda_snapshots.events_digest`. La differenza si applica solo se il server
-ha ancora la copia mandata l'ultima volta da questo telefono; altrimenti
-(server senza la funzione, copia sostituita da un altro telefono o da una
-build più vecchia, primo invio, differenza non più piccola della copia) il
-telefono sostituisce l'intera copia con `replace_agenda_snapshot_v1`, che
-dalla 367 registra anche l'impronta. Il Web e l'API agente leggono le stesse
-tabelle di prima.
-
-**Web** (`WebAgendaService`):
-
-- tutte le viste, il dettaglio, la vista giorno e la ricerca leggono
-  `agenda_events`; dalla build 368 gli eventi letti restano in memoria per
-  intervallo (al massimo 8) finché `events_digest` della copia non cambia,
-  quindi una nuova copia con gli stessi eventi, un cambio di calendari,
-  filtri o richieste non li rilegge; una copia senza impronta (telefono
-  precedente alla 367) si rilegge sempre (`MirroredEventCache`);
-- gli orari sono nel fuso del browser, letto come IANA da
-  `Intl.DateTimeFormat`; gli eventi di giornata intera mantengono le loro
-  date;
-- l'intestazione mostra «Copia dal telefono · <ora del caricamento>» e,
-  se ci sono, quante modifiche sono «in attesa»;
-- sul Web non c'è «Apri nel calendario»; ci sono +, Modifica ed Elimina
-  (vedi sotto), «Partecipa» e «Preparare/Follow-up»;
-- senza una copia, un messaggio spiega di aprire Todo sul telefono;
-- anche **Oggi** sul Web mostra la riga degli impegni.
-
-## Modifiche dal Web (build 213)
-
-Solo il telefono può scrivere nei suoi calendari. Il Web quindi mette la
-richiesta in coda in `agenda_requests` e il telefono la applica come una
-modifica fatta nell'Agenda.
-
-**Coda** (migrazione `202610050001_agenda_requests.sql`):
-
-- una riga per richiesta: `create`, `update` o `delete`, occorrenza
-  (`instance_key`), «tutta la serie» e `payload`;
-- orari in UTC, giornate intere come date civili: fusi diversi tra browser
-  e telefono non spostano nulla;
-- RLS «own»; il browser può inserire solo tipo, occorrenza, serie e
-  payload. Stato, proprietario e orari li impostano i default e le RPC;
-- una richiesta si può cambiare o ritirare finché il telefono non la prende;
-- al massimo 100 richieste aperte e payload fino a 8 KB.
-
-**Telefono** (`AgendaRequestProcessor`):
-
-- `claim_agenda_requests_v1` consegna ogni richiesta **una sola volta**
-  (stato `processing`), in ordine di creazione;
-- il telefono la applica e poi chiama `complete_agenda_request_v1`, con
-  `done` oppure `failed` e un motivo breve in italiano;
-- se il telefono si interrompe a metà, dopo 30 minuti la richiesta diventa
-  «Esito sconosciuto: controlla il calendario sul telefono». Non viene mai
-  ripetuta, così un evento non nasce mai due volte;
-- le richieste chiuse si cancellano dopo 14 giorni.
-
-**Regole di applicazione:**
-
-- il calendario deve esistere ed essere scrivibile sul telefono;
-- una modifica mantiene calendario, note e regola di ripetizione del
-  telefono. Le note non sono nella copia, quindi dal Web non si modificano;
-- modificare un evento sparito è un errore; eliminarlo è già fatto;
-- note e ripetizione viaggiano solo con una creazione.
-
-**Quando il telefono applica:**
-
-- all'apertura e al ritorno in primo piano, al massimo una volta al minuto;
-- dal lavoro in background orario.
-
-Subito dopo, il telefono carica una nuova copia.
-
-**Web:**
-
-- finché la copia non riflette la richiesta, il Web mostra l'effetto
-  previsto marcato «In attesa ·» (`applyAgendaRequests`, in ordine di
-  creazione qualunque sia l'ordine delle righe; fino alla 214 era ⏳):
-  nuovi eventi aggiunti, modifiche
-  già applicate, eliminazioni nascoste;
-- un evento «In attesa» ancora in coda si può modificare o eliminare, cioè ritirare;
-- le richieste rifiutate compaiono con l'icona rossa nell'intestazione, con
-  il motivo. «Ignora» toglie solo l'avviso. Dalla build 257 «Riprova»
-  rimette in coda una copia identica (tipo, occorrenza, serie, payload) come
-  nuova richiesta e poi toglie l'avviso: il telefono la riapplica con le
-  stesse regole. È offerto solo per i rifiuti con motivo esplicito, in cui
-  il telefono non ha scritto nulla; mai per «Esito sconosciuto», che potrebbe
-  essere stato applicato e quindi creare un doppione.
-
-## Sincronizzazione immediata con Google (build 362)
-
-Todo non parla con le API di Google: legge e scrive il calendario di Android,
-che il servizio di sync dell'account sincronizza con Google con i propri
-tempi. Dalla build 362 l'app chiede ad Android una sincronizzazione manuale
-e urgente (`ContentResolver.requestSync` con `SYNC_EXTRAS_MANUAL` ed
-`SYNC_EXTRAS_EXPEDITED`), come il tasto Aggiorna di un'app calendario:
-
-- all'apertura e a ogni ritorno in primo piano;
-- con il trascinamento per aggiornare e dopo ogni modifica fatta nel
-  Calendario (ogni `_load` con `changed`).
-
-Dalla build 383 il trascinamento risponde in ogni vista: il
-`RefreshIndicator` del Calendario usa `agendaPullPredicate` (scorrimenti
-verticali a qualsiasi profondità, quindi la griglia oraria dentro le pagine
-laterali, solo quando è in cima) e la griglia a 2 o 4 settimane è avvolta in
-uno scorrimento verticale alto quanto la pagina (`_PullableHeight`). Il
-gesto unisce `_load` alla sincronizzazione generale della shell
-(`_pullToSyncAll`: attività, `AgendaPhoneSync.foreground` con i suoi limiti,
-messaggio finale); la vista giorno la esegue prima di rileggere il giorno.
-
-Dalla build 363 la richiesta non nomina un account:
-`ContentResolver.requestSync(null, CalendarContract.AUTHORITY, extras)`.
-Con `targetSdk` oltre 30 Android scarta in silenzio la richiesta per un
-singolo account se l'app non ha accesso a quell'account, e Todo legge solo
-il calendario: le richieste per account della build 362 non arrivavano mai
-(verifica ADB del 9 dicembre 2026, nessuna sync `USER` nella cronologia di
-`dumpsys content`). Senza account Android sincronizza tutti gli account del
-calendario (Google, Exchange, Outlook), quindi `AgendaCloudSync` accetta al
-massimo una richiesta ogni **2 minuti** per processo. Parte anche dopo che il
-telefono applica richieste del Web (`AgendaPhoneSync`, in primo piano e in
-background). Nessun permesso nuovo; un rifiuto non cambia nulla e resta
-valida la pianificazione di Android. La chiamata ritorna subito: il
-risultato arriva quando il sync adapter scrive nel provider, che aggiorna la
-revisione già osservata dall'Agenda e avvia il job «Calendario cambiato»
-per la copia Web. Sul Web la funzione non fa nulla.
-
-Diagnostica, senza contenuti: il provider `todo_sync_debug` riporta
-`agenda_cloud_sync_last_at`, `agenda_cloud_sync_last_result`,
-`agenda_cloud_sync_requested` e `agenda_cloud_sync_throttled`; l'arrivo
-reale si vede in `adb shell dumpsys content` (sync `USER` su
-`com.android.calendar`).
-
-## Copia Web solo se cambia e Web in tempo reale (build 363)
-
-- `AgendaMirror` calcola lo SHA-256 del contenuto della copia e lo salva in
-  `app_settings` (`agenda_mirror_fingerprint`, solo locale, mai
-  sincronizzato). Una copia identica all'ultima accettata, inviata da meno
-  di 6 ore, non parte: nessuna rete. Dopo aver applicato richieste del Web
-  la copia parte comunque (`force`), perché solo una copia più recente
-  chiude i segni «In attesa». Limite: «Copia dal telefono · ora» sul Web
-  indica l'ultimo invio, quindi può avere fino a 6 ore anche con contenuto
-  attuale.
-- Il Web apre un canale Realtime su `agenda_snapshots` e `agenda_requests`
-  dell'utente solo mentre il Calendario è visibile (`watchRemote`), e a ogni
-  evento rilegge la copia. Nessun polling. Serve la migrazione
-  `202612090001_agenda_realtime.sql`, che aggiunge le due tabelle alla
-  pubblicazione `supabase_realtime`; senza, non arriva nessun evento e il
-  Web resta come prima.
-
-## Aggiornamento in background (build 213)
-
-Per tenere aggiornato il Web senza aprire Todo, senza polling e senza timer
-nell'app, ci sono due job Android (`AgendaBackground`,
-`AgendaBackgroundJob`). L'app li programma solo dopo l'accesso alla
-sincronizzazione.
-
-1. **Calendario cambiato.** Usa un `JobInfo.TriggerContentUri` su
-   `CalendarContract.CONTENT_URI`:
-   - raggruppa le notifiche per 5 secondi, al massimo 2 minuti, e richiede
-     la rete (fino alla build 361: 1 minuto, al massimo 15). Le raffiche di
-     scritture del sync di Google costano solo la query dell'impronta;
-   - prima di avviare Dart calcola un'impronta SHA-256 delle occorrenze
-     nella finestra della copia, con una query sola;
-   - se l'impronta non è cambiata (contabilità di sync di Google o Outlook),
-     finisce lì.
-2. **Ogni ora circa** (persistente, flex 20 minuti, con rete). Applica le
-   modifiche in coda dal Web e, dalla 216, carica la copia se l'impronta è
-   cambiata. Ripristina anche il job 1 dopo un riavvio, quando Android
-   dimentica i trigger sul contenuto.
-3. **Nuovo tentativo** (dalla 216). Dopo un caricamento fallito con il
-   calendario cambiato, un job singolo con rete riprova dopo 2, 4, 8…
-   minuti, al massimo un'ora; il contatore si azzera al primo successo.
-   Nella prova reale della 215 un'eliminazione non era arrivata al Web
-   perché la rete del telefono cambiava durante il caricamento.
-
-**Dove gira Dart.** Se il motore dell'app è vivo, il lavoro passa da lì:
-una sola sessione Supabase e nessun doppio rinnovo del token. Altrimenti
-parte un motore headless (`agendaBackgroundMain`), che:
-
-- apre lo stesso database e la sessione salvata, senza deep link;
-- attende il recupero della sessione, perché `Supabase.initialize` non lo
-  attende;
-- se la sessione è scaduta la rinnova e, prima di chiudersi, salva la
-  sessione corrente;
-- fa un solo giro e viene distrutto, al più tardi dopo 90 secondi.
-
-**Sessione: regola di sicurezza (dalla 217).** Il motore headless usa
-`BackgroundSessionStorage`, che non cancella mai la sessione salvata.
-
-Il difetto nelle build 213–216: il motore partiva con
-`autoRefreshToken: false`. Con una sessione scaduta (app non aperta da più
-di un'ora), gotrue faceva il logout locale e supabase_flutter cancellava la
-sessione dal telefono, quindi l'utente doveva rifare il login. Segnalato
-dall'utente il 4 ottobre 2026; regressione in
-`test/background_session_test.dart`.
-
-Ora, se il rinnovo non riesce, il giro risponde `retry` e lascia la
-sessione all'app, l'unica che può uscire davvero dall'account. Dopo un
-nuovo login i job si riattivano a ogni apertura.
-
-**Esiti.** Dart risponde `done` (si memorizza l'impronta), `retry` oppure
-`stop` (nessun accesso o nessun permesso calendario): con `stop` i job
-vengono cancellati finché l'app non li riprogramma. Nessun contenuto entra
-nei log.
-
-## Sovrapposizioni (build 213)
-
-`agendaOverlaps` segnala gli eventi con orario che si sovrappongono a un
-altro evento con orario, di qualunque calendario. Non contano:
-
-- eventi di giornata intera e attività;
-- eventi consecutivi (uno finisce quando l'altro inizia);
-- lo stesso evento presente in due calendari, già unito.
-
-Nella vista giorno e nella vista settimana i blocchi in conflitto hanno il
-bordo rosso; la vista giorno aggiunge ⚠ all'orario. Il dettaglio
-dell'evento elenca «Si sovrappone a:» con orari e titoli.
-
-## Calendario e lista più vicini (build 211)
-
-- **Oggi** ha in cima una riga con gli impegni che restano della giornata:
-  fino a tre con orario, «+N» e quanti sono di giornata intera.
-  - Le attività segnate sono escluse, perché sono già nella lista.
-  - La riga si rilegge all'apertura, al ritorno in primo piano e a mezzanotte,
-    senza timer.
-  - Toccandola si apre la vista giorno, con dettaglio, creazione e modifica
-    come nell'Agenda (`AgendaService.agendaDays`).
-- Il dettaglio di un evento ha **Preparare (giorno prima)** e **Follow-up
-  (giorno dopo)**: un'attività «Preparare: <titolo>» o «Follow-up: <titolo>»,
-  con note «Collegata a: <titolo · giorno ora>».
-  - La data è il giorno lavorativo prima dell'inizio, o dopo la fine (per
-    gli eventi di giornata intera, l'ultimo giorno).
-  - L'attività è segnata «Mostra in agenda». Calcolo deterministico
-    (`linkedTaskFor`), senza AI.
-- **Calendario principale.** «Nuovi eventi in» cambia solo per scelta
-  esplicita. Fino alla 210 ogni creazione lo spostava sull'ultimo calendario
-  usato, quindi un evento ✨ portava anche il **+** su «✨ Assistente».
-  «Aggiungi a Google Calendar» dall'editor di un'attività usa lo stesso
-  calendario (`mainCalendarKey`) invece del primo primario Google in ordine
-  alfabetico. Nessun indirizzo è scritto nel codice: la scelta resta sul
-  telefono.
-- **Leggibilità.**
-  - Dalla build 375 il fuso si consulta toccando il mese.
-  - Il menu della vista mostra nome breve e freccia («4 sett. ▾»).
-  - Sabato e domenica hanno una tinta leggera nelle griglie.
-
-## Attività Todo nell'agenda (build 203)
-
-Nel menu ⋮ dell'editor di un'attività (solo Android) si attiva **Mostra in
-Agenda**. L'attività compare nel giorno della sua data come voce di giornata
-intera, dopo gli eventi, con una casella di spunta (barrata se completata).
-Toccandola si apre l'editor. Per un'attività di una serie ricorrente il flag
-vale per l'intera serie (`series:<id>`), così ogni occorrenza compare. Senza
-data l'attività non compare finché non ne riceve una.
-
-Dalla build 366 il flag è una **preferenza condivisa** (vedi
-`USER_PREFERENCES_SYNC.md`): `agenda_task_link:task:<id>` o
-`agenda_task_link:series:<id>` con valore `1`, rimozioni comprese, ultima
-modifica vincente. Si attiva dal telefono e dal Web (menu dell'editor,
-«Mostra nel Calendario»). Lo schema delle attività e Supabase non cambiano.
-Il vecchio elenco locale `app_settings.agenda_task_links` (build 199–365)
-viene diviso nelle nuove chiavi alla prima lettura e poi eliminato. La copia
-per il Web porta ancora `task_links` per le pagine Web più vecchie; il Web
-366 vi aggiunge i flag condivisi e toglie quelli rimossi da un dispositivo
-(`webTaskLinkKeys`). Viaggia ancora con i backup.
-
-## Ricorrenza nella creazione (build 203)
-
-Il modulo **Nuovo evento** ha **Ripeti**: non si ripete, ogni giorno, giorni
-feriali (lun–ven), ogni settimana nello stesso giorno, ogni mese nello stesso
-giorno, ogni anno nella stessa data. Si può aggiungere **Fino al**, con
-l'ultimo giorno incluso (UNTIL alla fine di quel giorno, in UTC). La regola
-passa al plugin come `RecurrenceRule` (`AgendaService.recurrenceRuleFor`).
-Modificando una serie esistente la regola resta quella attuale.
-
-## Ricerca unificata (build 203)
-
-La ricerca (lente) mostra, dopo le attività, una sezione
-**Eventi**: titoli che contengono il testo, almeno 2 caratteri, nei calendari
-mostrati nell'Agenda, con i filtri applicati. L'intervallo va da un anno
-indietro a due avanti. È una sola query nativa (`instances` con
-`titleQuery`), al massimo 200 righe. Dalla build 213 ignora maiuscole e
-accenti («attivita» trova «attività»): un `LIKE` largo, con `_` al posto
-delle lettere che possono essere accentate, restringe in SQLite; poi il
-titolo, normalizzato in NFD e senza segni diacritici, conferma in Java. poi
-si mostrano i 30 risultati più vicini, prima i prossimi e poi i passati più
-recenti. Toccando un risultato si apre lo stesso dettaglio dell'Agenda. Nulla
-viene salvato. I filtri della ricerca (Oggi, Senza data, …) riguardano solo
-le attività e nascondono la sezione Eventi.
-
-## Calendario, secondo giro (build 220)
-
-- **3 giorni** (`AgendaViewMode.threeDays`): `AgendaWeekView` con
-  `dayCount: 3`, da oggi, si scorre di 3 giorni in 3 giorni. Nei blocchi
-  larghi almeno 90 dp compare l'intervallo «9:00–10:00».
-- **Cascata** (`layoutDayTimeline`, `TimelineBlock.indent`,
-  `timelineSlot`):
-  - eventi che iniziano entro 30 minuti l'uno dall'altro si dividono la
-    larghezza;
-  - un evento che inizia più tardi e si sovrappone viene disegnato sopra,
-    con un rientro del 12% della corsia per livello (al massimo 4 livelli).
-- **Orari** (`compactTime`): sempre «H:mm».
-- **Barre di più giorni**: `AgendaChip(day:)` lascia aperti e squadrati i
-  lati che continuano; il titolo compare il primo giorno e il lunedì.
-- **Oggi** con il numero del giorno; icone distinte per le viste.
-- **Elenco**: dalla build 238 anche gli eventi già finiti restano a piena opacità.
-
-**Prove su emulatore.** `tools/emulator_agenda_seed.py` crea in un
-emulatore Android tre calendari locali e circa 80 eventi sintetici. Tra
-questi: sovrapposizioni, eventi di giornata intera e di più giorni, una
-serie settimanale e un evento in un altro fuso. Lo script si rifiuta di
-girare su un dispositivo che non è un emulatore.
-
-Sul Mac l'emulatore è l'AVD `todo_s21` (1080×2400, 420 dpi, come il
-Galaxy S21), con immagine `android-35;google_apis;arm64-v8a`. Va avviato
-con `-no-window`, il tema scuro si imposta con `cmd uimode night yes` e il
-fuso con `cmd alarm set-timezone Europe/London`. Così le prove
-dell'interfaccia non usano il telefono dell'utente né dati reali.
-
-## Calendario, terzo giro (build 221)
-
-- **Inviti senza risposta**: dalla build 223 `AgendaEntry.unanswered` vale
-  se almeno una copia è «invitato» e nessuna ha una risposta
-  (`AgendaSourceEvent.answered`: accettato, rifiutato o forse). Le copie
-  Exchange di Samsung Email riportano spesso «nessuno», che vale come
-  sconosciuto. Il filtro «Nascondi inviti senza risposta»
-  (`AgendaFilter.hidesEntry`) si applica dopo l'unione. I titoli
-  «Canceled:», «Cancelled:» e «Annullato:» (`isCanceledTitle`) sono
-  trattati come annullati. Nei blocchi c'è solo il bordo nel
-  colore del calendario, nel mese il titolo è in corsivo attenuato, e il
-  dettaglio lo segnala. La copia per il Web non porta questo dato.
-- **Colori personali**: `AgendaService.calendarColorsKey`
-  (`agenda_calendar_colors`, `{id: "#RRGGBB"}`, locale).
-  `calendars()` li applica sopra quelli del provider, quindi valgono in
-  ogni vista e nella copia per il Web. Si scelgono dal pallino nel pannello
-  Calendari, con la tavolozza di Google Calendar o «Colore originale».
-- **Ore compattate** (`TimelineScale`):
-  - in pieno le ore 7–21, allargate a ogni evento della pagina;
-  - le altre ore sono alte 14 dp, con fascia tenue ed etichetta solo
-    all'inizio;
-  - tocchi e trascinamenti usano `minuteAt`;
-  - la settimana usa una scala unica per le colonne.
-- **Oggi** (`relativeStartLabel`): «ora» per l'evento in corso, «tra
-  N min» per il primo che inizia entro un'ora. Il pulsante riunione
-  nella barra è stato rimosso nella build 276; resta nel Calendario. Un solo timer, solo in quel caso, fino al minuto successivo, e
-  mai in background.
-- **Vista giorno**: frecce per il giorno prima e dopo.
-- **Pressione lunga** (`AgendaEventFlows.quickActions`): menu breve.
-  Modifica ed Elimina compaiono solo per gli eventi modificabili.
-- **Creare trascinando** (`dragSpan`, `AgendaCreateAt`): pressione lunga
-  su uno spazio libero, trascinamento a quarti d'ora in entrambe le
-  direzioni (almeno 15 minuti), poi il modulo con `initialEnd`.
-
-`tools/emulator_agenda_seed.py` ora:
-- si può rilanciare: sostituisce gli eventi dei calendari demo;
-- aggiunge un invito senza risposta e una riunione Teams tra 20 minuti;
-- protegge i `:` nei valori del comando `content`.
-
-## Fonti dei calendari di lavoro (5 ottobre 2026)
-
-Diagnosi via ADB sul Galaxy: in Agenda mancavano eventi KCL che Teams
-mostrava.
-
-Outlook per Android, che copiava `k2473476@kcl.ac.uk` nel calendario di
-sistema:
-- da agosto non inseriva più eventi singoli nuovi;
-- scriveva come annullate (`eventStatus=2`) alcune occorrenze valide.
-
-Disattivando e riattivando «Sincronizza calendari» il calendario è stato
-ricreato, ma solo dopo diverso tempo.
-
-Soluzione stabile: lo stesso account in **Samsung Email** (Office365,
-accesso tramite il broker Microsoft del telefono), con solo il calendario
-attivo. Samsung Email scrive nel provider di sistema via Exchange
-ActiveSync (`com.samsung.android.exchange`). Le due copie, Exchange e
-Outlook, sono unite dall'Agenda e restano due fonti indipendenti.
-
-Altri account:
-- SLaM rifiuta Samsung Email: l'accesso condizionale ammette solo app
-  approvate. Resta il libero/occupato pubblicato e abbonato in Google
-  (calendario «SLAM»);
-- KCL non permette di pubblicare il calendario in ICS.
-
-## Elenco e riga di Oggi (build 224)
-
-- **Elenco**: `CustomScrollView` con un `SliverMainAxisGroup` per giorno.
-  L'intestazione del giorno (`_DayHeaderDelegate`, 38 dp, figlio
-  `SizedBox.expand` per evitare l'errore di geometria di
-  `SliverMainAxisGroup`) resta fissa finché scorrono i suoi eventi. Oggi
-  riporta l'elenco in cima.
-- **Riga di Oggi**: `TodayAgendaStrip.colorOf` disegna un pallino nel colore
-  del calendario davanti a ogni impegno; i colori vengono da
-  `AgendaService.lastCalendars`, quindi anche quelli scelti dall'utente.
-
-## Festività (build 225)
-
-`AgendaFilter.hideHolidays` (salvato come `hide_holidays`; assente vale
-`true`) fa nascondere a `hiddenAgendaCalendars` ogni calendario per cui
-`isHolidayCalendar` riconosce il nome: holiday, festività, Feiertag,
-férié e i calendari coreani di Samsung. Vale in tutte le viste, nella
-ricerca, e nella copia per il Web. Nel pannello
-Calendari quei calendari appaiono spenti, con «Festività: nascosto»,
-finché l'opzione è attiva. «Compleanni» non è una festività.
-
-## Mostrati solo se accettati (build 274)
-
-Su richiesta dell'utente alcuni inviti compaiono solo dopo averli accettati:
-oggi «Peer Review & Safeguarding concerns». La regola è in un punto solo,
-`agendaTitlesShownOnceAccepted` / `hiddenUntilAccepted` in
-`lib/domain/agenda.dart`, applicata in `mergeAgendaEntries` dopo l'unione
-dei duplicati: basta una copia accettata (tipicamente quella Google, mentre
-Exchange spesso non conosce la risposta). Il canale Android invia
-`accepted` (`SELF_ATTENDEE_STATUS` = accettato); in attesa, forse,
-rifiutato o sconosciuto valgono come non accettato. Titolo confrontato senza
-maiuscole e con gli spazi compressi; per aggiungere titoli basta estendere
-l'insieme. Il Web non ha la risposta nella copia Supabase e non ne ha
-bisogno: il telefono la pubblica già filtrata, quindi le sue righe contano
-come accettate. Nessun evento viene modificato sul calendario.
-
-## Solo in Todo (build 226)
-
-Richiesta dell'utente (5 ottobre 2026): cancellare, creare o modificare
-eventi nell'Agenda senza alterare i calendari di origine. Le azioni sui
-calendari di origine restano, con nomi espliciti («Modifica nel
-calendario», «Elimina dal calendario»), solo dove erano già permesse.
-
-- **Nascondi in Todo** (`AgendaService.hideEvent`). Salva in
-  `agenda_filter.hidden_events` una voce `{key, title, start, all_day}`:
-  - `key` è `agendaEventKey` dell'occorrenza unita (titolo, inizio, fine,
-    giornata intera), quindi nasconde tutte le copie della stessa riunione
-    nei vari account;
-  - per un evento ricorrente si può scegliere «Tutta la serie»: la chiave
-    diventa `agendaTitleKey` e nasconde ogni evento con quel titolo
-    (maiuscole e accenti ignorati);
-  - se l'organizzatore sposta o rinomina l'evento, la chiave cambia e
-    l'evento ricompare: meglio vedere uno spostamento che perderlo;
-  - le occorrenze finite da oltre 400 giorni escono dalla lista al
-    salvataggio successivo, le serie restano;
-  - si applica dopo l'unione (`AgendaFilter.hidesEntry`), in ogni vista,
-    nella ricerca, e nella copia per il Web. Sul Web la scelta resta
-    nel browser e non arriva al telefono.
-  - Calendari › «Nascosti in Todo (N)» elenca le voci con «Ripristina».
-- **Calendario di Todo** (`AgendaService.localCalendar`). Un calendario
-  `ACCOUNT_TYPE_LOCAL` con account `Todo`, nome «Todo (solo telefono)»,
-  creato con `createCalendar` del plugin solo al primo salvataggio di un
-  evento in esso. Android non sincronizza gli account `LOCAL`: gli eventi
-  restano sul telefono (e nella copia per il Web). Compare anche nelle app
-  calendario del telefono. Dalla 227 è nel backup su Supabase (sotto).
-  - `AgendaCalendar.localOnly`; nella copia per il Web `local: true`, così
-    il Web può creare e modificare eventi lì tramite la coda.
-  - I suoi eventi non si uniscono mai con quelli degli altri calendari
-    (`agendaEventKey(localOnly: true)`) e una serie nascosta per titolo non
-    li nasconde: la copia modificata ha spesso lo stesso titolo
-    dell'originale.
-- **Modifica solo in Todo** (`AgendaEventFlows.editInTodo`, solo telefono).
-  Legge l'occorrenza completa (`draftFor`), apre il modulo precompilato
-  sul calendario di Todo, salva la copia senza ripetizione e poi nasconde
-  l'originale. Il link della riunione finisce nelle note se l'originale lo
-  teneva solo nel campo URL. Sul Web non è offerta: nasconderebbe
-  l'originale solo nel browser.
-- Prova sull'emulatore (`todo_s21`, calendari demo): copia modificata al
-  posto dell'originale, originale ancora presente nel provider, nascondi
-  dal menu della pressione lunga, ripristino dal pannello.
-- Test: `test/agenda_hidden_test.dart`.
-
-## Backup su Supabase (build 227)
-
-Richiesta dell'utente (5 ottobre 2026): non perdere i dati dell'Agenda se
-perde il telefono. I calendari degli account (Google, KCL, SLaM) stanno già
-sui loro server. Resta solo ciò che esiste in Todo; l'utente ha scelto
-Supabase e di includere le note.
-
-**Contenuto** (`buildAgendaBackup`, una riga per utente in
-`agenda_backups.payload`):
-
-- gli eventi del calendario «Todo (solo telefono)», letti per intero dalla
-  tabella `Events` (`AgendaLocalEvents.read`): titolo, inizio e fine o
-  durata, giornata intera, fusi, luogo, **note**, regole di ripetizione
-  (`RRULE`, `RDATE`, `EXRULE`, `EXDATE`) e occorrenze modificate
-  (`ORIGINAL_ID`, `ORIGINAL_INSTANCE_TIME`);
-- le scelte: filtro con gli eventi nascosti, calendari mostrati, colori,
-  «Nuovi eventi in», vista e flag «Mostra in agenda».
-
-Gli ID dei calendari valgono solo su un telefono: il backup li sostituisce
-con «account␟nome» (`agendaCalendarKey`).
-
-**Calendari non ancora presenti (build 228).** Fino alla 227 la scelta o il
-colore di un calendario che il telefono nuovo non aveva ancora (per esempio
-KCL prima di riconfigurare Samsung Email) andava perso: il backup salvato
-dopo il ripristino non lo conteneva più. Ora `UnmatchedAgendaSettings`:
-
-- tiene da parte, in `app_settings.agenda_backup_unmatched`, visibilità,
-  colori, «Nuovi eventi in» dei calendari assenti;
-- li rimette nel backup a ogni salvataggio (`buildAgendaBackup(unmatched:)`);
-- li applica non appena il calendario compare (`applySetAside`, a ogni
-  costruzione del backup) e li toglie dalla lista;
-- per «Nuovi eventi in» ricorda la scelta del telefono al momento del
-  ripristino: se l'utente ne sceglie un'altra, vince la sua.
-
-Regressione in `test/agenda_backup_test.dart`.
-
-**Quando** (`AgendaBackup.save`, chiamato da `AgendaPhoneSync`):
-
-- dopo ogni modifica nell'Agenda, all'avvio, al ritorno in primo piano e in
-  ogni giro del lavoro in background;
-- il telefono calcola l'hash SHA-256 del JSON canonico (chiavi ordinate):
-  se è uguale all'ultimo salvato (`app_settings.agenda_backup_base`) non
-  usa la rete;
-- un errore non fa ripetere il job in background: riprova al giro dopo.
-
-**Protezione da sovrascritture** (`save_agenda_backup_v1(backup, hash,
-base_hash)`, migrazione `202610050002_agenda_backup.sql`):
-
-- il server sostituisce il backup solo se è ancora quello che il telefono
-  ha salvato o ripristinato per ultimo (`base_hash`);
-- altrimenti risponde `conflict` e non scrive: un telefono nuovo e vuoto
-  non può cancellare il backup buono, né un telefono vecchio ritrovato
-  quello scritto dopo;
-- RLS «select own», scritture solo tramite la RPC, al massimo 4 MB.
-  Verificata con PGlite (`tools/sql-tests/agenda_backup.mjs`).
-
-**Ripristino** (`AgendaBackup.restore`):
-
-- con un conflitto l'Agenda mostra una nuvola nell'intestazione; la stessa
-  scheda si apre da Impostazioni → Backup → Backup del Calendario, con data, numero di eventi
-  Todo e di nascosti;
-- **Ripristina** crea il calendario di Todo se manca e inserisce solo gli
-  eventi assenti (`AgendaLocalEvents.restore`; firma titolo, inizio,
-  ripetizione, istante originale): ripeterlo non crea doppioni. Prima le
-  serie, poi le occorrenze modificate (`CONTENT_EXCEPTION_URI`);
-- le scelte sostituiscono quelle del telefono per i calendari presenti; i
-  flag «Mostra in agenda» si sommano;
-- poi il telefono salva il nuovo stato come backup.
-- **Usa questo telefono**, con conferma, sostituisce il backup
-  dell'account con quello del telefono.
-
-Nulla di tutto questo entra nei log.
-
-Migrazione applicata il 5 ottobre 2026 (SHA-256 `3334fe02…6ee1b`). Sul
-Galaxy 2227 il primo backup è stato salvato e un «Ripristina» con lo stesso
-contenuto non ha aggiunto nulla. Resta da provare un ripristino di eventi
-reali su un telefono vuoto.
-
-## Avviso di nuove visite urgenti (248)
-
-Solo su Android, avvio e ritorno dal background controllano gli eventi dal
-provider locale nei prossimi 90 giorni civili. Non viene forzata la rete: una
-visita deve essere già arrivata al calendario di sistema. Nessun polling,
-nuovo job o servizio; controlli contemporanei sono accorpati. Filtri e unione
-dei duplicati sono quelli del Calendario. Gli eventi terminati o annullati
-sono esclusi; anche una visita tutto il giorno è ammessa se non terminata.
-
-Il titolo deve contenere una parola intera `urgente`, `urgenti` o `urgent`
-insieme a visita/visite, consulto/consultazione, consultation, appointment,
-assessment o follow-up. `non urgente`, `non-urgent`, `not urgent` e `no urgent`
-escludono l'avviso. Nessuna inferenza da nomi, descrizioni, calendario di
-appartenenza o priorità Todo. Le forme sono state verificate sui titoli con
-lettura autorizzata e output limitato alle sole etichette, senza conservare
-contenuti personali.
-
-Al primo controllo vengono segnalate anche le visite urgenti già presenti e
-ancora future/in corso. In seguito si avvisano soltanto occorrenze non ancora
-segnalate; un evento spostato a un altro orario è una nuova occorrenza. La
-memoria locale contiene soltanto hash di identità/inizio e scadenze, cancellate
-quando l'evento è terminato. Cambiare solo il titolo, nascondere/mostrare un
-evento o riaprire l'app non azzera tale memoria. Il canale nativo serializza
-lettura, notifica e salvataggio; se le notifiche sono bloccate non consuma le
-occorrenze. Un errore tra invio e salvataggio può ritentare lo stesso riepilogo,
-che usa sempre lo stesso identificatore Android.
-
-Il canale Android **Nuove visite urgenti** è indipendente dall'interruttore
-«Avvisa 30 minuti prima»: si può disattivare dalle impostazioni notifiche di
-Android. Alta importanza, icona triangolare, accento rosso, «URGENTE» all’inizio
-del titolo (249: leggibile anche nel banner compatto Samsung) e
-riepilogo senza nomi o dettagli clinici; tap apre Calendario. Banner, suono e
-aspetto effettivo dipendono dalle impostazioni Android/Samsung, compreso Non
-disturbare. Nessun full-screen intent o superamento delle preferenze Android.
-
-Verifiche: `test/agenda_urgent_visits_test.dart` e harness isolato
-`integration_test/agenda_urgent_visit_smoke.dart` (soli dati sintetici, nessuna
-lettura/scrittura del calendario). Esecuzione sul dispositivo autorizzato:
-`python3 tools/urgent_visit_smoke.py --serial SERIAL`; richiede SDK Flutter,
-firma locale e ADB connesso. Installa solo Todo Validation e lascia una
-notifica sintetica per ispezione; output atteso `Urgent visit native smoke:
-PASS`. In caso di FAIL controllare i permessi notifiche di Todo Validation
-e ripetere; non cancellare i dati di Todo Test.
-
-## Barra Calendario in Oggi (build 276)
-
-`TodayAgendaStrip` dedica una riga a ciascuno dei primi tre appuntamenti,
-con orari allineati, titoli fino a due righe e pallini dei calendari.
-Padding verticale di 14 dp e altezza minima di 64 dp danno più respiro.
-Il riepilogo degli altri impegni e di quelli di giornata intera è separato.
-Resta il conto alla rovescia; il pulsante Teams/Zoom/Meet è rimosso soltanto
-da questa barra. Tutta la superficie apre il giorno del Calendario, dove
-restano i collegamenti alle riunioni. Nessuna modifica ai dati degli eventi.
-
-## Eventi evidenziati (build 353)
-
-«Evidenzia» nel menu «Altro» della scheda evento aggiunge una stella ★ davanti
-al titolo dell'occorrenza (`AgendaMarks.displayTitle`) nelle griglie, nella
-vista giorno e settimana, nella scheda e nella barra di Oggi. È solo
-presentazione: titolo e calendario dell'evento non cambiano. Chiave per
-occorrenza (titolo, inizio, fine), sincronizzata con le preferenze condivise
-([USER_PREFERENCES_SYNC](USER_PREFERENCES_SYNC.md)). Primo uso: i quattro
-incontri «Case based discussions» del 2027 in cui l'utente presenta o
-presiede (5 gennaio, 6 aprile, 4 maggio, 2 novembre). Test:
-`test/agenda_marks_test.dart`.
-
-## Barra Calendario nascosta a fine giornata (build 349)
-
-Quando non restano appuntamenti a orario né eventi di giornata intera, la
-barra non occupa più la riga «Nessun altro impegno oggi»: scompare e le
-attività salgono. Con soli eventi di giornata intera resta la riga
-«N tutto il giorno · nessun altro impegno». Il giorno resta raggiungibile
-dalla scheda Calendario.
-
-## Barra Calendario compatta (build 315)
-
-La barra occupava troppo spazio in cima a Oggi. Ora mostra al massimo due
-appuntamenti (`TodayAgendaStrip.maxRows`), una riga ciascuno con titolo
-troncato, senza icona iniziale; padding verticale 6 dp, altezza minima
-36 dp. Gli altri impegni diventano «+N» a destra e quelli di giornata intera
-un'icona calendario con il numero (etichetta accessibile «N tutto il
-giorno»). Il conto alla rovescia è abbreviato da `compactRelativeLabel`
-(«tra 25m», «tra 1h», «ora»). Senza appuntamenti a orario resta una sola
-riga di testo per esteso. A scala testo 1,5 la barra resta sotto 90 dp
-(test). Comportamento al tocco, ricarica e timer invariati.
-
-## Luogo su Google Maps (build 277)
-
-`agendaMapsUri` (dominio, puro) trasforma il luogo di un evento in una
-ricerca `https://www.google.com/maps/search/?api=1&query=…`, con spazi e a
-capo compattati. Restituisce null per testo vuoto, link (`http`, `www.`) e
-luoghi che sono solo riunioni online (Teams, Zoom, Meet). Nel dettaglio
-dell'evento la riga del luogo diventa toccabile (`agenda-sheet-location`) e
-la pressione lunga aggiunge «Apri in Google Maps». L'apertura usa
-`LaunchMode.externalApplication`: su Android l'app Maps intercetta il link,
-sul Web si apre il sito. L'indirizzo lascia il dispositivo solo al tocco
-esplicito; nessun dato evento cambia. Test: `test/agenda_maps_link_test.dart`.
+  esclusa); prima la giornata intera, poi per inizio, fine, titolo, id.
+
+## Viste
+
+Offerte: **4 settimane** (predefinita), **2 settimane**, **Settimana**,
+**3 giorni** e **Giorno**. La scelta è in `app_settings.agenda_view_mode_v4`;
+una vista non più offerta (3 settimane, Mese, Elenco) diventa 4 settimane una
+volta sola. Il cambio vista conserva la data selezionata.
+
+- **2 e 4 settimane** (`AgendaWeeksView`): dal lunedì, righe che si dividono
+  l'altezza, ogni giorno mostra le voci che ci stanno e poi «+N». Giornata
+  intera con sfondo del calendario; con orario: ora compatta («9», «16:30»)
+  e titolo sotto. Sabato e domenica con tinta leggera; si scorre di lato.
+- **Settimana e 3 giorni** (`AgendaWeekView`): colonne con ore in scala,
+  giornata intera e attività in una fascia in alto (due righe, poi «+N»).
+  Aspetto bloccato dalle immagini di `test/agenda_week_golden_test.dart`
+  (verificate sul Mac, saltate nella CI Linux). Orario e titolo dei blocchi
+  li disegna `agenda_event_label.dart`, che riusa i paragrafi impaginati; a
+  pagina ferma la settimana prima e dopo vengono preparate un giorno per
+  passo dai dati già in memoria.
+- **Giorno** (`AgendaDayPage`): 24 ore in scala, si apre poco prima del
+  primo impegno, frecce e scorrimento per il giorno vicino.
+- **Griglia oraria** (`layoutDayTimeline`, `TimelineScale`, puri): ore 7–21
+  piene e allargate a ogni evento della pagina, le altre compresse a 14 dp;
+  eventi che iniziano entro 30 minuti si dividono la larghezza, quelli più
+  tardi vanno sopra con un rientro (al massimo 4 livelli); durata minima
+  visibile 20 minuti. Linea dell'ora corrente ridisegnata ogni minuto da
+  `AgendaNowTick`, solo in primo piano.
+- **Sovrapposizioni** (`agendaOverlaps`): bordo rosso nei blocchi a orario
+  che si sovrappongono (non contano giornata intera, attività, eventi
+  consecutivi e copie dello stesso evento); il dettaglio le elenca.
+- **Visite raggruppate**: tre o più visite consecutive (pause fino a
+  15 minuti) degli stessi calendari diventano un blocco con il numero; il
+  tocco apre gli originali. Solo presentazione.
+- **Barre di più giorni** (`AgendaChip(day:)`): lati aperti dove continuano,
+  titolo il primo giorno e il lunedì.
+- **Colori**: palette dedicata (`AgendaPalette`), colore degli eventi miscelato
+  alla superficie, testo scelto per contrasto almeno 4,5:1; colori personali
+  dei calendari in `agenda_calendar_colors`.
+
+**Barra in alto**: vista, mese toccabile (salto alla data, pressione lunga per
+periodo, fuso e copia), frecce mensili, nuovo evento, ingranaggio e «Altro»
+(ricerca, calendari e filtri). Il secondo tocco sulla scheda Calendario torna
+a oggi. **Trascinare in basso** in ogni vista (`agendaPullPredicate`, griglia a
+settimane avvolta in `_PullableHeight`) rilegge il Calendario e avvia la
+sincronizzazione generale dell'app.
+
+**Oggi** ha in cima `TodayAgendaStrip`: al massimo due appuntamenti che
+restano, «+N», icona con il numero di eventi di giornata intera, conto alla
+rovescia breve («tra 25m»). Sparisce quando non resta nulla; il tocco apre la
+giornata.
+
+## Calendari e filtri
+
+- Tutti i calendari, ordinati per account e nome. Una scelta esplicita
+  prevale (`agenda_calendar_choices`, `{id: mostrato}`, solo locale);
+  altrimenti vale la visibilità del telefono.
+- **Duplicati**: stesso titolo (maiuscole e spazi ignorati), inizio, fine e
+  giornata intera appaiono una volta, colore del primo calendario, elenco
+  delle provenienze nel dettaglio. Gli eventi del calendario «Todo» non si
+  uniscono mai.
+- **Esclusi**: occorrenze annullate e titoli «Canceled/Cancelled/Annullato:»;
+  festività (`hideHolidays`, predefinito); «Nascondi inviti senza risposta»
+  (nessuna copia con risposta); «Nascondi eventi che contengono…» (per
+  esempio «Tentative»); titoli in `agendaTitlesShownOnceAccepted` finché una
+  copia non è accettata. Filtri in `agenda_filter`, applicati dopo l'unione.
+- **Nascondi in Todo**: per occorrenza (`agendaEventKey`) o per serie
+  (`agendaTitleKey`), con «Annulla» e «Ripristina» da Calendari. Se
+  l'organizzatore sposta o rinomina l'evento, ricompare.
+- **Evidenzia**: stella davanti al titolo (`AgendaMarks`), preferenza
+  condivisa, solo presentazione.
+
+## Eventi
+
+- **Dettaglio**: orario, fuso, luogo (toccabile, apre Google Maps con
+  `agendaMapsUri`; mai per link o riunioni), calendari, «Partecipa» per il
+  primo link Teams, Zoom o Meet (anche Meet senza `https://`), Modifica,
+  Elimina; nel menu Altro: Modifica solo in Todo, Nascondi, Evidenzia, crea
+  attività «Preparare» (giorno lavorativo prima) o «Follow-up» (dopo), Apri
+  nel calendario. La pressione lunga apre un menu breve.
+- **Nuovo evento**: dal +, toccando uno spazio libero o tenendo premuto e
+  trascinando a quarti d'ora. Titolo, giornata intera, giorno e ore in
+  vista; calendario, ripetizione (giorno, feriali, settimana, mese, anno,
+  «Fino al»), fuso, luogo e note sotto «Altre opzioni». Proposti solo i
+  calendari scrivibili; preselezionato «Nuovi eventi in», che cambia solo
+  per scelta esplicita. Bozze locali in `editor_draft:agenda:*` (Riprendi o
+  Scarta). L'editor aspetta la conferma della scrittura.
+- **Ricorrenti**: «Solo questa» (id d'istanza) o «Tutta la serie»
+  (`updateRecurring`/`deleteRecurring`). Un'occorrenza già modificata
+  (`ORIGINAL_ID`) si risolve con `seriesOccurrence`; eliminarla la marca
+  annullata invece di cancellarla.
+- **Calendario «Todo (solo telefono)»**: calendario locale creato al primo
+  uso, non sincronizzato da Android. «Modifica solo in Todo» vi salva una
+  copia (`todo-copy:*`, idempotente) e nasconde l'originale.
+- **Attività nel Calendario**: «Mostra nel Calendario» nell'editor di
+  un'attività (preferenza condivisa `agenda_task_link:task|series:<id>`):
+  compare come voce di giornata intera con casella di spunta.
+- **Ricerca**: dopo le attività, sezione Eventi con una query nativa
+  (`titleQuery`, da un anno indietro a due avanti, maiuscole e accenti
+  ignorati), 30 risultati più vicini.
+
+## Sincronizzazione con Google
+
+Todo scrive nel calendario di Android; il sync adapter dell'account porta le
+modifiche ai server. Per non aspettare, l'app chiede ad Android una sync
+manuale urgente senza nominare l'account
+(`ContentResolver.requestSync(null, CalendarContract.AUTHORITY, …)`), al
+massimo ogni 2 minuti (`AgendaCloudSync`): all'apertura, al ritorno in primo
+piano, al trascinamento, dopo una modifica e dopo le richieste del Web.
+Diagnostica nel provider ADB `todo_sync_debug` (`agenda_cloud_sync_*`).
+
+## Copia sul Web
+
+Il browser non vede i calendari del telefono: il telefono carica su Supabase
+una **copia** di ciò che mostra (`buildAgendaMirror`, `AgendaMirror`) e il Web
+la legge (`WebAgendaService`). L'utente ha accettato titoli e luoghi su
+Supabase; note e descrizioni non vengono mai inviate.
+
+- **Contenuto**: calendari mostrati (nome, colore, scrivibile, principale,
+  locale), eventi da 30 giorni indietro a 90 avanti con titolo, luogo, orari
+  UTC (date civili per la giornata intera), link riunione e fuso; eventi
+  nascosti e filtrati restano e il Web li toglie con le preferenze condivise.
+- **Invio**: all'avvio e al ritorno in primo piano (al massimo ogni
+  10 minuti), dopo ogni modifica e dai job in background. Solo se cambia
+  (impronta SHA-256 in `agenda_mirror_fingerprint`, al più ogni 6 ore anche
+  se uguale). Per differenze (`apply_agenda_snapshot_delta_v1`) quando il
+  server ha ancora l'ultima copia di questo telefono, altrimenti sostituzione
+  atomica (`replace_agenda_snapshot_v1`, massimo 5.000 eventi).
+- **Web**: legge `agenda_events` nel fuso del browser e tiene in memoria fino
+  a 8 intervalli finché `events_digest` non cambia. Realtime su
+  `agenda_snapshots` e `agenda_requests` solo mentre il Calendario è
+  visibile. L'intestazione dice l'ora della copia e le modifiche in attesa.
+- **Modifiche dal Web**: il Web mette `create`, `update` o `delete` in
+  `agenda_requests` (RLS, al massimo 100 aperte, payload fino a 8 KB); il
+  telefono le prende una sola volta (`claim_agenda_requests_v1`), le applica
+  con le regole dell'Agenda e chiude con `complete_agenda_request_v1` (`done`
+  o `failed` con motivo). Una richiesta rimasta a metà diventa dopo
+  30 minuti «Esito sconosciuto» e non viene ripetuta. Il Web mostra l'effetto
+  previsto «In attesa ·»; i rifiuti con motivo offrono «Riprova».
+
+## Lavoro in background (Android)
+
+Senza polling né timer nell'app, dopo l'accesso alla sincronizzazione:
+
+1. **Calendario cambiato**: `JobInfo.TriggerContentUri` sul provider,
+   raggruppato 5 s (massimo 2 minuti), con rete. Prima di avviare Dart
+   calcola l'impronta delle occorrenze nella finestra; se non cambia finisce.
+2. **Ogni ora circa**: applica le richieste del Web, carica la copia se
+   cambiata, ripristina il job 1 dopo un riavvio.
+3. **Nuovo tentativo** dopo un invio fallito: 2, 4, 8… minuti, massimo un'ora.
+
+Se il motore dell'app è vivo il lavoro passa da lì; altrimenti un motore
+headless (`agendaBackgroundMain`) fa un solo giro entro 90 secondi.
+`BackgroundSessionStorage` non cancella mai la sessione salvata: se il
+rinnovo fallisce il giro risponde `retry` e l'uscita dall'account resta
+all'app. Esiti `done`, `retry` o `stop` (job cancellati fino alla
+riprogrammazione). Nessun contenuto nei log.
+
+## Backup del Calendario
+
+`buildAgendaBackup` salva in `agenda_backups` (una riga per utente) gli eventi
+completi del calendario «Todo», note e ricorrenze comprese, e le scelte
+(filtri, nascosti, calendari mostrati, colori, «Nuovi eventi in», vista,
+flag attività). Gli id dei calendari diventano «account␟nome»; le scelte di
+calendari non ancora presenti restano da parte (`agenda_backup_unmatched`) e
+si applicano quando compaiono. Invio solo se l'hash cambia, con
+`save_agenda_backup_v1(…, base_hash)`: il server rifiuta (`conflict`) di
+sovrascrivere un backup che il telefono non conosce. **Ripristina** (da
+Impostazioni → Avanzate → Backup del Calendario o dalla nuvola nella barra)
+inserisce solo gli eventi assenti, prima le serie e poi le eccezioni;
+**Usa questo telefono** sostituisce il backup del server.
+
+## Avvisi
+
+- **Promemoria** a 30 minuti per gli eventi con orario visibili:
+  [PROMEMORIA_CALENDARIO](PROMEMORIA_CALENDARIO.md).
+- **Nuove visite urgenti**: all'avvio e al ritorno in primo piano, eventi
+  dei prossimi 90 giorni con «urgente/urgenti/urgent» come parola intera e
+  una parola di visita (visita, consulto, consultation, appointment,
+  assessment, follow-up), escluse le forme negative. Ogni occorrenza si
+  segnala una volta (memoria di soli hash); canale Android dedicato, testo
+  senza dettagli clinici.
+- **Collegamento Home** (Impostazioni → Avanzate → Aggiungi alla schermata
+  Home): `ShortcutManager.requestPinShortcut`, apre il Calendario.
+
+## Stima lavoro privato
+
+Solo Android, Impostazioni → Lavoro, importi visibili solo al tocco.
+`PrivateEarningsService` legge su richiesta gli eventi del mese (corrente o
+uno dei tre precedenti) dei calendari OPUK, Semble, heydoc e Online
+Psychiatry, anche se nascosti, e mostra **maturato** (appuntamenti terminati)
+e **previsto** (maturato più programmato). Con chiave e cognome Semble le
+visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`), con
+DNA e cancellate a parte. Tariffario OPUK di settembre 2026 in
+`lib/domain/private_earnings.dart`: riconoscimento da etichette e durata,
+tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
+Importi lordi stimati, mai salvati.
 
 ## Codice e test
 
-- `lib/domain/agenda.dart`: unione, duplicati, link e giorni, puro.
-- `lib/services/agenda_service.dart`: permessi, provider, calendari nascosti.
-- `lib/ui/views/agenda_view.dart`: vista, Elenco, selettore calendari, etichette.
-- `lib/ui/views/agenda_chip.dart`: voce di cella e iniziali dei giorni comuni alle griglie (la vista Mese è stata eliminata nella build 306).
-- `lib/ui/views/agenda_day_view.dart`: vista giorno in scala.
-- `lib/ui/views/agenda_weeks_view.dart`: vista a 2 settimane.
-- `lib/ui/views/agenda_week_view.dart`: vista settimana a colonne;
-  `agenda_event_label.dart` disegna orario e titolo dei blocchi.
-- `lib/ui/views/agenda_event_flows.dart`: dettaglio, creazione, modifica ed
-  eliminazione condivisi da viste e ricerca.
-- `lib/services/agenda_tasks.dart`: flag condivisi «Mostra in agenda».
-- `lib/ui/views/agenda_event_sheet.dart` e `agenda_event_editor.dart`:
-  dettaglio, creazione, modifica ed eliminazione.
-- `android/app/.../AgendaChannel.java`: query nativa e riduzione ai link.
-- `lib/domain/agenda_request.dart`, `lib/services/agenda_requests.dart`,
-  `agenda_phone_sync.dart` e `lib/background/agenda_background.dart`: coda
-  dal Web, telefono e job in background.
-- `android/app/.../AgendaBackground.java` e `AgendaBackgroundJob.java`: job,
-  impronta e motore headless.
-- `lib/domain/text_fold.dart`: ricerca senza accenti (attività, Agenda, Web).
-- `tools/emulator_agenda_seed.py`: calendari sintetici per l'emulatore.
-- `lib/services/agenda_backup.dart`, `lib/ui/views/agenda_backup_sheet.dart`
-  e `android/app/.../AgendaLocalEvents.java`: backup e ripristino.
-- `test/agenda_test.dart`, `agenda_hidden_test.dart`, `agenda_backup_test.dart`,
-  `agenda_requests_test.dart`,
-  `agenda_overlap_test.dart`, `search_fold_test.dart`,
-  `AgendaChannelTest.java`, `AgendaBackgroundTest.java`,
-  `AgendaLocalEventsTest.java`, `tools/sql-tests/agenda_requests.mjs` e
-  `agenda_backup.mjs`: regressioni.
+- Dominio puro: `lib/domain/agenda.dart` (unione, filtri, giorni, link),
+  `agenda_links.dart`, `agenda_request.dart`, `private_earnings.dart`.
+- Servizi: `agenda_service.dart` (provider, calendari, scelte),
+  `agenda_web_service.dart`, `agenda_mirror.dart`, `agenda_phone_sync.dart`,
+  `agenda_requests.dart`, `agenda_backup.dart`, `agenda_tasks.dart`,
+  `agenda_marks.dart`, `agenda_reminders.dart`, `agenda_urgent_visits.dart`,
+  `lib/background/agenda_background.dart`.
+- Interfaccia in `lib/ui/views/agenda_*`: `agenda_view.dart` (barra e
+  pagine), `agenda_weeks_view.dart`, `agenda_week_view.dart`,
+  `agenda_day_view.dart`, `agenda_event_flows.dart`, `agenda_event_sheet.dart`,
+  `agenda_event_editor.dart`, `today_agenda_strip.dart`.
+- Android: `AgendaChannel.java`, `AgendaBackground.java`,
+  `AgendaBackgroundJob.java`, `AgendaLocalEvents.java`.
+- Test: `test/agenda_*_test.dart`, `AgendaChannelTest.java`,
+  `AgendaBackgroundTest.java`, `AgendaLocalEventsTest.java`,
+  `tools/sql-tests/agenda_*.mjs`.

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../domain/agenda.dart';
 import 'agenda_service.dart';
 
@@ -239,43 +240,25 @@ class AgendaBackup {
 
   AppDatabase get _database => service.database;
 
-  Future<String?> _base() async => (await (_database.select(
-    _database.appSettings,
-  )..where((setting) => setting.key.equals(baseKey))).getSingleOrNull())?.value;
+  LocalSettings get _settings => LocalSettings(_database);
 
-  Future<void> _saveBase(String hash) => _database
-      .into(_database.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: baseKey, value: hash),
-      );
+  Future<String?> _base() => _settings.read(baseKey);
+
+  Future<void> _saveBase(String hash) => _settings.write(baseKey, hash);
 
   Future<UnmatchedAgendaSettings> _unmatched() async {
-    final row = await (_database.select(
-      _database.appSettings,
-    )..where((setting) => setting.key.equals(unmatchedKey))).getSingleOrNull();
-    if (row == null) return UnmatchedAgendaSettings.empty;
+    final value = await _settings.read(unmatchedKey);
+    if (value == null) return UnmatchedAgendaSettings.empty;
     try {
-      return UnmatchedAgendaSettings.fromJson(jsonDecode(row.value));
+      return UnmatchedAgendaSettings.fromJson(jsonDecode(value));
     } on FormatException {
       return UnmatchedAgendaSettings.empty;
     }
   }
 
   Future<void> _saveUnmatched(UnmatchedAgendaSettings value) async {
-    if (value.isEmpty) {
-      await (_database.delete(
-        _database.appSettings,
-      )..where((setting) => setting.key.equals(unmatchedKey))).go();
-      return;
-    }
-    await _database
-        .into(_database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(
-            key: unmatchedKey,
-            value: jsonEncode(value.toJson()),
-          ),
-        );
+    if (value.isEmpty) return _settings.remove(unmatchedKey);
+    await _settings.write(unmatchedKey, jsonEncode(value.toJson()));
   }
 
   /// Applies [settings] (by key) for the calendars this phone has; sets the
