@@ -117,7 +117,7 @@ void main() {
   });
 
   test('pull to sync does nothing without a service or an account', () async {
-    await pullToSync(null);
+    expect((await pullToSync(null)).outcome, PullSyncOutcome.signedOut);
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final client = SupabaseClient(
       'https://synthetic.invalid',
@@ -125,7 +125,10 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
     );
     final sync = SyncService(db, client);
-    await pullToSync(sync);
+    // Signed out the gesture still answers, with a message.
+    final result = await pullToSync(sync);
+    expect(result.outcome, PullSyncOutcome.signedOut);
+    expect(pullSyncMessage(result), 'Nessun account collegato');
     expect(sync.latest.phase, SyncPhase.disabled);
     await sync.dispose();
     await client.dispose();
@@ -139,13 +142,17 @@ void main() {
       final server = SyntheticSyncServer();
       final client = await server.client();
       final sync = SyncService(db, client);
-      await pullToSync(sync);
+      expect((await pullToSync(sync)).outcome, PullSyncOutcome.synced);
       expect(sync.latest.phase, SyncPhase.current);
       final before = server.requests;
 
       server.latency = const Duration(milliseconds: 1500);
       final clock = Stopwatch()..start();
-      await pullToSync(sync, limit: const Duration(milliseconds: 100));
+      final late = await pullToSync(
+        sync,
+        limit: const Duration(milliseconds: 100),
+      );
+      expect(late.outcome, PullSyncOutcome.background);
       expect(clock.elapsed, lessThan(const Duration(milliseconds: 1200)));
       await sync.sync(); // The check carried on in background.
       expect(server.requests, greaterThan(before));
@@ -155,6 +162,85 @@ void main() {
       await db.close();
     },
   );
+
+  test('pull to sync messages are short and in Italian', () {
+    expect(
+      pullSyncMessage(const PullSyncResult(PullSyncOutcome.synced)),
+      'Sincronizzato',
+    );
+    expect(
+      pullSyncMessage(const PullSyncResult(PullSyncOutcome.background)),
+      'Sync in corso in background',
+    );
+    expect(
+      pullSyncMessage(
+        const PullSyncResult(
+          PullSyncOutcome.failed,
+          SyncSnapshot(SyncPhase.offline),
+        ),
+      ),
+      'Sync non riuscita: nessuna connessione',
+    );
+    expect(
+      pullSyncMessage(
+        const PullSyncResult(
+          PullSyncOutcome.failed,
+          SyncSnapshot(SyncPhase.error, error: 'server_rejected'),
+        ),
+        reason: (_) => 'Errore · server_rejected',
+      ),
+      'Sync non riuscita: errore · server_rejected',
+    );
+    expect(
+      pullSyncMessage(const PullSyncResult(PullSyncOutcome.failed)),
+      'Sync non riuscita: errore',
+    );
+  });
+
+  testWidgets('a short Today list answers the pull and says how it ended', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repository = TaskRepository(db, deviceId: 'synthetic-device');
+    await tester.runAsync(() async {
+      // Overdue, so in Today; three rows fit the screen with room to spare.
+      for (final title in ['Primo', 'Secondo', 'Terzo']) {
+        await repository.create(title, showDate: '2020-01-01');
+      }
+    });
+    final server = SyntheticSyncServer();
+    final client = (await tester.runAsync(server.client))!;
+    final sync = SyncService(db, client);
+    await tester.pumpWidget(
+      TodoApp(repository: repository, syncClient: client, syncService: sync),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Secondo'), findsOneWidget);
+    final before = server.requests;
+    await tester.fling(find.text('Secondo'), const Offset(0, 400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(server.requests, greaterThan(before)); // Started by the gesture.
+    expect(find.text('Sincronizzato'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.runAsync(() async {
+      await sync.dispose();
+      await client.dispose();
+      await db.close();
+    });
+  });
 
   testWidgets('task lists offer pull to refresh only with sync', (
     tester,

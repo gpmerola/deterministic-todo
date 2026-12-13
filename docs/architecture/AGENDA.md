@@ -678,6 +678,15 @@ e urgente (`ContentResolver.requestSync` con `SYNC_EXTRAS_MANUAL` ed
 - con il trascinamento per aggiornare e dopo ogni modifica fatta nel
   Calendario (ogni `_load` con `changed`).
 
+Dalla build 383 il trascinamento risponde in ogni vista: il
+`RefreshIndicator` del Calendario usa `agendaPullPredicate` (scorrimenti
+verticali a qualsiasi profondità, quindi la griglia oraria dentro le pagine
+laterali, solo quando è in cima) e la griglia a 2 o 4 settimane è avvolta in
+uno scorrimento verticale alto quanto la pagina (`_PullableHeight`). Il
+gesto unisce `_load` alla sincronizzazione generale della shell
+(`_pullToSyncAll`: attività, `AgendaPhoneSync.foreground` con i suoi limiti,
+messaggio finale); la vista giorno la esegue prima di rileggere il giorno.
+
 Dalla build 363 la richiesta non nomina un account:
 `ContentResolver.requestSync(null, CalendarContract.AUTHORITY, extras)`.
 Con `targetSdk` oltre 30 Android scarta in silenzio la richiesta per un

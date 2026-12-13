@@ -2,6 +2,19 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.165.0 (build 383) · Trascina per sincronizzare ovunque
+
+Trascinare verso il basso ora risponde in Oggi anche quando le attività
+stanno tutte nello schermo (la lista non accettava il trascinamento) e in
+ogni vista del Calendario: 2 e 4 settimane, settimana, 3 giorni e giorno,
+con la griglia oraria in cima. Lo scorrimento laterale e quello delle ore
+restano come prima. Da qualsiasi schermata il gesto avvia una sola
+sincronizzazione generale: attività con lettura fresca, richiesta a Google
+Calendar, copia del Calendario per il Web e Semble, ciascuna con i propri
+limiti. A fine gesto un breve messaggio dice com'è andata:
+«Sincronizzato», «Sync in corso in background», «Sync non riuscita: motivo»
+oppure «Nessun account collegato».
+
 ## 2.164.0 (build 382) · Codice più ordinato prima della stabile
 
 Nessun cambiamento visibile. `sync_service.dart` (da 1407 a circa 970

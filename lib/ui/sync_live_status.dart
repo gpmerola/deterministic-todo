@@ -7,19 +7,69 @@ import '../domain/clock.dart';
 import '../domain/task.dart';
 import 'display_dates.dart';
 
-/// Pull-to-refresh on task lists: one full check with a fresh remote read.
-/// Without an account it does nothing. The gesture's spinner waits at most
-/// [limit]; the check itself carries on in background and SQLite stays the
-/// source of what the list shows, so nothing waits for the network.
-Future<void> pullToSync(
+/// How the gesture's task sync ended, for the message shown afterwards.
+enum PullSyncOutcome { synced, background, failed, signedOut }
+
+final class PullSyncResult {
+  const PullSyncResult(this.outcome, [this.snapshot]);
+  final PullSyncOutcome outcome;
+
+  /// The failed snapshot, for the reason; null otherwise.
+  final SyncSnapshot? snapshot;
+}
+
+/// Pull to refresh: one full task check with a fresh remote read. Without
+/// an account it does nothing but says so. The gesture's spinner waits at
+/// most [limit]; the check itself carries on in background and SQLite stays
+/// the source of what the list shows, so nothing waits for the network.
+Future<PullSyncResult> pullToSync(
   SyncService? service, {
   Duration limit = const Duration(seconds: 8),
 }) async {
-  if (service == null || service.client.auth.currentUser == null) return;
+  if (service == null || service.client.auth.currentUser == null) {
+    return const PullSyncResult(PullSyncOutcome.signedOut);
+  }
   try {
     await service.sync(freshSnapshot: true).timeout(limit);
+  } on TimeoutException {
+    return const PullSyncResult(PullSyncOutcome.background);
   } on Object {
-    // A timeout or failure is shown by the sync status, not by the gesture.
+    return PullSyncResult(PullSyncOutcome.failed, service.latest);
+  }
+  final latest = service.latest;
+  return switch (latest.phase) {
+    SyncPhase.current => const PullSyncResult(PullSyncOutcome.synced),
+    SyncPhase.syncing => const PullSyncResult(PullSyncOutcome.background),
+    SyncPhase.disabled => const PullSyncResult(PullSyncOutcome.signedOut),
+    SyncPhase.error ||
+    SyncPhase.offline => PullSyncResult(PullSyncOutcome.failed, latest),
+  };
+}
+
+/// The short message after the gesture; [reason] turns a failed snapshot
+/// into plain Italian (the sync status wording).
+String pullSyncMessage(
+  PullSyncResult result, {
+  String Function(SyncSnapshot snapshot)? reason,
+}) {
+  switch (result.outcome) {
+    case PullSyncOutcome.synced:
+      return 'Sincronizzato';
+    case PullSyncOutcome.background:
+      return 'Sync in corso in background';
+    case PullSyncOutcome.signedOut:
+      return 'Nessun account collegato';
+    case PullSyncOutcome.failed:
+      final snapshot = result.snapshot;
+      final detail = snapshot == null
+          ? 'errore'
+          : snapshot.phase == SyncPhase.offline
+          ? 'nessuna connessione'
+          : reason?.call(snapshot) ?? snapshot.error ?? 'errore';
+      final short = detail.isEmpty
+          ? 'errore'
+          : detail[0].toLowerCase() + detail.substring(1);
+      return 'Sync non riuscita: $short';
   }
 }
 

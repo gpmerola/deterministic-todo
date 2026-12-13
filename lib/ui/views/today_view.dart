@@ -88,6 +88,10 @@ class _TodayTaskListState extends State<TodayTaskList> {
     ];
     return ListView.builder(
       controller: widget.controller,
+      // With its own controller the list is not "primary": without this a
+      // Today shorter than the screen refuses the drag and pull to refresh
+      // never starts (build 383).
+      physics: const AlwaysScrollableScrollPhysics(),
       key: const PageStorageKey('task-list-today'),
       padding: const EdgeInsets.only(bottom: 96),
       itemCount: rows.length + (evening.isEmpty ? 0 : 1),
