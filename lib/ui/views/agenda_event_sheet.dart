@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
@@ -124,14 +123,13 @@ class AgendaEventSheet extends StatelessWidget {
     // The year only outside the current one (build 380).
     String dayOf(DateTime value) =>
         formatInstant(value, 'EEEE d MMMM', yearSuffix: ' y');
-    final clock = DateFormat.Hm('it');
     final lastDay = entry.end.subtract(const Duration(days: 1));
     final when = entry.allDay
         ? (lastDay.isAfter(entry.start)
               ? '${dayOf(entry.start)} – ${dayOf(lastDay)}'
               : dayOf(entry.start))
         : '${dayOf(entry.start)}\n'
-              '${clock.format(entry.start)}–${clock.format(entry.end)}';
+              '${clockLabel(entry.start)}–${clockLabel(entry.end)}';
     final meeting = entry.meeting;
     final location = entry.location?.trim() ?? '';
     // Build 380: an online "place" (a Teams or Meet name or link) says
@@ -214,8 +212,8 @@ class AgendaEventSheet extends StatelessWidget {
                         [
                           'Si sovrappone a:',
                           for (final other in overlaps)
-                            '${clock.format(other.start)}–'
-                                '${clock.format(other.end)} '
+                            '${clockLabel(other.start)}–'
+                                '${clockLabel(other.end)} '
                                 '${other.title.isEmpty ? '(senza titolo)' : other.title}',
                         ].join('\n'),
                         style: TextStyle(color: theme.colorScheme.error),

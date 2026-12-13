@@ -40,7 +40,7 @@ void main() {
     );
     expect(
       syncAgeLabel(DateTime(2026, 11, 18, 22, 5), now),
-      'aggiornato alle 18 nov 22:05',
+      'aggiornato il 18 nov, 22:05',
     );
     // Ten seconds while the age is under a minute, then thirty.
     expect(

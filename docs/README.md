@@ -52,10 +52,12 @@ Moduli accessori:
 - [API per agenti esterni](architecture/AGENT_API.md): REST e MCP con token
   revocabili.
 
-L'hotspot noto è `lib/data/sync/sync_service.dart`. La sua dimensione è debito
-tecnico registrato, non autorizzazione a dividerlo durante un fix non
-correlato: ogni estrazione futura deve preservare test e comportamento
-pubblico.
+Dalla build 382 `lib/data/sync/sync_service.dart` (circa 970 righe) delega
+invio dell'outbox a `sync_upload.dart` e lettura completa a `sync_pull.dart`;
+`lib/data/task_repository.dart` delega link, progetti e occorrenze a
+`task_repository_links.dart`, `task_repository_projects.dart` e
+`task_repository_occurrences.dart`. Sono `part` della stessa libreria:
+ogni altra estrazione deve preservare test e comportamento pubblico.
 
 ## Operazioni
 

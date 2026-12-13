@@ -1,8 +1,12 @@
 import unittest
 
 import subprocess
+import tempfile
+from pathlib import Path
 
-from todo_test_fast import choose_device, deliver, make_manifest, read_version
+from todo_test_fast import (
+    choose_device, deliver, make_manifest, read_version, signing_key_dir,
+)
 
 
 class TodoTestFastTest(unittest.TestCase):
@@ -38,6 +42,24 @@ class TodoTestFastTest(unittest.TestCase):
 
     def test_successful_install_does_not_publish(self):
         deliver("auto", "phone:5555", lambda serial: None, lambda: self.fail("published"))
+
+
+    def test_worktree_finds_keys_in_main_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main = Path(tmp) / "TodoApp"
+            (main / "private_release_keys").mkdir(parents=True)
+            worktree = Path(tmp) / "TodoApp-check"
+            worktree.mkdir()
+            found = signing_key_dir(worktree, {}, main / ".git")
+            self.assertEqual(found, (main / "private_release_keys").resolve())
+
+    def test_local_keys_and_explicit_folder_win(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "private_release_keys").mkdir()
+            self.assertEqual(signing_key_dir(root, {}, None), root / "private_release_keys")
+            self.assertEqual(
+                signing_key_dir(root, {"TODO_TEST_KEY_DIR": "/k"}, None), Path("/k"))
 
 
 if __name__ == "__main__":

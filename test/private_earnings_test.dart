@@ -347,7 +347,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Lavoro privato · '), findsOneWidget);
-      expect(find.text('ottobre'), findsOneWidget);
+      expect(find.text('Ottobre'), findsOneWidget);
       expect(find.text('£65.00'), findsOneWidget);
       expect(find.text('Maturato finora'), findsOneWidget);
       expect(find.text('Totale previsto del mese'), findsOneWidget);
@@ -392,11 +392,11 @@ void main() {
     expect(service.asked.single, DateTime(2026, 11, 3, 10));
     await tester.tap(find.byKey(const ValueKey('earnings-month')));
     await tester.pumpAndSettle();
-    for (final month in ['ottobre 2026', 'settembre 2026', 'agosto 2026']) {
+    for (final month in ['Ottobre', 'Settembre', 'Agosto']) {
       expect(find.text(month).last, findsOneWidget);
     }
-    expect(find.text('luglio 2026'), findsNothing);
-    await tester.tap(find.text('settembre 2026').last);
+    expect(find.text('Luglio'), findsNothing);
+    await tester.tap(find.text('Settembre').last);
     await tester.pumpAndSettle();
     expect(
       service.asked.last,

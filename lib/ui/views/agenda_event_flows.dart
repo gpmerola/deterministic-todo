@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/editor_drafts.dart';
@@ -14,6 +13,7 @@ import '../../services/agenda_marks.dart';
 import '../../services/agenda_service.dart';
 import '../../services/agenda_web_service.dart' show AgendaQueueBusy;
 import '../../services/error_reporting.dart';
+import '../display_dates.dart';
 import 'agenda_event_editor.dart';
 import 'agenda_event_sheet.dart';
 
@@ -333,10 +333,9 @@ class AgendaEventFlows {
       case AgendaEventAction.prepareTask:
       case AgendaEventAction.followUpTask:
         final followUp = action == AgendaEventAction.followUpTask;
-        final label = DateFormat(
-          entry.allDay ? 'EEE d MMM' : 'EEE d MMM HH:mm',
-          'it',
-        ).format(entry.start);
+        final label = entry.allDay
+            ? dayOfLabel(entry.start)
+            : '${dayOfLabel(entry.start)} ${clockLabel(entry.start)}';
         final task = linkedTaskFor(
           entry,
           followUp: followUp,
@@ -348,7 +347,7 @@ class AgendaEventFlows {
             _say(
               context,
               '«${task.title}» per '
-              '${DateFormat('EEE d MMM', 'it').format(task.date.asLocalDate)}.',
+              '${relativeDayLabel(task.date).toLowerCase()}.',
             );
           }
         } catch (error) {
@@ -682,8 +681,6 @@ class AgendaEventFlows {
 /// A booking read straight from Semble (build 289): read-only, with the
 /// way to open Semble itself.
 Future<void> showSembleBookingSheet(BuildContext context, AgendaEntry entry) {
-  final time = DateFormat.Hm('it');
-  final day = DateFormat('EEEE d MMMM', 'it');
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -697,8 +694,8 @@ Future<void> showSembleBookingSheet(BuildContext context, AgendaEntry entry) {
           Text(entry.title, style: Theme.of(sheetContext).textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
-            '${day.format(entry.start)} · '
-            '${time.format(entry.start)}–${time.format(entry.end)}',
+            '${longDayOfLabel(entry.start)} · '
+            '${clockLabel(entry.start)}–${clockLabel(entry.end)}',
           ),
           const SizedBox(height: 12),
           Text(

@@ -96,3 +96,30 @@ String momentLabel(DateTime value, {CivilDate? today}) {
   return '${formatInstant(local, 'd MMM', today: today, yearSuffix: ' y')}, '
       '${clockLabel(local)}';
 }
+
+/// "sab 12 dic" for a local instant, with the year only when it differs.
+String dayOfLabel(DateTime value, {CivilDate? today}) =>
+    formatInstant(value, 'EEE d MMM', today: today, yearSuffix: ' y');
+
+/// "sabato 12 dicembre" for a local instant, year only when it differs.
+String longDayOfLabel(DateTime value, {CivilDate? today}) =>
+    formatInstant(value, 'EEEE d MMMM', today: today, yearSuffix: ' y');
+
+/// "12 dic, 14:05:09": like [momentLabel] with seconds, for diagnostics.
+String momentSecondsLabel(DateTime value, {CivilDate? today}) {
+  final local = value.toLocal();
+  return '${formatInstant(local, 'd MMM', today: today, yearSuffix: ' y')}, '
+      '${clockSecondsLabel(local)}';
+}
+
+/// "sab 12 dic, 14:05" (year only when it differs).
+String dayMomentLabel(DateTime value, {CivilDate? today}) {
+  final local = value.toLocal();
+  return '${dayOfLabel(local, today: today)}, ${clockLabel(local)}';
+}
+
+/// "sabato 12 dicembre, 14:05" (year only when it differs): backup copies.
+String longMomentLabel(DateTime value, {CivilDate? today}) {
+  final local = value.toLocal();
+  return '${longDayOfLabel(local, today: today)}, ${clockLabel(local)}';
+}

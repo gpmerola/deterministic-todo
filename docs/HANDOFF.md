@@ -59,7 +59,8 @@ e API per agenti esterni, REST e MCP, senza telefono
   decisioni in `sync_machine.dart` (macchina a stati pura: fasi, pausa,
   ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#macchina-a-stati-build-358)),
   esecuzione in `sync_service.dart` (`_syncOnce` delega a
-  `_uploadOutbox` e `_fullPull`). Preferenze condivise (eventi nascosti,
+  `_uploadOutbox` in `sync_upload.dart` e `_fullPull` in `sync_pull.dart`,
+  estensioni private della stessa libreria dalla build 382). Preferenze condivise (eventi nascosti,
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
   `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
@@ -91,7 +92,10 @@ e API per agenti esterni, REST e MCP, senza telefono
   `task_editor_details.dart` (descrizione, link, progetto),
   `task_editor_planning.dart` (data, ripetizione, priorità) e
   `task_editor_save.dart` (salvataggio, calendario, eliminazione), estensioni
-  che usano `_set`. Stato navigazione in
+  che usano `_set`. Le Impostazioni sono `settings_view.dart` (pagina),
+  `settings_backup.dart` (esporta, importa, backup automatici),
+  `settings_diagnostics.dart` (Diagnostica) e `settings_widgets.dart`
+  (gruppi, riga aggiornamenti, pagina a schede), dalla build 381. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in
   `services/quick_add_service.dart`. Calendario: orchestrazione in
   `ui/views/agenda_view.dart`, filtri, header ed elenco in moduli separati

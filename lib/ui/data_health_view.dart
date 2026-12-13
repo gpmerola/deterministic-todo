@@ -52,9 +52,7 @@ class _DataHealthViewState extends State<DataHealthView> {
   >
   _snapshot() async {
     final counts = await diagnosticCounts(repository.db);
-    final backup = await (repository.db.select(
-      repository.db.appSettings,
-    )..where((row) => row.key.equals('last_backup_at'))).getSingleOrNull();
+    final backup = await LocalSettings(repository.db).read('last_backup_at');
     final automatic = showAutomatic
         ? await (widget.backups ?? AutoBackupService(repository.db)).status()
         : null;
@@ -71,7 +69,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       tasks: counts.tasks,
       projects: counts.projects,
       pending: counts.pending,
-      backup: backup?.value,
+      backup: backup,
     );
   }
 
@@ -237,10 +235,7 @@ class _DataHealthViewState extends State<DataHealthView> {
                     ok: false,
                     icon: Icons.schedule_outlined,
                     title: 'Nuovo tentativo',
-                    value: DateFormat(
-                      'HH:mm:ss',
-                      'it',
-                    ).format(sync!.retryAt!.toLocal()),
+                    value: clockSecondsLabel(sync!.retryAt!.toLocal()),
                   ),
                 if (sync?.lastFailure != null)
                   _HealthRow(
@@ -256,10 +251,7 @@ class _DataHealthViewState extends State<DataHealthView> {
                     ok: true,
                     icon: Icons.cloud_done_outlined,
                     title: 'Ultimo sync riuscito',
-                    value: DateFormat(
-                      'd MMM, HH:mm:ss',
-                      'it',
-                    ).format(sync!.lastSuccess!.toLocal()),
+                    value: momentSecondsLabel(sync!.lastSuccess!),
                   ),
                 _HealthRow(
                   ok: true,
@@ -425,10 +417,7 @@ class _DataHealthViewState extends State<DataHealthView> {
 @visibleForTesting
 String syncAlignmentLabel(SyncAlignment? alignment) {
   if (alignment == null) return 'Non ancora verificato';
-  final time = DateFormat(
-    'd MMM, HH:mm',
-    'it',
-  ).format(alignment.checkedAt.toLocal());
+  final time = momentLabel(alignment.checkedAt);
   final scope = alignment.contentChecked ? '' : ' · solo versioni';
   final repaired = alignment.repaired ? ' · dopo download completo' : '';
   if (alignment.aligned) return 'Allineato · $time$scope$repaired';
@@ -438,10 +427,7 @@ String syncAlignmentLabel(SyncAlignment? alignment) {
 }
 
 String _syncIncidentLabel(SyncSnapshot snapshot) {
-  final timestamp = DateFormat(
-    'd MMM, HH:mm:ss',
-    'it',
-  ).format(snapshot.lastFailure!.toLocal());
+  final timestamp = momentSecondsLabel(snapshot.lastFailure!);
   final stage = switch (snapshot.lastFailureStage) {
     SyncStage.overview => 'controllo versioni',
     SyncStage.projects => 'progetti',

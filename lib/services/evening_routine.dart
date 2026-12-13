@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../data/sync/synced_settings.dart';
 
 /// Presentation choice, one setting per series. Shared by the user's
@@ -13,22 +14,13 @@ class EveningRoutine {
   final AppDatabase db;
   static const defaultMinutes = 18 * 60;
   static const _startKey = 'evening_start_minutes';
-  Stream<int> watchStart() =>
-      (db.select(
-        db.appSettings,
-      )..where((r) => r.key.equals(_startKey))).watchSingleOrNull().map((row) {
-        final value = int.tryParse(row?.value ?? '');
-        return value != null && value >= 0 && value < 1440
-            ? value
-            : defaultMinutes;
-      }).distinct();
+  Stream<int> watchStart() => LocalSettings(db).watch(_startKey).map((raw) {
+    final value = int.tryParse(raw ?? '');
+    return value != null && value >= 0 && value < 1440 ? value : defaultMinutes;
+  }).distinct();
   Future<void> setStart(int minutes) async {
     RangeError.checkValueInInterval(minutes, 0, 1439);
-    await db
-        .into(db.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(key: _startKey, value: '$minutes'),
-        );
+    await LocalSettings(db).write(_startKey, '$minutes');
   }
 
   static String identity(Task task) => task.seriesId ?? task.id;

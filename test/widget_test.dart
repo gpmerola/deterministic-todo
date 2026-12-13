@@ -251,6 +251,32 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('i risultati della ricerca mostrano il progetto (build 381)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repository = TaskRepository(db, deviceId: 'test-device');
+    final project = await repository.createProject('Clinica');
+    final taskId = await repository.create('Referto Rossi', projectId: project);
+    await repository.create('Referto senza progetto');
+    await tester.pumpWidget(TodoApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Cerca'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).first, 'referto');
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('task-project-dot-$taskId')), findsOneWidget);
+    expect(find.textContaining('Clinica'), findsWidgets);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await db.close();
+    await tester.pump();
+  });
+
   testWidgets('il desktop mostra il dettaglio laterale opzionale', (
     tester,
   ) async {

@@ -92,7 +92,9 @@ python3 tools/todo_test_fast.py --mode build  # verifica locale, senza consegna
 
 Il percorso remoto locale richiede `gh` autenticato. Firma e password vengono
 lette soltanto da `private_release_keys/`, mai stampate, caricate o inserite nel
-repository. La versione in `pubspec.yaml` deve essere già stata incrementata:
+repository. Da una copia di lavoro separata (`git worktree add`) il comando
+le cerca da solo nella cartella principale del clone, senza collegamenti né
+copie; `TODO_TEST_KEY_DIR` indica una cartella diversa (build 382). La versione in `pubspec.yaml` deve essere già stata incrementata:
 il comando non modifica sorgenti né inventa numeri di release.
 
 Il manifest pubblico contiene asset `android-dev-*` firmati e

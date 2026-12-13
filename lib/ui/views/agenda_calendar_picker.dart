@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
+import '../display_dates.dart';
 import 'agenda_event_flows.dart' show parseCalendarColor;
 
 final class AgendaPickerResult {
@@ -279,12 +279,9 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
                 subtitle: Text(
                   hidden.series
                       ? 'Tutti gli eventi con questo titolo'
-                      : DateFormat(
-                          hidden.allDay
-                              ? 'EEE d MMM yyyy'
-                              : 'EEE d MMM yyyy HH:mm',
-                          'it',
-                        ).format(hidden.start),
+                      : (hidden.allDay
+                            ? dayOfLabel(hidden.start)
+                            : dayMomentLabel(hidden.start)),
                 ),
                 trailing: TextButton(
                   key: ValueKey('agenda-show-${hidden.key}'),

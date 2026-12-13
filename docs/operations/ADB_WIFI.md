@@ -6,9 +6,12 @@ rete Wi-Fi del Mac. Il pairing autorizza il Mac, mentre la connessione è
 temporanea: sono due stati distinti.
 
 Non esiste un percorso remoto: Tailscale è disinstallato dal 19 novembre 2026
-e non va riproposto. Il comando locale `s21-adb` e il LaunchAgent
-`local.s21-adb.reconnect` provano ancora quegli indirizzi: i loro timeout non
-indicano un guasto del telefono. La vecchia procedura è in
+e non va riproposto. Il comando locale `s21-adb` prova ancora quegli
+indirizzi: il suo timeout non indica un guasto del telefono. Il LaunchAgent
+`local.s21-adb.reconnect`, che lo lanciava ogni 30 secondi, è spento dal
+13 dicembre 2026: il plist è in `~/Library/LaunchAgents/disabled/` e si
+ripristina riportandolo in `~/Library/LaunchAgents/` e con
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.s21-adb.reconnect.plist`. La vecchia procedura è in
 [archivio](../archive/ADB_TAILSCALE_E_MOVIMENTO.md).
 
 ## Regole

@@ -16,6 +16,10 @@ integrazioni opzionali. `CivilDayClock` e `ForegroundJobs` stanno per questo
 in `services/`. `tools/check_unused.py` rifiuta simboli di primo livello mai
 usati e segnala quelli usati solo dai test.
 
+Una preferenza solo locale si legge e si scrive con `LocalSettings`
+(`data/local_settings.dart`, build 381); una condivisa fra dispositivi solo
+con `SyncedSettings`, che registra anche il cambiamento da inviare.
+
 Nell'interfaccia le date passano da `ui/display_dates.dart` (anno solo se
 diverso da quello corrente), colori fissi, raggi e larghezze da
 `ui/app_style.dart`.

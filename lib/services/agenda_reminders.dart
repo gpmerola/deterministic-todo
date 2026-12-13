@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
-import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/clock.dart';
 import '../domain/task.dart';
@@ -21,17 +21,10 @@ class AgendaReminders {
   );
 
   Future<bool> enabled() async =>
-      (await (service.database.select(
-        service.database.appSettings,
-      )..where((row) => row.key.equals(key))).getSingleOrNull())?.value !=
-      'false';
+      await LocalSettings(service.database).read(key) != 'false';
 
   Future<void> setEnabled(bool value) async {
-    await service.database
-        .into(service.database.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(key: key, value: '$value'),
-        );
+    await LocalSettings(service.database).write(key, '$value');
     await refresh();
   }
 

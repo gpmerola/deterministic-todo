@@ -8,8 +8,11 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  // In the app the Material localisations load the Italian dates.
+  setUpAll(() => initializeDateFormatting('it'));
   test(
     'revisioni atomiche prima/dopo, rollback e provenienza del pull',
     () async {

@@ -24,8 +24,12 @@ class TaskTile extends StatefulWidget {
     this.highlightRemote = false,
     this.onSelected,
     this.highlight = const [],
+    this.project,
     super.key,
   });
+
+  /// The task's project, named with its dot in search results (build 381).
+  final Project? project;
 
   /// Search words emphasised in the title and description (build 380).
   final List<String> highlight;
@@ -295,6 +299,10 @@ class _TaskTileState extends State<TaskTile> {
       if (task.recurrence != null)
         '↻ ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
     ];
+    final project = widget.project;
+    if (project != null) {
+      metadata.insert(0, markdownToPlainText(project.name));
+    }
     final notes = notesPreview(task.notes);
     if ((notes == null || notes.isEmpty) &&
         metadata.isEmpty &&
@@ -331,6 +339,18 @@ class _TaskTileState extends State<TaskTile> {
                   ),
                 if (overdue != null && metadata.isNotEmpty)
                   const TextSpan(text: ' · '),
+                if (project != null)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ProjectDot(
+                        project.color,
+                        size: 8,
+                        key: ValueKey('task-project-dot-${task.id}'),
+                      ),
+                    ),
+                  ),
                 TextSpan(text: metadata.join(' · ')),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/database.dart';
 import '../data/local/integrity_check.dart';
+import '../data/local_settings.dart';
 import '../domain/clock.dart';
 import 'backup_gzip_io.dart'
     if (dart.library.js_interop) 'backup_gzip_web.dart';
@@ -313,16 +314,7 @@ final class CloudBackupService {
         : decodeCloudBackup(content);
   }
 
-  Future<String?> _value(String key) async => (await (db.select(
-    db.appSettings,
-  )..where((r) => r.key.equals(key))).getSingleOrNull())?.value;
-
-  Future<DateTime?> _instant(String key) async =>
-      DateTime.tryParse(await _value(key) ?? '');
-
-  Future<void> _set(String key, String value) => db
-      .into(db.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: key, value: value),
-      );
+  LocalSettings get _settings => LocalSettings(db);
+  Future<DateTime?> _instant(String key) => _settings.readInstant(key);
+  Future<void> _set(String key, String value) => _settings.write(key, value);
 }

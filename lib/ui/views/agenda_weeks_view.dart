@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
+import '../display_dates.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
 import 'agenda_day_view.dart';
@@ -266,7 +266,7 @@ class AgendaDayCell extends StatelessWidget {
     final theme = Theme.of(context);
     final isToday = date == today;
     final label = date.day == 1
-        ? DateFormat('d MMM', 'it').format(date.asLocalDate)
+        ? formatCivil(date, 'd MMM', today: today, yearSuffix: ' y')
         : '${date.day}';
     final weekend = date.asLocalDate.weekday >= DateTime.saturday;
     return InkWell(

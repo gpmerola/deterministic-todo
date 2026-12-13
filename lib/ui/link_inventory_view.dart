@@ -492,11 +492,47 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         .trim();
   }
 
-  Future<void> _showUrl(LinkOccurrence link) => showDialog<void>(
+  /// Long press: the full address and, for a grouped row, every place that
+  /// holds it (build 381).
+  Future<void> _showUrl(List<LinkOccurrence> same) => showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(link.service),
-      content: SingleChildScrollView(child: SelectableText(link.url)),
+      title: Text(same.first.service),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText(same.first.url),
+            if (same.length > 1) ...[
+              const SizedBox(height: 12),
+              Text(
+                'In ${same.length} punti',
+                style: Theme.of(ctx).textTheme.titleSmall,
+              ),
+              for (final (index, link) in same.indexed)
+                ListTile(
+                  key: ValueKey('link-place-$index'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    markdownToPlainText(link.source.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    [
+                      if (link.source.project.isNotEmpty)
+                        markdownToPlainText(link.source.project),
+                      link.source.field.caption,
+                      if (link.source.completed) 'Completata',
+                    ].join(' · '),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -551,7 +587,7 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
         onPressed: () => _edit(same, sameForAll: same.length > 1),
       ),
       onTap: () => _open(link.url),
-      onLongPress: () => _showUrl(link),
+      onLongPress: () => _showUrl(same),
     );
   }
 }

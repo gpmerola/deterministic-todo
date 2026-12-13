@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../domain/clock.dart';
 import '../domain/private_earnings.dart';
+import '../domain/task.dart';
 import '../services/private_earnings_service.dart';
+import 'display_dates.dart';
 
 class PrivateEarningsSheet extends StatefulWidget {
   const PrivateEarningsSheet({
@@ -63,7 +65,7 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '${DateFormat('d MMM HH:mm', 'it').format(entry.start)} · '
+              '${momentLabel(entry.start, today: CivilDate.fromDateTime(widget.now()))} · '
               '${entry.title.trim().isEmpty ? '(senza titolo)' : entry.title}',
             ),
           ),
@@ -127,10 +129,10 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
                       DropdownMenuItem(
                         value: back,
                         child: Text(
-                          DateFormat(
-                            back == 0 ? 'MMMM' : 'MMMM y',
-                            'it',
-                          ).format(_month(back)),
+                          monthLabel(
+                            CivilDate.fromDateTime(_month(back)),
+                            today: CivilDate.fromDateTime(widget.now()),
+                          ),
                         ),
                       ),
                   ],
@@ -200,7 +202,7 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
               const SizedBox(height: 12),
               // Rules and limits: docs/architecture/AGENDA.md (build 258).
               Text(
-                'Aggiornata alle ${DateFormat('HH:mm', 'it').format(result.asOf)}',
+                'Aggiornata alle ${clockLabel(result.asOf)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

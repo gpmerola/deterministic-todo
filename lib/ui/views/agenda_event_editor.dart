@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/editor_drafts.dart';
 import '../../domain/agenda.dart';
 import '../../domain/task.dart' show CivilDate;
 import '../../features/semble/semble.dart';
 import '../../services/error_reporting.dart';
+import '../display_dates.dart';
 import 'agenda_zone_picker.dart';
 
 /// Event form with local recovery. When supplied, onSave must succeed before
@@ -425,7 +425,6 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
   /// Semble block.
   List<Widget> _blockFields(BuildContext context) {
     final theme = Theme.of(context);
-    final dayFormat = DateFormat('EEE d MMM yyyy', 'it');
     String time(TimeOfDay value) =>
         '${value.hour.toString().padLeft(2, '0')}:'
         '${value.minute.toString().padLeft(2, '0')}';
@@ -469,7 +468,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.event_outlined),
-        title: Text(dayFormat.format(day)),
+        title: Text(dayOfLabel(day)),
         onTap: () => _pickDay(last: false),
       ),
       Row(
@@ -644,7 +643,6 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
 
   @override
   Widget build(BuildContext context) {
-    final dayFormat = DateFormat('EEE d MMM yyyy', 'it');
     String time(TimeOfDay value) =>
         '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
     final target = widget.calendars
@@ -773,7 +771,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.event_outlined),
-                  title: Text(dayFormat.format(day)),
+                  title: Text(dayOfLabel(day)),
                   trailing: allDay
                       ? null
                       : TextButton(
@@ -786,7 +784,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.east),
-                  title: Text('Fine · ${dayFormat.format(lastDay)}'),
+                  title: Text('Fine · ${dayOfLabel(lastDay)}'),
                   trailing: allDay
                       ? null
                       : TextButton(
@@ -874,7 +872,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
                         title: Text(
                           repeatUntil == null
                               ? 'Senza fine'
-                              : 'Fino al ${dayFormat.format(repeatUntil!)}',
+                              : 'Fino al ${dayOfLabel(repeatUntil!)}',
                         ),
                         trailing: repeatUntil == null
                             ? null

@@ -102,43 +102,6 @@ bool sembleBookingIsMine(SembleBooking booking, String? surname) {
   return foldForSearch(name).contains(foldForSearch(surname));
 }
 
-/// The outcome Semble recorded for the calendar [entry]: the booking that
-/// starts at the same minute, narrowed by appointment type when several
-/// clinicians start together. [SembleOutcome.unknown] when nothing or
-/// several disagreeing bookings match: never guessed.
-SembleOutcome sembleOutcomeFor(
-  AgendaEntry entry,
-  Iterable<SembleBooking> bookings, {
-  String? surname,
-}) {
-  List<SembleBooking> at(int minute) => [
-    for (final booking in bookings)
-      if (_minute(booking.start) == minute &&
-          sembleBookingIsMine(booking, surname))
-        booking,
-  ];
-  var candidates = at(_minute(entry.start));
-  if (candidates.length > 1) {
-    final title = foldForSearch(entry.title);
-    final typed = [
-      for (final booking in candidates)
-        if (booking.appointmentTitle case final type?
-            when type.trim().isNotEmpty &&
-                title.contains(foldForSearch(type).trim()))
-          booking,
-    ];
-    if (typed.isNotEmpty) candidates = typed;
-  }
-  // A cancelled booking and its live replacement can share the start.
-  final live = [
-    for (final booking in candidates)
-      if (!booking.deleted) booking,
-  ];
-  if (live.isNotEmpty) candidates = live;
-  final outcomes = {for (final booking in candidates) booking.outcome};
-  return outcomes.length == 1 ? outcomes.single : SembleOutcome.unknown;
-}
-
 /// The calendar fed by Semble's iCal export.
 bool isSembleCalendar(AgendaCalendar calendar) => RegExp(
   r'\bsemble\b',

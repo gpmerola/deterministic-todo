@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'app_style.dart';
 
 class DailyStepGoalIndicator extends StatefulWidget {
   const DailyStepGoalIndicator({
@@ -80,7 +81,7 @@ class _DailyStepGoalIndicatorState extends State<DailyStepGoalIndicator>
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: complete
-                            ? const Color(0xffb86e00)
+                            ? AppColors.stepGoalText
                             : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -115,7 +116,7 @@ class _StepRingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4;
     final active = Paint()
-      ..color = complete ? const Color(0xffffa000) : colorScheme.primary
+      ..color = complete ? AppColors.stepGoalRing : colorScheme.primary
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 4;
@@ -129,7 +130,7 @@ class _StepRingPainter extends CustomPainter {
     );
     if (complete) {
       final glow = Paint()
-        ..color = const Color(0xffffc107).withValues(alpha: 0.18)
+        ..color = AppColors.stepGoalGlow.withValues(alpha: 0.18)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3;
       canvas.drawCircle(center, radius + 2, glow);

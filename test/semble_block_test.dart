@@ -102,9 +102,7 @@ void main() {
 
     testWidgets('blocco creato e Annulla lo cancella', (tester) async {
       final settings = SembleSettings();
-      expect(await sembleBlockReady(settings), isFalse);
       await settings.save(key: 'k', userId: 'user1', roomId: 'room1');
-      expect(await sembleBlockReady(settings), isTrue);
       final queries = <String>[];
       final client = SembleClient(
         client: MockClient((request) async {

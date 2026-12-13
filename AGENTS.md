@@ -95,9 +95,10 @@ adb devices -l
 adb -s <seriale-o-ip:porta> shell
 ```
 
-`s21-adb` e il LaunchAgent locale `local.s21-adb.reconnect` provano ancora gli
-indirizzi Tailscale e oggi falliscono con timeout: non indicano un guasto del
-telefono. Dopo reboot Android potrebbe servire riattivare `adb tcpip 5555` da
+Il LaunchAgent locale `local.s21-adb.reconnect` è spento dal 13 dicembre 2026
+(plist in `~/Library/LaunchAgents/disabled/`); il comando `s21-adb` prova
+ancora gli indirizzi Tailscale e fallisce con timeout: non indica un guasto
+del telefono. Dopo reboot Android potrebbe servire riattivare `adb tcpip 5555` da
 USB autorizzata o Debug wireless. Non configurare port forwarding o esposizione
 Internet e non riavviare indiscriminatamente il server ADB condiviso.
 Leggere `docs/operations/ADB_WIFI.md` per configurazione, limiti, recovery e

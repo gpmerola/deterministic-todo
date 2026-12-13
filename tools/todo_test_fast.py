@@ -69,8 +69,37 @@ def run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None,
     return result.stdout if capture else ""
 
 
+def signing_key_dir(root: Path, environ: dict[str, str] | None = None,
+                    common_dir: Path | None = None) -> Path:
+    """Where the private signing keys live.
+
+    A separate git worktree (`git worktree add`) has no copy of
+    `private_release_keys/`: the folder is never committed and stays only in
+    the main checkout. Look there too, so `make todo-test` works from any
+    worktree without links or copies (build 382).
+    """
+    environ = os.environ if environ is None else environ
+    explicit = environ.get("TODO_TEST_KEY_DIR")
+    if explicit:
+        return Path(explicit)
+    local = root / "private_release_keys"
+    if local.is_dir() or common_dir is None:
+        return local
+    main_checkout = common_dir.resolve().parent / "private_release_keys"
+    return main_checkout if main_checkout.is_dir() else local
+
+
+def git_common_dir(root: Path) -> Path | None:
+    try:
+        output = run(["git", "rev-parse", "--git-common-dir"], cwd=root, capture=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    path = Path(output.strip())
+    return path if path.is_absolute() else root / path
+
+
 def signing_environment(root: Path) -> dict[str, str]:
-    key_dir = root / "private_release_keys"
+    key_dir = signing_key_dir(root, common_dir=git_common_dir(root))
     password_file = key_dir / "android-keystore-password.txt"
     keystore = key_dir / "deterministic-todo-release.jks"
     if not password_file.is_file() or not keystore.is_file():

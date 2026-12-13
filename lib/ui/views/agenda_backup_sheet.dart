@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../services/agenda_backup.dart';
 import '../../services/error_reporting.dart';
+import '../display_dates.dart';
 
 /// Status of the Supabase backup of Todo's own Agenda data, with "Salva
 /// ora", "Ripristina" and, when the account holds a backup this phone has
@@ -123,7 +123,6 @@ class _AgendaBackupSheetState extends State<_AgendaBackupSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final value = remote;
-    final when = DateFormat('EEE d MMM yyyy, HH:mm', 'it');
     return PopScope(
       canPop: !working,
       child: SafeArea(
@@ -143,7 +142,7 @@ class _AgendaBackupSheetState extends State<_AgendaBackupSheet> {
               else
                 Text(
                   key: const ValueKey('agenda-backup-status'),
-                  'Ultimo backup: ${when.format(value.savedAt)}\n'
+                  'Ultimo backup: ${dayMomentLabel(value.savedAt)}\n'
                   '${value.eventCount} eventi Todo · '
                   '${value.hiddenCount} nascosti',
                 ),
