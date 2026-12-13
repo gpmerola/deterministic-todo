@@ -63,8 +63,8 @@ String recurrenceSmartLabel(String? encoded, String? showDate) {
       interval == 1
           ? anchor == null
                 ? 'settimana'
-                : _weekdayName(anchor.asLocalDate.weekday)
-          : '$interval settimane${anchor == null ? '' : ' · ${_weekdayName(anchor.asLocalDate.weekday)}'}',
+                : italianWeekday(anchor.asLocalDate.weekday)
+          : '$interval settimane${anchor == null ? '' : ' · ${italianWeekday(anchor.asLocalDate.weekday)}'}',
     RecurrenceUnit.month =>
       interval == 1
           ? anchor == null
@@ -75,20 +75,21 @@ String recurrenceSmartLabel(String? encoded, String? showDate) {
     RecurrenceUnit.monthWeekday =>
       anchor == null
           ? 'mese'
-          : '${_ordinalName(((anchor.day - 1) ~/ 7) + 1)} ${_weekdayName(anchor.asLocalDate.weekday)} del mese',
+          : '${_ordinalName(((anchor.day - 1) ~/ 7) + 1)} ${italianWeekday(anchor.asLocalDate.weekday)} del mese',
     RecurrenceUnit.monthLastWeekday =>
       anchor == null
           ? 'ultimo giorno feriale del mese'
-          : 'ultimo ${_weekdayName(anchor.asLocalDate.weekday)} del mese',
+          : 'ultimo ${italianWeekday(anchor.asLocalDate.weekday)} del mese',
     RecurrenceUnit.year =>
-      anchor == null ? 'anno' : '${anchor.day} ${_monthName(anchor.month)}',
+      anchor == null ? 'anno' : '${anchor.day} ${italianMonth(anchor.month)}',
   };
   return rule.type == RecurrenceType.afterCompletion
       ? 'ogni $unit dopo il completamento'
       : 'ogni $unit';
 }
 
-String _weekdayName(int weekday) => const [
+/// Italian name of an ISO [weekday] (1 = lunedì).
+String italianWeekday(int weekday) => const [
   'lunedì',
   'martedì',
   'mercoledì',
@@ -98,7 +99,8 @@ String _weekdayName(int weekday) => const [
   'domenica',
 ][weekday - 1];
 
-String _monthName(int month) => const [
+/// Italian name of [month] (1 = gennaio).
+String italianMonth(int month) => const [
   'gennaio',
   'febbraio',
   'marzo',
