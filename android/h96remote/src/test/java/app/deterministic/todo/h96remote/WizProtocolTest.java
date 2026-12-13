@@ -26,8 +26,6 @@ public class WizProtocolTest {
         assertEquals("a8bb50aabbcc", pilot.mac);
         assertTrue(pilot.on);
         assertEquals(45, pilot.dimming);
-        assertEquals(255, pilot.r);
-        assertEquals(-1, pilot.kelvin);
     }
 
     @Test public void recognisesAcknowledgementsAndErrors() {

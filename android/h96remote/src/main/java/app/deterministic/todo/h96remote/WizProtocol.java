@@ -16,24 +16,16 @@ public final class WizProtocol {
     public static final int MIN_KELVIN = 2200;
     public static final int MAX_KELVIN = 6500;
 
-    /** Last state reported by a bulb; unknown numbers are -1. */
+    /** Last state reported by a bulb; an unknown dimming is -1. */
     public static final class Pilot {
         public final String mac;
         public final boolean on;
         public final int dimming;
-        public final int r;
-        public final int g;
-        public final int b;
-        public final int kelvin;
 
-        Pilot(String mac, boolean on, int dimming, int r, int g, int b, int kelvin) {
+        Pilot(String mac, boolean on, int dimming) {
             this.mac = mac;
             this.on = on;
             this.dimming = dimming;
-            this.r = r;
-            this.g = g;
-            this.b = b;
-            this.kelvin = kelvin;
         }
     }
 
@@ -65,8 +57,7 @@ public final class WizProtocol {
         if (json == null || !json.contains("\"result\"")) return null;
         Boolean state = bool(json, "state");
         if (state == null) return null;
-        return new Pilot(string(json, "mac"), state, number(json, "dimming"),
-            number(json, "r"), number(json, "g"), number(json, "b"), number(json, "temp"));
+        return new Pilot(string(json, "mac"), state, number(json, "dimming"));
     }
 
     /** True for a successful setPilot acknowledgement. */

@@ -70,23 +70,15 @@ public final class H96RemoteController {
 
     public Map<String, Object> status() {
         BoxStore.Box box = store.load();
-        Map<String, Object> value = new HashMap<>();
-        value.put("paired", box != null);
-        value.put("name", box == null ? "" : box.name);
-        value.put("host", box == null ? "" : box.host);
-        value.put("state", session == null ? RemoteSession.State.IDLE.name() : session.state().name());
-        return value;
+        return map("paired", box != null, "name", box == null ? "" : box.name,
+            "host", box == null ? "" : box.host,
+            "state", (session == null ? RemoteSession.State.IDLE : session.state()).name());
     }
 
     public void discover(Result<List<Map<String, Object>>> result) {
         BoxDiscovery.run(context, boxes -> {
             List<Map<String, Object>> list = new ArrayList<>();
-            for (BoxDiscovery.Found box : boxes) {
-                Map<String, Object> item = new HashMap<>();
-                item.put("name", box.name);
-                item.put("host", box.host);
-                list.add(item);
-            }
+            for (BoxDiscovery.Found box : boxes) list.add(map("name", box.name, "host", box.host));
             result.ok(list);
         });
     }
@@ -212,14 +204,12 @@ public final class H96RemoteController {
 
     // --- WiZ light -------------------------------------------------------------------
 
-    /** State of the chosen bulb: {known, reachable, host, on, dimming, r, g, b, kelvin}. */
+    /** State of the chosen bulb: {known, reachable, host, on, dimming}. */
     public void lightState(Result<Map<String, Object>> result) {
         light(() -> {
             android.content.SharedPreferences prefs = lightPrefs();
             String host = prefs.getString("wiz_host", null);
-            Map<String, Object> value = new HashMap<>();
-            value.put("known", host != null);
-            value.put("reachable", false);
+            Map<String, Object> value = map("known", host != null, "reachable", false);
             if (host == null) return value;
             WizProtocol.Pilot pilot = pilot(host);
             if (pilot == null) {
@@ -235,7 +225,7 @@ public final class H96RemoteController {
                 }
             }
             value.put("host", host);
-            if (pilot != null) putPilot(value, pilot);
+            if (pilot != null) value.putAll(map("reachable", true, "on", pilot.on, "dimming", pilot.dimming));
             return value;
         }, result);
     }
@@ -244,10 +234,7 @@ public final class H96RemoteController {
         light(() -> {
             List<Map<String, Object>> list = new ArrayList<>();
             for (WizClient.Found found : wiz.discover(2000).values()) {
-                Map<String, Object> item = new HashMap<>();
-                item.put("host", found.host);
-                item.put("mac", found.pilot.mac);
-                list.add(item);
+                list.add(map("host", found.host, "mac", found.pilot.mac));
             }
             return list;
         }, result);
@@ -317,14 +304,11 @@ public final class H96RemoteController {
         }
     }
 
-    private static void putPilot(Map<String, Object> value, WizProtocol.Pilot pilot) {
-        value.put("reachable", true);
-        value.put("on", pilot.on);
-        value.put("dimming", pilot.dimming);
-        value.put("r", pilot.r);
-        value.put("g", pilot.g);
-        value.put("b", pilot.b);
-        value.put("kelvin", pilot.kelvin);
+    /** Key/value pairs as a channel map. */
+    private static Map<String, Object> map(Object... pairs) {
+        Map<String, Object> value = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) value.put((String) pairs[i], pairs[i + 1]);
+        return value;
     }
 
     private static int intArg(Map<String, Object> args, String key, int fallback) {
