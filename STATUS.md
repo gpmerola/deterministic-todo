@@ -46,7 +46,7 @@ in-place. La Web pubblica in Chrome, aperta da zero, mostra subito le
 attività di Oggi e il Calendario, è sincronizzata e in Impostazioni riporta
 «Versione 2.149.0 (365)». La 2.148.0 (364) non è stata pubblicata come
 stabile: le sue modifiche sono incluse nella 365. Release 363 e verifica del
-Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
+Calendario Web in tempo reale: cronologia git (commit `258e1a5`).
 
 ## Verifiche della build 361
 
@@ -105,7 +105,7 @@ Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
   INSERT diretto per authenticated, riga del registro con l'impronta attesa
   `73082d42…d49ef`.
 - Preferenze condivise: `202611300001_user_preferences.sql` applicata il
-  30 novembre 2026 ([USER_PREFERENCES_SYNC](docs/architecture/USER_PREFERENCES_SYNC.md)).
+  30 novembre 2026 ([sincronizzazione](docs/architecture/TODO_SYNC_AND_HISTORY.md#preferenze-condivise)).
 - Sul server non esiste una funzione Todoist da eliminare: la migrazione
   `202608040002_todoist_import.sql` crea progetti, sezioni e funzioni di
   merge in uso.
@@ -124,9 +124,5 @@ Calendario Web in tempo reale in [archivio](docs/archive/status/2026-12.md).
 
 ## Esiti precedenti
 
-Archivio per mese, superato dalle sezioni sopra:
-[registro puntuale fino al 7 dicembre 2026, build 331–361](docs/archive/status/2026-12.md),
-[fine ottobre e novembre 2026, build 284–354](docs/archive/status/2026-11.md),
-[ottobre 2026, build 190–283](docs/archive/status/2026-10.md),
-[settembre 2026, build 168–189](docs/archive/status/2026-09.md),
-[agosto 2026 e sintesi iniziali](docs/archive/status/2026-08.md).
+I registri mensili fino al 7 dicembre 2026 sono stati tolti il 13 dicembre
+2026; restano nella cronologia git ([archivio al commit `258e1a5`](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/status)).

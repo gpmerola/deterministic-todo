@@ -4,7 +4,7 @@ Regole e budget in vigore. La procedura di pubblicazione è in
 [RELEASE](RELEASE.md), il canale di collaudo in
 [ANDROID_DEV_CHANNEL](ANDROID_DEV_CHANNEL.md); misure storiche, motivazioni
 versione per versione e audit passati sono nella
-[cronologia archiviata](../archive/ANDROID_PERFORMANCE_CRONOLOGIA.md).
+[cronologia git](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/ANDROID_PERFORMANCE_CRONOLOGIA.md).
 
 ## Identità visiva
 

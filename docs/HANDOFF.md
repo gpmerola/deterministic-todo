@@ -2,7 +2,7 @@
 
 Punto di ingresso per una nuova chat o un nuovo agente. Riscritto il
 7 ottobre 2026 (build 238); la versione precedente, centrata su Movimento e
-ferma alle build 95–190, è in [archivio](archive/HANDOFF_2026-08.md). Leggere
+ferma alle build 95–190, è nella cronologia git ([commit `258e1a5`](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/HANDOFF_2026-08.md)). Leggere
 insieme ad [`AGENTS.md`](../AGENTS.md), [`TODO_NEXT.md`](../TODO_NEXT.md) e,
 per gli esiti verificati, [`STATUS.md`](../STATUS.md).
 
@@ -19,8 +19,6 @@ Tre aree:
 1. **Todo** — attività, progetti, sezioni, ricorrenze (import Todoist rimosso nella build 360, tag `archive/todoist-import-b359`).
    Contratti: [pianificazione e viste](architecture/TODO_PLANNING_MODEL.md),
    [sincronizzazione e storico](architecture/TODO_SYNC_AND_HISTORY.md),
-   [sync compatta](architecture/TODO_SYNC_PERFORMANCE.md),
-   [paginazione](architecture/TODO_SYNC_PAGINATION.md),
    [backup e lifecycle](architecture/TODO_BACKUP_AND_LIFECYCLE.md),
    [UX hardening](architecture/TODO_UX_HARDENING.md).
 2. **Calendario** (identificatori interni ancora «agenda») — unione dei
@@ -62,7 +60,7 @@ e API per agenti esterni, REST e MCP, senza telefono
   `_uploadOutbox` in `sync_upload.dart` e `_fullPull` in `sync_pull.dart`,
   estensioni private della stessa libreria dalla build 382). Preferenze condivise (eventi nascosti,
   filtri, bordi ambra, Routine serale) in `synced_settings.dart` e
-  `preference_sync.dart` ([USER_PREFERENCES_SYNC](architecture/USER_PREFERENCES_SYNC.md)).
+  `preference_sync.dart` ([sincronizzazione](architecture/TODO_SYNC_AND_HISTORY.md#preferenze-condivise)).
 - `lib/services/` — calendario, backup, import/export, aggiornamenti, AI.
 - `lib/features/semble/` — tutto Semble (dominio, servizi, UI), raggiunto dal
   resto dell'app solo tramite `semble.dart`; flag `SEMBLE`

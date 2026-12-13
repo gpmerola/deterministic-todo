@@ -235,10 +235,7 @@ sospensione. I conflitti si risolvono con versioni Lamport per campo;
 l'outbox viene riconosciuta soltanto dopo conferma e un esito incerto
 conserva le copie nello storico per una scelta esplicita.
 
-Contratti: [sincronizzazione e storico](docs/architecture/TODO_SYNC_AND_HISTORY.md),
-[sync compatta](docs/architecture/TODO_SYNC_PERFORMANCE.md),
-[paginazione](docs/architecture/TODO_SYNC_PAGINATION.md),
-[preferenze condivise](docs/architecture/USER_PREFERENCES_SYNC.md),
+Contratti: [sincronizzazione, preferenze e storico](docs/architecture/TODO_SYNC_AND_HISTORY.md),
 [registro delle eliminazioni](docs/operations/SAFE_PURGE.md).
 
 ## Aggiornamenti

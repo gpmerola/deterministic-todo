@@ -45,7 +45,7 @@ Il pull pagina per UUID ordinato, 500 elementi per richiesta, fino a
 una pagina vuota. Una pagina corta non implica fine: il limite server può essere
 inferiore. Ogni pagina è applicata in transazione, rispettando gli intenti locali.
 Dalla build 177 i gruppi di attività invariati sono esclusi tramite
-[impronte delle versioni](TODO_SYNC_PERFORMANCE.md).
+[impronte delle versioni](TODO_SYNC_AND_HISTORY.md#lettura-e-confronto).
 Il pulsante cloud mostra la coda SQLite e apre gli elementi in attesa; l'editor
 collega lo stato della task al suo storico. Il ripristino di progetti/sezioni
 ripristina soltanto quella riga, senza ricreare automaticamente le relazioni.

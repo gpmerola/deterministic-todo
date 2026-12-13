@@ -129,7 +129,7 @@ presentazione in `app_settings`, chiave `evening_routine:<seriesId o taskId>`.
 Non modifica date, ricorrenza, posizione o completamento e non genera outbox.
 Fino alla build 351 la preferenza era locale al dispositivo; dalla 352 è
 condivisa tramite `public.user_preferences`
-([USER_PREFERENCES_SYNC](USER_PREFERENCES_SYNC.md)) ed è ancora portabile con il
+([preferenze condivise](TODO_SYNC_AND_HISTORY.md#preferenze-condivise)) ed è ancora portabile con il
 backup JSON. Se un'attività diventa ricorrente, la preferenza passa alla nuova
 serie con una modifica sincronizzata.
 

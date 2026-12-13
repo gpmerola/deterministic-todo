@@ -27,13 +27,9 @@ quando una regola è nata, non uno stato passato.
 Attività:
 
 - [Pianificazione, viste e shell](architecture/TODO_PLANNING_MODEL.md)
-- [Sincronizzazione e storico locale](architecture/TODO_SYNC_AND_HISTORY.md),
-  compresa la macchina a stati
-- [Sincronizzazione compatta con impronte](architecture/TODO_SYNC_PERFORMANCE.md)
-- [Paginazione e divergenza Android–Web](architecture/TODO_SYNC_PAGINATION.md)
+- [Sincronizzazione, impronte, preferenze condivise e storico locale](architecture/TODO_SYNC_AND_HISTORY.md)
 - [Editor, viste e interfaccia](architecture/TODO_UX_HARDENING.md)
 - [Backup e ciclo di vita](architecture/TODO_BACKUP_AND_LIFECYCLE.md)
-- [Preferenze condivise tra dispositivi](architecture/USER_PREFERENCES_SYNC.md)
 - [Avvio locale e caricamento del Calendario](architecture/STARTUP_AND_CALENDAR_LOADING.md)
 
 Calendario:
@@ -99,32 +95,13 @@ o il runbook pertinente, e il report resta com'è.
 
 Documenti storici, non fonte dello stato corrente.
 
-Stato e versioni per mese:
-
-- Stato: [dicembre 2026](archive/status/2026-12.md),
-  [novembre](archive/status/2026-11.md), [ottobre](archive/status/2026-10.md),
-  [settembre](archive/status/2026-09.md), [agosto](archive/status/2026-08.md).
-- Changelog: [novembre 2026](archive/changelog/2026-11.md),
-  [ottobre](archive/changelog/2026-10.md),
-  [settembre](archive/changelog/2026-09.md),
-  [agosto](archive/changelog/2026-08.md).
+Stato, changelog, handoff e cronologie fino alla build 384 sono stati tolti
+il 13 dicembre 2026: restano nella cronologia git e si leggono così come
+erano al commit `258e1a5` ([cartella archivio](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive)).
 
 Funzioni e canali rimossi:
 
 - [Google Play](archive/GOOGLE_PLAY.md): canale archiviato dalla build 361,
   con la procedura di ripristino.
 - [Movimento](archive/MOVIMENTO.md): che cosa resta (solo passi), che cosa è
-  nel tag `archive/movimento-completo-b189` e come ripristinarlo. Dello
-  stesso modulo: [cronologia performance](archive/MOVIMENTO_PERFORMANCE.md),
-  [autonomia](archive/MOVEMENT_AUTONOMY.md),
-  [diagnostica intensiva](archive/MOVEMENT_INTENSIVE_DIAGNOSTICS.md),
-  [audit manutentivo](archive/2026-08-19-movement-maintenance.md),
-  [modulo corsa Bip U](archive/RUN_TRACKER_BIP_U.md),
-  [Bip U su Samsung](archive/BIP_U_SAMSUNG.md).
-- [ADB via Tailscale e diagnostica Movimento](archive/ADB_TAILSCALE_E_MOVIMENTO.md)
-
-Cronologie:
-
-- [Handoff agosto–ottobre 2026](archive/HANDOFF_2026-08.md)
-- [Tappe di comportamento per build](archive/BUILD_MILESTONES.md)
-- [Android performance, versione per versione](archive/ANDROID_PERFORMANCE_CRONOLOGIA.md)
+  nel tag `archive/movimento-completo-b189` e come ripristinarlo.
