@@ -175,7 +175,13 @@ quell'account non compare; non esiste un aggiramento lato app.
 - **Riunioni online.** Il primo link Teams (`teams.microsoft.com/l/meetup-join`,
   `teams.microsoft.com/meet`, `teams.live.com/meet`), Zoom (`*.zoom.us/j/`) o
   Google Meet trovato in URL, luogo o descrizione diventa un pulsante che apre
-  l'app esterna.
+  l'app esterna. Dalla build 384 un codice Meet scritto senza `https://`
+  (`meet.google.com/abc-defg-hij`) vale come link, e il canale Android cerca
+  il link Meet anche nelle proprietà estese dell'evento
+  (`CalendarContract.ExtendedProperties`, una sola query per finestra, solo
+  righe che contengono `meet.google.com/`, ridotte al link). Se Google non
+  scrive il link in nessun campo del calendario di Android, l'app non può
+  leggerlo: nessuna chiamata alle API di Google.
 - **Giorni.** Un evento compare in ogni giorno civile che interseca (fine
   esclusa); un evento di durata zero compare nel giorno di inizio. Prima gli
   eventi di giornata intera, poi per inizio, fine, titolo e ID occorrenza. Gli

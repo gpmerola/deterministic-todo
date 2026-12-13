@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.166.0 (build 384) · Link Meet trovati in più posti
+
+Il luogo degli eventi e il link Google Meet erano già importati e mostrati
+(luogo con apertura in Google Maps, pulsante «Partecipa · Meet», anche nella
+copia Web). Ora il link Meet si trova anche quando è scritto senza
+`https://` e quando Google lo tiene nelle proprietà estese dell'evento
+invece che nella descrizione. Un luogo che è solo un link Meet non viene più
+proposto come indirizzo su Maps.
+
 ## 2.165.0 (build 383) · Trascina per sincronizzare ovunque
 
 Trascinare verso il basso ora risponde in Oggi anche quando le attività

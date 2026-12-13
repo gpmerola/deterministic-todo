@@ -245,6 +245,23 @@ void main() {
     expect(link('Riunione di Microsoft Teams'), isNull);
   });
 
+  test('un codice Meet senza https diventa un link apribile (build 384)', () {
+    MeetingLink? link(String text) => findMeetingLink(
+      event('x', 'kcl', 't', DateTime(2026), DateTime(2026), location: text),
+    );
+    expect(
+      link('meet.google.com/abc-defg-hij')?.url.toString(),
+      'https://meet.google.com/abc-defg-hij',
+    );
+    expect(
+      link('Partecipa: http://meet.google.com/abc-defg-hij.')?.url.toString(),
+      'https://meet.google.com/abc-defg-hij',
+    );
+    // Not a place to look up on a map.
+    expect(agendaMapsUri('meet.google.com/abc-defg-hij'), isNull);
+    expect(agendaMapsUri('Bush House, Londra'), isNotNull);
+  });
+
   test('i calendari nascosti dal telefono restano attivabili', () {
     const systemHidden = AgendaCalendar(
       id: 'unifi',
