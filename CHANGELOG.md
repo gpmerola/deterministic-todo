@@ -2,6 +2,21 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.168.0 (build 386) · Codice e documentazione più snelli
+
+Nessun cambiamento visibile.
+
+- Documentazione: AGENDA, SEMBLE e sincronizzazione descrivono il
+  funzionamento attuale invece della storia build per build; i quattro
+  documenti di sincronizzazione sono uno solo; tolti l'archivio di
+  changelog e stati e tre script manuali non più usati. Le versioni tolte
+  restano su GitHub al commit `258e1a5`.
+- Calendario: le parti comuni delle griglie orarie (creazione su spazio
+  libero, posizione dei blocchi, ore compresse, linea di ora) stanno in
+  `agenda_grid_parts.dart`; le letture di `app_settings` passano tutte da
+  `LocalSettings`.
+- Telecomando e luce: ponte Android e client più corti, stessi comandi.
+
 ## 2.167.0 (build 385) · Impostazioni più leggere e sportello «Da approvare»
 
 **Impostazioni.** La pagina principale tiene solo le voci di ogni giorno:
