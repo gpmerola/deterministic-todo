@@ -42,7 +42,7 @@ Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.
 - [ ] Collaudi Web sul profilo Chrome reale ([WEB](docs/operations/WEB.md)):
   persistenza dopo chiusura completa di Chrome (sul profilo di prova si perde
   solo un completamento chiuso entro circa 12–60 ms,
-  [esiti](docs/diagnostics/2026-10-13-web-persistence.md)); import/export
+  [esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-persistence.md)); import/export
   JSON con fixture sintetica; rimozione dalla scheda **Attività → Senza data** e
   **Svuota cestino** con dati esclusivamente di prova e autorizzazione
   specifica per la cancellazione permanente.
@@ -96,8 +96,8 @@ link nelle righe delle attività; pulsanti piccoli nella barra del Calendario
 («Nuovo evento», «Altro») e anello dei passi in Oggi.
 
 Prima di ottimizzare, misurare: baseline in
-`docs/diagnostics/2026-08-08-web-android.md`; ultimi esiti
-[Settimana](docs/diagnostics/2026-10-13-calendar-week-build.md),
-[backup](docs/diagnostics/2026-10-16-backup-isolate-and-week-wrap.md),
-[avvio Web](docs/diagnostics/2026-10-13-web-startup.md). Non introdurre
+[baseline](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-08-08-web-android.md); ultimi esiti
+[Settimana](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-calendar-week-build.md),
+[backup](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-16-backup-isolate-and-week-wrap.md),
+[avvio Web](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-startup.md). Non introdurre
 polling, timer o dipendenze senza una misura che li giustifichi.

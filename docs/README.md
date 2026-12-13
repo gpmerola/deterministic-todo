@@ -74,22 +74,9 @@ ogni altra estrazione deve preservare test e comportamento pubblico.
 
 ## Evidenze datate
 
-Report immutabili: se un fatto cambia si aggiorna `STATUS.md`, `TODO_NEXT.md`
-o il runbook pertinente, e il report resta com'è.
-
-- [Web e Android, baseline, 8 agosto 2026](diagnostics/2026-08-08-web-android.md)
-- [Collaudo Todo Android ↔ Web, 8 ottobre](diagnostics/2026-10-08-todo-cross-device-smoke.md)
-- [Performance, build 260](diagnostics/2026-10-12-performance-260.md)
-- [Preparazione backup, baseline host](diagnostics/2026-10-13-backup-preparation.md)
-- [Vista Settimana sul Galaxy, build 269–270](diagnostics/2026-10-13-calendar-week-build.md)
-- [Misure sul Galaxy, build 263](diagnostics/2026-10-13-device-performance.md)
-- [Osservazione tecnica della sync, 13 ottobre](diagnostics/2026-10-13-sync-observation.md)
-- [Persistenza Web dopo la chiusura di Chrome, build 270–271](diagnostics/2026-10-13-web-persistence.md)
-- [Avvio Web, build 270](diagnostics/2026-10-13-web-startup.md)
-- [Backup in isolate e a capo memorizzati, build 278](diagnostics/2026-10-16-backup-isolate-and-week-wrap.md)
-- [Latenza tra dispositivi, build 280](diagnostics/2026-10-18-cross-device-latency.md)
-- [Misure sul Galaxy, build 364](diagnostics/2026-12-10-galaxy-performance-364.md)
-- [Cambio pagina della Settimana, build 365](diagnostics/2026-12-10-week-page-365.md)
+I report di misura e collaudo (agosto–dicembre 2026) sono stati tolti il
+13 dicembre 2026 e restano su GitHub al
+[commit `258e1a5`](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/diagnostics).
 
 ## Archivio
 

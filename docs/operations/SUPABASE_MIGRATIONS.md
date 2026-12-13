@@ -138,7 +138,7 @@ drop table public.schema_migrations;
 
 Aggiunge la sola funzione `save_todo_cloud_backup_v2` (conservazione 7
 giornaliere, 4 settimanali, 6 mensili). Non tocca tabella, policy o la v1.
-Contratto: [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#backup-nel-cloud-android-con-account-build-330).
+Contratto: [backup nel cloud](../architecture/TODO_BACKUP_AND_LIFECYCLE.md#copia-nel-cloud-android-con-account).
 
 - Prima dell'applicazione il client (build 357 o successiva) usa la v1 e
   conserva le ultime 14 copie, come oggi.

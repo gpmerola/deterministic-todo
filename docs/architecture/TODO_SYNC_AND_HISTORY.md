@@ -4,7 +4,7 @@ Come funziona oggi la sincronizzazione Supabase di attività, progetti,
 sezioni e preferenze, e lo storico locale. Una sola fonte: qui confluiscono i
 vecchi documenti su paginazione, prestazioni e preferenze. La storia per
 build e gli incidenti sono nel [CHANGELOG](../../CHANGELOG.md), nella
-cronologia git e nella [diagnostica](../diagnostics/). Le parti del
+cronologia git e nella [diagnostica](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/diagnostics). Le parti del
 Calendario (copia per il Web, richieste, backup) sono in [AGENDA](AGENDA.md).
 
 ## Principi

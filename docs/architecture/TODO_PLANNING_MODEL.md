@@ -1,4 +1,4 @@
-# Todo: pianificazione, viste e struttura della shell — build 189
+# Todo: pianificazione, viste e struttura della shell
 
 Fonte canonica per stato, appartenenza alle viste, Inbox, ricerca e cambio di
 giorno. Sincronizzazione e storico restano in
@@ -168,21 +168,16 @@ shell né dall'editor. Dalla build 239 i passi sono un `ChangeNotifier`
 ascoltato solo da anello e Impostazioni: il controllo al minuto non ridisegna
 più l'intera shell e notifica solo se passi o obiettivo cambiano.
 
-## Compatibilità nella build 372
-
-Il controllo in sola lettura delle attività aperte non ha rilevato
-`waiting`. L’API non garantisce però la copertura di storico, cestino e
-backup e non espone `due_date`. Prima della dismissione verificare nel
-database remoto stati e valori residui, vincoli e funzioni, oltre ai
-client precedenti e al ripristino. Nessuna conversione implicita.
+## Prossime e ordinamento
 
 Prossime calcola gli intervalli vuoti sulle date civili e li espande al
-tocco. Dalla build 375 uno scorrimento verso il fondo amplia la finestra
-SQL di 30 giorni, fino a 180 giorni. «Vai a data» riparte da 30 giorni.
-I conteggi delle Impostazioni usano aggregati SQLite e includono nel
-Cestino anche progetti e sezioni archiviati, senza il limite di visualizzazione.
-Il trascinamento di progetti e sezioni rilegge gli ID in ordine
-dentro una transazione e rifiuta la modifica se l’ordine è cambiato.
+tocco; uno scorrimento verso il fondo amplia la finestra SQL di 30 giorni,
+fino a 180, e «Vai a data» riparte da 30. I conteggi delle Impostazioni usano
+aggregati SQLite e includono nel Cestino progetti e sezioni archiviati. Il
+trascinamento di progetti e sezioni rilegge gli ID in ordine dentro una
+transazione e rifiuta la modifica se l'ordine è cambiato. Lo stato `waiting`
+e la colonna server `due_date` restano solo per compatibilità: nessuna
+conversione implicita.
 
 ## Verifica
 

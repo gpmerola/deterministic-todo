@@ -1,10 +1,8 @@
 # Handoff tecnico e di prodotto
 
-Punto di ingresso per una nuova chat o un nuovo agente. Riscritto il
-7 ottobre 2026 (build 238); la versione precedente, centrata su Movimento e
-ferma alle build 95–190, è nella cronologia git ([commit `258e1a5`](https://github.com/gpmerola/deterministic-todo/tree/258e1a5/docs/archive/HANDOFF_2026-08.md)). Leggere
-insieme ad [`AGENTS.md`](../AGENTS.md), [`TODO_NEXT.md`](../TODO_NEXT.md) e,
-per gli esiti verificati, [`STATUS.md`](../STATUS.md).
+Punto di ingresso per una nuova chat o un nuovo agente: prodotto, mappa del
+codice e consegna. Leggere insieme ad [`AGENTS.md`](../AGENTS.md),
+[`TODO_NEXT.md`](../TODO_NEXT.md) e [`STATUS.md`](../STATUS.md).
 
 ## Prodotto
 
@@ -55,7 +53,7 @@ e API per agenti esterni, REST e MCP, senza telefono
 - `lib/data/sync/` — outbox, versioni Lamport, tombstone, Supabase/Realtime.
   Connessione in `sync_connection.dart`, politiche in `sync_policy.dart`,
   decisioni in `sync_machine.dart` (macchina a stati pura: fasi, pausa,
-  ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#macchina-a-stati-build-358)),
+  ripresa, tentativi; [dettagli](architecture/TODO_SYNC_AND_HISTORY.md#ciclo-di-vita-e-ritmo)),
   esecuzione in `sync_service.dart` (`_syncOnce` delega a
   `_uploadOutbox` in `sync_upload.dart` e `_fullPull` in `sync_pull.dart`,
   estensioni private della stessa libreria dalla build 382). Preferenze condivise (eventi nascosti,
@@ -74,41 +72,21 @@ e API per agenti esterni, REST e MCP, senza telefono
   che `AppRuntime` ha aperto; `ui/shell/app_services_scope.dart` li fornisce
   ai widget con un `InheritedWidget` (`AppServicesScope.read/of`). Un servizio
   nuovo si aggiunge lì, non nello stato di un widget.
-- `lib/ui/` — shell: `lib/main.dart` (circa 410 righe dalla build 380) tiene
-  il solo stato d'interfaccia di `_TaskShellState`, che legge i servizi
-  da `services`; i flussi sono `part` in `ui/shell/` come
-  estensioni dello stato: `shell_lifecycle.dart` (primo piano, background,
-  manutenzione delle giornaliere), `shell_actions.dart` (navigazione,
-  creazione rapida), `todo_app.dart` (tema), `shell_layout.dart`
-  (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
-  selezionata e riquadri attività), `shell_capture.dart` (attività collegate agli eventi e ricerca),
-  `shell_maintenance.dart` (manutenzione giornaliera). Le estensioni usano
-  `_update` al posto di `setState`. Un flusso nuovo va in uno di questi
-  `part`, non di nuovo in `main.dart`. I listener (`addListener`,
-  `addHandler`) restano metodi della classe: un tear-off di estensione non è
-  garantito uguale alla rimozione. L'editor è `task_editor.dart` più
-  `task_editor_details.dart` (descrizione, link, progetto),
-  `task_editor_planning.dart` (data, ripetizione, priorità) e
-  `task_editor_save.dart` (salvataggio, calendario, eliminazione), estensioni
-  che usano `_set`. Le Impostazioni sono `settings_view.dart` (pagina),
-  `settings_backup.dart` (esporta, importa, backup automatici),
-  `settings_diagnostics.dart` (Diagnostica) e `settings_widgets.dart`
-  (gruppi, riga aggiornamenti, pagina a schede), dalla build 381. Stato navigazione in
-  `ui/shell/shell_navigation.dart`; creazione rapida in
-  `services/quick_add_service.dart`. Calendario: orchestrazione in
-  `ui/views/agenda_view.dart`, filtri, header ed elenco in moduli separati
-  ([confini](architecture/TODO_UX_HARDENING.md)).
+- `lib/ui/` — `lib/main.dart` tiene solo lo stato d'interfaccia di
+  `_TaskShellState`; i flussi sono `part` in `ui/shell/` come estensioni dello
+  stato (ciclo di vita, azioni, layout, contenuto, cattura, manutenzione) e
+  usano `_update` al posto di `setState`. Un flusso nuovo va lì, non in
+  `main.dart`; i listener restano metodi della classe. Editor in
+  `task_editor*.dart`, Impostazioni in `settings_*.dart`, Calendario in
+  `ui/views/agenda_*` (griglie orarie con parti comuni in
+  `agenda_grid_parts.dart`).
 - `android/app` — canali nativi Calendario, scorciatoia Home, debug provider.
 - `android/runtracker` — contapassi (Room + Recording API, nessun GPS/BLE).
 - `android/h96remote` + `lib/features/h96_remote/` — telecomando TV isolato
   dietro flag, rimovibile ([H96_REMOTE](architecture/H96_REMOTE.md)).
-- `supabase/migrations/` — applicate a mano solo dopo consenso specifico
+- `supabase/migrations/` — applicate a mano solo dopo consenso specifico,
+  ognuna registrata con `tools/supabase_migrations.py stamp` e `write`
   ([procedura](operations/SUPABASE_MIGRATIONS.md)); test in `tools/sql-tests/`.
-  Dalla build 358 ogni file nuovo termina con la registrazione nel registro
-  (`tools/supabase_migrations.py stamp`, poi `write` per
-  `lib/data/sync/expected_server_migrations.g.dart`, generato);
-  `lib/data/sync/server_migrations.dart` confronta l'elenco del server per
-  Salute dati.
 - `web/` — `drift_worker.js` e `sqlite3.wasm` compilati: vanno rigenerati
   insieme a un aggiornamento di `drift`/`sqlite3`.
 
@@ -130,8 +108,7 @@ Avvio locale/remoto e cache Calendario: [confini e verifiche](architecture/START
   commento e `.github/dependabot.yml` propone gli aggiornamenti settimanali
   (mai uniti automaticamente): per cambiare Flutter si modifica quel file in
   un commit dedicato.
-- Todo Test (`.dev`): `make todo-test`, ADB via USB o Debug wireless (Tailscale
-  disinstallato il 19 novembre 2026)
+- Todo Test (`.dev`): `make todo-test`, ADB via USB o Debug wireless
   ([ADB_WIFI](operations/ADB_WIFI.md),
   [ANDROID_DEV_CHANNEL](operations/ANDROID_DEV_CHANNEL.md)). La build Play 121
   resta installata ma `disabled-user`: non riattivarla né disinstallarla.

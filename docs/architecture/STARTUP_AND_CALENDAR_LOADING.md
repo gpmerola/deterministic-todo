@@ -79,7 +79,7 @@ fluidità e batteria richiedono misure sul dispositivo. La misura diagnostica
 `startup` indica ora il repository locale pronto; non comprende più l'avvio
 remoto. Un tempo Android `am start -W` misura l'Activity e non certifica da
 solo il primo frame interattivo Flutter. Esiti e numeri sono in
-[diagnostica build 260](../diagnostics/2026-10-12-performance-260.md).
+[diagnostica build 260](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-12-performance-260.md).
 
 ## Pagine e operazioni foreground — build 261
 
@@ -109,7 +109,7 @@ proprio timeout. Nessun timer periodico nuovo e nessun retry automatico nuovo.
 
 Test: `agenda_page_cache_test.dart`, `foreground_jobs_test.dart` e suite UI
 Calendario. La preparazione dell'ottimizzazione backup è separata:
-[benchmark sintetico](../diagnostics/2026-10-13-backup-preparation.md).
+[benchmark sintetico](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-backup-preparation.md).
 
 ## Recupero delle pagine — build 262
 
@@ -142,5 +142,5 @@ Misure Android riproducibili: `tools/device_performance.py` (package di
 validazione separato, nessun accesso al database operativo); con
 `--scenario calendar` misura solo lo scorrimento della Settimana, fra due
 pagine e, dalla build 365, su settimane nuove con pause
-([esiti](../diagnostics/2026-10-13-calendar-week-build.md),
-[build 365](../diagnostics/2026-12-10-week-page-365.md)).
+([esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-calendar-week-build.md),
+[build 365](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-12-10-week-page-365.md)).

@@ -74,9 +74,9 @@ Dalla build 172, ripetere il refresh anche dopo una **modifica** a un'attività
 già salvata, non solo dopo la creazione. Aprire lo storico della singola task e
 verificare che rimangano sia il nuovo valore sia la revisione prima/dopo; quindi
 chiudere la scheda e riaprire lo stesso URL. Il fix della barriera IndexedDB è
-documentato in [sincronizzazione e storico](../architecture/TODO_SYNC_AND_HISTORY.md#persistenza-web--build-172).
+documentato in [sincronizzazione e storico](../architecture/TODO_SYNC_AND_HISTORY.md#ciclo-di-vita-e-ritmo).
 
 Tempo alla prima schermata in un profilo Chrome di prova, solo loopback:
-`node tools/web_startup.mjs` ([esiti](../diagnostics/2026-10-13-web-startup.md)).
+`node tools/web_startup.mjs` ([esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-startup.md)).
 Modifiche dopo la chiusura completa di Chrome, stesso confine:
-`node tools/web_persistence.mjs` ([esiti](../diagnostics/2026-10-13-web-persistence.md)).
+`node tools/web_persistence.mjs` ([esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-web-persistence.md)).
