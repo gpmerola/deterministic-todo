@@ -88,20 +88,16 @@ class _ProjectsViewState extends State<ProjectsView> {
     }
   }
 
-  Widget _handle(String id, int index) => ReorderableDragStartListener(
-    key: ValueKey('drag-$id'),
-    index: index,
-    child: const SizedBox(
-      width: 40,
-      height: 48,
-      child: Icon(
-        Icons.drag_indicator,
-        size: 20,
-        semanticLabel: 'Trascina per riordinare',
-      ),
-    ),
-  );
-
+  late final counts = repository.watchProjectCounts();
+  Widget _name(String id, int index, String name) =>
+      ReorderableDelayedDragStartListener(
+        key: ValueKey('drag-$id'),
+        index: index,
+        child: Semantics(
+          hint: 'Tieni premuto per riordinare',
+          child: Text(name),
+        ),
+      );
   late final orphanStream = repository.watchArchivedProjectsWithTasks();
 
   Future<void> _sync() async => widget.syncService?.sync();
@@ -211,34 +207,38 @@ class _ProjectsViewState extends State<ProjectsView> {
                 'Nessun progetto',
                 key: ValueKey('empty-projects'),
               )
-            : ReorderableListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                buildDefaultDragHandles: false,
-                itemCount: activeProjects.length,
-                onReorderItem: (from, to) =>
-                    _move(repository.reorderProjects(activeProjects, from, to)),
-                itemBuilder: (context, index) {
-                  final project = activeProjects[index];
-                  return ListTile(
-                    key: ValueKey('project-row-${project.id}'),
-                    dense: true,
-                    leading: Icon(
-                      Icons.circle,
-                      size: 12,
-                      color: projectColor(project.color),
-                    ),
-                    title: Text(project.name),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (activeProjects.length > 1)
-                          _handle(project.id, index),
-                        _projectActions(project),
-                      ],
-                    ),
-                    onTap: () => widget.onSelectProject(project.id),
-                  );
-                },
+            : StreamBuilder<Map<String, int>>(
+                stream: counts,
+                builder: (_, snapshot) => ReorderableListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  buildDefaultDragHandles: false,
+                  itemCount: activeProjects.length,
+                  onReorderItem: (from, to) => _move(
+                    repository.reorderProjects(activeProjects, from, to),
+                  ),
+                  itemBuilder: (context, index) {
+                    final project = activeProjects[index];
+                    return ListTile(
+                      key: ValueKey('project-row-${project.id}'),
+                      dense: true,
+                      leading: Icon(
+                        Icons.circle,
+                        size: 12,
+                        color: projectColor(project.color),
+                      ),
+                      title: _name(project.id, index, project.name),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if ((snapshot.data?[project.id] ?? 0) > 0)
+                            Text('${snapshot.data![project.id]}'),
+                          _projectActions(project),
+                        ],
+                      ),
+                      onTap: () => widget.onSelectProject(project.id),
+                    );
+                  },
+                ),
               ),
       ),
     ],
@@ -275,22 +275,31 @@ class _ProjectsViewState extends State<ProjectsView> {
           _move(repository.reorderSections(sections, from, to)),
       itemBuilder: (_, index) {
         final section = sections[index];
+        final add = IconButton(
+          key: ValueKey('add-task-${section.id}'),
+          tooltip: 'Aggiungi attività in ${section.name}',
+          icon: const Icon(Icons.add),
+          onPressed: () => widget.onAddTask(project, section.id),
+        );
+        final name = _name(section.id, index, section.name);
+        final sectionKey = PageStorageKey(
+          'project-section-$projectId-${section.id}',
+        );
+        if (!bySection.containsKey(section.id)) {
+          return ListTile(
+            key: sectionKey,
+            dense: true,
+            title: _sectionActions(section, child: name),
+            trailing: add,
+          );
+        }
         return ExpansionTile(
-          key: PageStorageKey('project-section-$projectId-${section.id}'),
+          key: sectionKey,
           initiallyExpanded: true,
-          title: Text(section.name),
+          title: name,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: ValueKey('add-task-${section.id}'),
-                tooltip: 'Aggiungi attività in ${section.name}',
-                icon: const Icon(Icons.add),
-                onPressed: () => widget.onAddTask(project, section.id),
-              ),
-              if (sections.length > 1) _handle(section.id, index),
-              _sectionActions(section),
-            ],
+            children: [add, _sectionActions(section)],
           ),
           children: [
             for (final task in bySection[section.id] ?? const <Task>[])
@@ -446,7 +455,7 @@ class _ProjectsViewState extends State<ProjectsView> {
       ) ??
       false;
 
-  Widget _sectionActions(ProjectSection section) {
+  Widget _sectionActions(ProjectSection section, {Widget? child}) {
     return PopupMenuButton<String>(
       key: ValueKey('section-actions-${section.id}'),
       tooltip: 'Azioni sezione',
@@ -456,6 +465,7 @@ class _ProjectsViewState extends State<ProjectsView> {
         const PopupMenuDivider(),
         const PopupMenuItem(value: 'delete', child: Text('Elimina')),
       ],
+      child: child,
     );
   }
 

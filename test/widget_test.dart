@@ -1060,7 +1060,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(ValueKey('drag-$firstId'))),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       await gesture.moveBy(const Offset(0, 25));
       await tester.pump();
       await gesture.moveBy(const Offset(0, 60));
@@ -1561,7 +1561,7 @@ void main() {
       expect(find.text('Tutte'), findsNothing);
       expect(find.byType(ChoiceChip), findsNothing);
       expect(find.text('Attività domani'), findsOneWidget);
-      expect(find.textContaining('giorni senza attività'), findsOneWidget);
+      expect(find.textContaining(' → '), findsOneWidget);
       expect(find.byKey(const ValueKey('jump-to-future-date')), findsOneWidget);
       // An icon in the app bar since build 351, not a row above the list.
       expect(

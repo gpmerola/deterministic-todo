@@ -6,37 +6,35 @@ extension _ShellContent on _TaskShellState {
   /// seconds to open, and an early "Nessuna attività" looks like data loss.
   Widget _content(List<Task> all, {bool loaded = true}) {
     if (navigation.section == AppSection.settings) {
-      return ListenableBuilder(
-        listenable: steps,
-        builder: (context, _) => SettingsView(
-          repository: services.repository,
-          syncClient: services.syncClient,
-          syncService: services.syncService,
-          autoBackup: services.autoBackup,
-          cloudBackup: services.cloudBackup,
-          agendaService: () => services.agendaService,
-          onPinCalendar: isAndroidPlatform ? _pinCalendarShortcut : null,
-          onCalendarBackup: services.agendaSync == null
-              ? null
-              : () async {
-                  final sync = services.agendaSync;
-                  if (sync != null &&
-                      await showAgendaBackupSheet(context, sync.backup) &&
-                      mounted) {
-                    _agendaChanged();
-                  }
-                },
-          earnings: isAndroidPlatform
-              ? PrivateEarningsService(
-                  services.agendaService,
-                  semble: SembleSettings(),
-                )
-              : null,
-          checkForUpdates: _checkForUpdates,
-          showCompleted: () => _navigateTo(AppSection.completed),
-          dailyStepGoal: steps.goal,
-          onDailyStepGoalChanged: steps.setGoal,
-        ),
+      return SettingsView(
+        steps: steps,
+        repository: services.repository,
+        syncClient: services.syncClient,
+        syncService: services.syncService,
+        autoBackup: services.autoBackup,
+        cloudBackup: services.cloudBackup,
+        agendaService: () => services.agendaService,
+        onPinCalendar: isAndroidPlatform ? _pinCalendarShortcut : null,
+        onCalendarBackup: services.agendaSync == null
+            ? null
+            : () async {
+                final sync = services.agendaSync;
+                if (sync != null &&
+                    await showAgendaBackupSheet(context, sync.backup) &&
+                    mounted) {
+                  _agendaChanged();
+                }
+              },
+        earnings: isAndroidPlatform
+            ? PrivateEarningsService(
+                services.agendaService,
+                semble: SembleSettings(),
+              )
+            : null,
+        checkForUpdates: _checkForUpdates,
+        showCompleted: () => _navigateTo(AppSection.completed),
+        dailyStepGoal: steps.goal,
+        onDailyStepGoalChanged: steps.setGoal,
       );
     }
     if (navigation.section == AppSection.agenda) {
@@ -132,6 +130,7 @@ extension _ShellContent on _TaskShellState {
           // "Vai a data" lives in the app bar since build 351.
           Expanded(
             child: UpcomingTaskList(
+              controller: _upcomingScroll,
               listKey: PageStorageKey(
                 'upcoming-${navigation.selectedUpcomingDate}-${navigation.upcomingVisit}',
               ),
@@ -175,6 +174,7 @@ extension _ShellContent on _TaskShellState {
             )
           : navigation.section == AppSection.today
           ? TodayTaskList(
+              controller: _todayScroll,
               database: services.repository.db,
               tasks: visible,
               today: today.toString(),

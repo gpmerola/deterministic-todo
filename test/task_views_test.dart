@@ -35,6 +35,50 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('retap Today or Upcoming to return to the first row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = TaskRepository(db, deviceId: 'fixture');
+    final date = CivilDate.fromDateTime(DateTime.now());
+    for (var i = 0; i < 24; i++) {
+      await repo.create('Today $i', showDate: date.toString());
+      await repo.create('Next $i', showDate: date.addDays(1).toString());
+    }
+    await tester.pumpWidget(
+      TodoApp(repository: repo, enablePlatformServices: false),
+    );
+    await tester.pumpAndSettle();
+    for (final (label, type) in [
+      ('Oggi', TodayTaskList),
+      ('Prossime', UpcomingTaskList),
+    ]) {
+      final destination = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      );
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      final list = find.descendant(
+        of: find.byType(type),
+        matching: find.byType(ListView),
+      );
+      final controller = tester.widget<ListView>(list).controller!;
+      await tester.drag(list, const Offset(0, -450));
+      await tester.pumpAndSettle();
+      expect(controller.offset, greaterThan(0));
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      expect(controller.offset, 0);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
   setUpAll(() => initializeDateFormatting('it'));
 
   test('ordine: priorità, poi oggi, posizione e id', () {
@@ -173,7 +217,7 @@ void main() {
     // today is 27 September: the 28th is tomorrow (build 350).
     expect(find.text('Domani · lunedì 28 settembre'), findsOneWidget);
     expect(find.text('Dopodomani · martedì 29 settembre'), findsOneWidget);
-    expect(find.text('Nessuna attività'), findsOneWidget);
+    expect(find.text('Nessuna attività'), findsNothing);
     expect(find.text('x'), findsOneWidget);
     expect(loads, 0);
     await tester.drag(find.byType(ListView), const Offset(0, -220));
@@ -216,9 +260,9 @@ void main() {
       ),
     );
     expect(find.text('A'), findsOneWidget);
-    final range = find.textContaining('3 giorni senza attività');
+    final range = find.textContaining('30 dic 2026 → 1 gen 2027');
     expect(range, findsOneWidget);
-    expect(find.textContaining('2 giorni senza attività'), findsOneWidget);
+    expect(find.textContaining('3 gen → 4 gen'), findsOneWidget);
     expect(find.textContaining('Domani ·'), findsNothing);
     await tester.tap(range);
     await tester.pumpAndSettle();

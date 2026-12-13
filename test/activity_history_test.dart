@@ -103,7 +103,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Altra attività esclusa'), findsNothing);
-    await tester.tap(find.text('Dopo sintetica'));
+    if (find.byType(ExpansionTile).evaluate().isNotEmpty) {
+      await tester.tap(find.byType(ExpansionTile));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Dopo sintetica').last);
     await tester.pumpAndSettle();
     expect(
       find.text('Prima: Prima sintetica\nDopo: Dopo sintetica'),

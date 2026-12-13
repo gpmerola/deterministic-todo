@@ -8,6 +8,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'service names resolve hidden URL aliases without changing project counts',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = TaskRepository(db, deviceId: 'fixture');
+      final p = await repo.createProject('Demo');
+      await repo.create(
+        'Documento',
+        projectId: p,
+        notes: '[Apri](https://docs.google.com/document/d/demo)',
+      );
+      await repo.create(
+        'Chat',
+        notes: '[Apri](https://chat.openai.com/c/demo)',
+      );
+      expect(
+        (await repo.watchSearch(text: 'Google Docs').first).single.title,
+        'Documento',
+      );
+      expect((await repo.watchSearch(text: 'GPT').first).single.title, 'Chat');
+      expect(await repo.watchProjectCounts().first, {p: 1});
+    },
+  );
+
   testWidgets('guided changes preserve offsets and skip individual links', (
     tester,
   ) async {
@@ -35,6 +60,13 @@ void main() {
     );
     await tap('Sostituisci e continua');
     await tap('Salta');
+    expect(find.text('Claude · 3 di 3'), findsOneWidget);
+    await tap('Esci');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(MaterialApp(home: LinkInventoryView(repo)));
+    await tester.pumpAndSettle();
+    await tap('Riprendi sostituzione');
     expect(find.text('Claude · 3 di 3'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('link-url')),
@@ -99,6 +131,7 @@ void main() {
         notes: '$link e $link',
         status: TaskStatus.completed,
       );
+      expect(await repo.watchSearch(text: 'Claude').first, hasLength(1));
       final initial = await repo.watchLinks().first;
       expect(initial, hasLength(5));
       final last = initial.lastWhere((l) => l.source.field == LinkField.notes);
@@ -153,7 +186,9 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: LinkInventoryView(repo)));
       await tester.pumpAndSettle();
       expect(find.text('2 link'), findsOneWidget);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byTooltip('Filtri link'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CheckedPopupMenuItem<bool>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Claude'));
       await tester.pumpAndSettle();
@@ -170,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'attivita');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Attività'));
+      await tester.tap(find.byTooltip('Sostituisci link'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('link-url')),

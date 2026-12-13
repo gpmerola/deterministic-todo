@@ -1,9 +1,61 @@
+import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/ui/views/agenda_calendar_picker.dart';
 import 'package:deterministic_todo/ui/views/agenda_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('account switch respects hidden holidays', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AgendaCalendarPicker(
+            filter: AgendaFilter(hideHolidays: false),
+            calendars: [
+              AgendaCalendar(
+                id: 'one',
+                name: 'Personal',
+                accountName: 'Account',
+              ),
+              AgendaCalendar(
+                id: 'two',
+                name: 'Holidays',
+                accountName: 'Account',
+              ),
+            ],
+            hidden: {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Nascondi festività'));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('toggle-account-Account'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    for (final state in [false, true]) {
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, 'Personal'),
+            )
+            .value,
+        state,
+      );
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, 'Holidays'),
+            )
+            .value,
+        isFalse,
+      );
+    }
+  });
+
   testWidgets('compact toolbar keeps one loading line and a tappable month', (
     tester,
   ) async {
@@ -18,7 +70,6 @@ void main() {
             mode: AgendaViewMode.fourWeeks,
             onMode: (_) {},
             onChoose: () {},
-            onMonth: (_) {},
             onSettings: () {},
             onCreate: () {},
             period: 'Ott 2026',

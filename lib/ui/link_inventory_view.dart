@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/editor_drafts.dart';
 import '../data/task_repository.dart';
 import '../domain/link_inventory.dart';
 import '../domain/link_syntax.dart';
@@ -28,6 +32,68 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
   }
 
   bool running = false;
+  static const draftId = 'link-inventory';
+  late final drafts = EditorDrafts(widget.repository.db);
+  Map<String, dynamic>? checkpoint;
+  @override
+  void initState() {
+    super.initState();
+    _loadCheckpoint();
+  }
+
+  Future<void> _loadCheckpoint() async {
+    try {
+      final saved = await drafts.read(draftId);
+      if (saved != null &&
+          (saved['offset'] is! int ||
+              saved['query'] is! String ||
+              saved['cursor'] is! String ||
+              saved['completed'] is! bool ||
+              (saved['service'] != null && saved['service'] is! String))) {
+        throw const FormatException();
+      }
+      if (mounted && !running) setState(() => checkpoint = saved);
+    } on Object {
+      if (mounted) _error('Ripresa non disponibile.');
+    }
+  }
+
+  String _identity(LinkOccurrence l) => sha256
+      .convert(
+        utf8.encode(
+          jsonEncode([l.source.id, l.source.field.name, l.start, l.url]),
+        ),
+      )
+      .toString();
+  Future<void> _resume(List<LinkOccurrence> all) async {
+    final saved = checkpoint!;
+    final query = foldForSearch(saved['query'] as String);
+    final queue = all
+        .where(
+          (l) =>
+              (saved['completed'] == true || !l.source.completed) &&
+              (saved['service'] == null || l.service == saved['service']) &&
+              l.searchText.contains(query),
+        )
+        .toList();
+    final index = queue.indexWhere((l) => _identity(l) == saved['cursor']);
+    if (index < 0) {
+      _error(
+        'Il link è cambiato. Riavvia la sostituzione dai risultati aggiornati.',
+      );
+      return;
+    }
+    setState(() {
+      service = saved['service'] as String?;
+      includeCompleted = saved['completed'] == true;
+      search.text = saved['query'] as String;
+    });
+    await _edit(
+      queue.sublist(index),
+      guided: true,
+      offset: saved['offset'] as int,
+    );
+  }
 
   Future<void> _open(String url) async {
     try {
@@ -48,7 +114,11 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _edit(List<LinkOccurrence> queue, {bool guided = false}) async {
+  Future<void> _edit(
+    List<LinkOccurrence> queue, {
+    bool guided = false,
+    int offset = 0,
+  }) async {
     if (running) return;
     running = true;
     FocusScope.of(context).unfocus();
@@ -72,12 +142,24 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
           item.label,
           item.service,
         );
+        if (guided) {
+          final saved = {
+            'query': search.text.trim(),
+            'service': service,
+            'completed': includeCompleted,
+            'cursor': _identity(link),
+            'offset': offset + index,
+          };
+          await drafts.write(draftId, saved);
+          if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+          checkpoint = saved;
+        }
         var skipped = false;
         final result = await showDialog<({String url, String label})>(
           context: context,
           builder: (dialog) => TaskLinkDialog(
             progress: guided
-                ? '${link.service} · ${index + 1} di ${queue.length}'
+                ? '${link.service} · ${offset + index + 1} di ${offset + queue.length}'
                 : null,
             details: guided
                 ? Column(
@@ -147,10 +229,15 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
           current.completed,
         );
       }
+      if (guided) {
+        await drafts.remove(draftId);
+        checkpoint = null;
+      }
     } on Object {
       if (mounted) _error('Salvataggio non riuscito. Riprova.');
     } finally {
       running = false;
+      if (mounted && guided) setState(() {});
     }
   }
 
@@ -171,6 +258,22 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
             ? null
             : BackButton(onPressed: () => Navigator.maybePop(context)),
         title: const Text('Link per servizio'),
+        actions: [
+          PopupMenuButton<bool>(
+            tooltip: 'Filtri link',
+            icon: Icon(
+              includeCompleted ? Icons.filter_list : Icons.filter_list_alt,
+            ),
+            onSelected: (v) => setState(() => includeCompleted = v),
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(
+                value: !includeCompleted,
+                checked: includeCompleted,
+                child: const Text('Includi attività completate'),
+              ),
+            ],
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -192,12 +295,6 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
                         ),
                 ),
               ),
-            ),
-            SwitchListTile(
-              dense: true,
-              title: const Text('Includi attività completate'),
-              value: includeCompleted,
-              onChanged: (value) => setState(() => includeCompleted = value),
             ),
             Expanded(
               child: StreamBuilder<List<LinkOccurrence>>(
@@ -258,6 +355,26 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
         ),
+        if (checkpoint != null)
+          Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _resume(all),
+                  icon: const Icon(Icons.play_arrow),
+                  label: const Text('Riprendi sostituzione'),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Dimentica avanzamento',
+                icon: const Icon(Icons.close),
+                onPressed: () async {
+                  await drafts.remove(draftId);
+                  if (mounted) setState(() => checkpoint = null);
+                },
+              ),
+            ],
+          ),
         if (!overview && matches.isNotEmpty)
           Align(
             alignment: Alignment.centerRight,
@@ -308,13 +425,11 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
 
   String _excerpt(LinkOccurrence link) {
     final text = link.source.text;
-    final before = text.substring(
-      (link.start - 45).clamp(0, link.start),
-      link.start,
+    final before = markdownToPlainText(
+      text.substring((link.start - 45).clamp(0, link.start), link.start),
     );
-    final after = text.substring(
-      link.end,
-      (link.end + 45).clamp(link.end, text.length),
+    final after = markdownToPlainText(
+      text.substring(link.end, (link.end + 45).clamp(link.end, text.length)),
     );
     return '${link.start > 45 ? '…' : ''}$before〔${link.label ?? link.service}〕$after${link.end + 45 < text.length ? '…' : ''}'
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -343,18 +458,43 @@ class _LinkInventoryViewState extends State<LinkInventoryView> {
               (link.start > 0 || link.end < source.text.length))
             Text(_excerpt(link), maxLines: 2, overflow: TextOverflow.ellipsis),
           Text(
-            [if (link.label != null) link.label!, link.url].join(' · '),
+            link.label ??
+                Uri.tryParse(normalizeWebUrl(link.url))?.host ??
+                link.service,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         ],
       ),
-      trailing: const Icon(
-        Icons.edit_outlined,
-        semanticLabel: 'Sostituisci link',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Mostra URL completo',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text(link.service),
+                content: SingleChildScrollView(child: SelectableText(link.url)),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Chiudi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Sostituisci link',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => _edit([link]),
+          ),
+        ],
       ),
-      onTap: () => _edit([link]),
+      onTap: () => _open(link.url),
     );
   }
 }

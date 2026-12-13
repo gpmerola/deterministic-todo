@@ -32,7 +32,6 @@ import 'services/agenda_reminders.dart';
 import 'services/agenda_service.dart';
 import 'services/agenda_tasks.dart';
 import 'services/agenda_urgent_visits.dart';
-import 'services/ai_settings.dart';
 import 'services/app_package_info.dart';
 import 'services/app_runtime.dart';
 import 'services/app_services.dart';
@@ -53,7 +52,6 @@ import 'services/platform_runtime_native.dart'
 import 'services/private_earnings_service.dart';
 import 'services/run_tracker_service.dart';
 import 'ui/activity_history_view.dart';
-import 'ui/ai_settings_view.dart';
 import 'ui/app_section.dart';
 import 'ui/app_undo.dart';
 import 'ui/auto_backup_sheet.dart';
@@ -64,8 +62,8 @@ import 'ui/daily_steps_sheet.dart';
 import 'ui/evening_routine_toggle.dart';
 import 'ui/link_text_editing_controller.dart';
 import 'ui/linked_text.dart';
+import 'ui/optional_settings.dart';
 import 'ui/priority_color.dart';
-import 'ui/private_earnings_sheet.dart';
 import 'ui/quick_add_sheet.dart';
 import 'ui/search.dart';
 import 'ui/shell/app_services_scope.dart';
@@ -76,6 +74,7 @@ import 'ui/shell/shell_navigation.dart';
 import 'ui/shell/sync_lifecycle.dart';
 import 'ui/sync_issues_view.dart';
 import 'ui/sync_live_status.dart';
+import 'ui/task_controls.dart';
 import 'ui/task_link_dialog.dart';
 import 'ui/views/agenda_backup_sheet.dart';
 import 'ui/views/agenda_colors.dart';
@@ -145,6 +144,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   final updates = AppUpdateFlow();
 
   /// Event or day a conflict notification asked the Calendar to open.
+  final _todayScroll = ScrollController(), _upcomingScroll = ScrollController();
   int _calendarTodayRequest = 0;
   final calendarLaunch = ValueNotifier<CalendarLaunch?>(null);
   Stream<List<Task>> _visibleTasks() {
@@ -467,6 +467,8 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   void dispose() {
     dailyTaskSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _todayScroll.dispose();
+    _upcomingScroll.dispose();
     calendarLaunch.dispose();
     HardwareKeyboard.instance.removeHandler(_handleDesktopEscape);
     updateTimer?.cancel();
@@ -564,6 +566,19 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
 
   Future<void> _navigateTo(AppSection destination) async {
     if (destination == navigation.section) {
+      if (destination == AppSection.today ||
+          destination == AppSection.upcoming) {
+        final scroll = destination == AppSection.today
+            ? _todayScroll
+            : _upcomingScroll;
+        if (scroll.hasClients) {
+          await scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOut,
+          );
+        }
+      }
       if (destination == AppSection.agenda) {
         setState(() => _calendarTodayRequest++);
       }

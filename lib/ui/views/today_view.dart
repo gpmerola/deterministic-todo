@@ -12,6 +12,7 @@ import '../../services/evening_routine.dart';
 class TodayTaskList extends StatefulWidget {
   const TodayTaskList({
     required this.tasks,
+    this.controller,
     required this.today,
     required this.tileBuilder,
     this.database,
@@ -19,6 +20,7 @@ class TodayTaskList extends StatefulWidget {
   });
 
   final AppDatabase? database;
+  final ScrollController? controller;
   final List<Task> tasks;
   final String today;
   final Widget Function(Task task) tileBuilder;
@@ -85,6 +87,7 @@ class _TodayTaskListState extends State<TodayTaskList> {
       ...daily,
     ];
     return ListView.builder(
+      controller: widget.controller,
       key: const PageStorageKey('task-list-today'),
       padding: const EdgeInsets.only(bottom: 96),
       itemCount: rows.length + (evening.isEmpty ? 0 : 1),
@@ -227,8 +230,16 @@ class _EveningGroupState extends State<_EveningGroup>
     key: PageStorageKey('evening-${widget.today}-$minutes-$expanded'),
     initiallyExpanded: expanded,
     leading: const Icon(Icons.bedtime_outlined),
-    title: const Text('Routine serale'),
-    subtitle: Text('${widget.children.length} attività'),
+    title: Row(
+      children: [
+        const Flexible(child: Text('Routine serale')),
+        const SizedBox(width: 8),
+        Text(
+          '${widget.children.length}',
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+      ],
+    ),
     children: widget.children,
   );
 }

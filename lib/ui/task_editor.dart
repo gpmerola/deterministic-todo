@@ -90,6 +90,7 @@ class _TaskEditorState extends State<TaskEditor> {
   @override
   void initState() {
     super.initState();
+    notesFocus.addListener(_onEditorTextChanged);
     // Shared since build 366: the web Calendar shows flagged tasks too.
     if (isAndroidPlatform || kIsWeb) {
       unawaited(
@@ -432,6 +433,8 @@ class _TaskEditorState extends State<TaskEditor> {
                         child: TextField(
                           key: const ValueKey('task-editor-title'),
                           controller: title,
+                          contextMenuBuilder: (context, state) =>
+                              _linkMenu(title, state),
                           autofocus: !widget.embedded,
                           minLines: 1,
                           maxLines: 3,
@@ -441,27 +444,9 @@ class _TaskEditorState extends State<TaskEditor> {
                           decoration: InputDecoration(
                             hintText: 'Cosa devi fare?',
                             prefixIcon: const Icon(Icons.check_circle_outline),
-                            suffixIcon: PopupMenuButton<String>(
-                              tooltip: 'Link nel titolo',
-                              icon: const Icon(Icons.link),
-                              onSelected: (value) {
-                                if (value == 'add') {
-                                  _addLinkToSelection(title);
-                                } else if (!title.removeSelectedLink()) {
-                                  _showSelectLinkedTextMessage();
-                                }
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                  value: 'add',
-                                  child: Text('Aggiungi link'),
-                                ),
-                                PopupMenuItem(
-                                  value: 'remove',
-                                  child: Text('Togli link'),
-                                ),
-                              ],
-                            ),
+                            suffixIcon: notesFocus.hasFocus
+                                ? null
+                                : _linkButton(title),
                           ),
                         ),
                       ),
@@ -568,25 +553,30 @@ class _TaskEditorState extends State<TaskEditor> {
       'calendar:day:1',
       'calendar:week:1',
       'calendar:month:1',
+    ];
+    const extra = [
       'afterCompletion:day:1',
       'afterCompletion:week:1',
       'afterCompletion:month:1',
     ];
-    final values = basic.contains(recurrence)
-        ? basic
-        : <String>[recurrence, ...basic];
+    final values = [...basic, if (!basic.contains(recurrence)) recurrence];
     return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+      height: 48,
+      child: Row(
         children: [
           // One date control: the chip shows it, its × removes it. A
           // separate "Senza data" chip beside "4 ott ×" read as two dates
           // (UI review, build 218).
-          ActionChip(
-            avatar: const Icon(Icons.calendar_today_outlined, size: 18),
-            label: Text(_compactDateLabel()),
-            onPressed: _pickShowDate,
+          Expanded(
+            child: FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: ActionChip(
+                avatar: const Icon(Icons.calendar_today_outlined, size: 18),
+                label: Text(_compactDateLabel()),
+                onPressed: _pickShowDate,
+              ),
+            ),
           ),
           // Also when the title implies a date ("domani"): × keeps the
           // task undated instead.
@@ -599,23 +589,9 @@ class _TaskEditorState extends State<TaskEditor> {
               onPressed: _clearShowDate,
               icon: const Icon(Icons.close, size: 18),
             ),
-          PopupMenuButton<int>(
-            tooltip: 'Priorità P${5 - priority}',
-            icon: Icon(Icons.circle, color: priorityColor(priority), size: 20),
-            onSelected: (value) => setState(() => priority = value),
-            itemBuilder: (context) => [
-              for (var raw = 4; raw >= 1; raw--)
-                PopupMenuItem(
-                  value: raw,
-                  child: Row(
-                    children: [
-                      Icon(Icons.circle, color: priorityColor(raw), size: 18),
-                      const SizedBox(width: 10),
-                      Text('P${5 - raw}'),
-                    ],
-                  ),
-                ),
-            ],
+          taskPriorityMenu(
+            effectivePriority: priority,
+            onSelected: (v) => setState(() => priority = v),
           ),
           PopupMenuButton<String>(
             tooltip: 'Ripetizione',
@@ -625,7 +601,30 @@ class _TaskEditorState extends State<TaskEditor> {
                   ? Theme.of(context).colorScheme.onSurfaceVariant
                   : Theme.of(context).colorScheme.primary,
             ),
-            onSelected: (value) => setState(() => recurrence = value),
+            onSelected: (value) async {
+              final picked = value == 'custom'
+                  ? await showModalBottomSheet<String>(
+                      context: context,
+                      builder: (ctx) => SafeArea(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final v in extra)
+                              ListTile(
+                                title: Text(
+                                  recurrenceSmartLabel(v, showDate.text),
+                                ),
+                                onTap: () => Navigator.pop(ctx, v),
+                              ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : value;
+              if (mounted && picked != null) {
+                setState(() => recurrence = picked);
+              }
+            },
             itemBuilder: (context) => [
               for (final value in values)
                 PopupMenuItem(
@@ -636,6 +635,10 @@ class _TaskEditorState extends State<TaskEditor> {
                         : recurrenceSmartLabel(value, showDate.text),
                   ),
                 ),
+              const PopupMenuItem(
+                value: 'custom',
+                child: Text('Personalizzata'),
+              ),
             ],
           ),
           PopupMenuButton<String>(
@@ -729,11 +732,6 @@ class _TaskEditorState extends State<TaskEditor> {
   Widget _notesField() {
     final linked = notes.links.isNotEmpty;
     final preview = linked && !editingNotes;
-    final add = IconButton(
-      tooltip: 'Aggiungi link',
-      icon: const Icon(Icons.link),
-      onPressed: () => _addLinkToSelection(notes),
-    );
     if (preview) {
       void edit() {
         setState(() => editingNotes = true);
@@ -751,12 +749,18 @@ class _TaskEditorState extends State<TaskEditor> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: LinkedText(
                   notes.toMarkdown(),
+                  onHold: (index) {
+                    final ordered = [...notes.links]
+                      ..sort((a, b) => a.start.compareTo(b.start));
+                    if (index < ordered.length) {
+                      _manageLink(notes, ordered[index]);
+                    }
+                  },
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
             ),
           ),
-          add,
           IconButton(
             tooltip: 'Modifica descrizione',
             icon: const Icon(Icons.edit_outlined),
@@ -765,20 +769,12 @@ class _TaskEditorState extends State<TaskEditor> {
         ],
       );
     }
-    final selection = notes.selection;
-    final link = notes.links
-        .where(
-          (l) =>
-              selection.isValid &&
-              selection.start >= l.start &&
-              selection.end <= l.end,
-        )
-        .firstOrNull;
     return TextField(
       key: const ValueKey('task-editor-description'),
       focusNode: notesFocus,
       controller: notes,
-      minLines: 2,
+      contextMenuBuilder: (context, state) => _linkMenu(notes, state),
+      minLines: 1,
       maxLines: null,
       decoration: InputDecoration(
         hintText: 'Aggiungi una descrizione o incolla un link…',
@@ -786,13 +782,7 @@ class _TaskEditorState extends State<TaskEditor> {
         suffixIcon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (link != null)
-              IconButton(
-                tooltip: 'Togli link',
-                icon: const Icon(Icons.link_off),
-                onPressed: () => notes.removeLink(link),
-              ),
-            add,
+            if (notesFocus.hasFocus) _linkButton(notes),
             if (linked)
               IconButton(
                 tooltip: 'Fine modifica descrizione',
@@ -839,10 +829,7 @@ class _TaskEditorState extends State<TaskEditor> {
   String _compactDateLabel() {
     if (showDate.text.isEmpty) return 'Senza data';
     try {
-      return DateFormat(
-        'd MMM',
-        'it',
-      ).format(CivilDate.parse(showDate.text).asLocalDate);
+      return taskDateLabel(CivilDate.parse(showDate.text), compact: true);
     } on FormatException {
       return 'Data';
     }
@@ -873,13 +860,79 @@ class _TaskEditorState extends State<TaskEditor> {
     }
   }
 
-  void _showSelectLinkedTextMessage() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Seleziona il testo collegato.'),
-        showCloseIcon: true,
+  TextLink? _at(LinkTextEditingController c) => c.links
+      .where(
+        (l) =>
+            c.selection.isValid &&
+            c.selection.start < l.end &&
+            c.selection.end >= l.start,
+      )
+      .firstOrNull;
+  Widget _linkButton(LinkTextEditingController c) {
+    final link = _at(c);
+    return IconButton(
+      tooltip: link == null ? 'Aggiungi link' : 'Gestisci link',
+      icon: const Icon(Icons.link),
+      onPressed: () =>
+          link == null ? _addLinkToSelection(c) : _manageLink(c, link),
+    );
+  }
+
+  Widget _linkMenu(LinkTextEditingController c, EditableTextState state) {
+    final link = _at(c);
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        if (link != null)
+          for (final action in ['Modifica link', 'Copia link', 'Rimuovi link'])
+            ContextMenuButtonItem(
+              label: action,
+              onPressed: () {
+                state.hideToolbar();
+                _manageLink(c, link, action);
+              },
+            ),
+        ...state.contextMenuButtonItems,
+      ],
+    );
+  }
+
+  Future<void> _manageLink(
+    LinkTextEditingController c,
+    TextLink link, [
+    String? action,
+  ]) async {
+    action ??= await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final a in ['Modifica link', 'Copia link', 'Rimuovi link'])
+              ListTile(title: Text(a), onTap: () => Navigator.pop(ctx, a)),
+          ],
+        ),
       ),
     );
+    if (!mounted || action == null || !c.links.contains(link)) return;
+    if (action == 'Copia link') {
+      await Clipboard.setData(ClipboardData(text: link.url));
+      return;
+    }
+    if (action == 'Rimuovi link') {
+      setState(() => c.removeLink(link));
+      return;
+    }
+    final value = await showDialog<({String url, String label})>(
+      context: context,
+      builder: (_) => TaskLinkDialog(
+        initialUrl: link.url,
+        selectedText: c.text.substring(link.start, link.end),
+      ),
+    );
+    if (value == null || !mounted || !c.links.contains(link)) return;
+    c.selection = TextSelection(baseOffset: link.start, extentOffset: link.end);
+    c.insertLink(value.url, label: value.label);
   }
 
   Future<void> _addLinkToSelection(LinkTextEditingController controller) async {
@@ -910,75 +963,44 @@ class _TaskEditorState extends State<TaskEditor> {
             .where((item) => item.projectId == projectId && !item.isArchived)
             .toList();
         final project = projects.where((p) => p.id == projectId).firstOrNull;
-        final section = sections
-            .where((s) => s.id == projectSectionId)
-            .firstOrNull;
-        return ExpansionTile(
-          dense: true,
-          tilePadding: EdgeInsets.zero,
-          title: Text(
-            project == null
-                ? 'Nessun progetto'
-                : [project.name, if (section != null) section.name].join(' / '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+        return Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: projects.any((item) => item.id == projectId)
-                        ? projectId
-                        : null,
-                    decoration: const InputDecoration(labelText: 'Progetto'),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('Nessuno'),
-                      ),
-                      for (final project in projects.where(
-                        (item) => !item.isArchived,
-                      ))
-                        DropdownMenuItem(
-                          value: project.id,
-                          child: Text(project.name),
-                        ),
-                    ],
-                    onChanged: (value) => setState(() {
-                      projectId = value;
-                      projectSectionId = null;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue:
-                        sections.any((item) => item.id == projectSectionId)
-                        ? projectSectionId
-                        : null,
-                    decoration: const InputDecoration(labelText: 'Sezione'),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('Nessuna'),
-                      ),
-                      for (final section in sections)
-                        DropdownMenuItem(
-                          value: section.id,
-                          child: Text(section.name),
-                        ),
-                    ],
-                    onChanged: projectId == null
-                        ? null
-                        : (value) => setState(() => projectSectionId = value),
-                  ),
-                ),
-              ],
+            Expanded(
+              child: taskProjectMenu(
+                availableProjects: projects,
+                effectiveProject: project?.id,
+                onSelected: (v) => setState(() {
+                  final next = v.isEmpty ? null : v;
+                  if (next != projectId) projectSectionId = null;
+                  projectId = next;
+                }),
+              ),
             ),
+            if (project != null && sections.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey((projectId, projectSectionId)),
+                  isExpanded: true,
+                  initialValue:
+                      sections.any((item) => item.id == projectSectionId)
+                      ? projectSectionId
+                      : null,
+                  decoration: const InputDecoration(labelText: 'Sezione'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('Nessuna')),
+                    for (final section in sections)
+                      DropdownMenuItem(
+                        value: section.id,
+                        child: Text(section.name),
+                      ),
+                  ],
+                  onChanged: projectId == null
+                      ? null
+                      : (value) => setState(() => projectSectionId = value),
+                ),
+              ),
+            ],
           ],
         );
       },

@@ -739,13 +739,27 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                   now: widget.now,
                   builder: (context, now) => Positioned(
                     key: const ValueKey('agenda-week-now'),
-                    top: scale.y(now.hour * 60 + now.minute) - 1,
+                    top: scale.y(now.hour * 60 + now.minute) - 4,
                     left: 0,
                     right: 0,
                     child: IgnorePointer(
-                      child: Container(
-                        height: 2,
-                        color: theme.colorScheme.error,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

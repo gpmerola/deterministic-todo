@@ -75,7 +75,17 @@ void main() {
     expect(find.text(row.title), findsNothing);
     reads.last.add([row]);
     await tester.pump();
-    await tester.tap(find.text('Senza data'));
+    await tester.tap(find.byTooltip('Filtri attività'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Senza data'),
+        matching: find.byWidgetPredicate((w) => w is CheckedPopupMenuItem),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(find.text(row.title), findsNothing);
     reads.last.addError(StateError('private error must not be displayed'));

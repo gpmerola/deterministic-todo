@@ -549,20 +549,20 @@ void main() {
     const google = AgendaCalendar(
       id: 'g',
       name: 'me',
-      accountName: 'me@gmail.com',
+      accountName: 'me@example.invalid',
       writable: true,
       isGooglePrimary: true,
     );
     const outlook = AgendaCalendar(
       id: 'o',
       name: 'Calendario',
-      accountName: 'k@kcl.ac.uk',
+      accountName: 'k@example.invalid',
       writable: true,
     );
     const holidays = AgendaCalendar(
       id: 'h',
       name: 'Holidays',
-      accountName: 'me@gmail.com',
+      accountName: 'me@example.invalid',
     );
     expect(defaultEventCalendar([holidays, outlook, google], null), 'g');
     expect(defaultEventCalendar([holidays, outlook, google], 'o'), 'o');
@@ -573,7 +573,7 @@ void main() {
     const otherPrimary = AgendaCalendar(
       id: 'other',
       name: 'other',
-      accountName: 'a@gmail.com',
+      accountName: 'a@example.invalid',
       writable: true,
       isGooglePrimary: true,
     );
@@ -648,7 +648,7 @@ void main() {
     expect(find.text('Evento salvato in Personale.'), findsNothing);
   });
 
-  testWidgets('le frecce doppie spostano il Calendario di un mese', (
+  testWidgets('il mese si sceglie dal titolo senza frecce doppie', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -667,14 +667,11 @@ void main() {
     await tester.pumpAndSettle();
     String range() =>
         tester.widget<Text>(find.byKey(const ValueKey('agenda-period'))).data!;
-    final start = range();
-    await tester.tap(find.byKey(const ValueKey('agenda-month-next')));
+    expect(range(), isNotEmpty);
+    expect(find.byKey(const ValueKey('agenda-month-next')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('agenda-period')));
     await tester.pumpAndSettle();
-    final next = range();
-    expect(next, isNot(start));
-    await tester.tap(find.byKey(const ValueKey('agenda-month-previous')));
-    await tester.pumpAndSettle();
-    expect(range(), start);
+    expect(find.byType(DatePickerDialog), findsOneWidget);
   });
 
   testWidgets('il filtro si imposta dal selettore calendari', (tester) async {
@@ -723,6 +720,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-hide-unanswered')));
+    await tester.tap(find.text('Filtri per parola'));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('agenda-hidden-word')),
       'live broadcast',
@@ -1245,6 +1244,39 @@ void main() {
     expect(compactRelativeLabel('ora'), 'ora');
   });
 
+  testWidgets('today removes an ended event without a new query', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 10, 5, 10);
+    final end = now.add(const Duration(seconds: 5));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TodayAgendaStrip(
+            dayKey: '2026-10-05',
+            now: () => now,
+            onOpen: () {},
+            loadEntries: () async => [
+              AgendaEntry(
+                instanceId: 'short',
+                calendarIds: const ['demo'],
+                title: 'Demo',
+                start: now,
+                end: end,
+                allDay: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('today-agenda-event-short'));
+    expect(row, findsOneWidget);
+    now = end;
+    await tester.pump(const Duration(seconds: 5));
+    expect(row, findsNothing);
+  });
   testWidgets('in corso e prossima riunione su righe separate senza link', (
     tester,
   ) async {
@@ -1707,10 +1739,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('agenda-day-2026-10-05')));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey('agenda-day-zone'))).data,
-      'Europe/London · UTC+1',
-    );
+    expect(find.byKey(const ValueKey('agenda-day-zone')), findsNothing);
   });
 
   Future<_FakeAgendaService> listWith(

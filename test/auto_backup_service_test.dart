@@ -18,6 +18,7 @@ import 'package:intl/date_symbol_data_local.dart';
 class _FakeStore implements EncryptedBackupStore {
   bool isConfigured = false;
   bool failWrites = false;
+  bool corrupt = false;
   bool failList = false;
   int writes = 0;
   final files = <String, Uint8List>{};
@@ -58,7 +59,8 @@ class _FakeStore implements EncryptedBackupStore {
   }
 
   @override
-  Future<Uint8List> read(String name) async => files[name]!;
+  Future<Uint8List> read(String name) async =>
+      corrupt ? Uint8List(0) : files[name]!;
 
   @override
   Future<Uint8List> decrypt(Uint8List content, {String? code}) async {
@@ -88,6 +90,12 @@ void main() {
   });
   tearDown(() => db.close());
 
+  test('corrupted readback never advances verified date', () async {
+    store.corrupt = true;
+    store.isConfigured = true;
+    expect(await service().runIfDue(), isFalse);
+    expect(await watchVerifiedCopy(db).first, isNull);
+  });
   test('nothing runs until the user activates backups', () async {
     expect(await service().runIfDue(), isFalse);
     expect(store.writes, 0);
@@ -101,6 +109,9 @@ void main() {
   test('activation returns the code and writes the first backup', () async {
     expect(await service().activate(), 'SYNTHETIC-CODE');
     expect(store.files.keys, ['todo-20261012T090000Z.tdb']);
+    expect(await watchVerifiedCopy(db).first, now);
+    await recordVerifiedCopy(db, now.subtract(const Duration(days: 2)));
+    expect(await watchVerifiedCopy(db).first, now);
   });
 
   test('a failed integrity check writes nothing and rotates nothing', () async {
