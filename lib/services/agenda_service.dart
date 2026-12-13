@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/agenda_request.dart';
@@ -519,9 +520,7 @@ class AgendaService {
         AgendaFilter.none,
       );
       await _writeFilter(old, AgendaFilter.none, force: true);
-      await (_database.delete(
-        _database.appSettings,
-      )..where((setting) => setting.key.equals(filterKey))).go();
+      await LocalSettings(_database).remove(filterKey);
       return lastFilter = old;
     }
     final flags = _decoded<Map<Object?, Object?>>(
@@ -624,15 +623,11 @@ class AgendaService {
 
   /// A device-only value in `app_settings` (never synced: not in
   /// [SyncedSettings]); null when absent.
-  Future<String?> localSetting(String key) async => (await (_database.select(
-    _database.appSettings,
-  )..where((setting) => setting.key.equals(key))).getSingleOrNull())?.value;
+  Future<String?> localSetting(String key) =>
+      LocalSettings(_database).read(key);
 
-  Future<void> saveLocalSetting(String key, String value) => _database
-      .into(_database.appSettings)
-      .insertOnConflictUpdate(
-        AppSettingsCompanion.insert(key: key, value: value),
-      );
+  Future<void> saveLocalSetting(String key, String value) =>
+      LocalSettings(_database).write(key, value);
 
   Future<String?> lastEventCalendar() => localSetting(lastEventCalendarKey);
 

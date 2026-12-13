@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../domain/task.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
@@ -48,11 +49,7 @@ class CalendarService {
         .toList();
     // The main calendar chosen in Agenda › Calendari wins, so every export
     // lands in the same account; otherwise the old preference.
-    final chosenId =
-        (await (_database.select(_database.appSettings)
-                  ..where((setting) => setting.key.equals(mainCalendarKey)))
-                .getSingleOrNull())
-            ?.value;
+    final chosenId = await LocalSettings(_database).read(mainCalendarKey);
     final chosen = writable.where((c) => c.id == chosenId).toList();
     final calendars = chosen.isNotEmpty
         ? chosen
@@ -72,13 +69,11 @@ class CalendarService {
       'Origine: Attività deterministiche (${task.id})',
     ].join('\n\n');
     final mappingKey = 'calendar_event:${task.id}';
-    final mapping = await (_database.select(
-      _database.appSettings,
-    )..where((setting) => setting.key.equals(mappingKey))).getSingleOrNull();
+    final mapping = await LocalSettings(_database).read(mappingKey);
     late final String eventId;
     late final String calendarName;
     if (mapping != null) {
-      final decoded = jsonDecode(mapping.value) as Map<String, Object?>;
+      final decoded = jsonDecode(mapping) as Map<String, Object?>;
       eventId = decoded['event_id']! as String;
       calendarName = decoded['calendar_name']! as String;
       await _calendar.updateEvent(
@@ -101,18 +96,14 @@ class CalendarService {
         timeZone: null,
       );
       calendarName = target.name;
-      await _database
-          .into(_database.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(
-              key: mappingKey,
-              value: jsonEncode({
-                'event_id': eventId,
-                'calendar_id': target.id,
-                'calendar_name': calendarName,
-              }),
-            ),
-          );
+      await LocalSettings(_database).write(
+        mappingKey,
+        jsonEncode({
+          'event_id': eventId,
+          'calendar_id': target.id,
+          'calendar_name': calendarName,
+        }),
+      );
     }
     return CalendarExportResult(calendarName: calendarName, eventId: eventId);
   }

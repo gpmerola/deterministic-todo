@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../data/sync/synced_settings.dart';
 import '../domain/agenda.dart';
 import '../domain/link_syntax.dart';
@@ -51,13 +52,12 @@ class AgendaTaskLinks {
   /// One-time split of the pre-366 list into shared keys, sent to the
   /// other devices like any local change.
   Future<void> _adoptLegacy() async {
-    final row = await (_database.select(
-      _database.appSettings,
-    )..where((setting) => setting.key.equals(key))).getSingleOrNull();
-    if (row == null) return;
+    final local = LocalSettings(_database);
+    final stored = await local.read(key);
+    if (stored == null) return;
     var legacy = const <String>[];
     try {
-      legacy = [for (final value in jsonDecode(row.value) as List) '$value'];
+      legacy = [for (final value in jsonDecode(stored) as List) '$value'];
     } on FormatException {
       legacy = const [];
     } on TypeError {
@@ -68,9 +68,7 @@ class AgendaTaskLinks {
       for (final value in legacy)
         if (!removed.contains(value)) '$prefix$value': '1',
     });
-    await (_database.delete(
-      _database.appSettings,
-    )..where((setting) => setting.key.equals(key))).go();
+    await local.remove(key);
   }
 
   Future<bool> isShown(Task task) async =>
