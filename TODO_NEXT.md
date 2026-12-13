@@ -5,17 +5,6 @@ Solo voci **aperte**. Esiti in [STATUS](STATUS.md), storia in
 regole di consegna e stato del dispositivo in [`docs/HANDOFF.md`](docs/HANDOFF.md)
 e `AGENTS.md`, da leggere prima di modificare.
 
-## Collaudo build 380 (semplificazioni)
-
-Ramo `agent/ui-simplify-380`, sopra la PR 39. Sul Mac rigenerare le golden
-della settimana (`flutter test --update-goldens test/agenda_week_golden_test.dart`):
-le celle mostrano ora solo l'ora di inizio e gli eventi finiti di oggi hanno
-un velo. Sul Galaxy provare: tocco su un giorno di Prossime, Salva che
-compare solo con modifiche, pressione lunga su progetti e sezioni con
-Riordina, Link per servizio con indirizzi ripetuti e Annulla, Esporta con il
-menu dei formati, Backup automatici in una pagina, Backup e Avanzate che si
-chiudono a vicenda.
-
 ## Attivazione API per agenti esterni
 
 Branch `agent/agent-api` ([AGENT_API](docs/architecture/AGENT_API.md)).

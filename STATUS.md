@@ -1,16 +1,18 @@
 # Stato corrente
 
-Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 13 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## Build 380 in verifica
+## Verifiche del 13 dicembre 2026
 
-2.162.0 sul ramo `agent/ui-simplify-380`, sopra la 379 (PR 39): le 55
-semplificazioni scelte dall'utente il 13 dicembre 2026. Analisi statica,
-test completi e controlli di `make check` verificati nel container; il
-collaudo fisico sul Galaxy e le immagini di riferimento della settimana
-(golden, solo Mac) restano da fare. La versione stabile rimane la 374.
+Release 2.162.0 (build 380) pubblicata da `main` (PR 39 e 40,
+[run 49047046109](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109)):
+tutti i job superati, incluso il confronto di versione, build e commit fra Web
+e Android. Via ADB (USB) il Galaxy ha Todo Test 2.162.0-dev, versionCode
+2380, aggiornata il 13 dicembre alle 00:33; l'utente l'ha provata e tutto
+funziona. Le immagini di riferimento della vista a tre giorni sono state
+rigenerate sul Mac (solo ora di inizio nelle celle), 4 test golden su 4.
 
 ## Verifiche del 12 dicembre 2026
 
@@ -27,9 +29,9 @@ l’ultima verificata direttamente.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.158.0, build 374 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49006276797) il 12 dicembre 2026 da `main` (merge `a7fbd62`, PR 35) |
-| Todo Test (`.dev`) | 2375 | [manifest verificato](https://github.com/gpmerola/deterministic-todo/actions/runs/49009373472) il 12 dicembre 2026 |
-| Todo Test installata sul Galaxy | 2365 | installata via ADB il 10 dicembre 2026 con `make todo-test`, dati conservati |
+| Stabile (Web e APK diretti) | 2.162.0, build 380 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109) il 13 dicembre 2026 da `main` (merge `78b24d4`, PR 40) |
+| Todo Test (`.dev`) | 2380 | [manifest pubblicato](https://github.com/gpmerola/deterministic-todo/actions/runs/49045783526) il 13 dicembre 2026 |
+| Todo Test installata sul Galaxy | 2380 | verificata via ADB il 13 dicembre 2026, aggiornata dall'app alle 00:33 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 Verifiche precedenti sulla build 365. Release
