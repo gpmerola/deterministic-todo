@@ -2,6 +2,29 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.167.0 (build 385) · Impostazioni più leggere e sportello «Da approvare»
+
+**Impostazioni.** La pagina principale tiene solo le voci di ogni giorno:
+Account, Attività (Completate, Senza data, Cestino, Routine serale,
+Obiettivo passi), Calendario, Lavoro. Storico, Link salvati, tutti i
+backup, Aggiungi alla schermata Home, Diagnostica e chiavi AI sono nella
+nuova pagina **Avanzate**; nulla è stato tolto. Spariscono i gruppi che si
+aprivano e chiudevano.
+
+**Da approvare.** Gli assistenti esterni collegati all'API (Claude,
+ChatGPT, script) non scrivono più le attività: ogni creazione, modifica,
+completamento, riapertura, cestino o ripristino diventa una proposta. In
+Oggi compare «N proposte da approvare» e in Impostazioni → Attività la voce
+Da approvare: ogni scheda mostra chi propone, che cosa, prima e dopo, e il
+perché; **Approva** la applica sul telefono come una tua modifica (outbox e
+sync normali), **Rifiuta** la scarta. Le attività nate da una proposta
+portano ovunque il contrassegno «da Claude» (nome dell'assistente), nella
+lista e nell'editor; le modifiche approvate a un'attività tua non la
+contrassegnano. Calendario e Semble diventano in sola lettura per gli
+assistenti. Lato server: migrazione `202612130001_agent_proposals.sql` e
+API agenti 2.0 (risposte 202, `GET /v1/proposals`), **da applicare e
+ripubblicare a mano**: finché la migrazione manca la voce non compare.
+
 ## 2.166.0 (build 384) · Link Meet trovati in più posti
 
 Il luogo degli eventi e il link Google Meet erano già importati e mostrati

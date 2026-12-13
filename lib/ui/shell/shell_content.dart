@@ -11,6 +11,7 @@ extension _ShellContent on _TaskShellState {
         repository: services.repository,
         syncClient: services.syncClient,
         syncService: services.syncService,
+        agentProposals: services.agentProposals,
         autoBackup: services.autoBackup,
         cloudBackup: services.cloudBackup,
         agendaService: () => services.agendaService,
@@ -105,6 +106,9 @@ extension _ShellContent on _TaskShellState {
       if (services.agendaSync case final agenda?) {
         aside('pull_agenda_web', agenda.foreground);
       }
+    }
+    if (services.agentProposals case final proposals?) {
+      aside('pull_agent_proposals', proposals.refresh);
     }
     final result = await pullToSync(services.syncService);
     if (!mounted) return;
@@ -230,12 +234,22 @@ extension _ShellContent on _TaskShellState {
               itemBuilder: (context, index) => _taskTile(visible[index]),
             ),
     );
+    final proposals = navigation.section == AppSection.today
+        ? services.agentProposals
+        : null;
     if (navigation.section != AppSection.today || !services.agendaAvailable) {
-      return list;
+      if (proposals == null) return list;
+      return Column(
+        children: [
+          AgentProposalsBanner(service: proposals),
+          Expanded(child: list),
+        ],
+      );
     }
     // Today's remaining appointments above the tasks: one look for both.
     return Column(
       children: [
+        if (proposals != null) AgentProposalsBanner(service: proposals),
         TodayAgendaStrip(
           dayKey: today.toString(),
           loadEntries: () async => (await services.agendaService.agendaDays(

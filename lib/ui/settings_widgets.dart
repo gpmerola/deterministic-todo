@@ -95,58 +95,20 @@ class _UpdateTileState extends State<_UpdateTile> {
   }
 }
 
-/// The settings group open now: opening Backup closes Avanzate and the
-/// other way round (build 380), so the page never shows both lists at once.
-final _openSettingsGroup = ValueNotifier<String?>(null);
-
-/// Frequent actions are visible. Groups with an icon expand on demand.
-class _SettingsGroup extends StatefulWidget {
-  const _SettingsGroup(
-    this.title, {
-    required this.children,
-    this.icon,
-    this.verified,
-  });
+/// A titled card of settings (build 385: no more expanding groups; what is
+/// not used every day lives on the «Avanzate» page).
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup(this.title, {required this.children, this.verified});
   final AppDatabase? verified;
   final String title;
   final List<Widget> children;
-  final IconData? icon;
-
-  @override
-  State<_SettingsGroup> createState() => _SettingsGroupState();
-}
-
-class _SettingsGroupState extends State<_SettingsGroup> {
-  final expansion = ExpansibleController();
-
-  @override
-  void initState() {
-    super.initState();
-    _openSettingsGroup.addListener(_closeIfOther);
-  }
-
-  void _closeIfOther() {
-    if (_openSettingsGroup.value != widget.title && expansion.isExpanded) {
-      expansion.collapse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _openSettingsGroup.removeListener(_closeIfOther);
-    if (_openSettingsGroup.value == widget.title) {
-      _openSettingsGroup.value = null;
-    }
-    expansion.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final heading = Text(
-      widget.title,
+      title,
       style: theme.textTheme.titleSmall?.copyWith(
         color: colors.primary,
         fontWeight: FontWeight.w600,
@@ -161,41 +123,22 @@ class _SettingsGroupState extends State<_SettingsGroup> {
         child: ListTileTheme.merge(
           iconColor: colors.onSurfaceVariant,
           minLeadingWidth: 24,
-          child: widget.icon == null
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.title.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Semantics(header: true, child: heading),
-                      ),
-                    ...widget.children,
-                  ],
-                )
-              : ExpansionTile(
-                  key: PageStorageKey(widget.title),
-                  controller: expansion,
-                  onExpansionChanged: (open) {
-                    if (open) {
-                      _openSettingsGroup.value = widget.title;
-                    } else if (_openSettingsGroup.value == widget.title) {
-                      _openSettingsGroup.value = null;
-                    }
-                  },
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  leading: Icon(widget.icon, color: colors.primary),
-                  title: widget.verified == null
-                      ? heading
-                      : Row(
-                          children: [
-                            Expanded(child: heading),
-                            _VerifiedDate(widget.verified!),
-                          ],
-                        ),
-                  children: widget.children,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(child: Semantics(header: true, child: heading)),
+                      if (verified case final db?) _VerifiedDate(db),
+                    ],
+                  ),
                 ),
+              ...children,
+            ],
+          ),
         ),
       ),
     );

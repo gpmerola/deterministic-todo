@@ -56,14 +56,33 @@ Trascina verso il basso una lista di attività o il Calendario per
 sincronizzare subito attività, Google Calendar, copia Web e Semble; un breve
 messaggio dice com'è andata.
 
-Account mostra lo stato della sincronizzazione. Attività raccoglie
-Completate, Senza data, Storico e Cestino. Lavoro riunisce Semble e la
-stima del lavoro privato dove disponibili. Obiettivo passi ha una voce autonoma.
-Senza data e Cestino mostrano il numero di elementi solo se positivo. In Backup → Backup automatici puoi consultare le copie del telefono
-e quelle nel cloud, se disponibili. Avanzate → Diagnostica riunisce
-Salute dati, problemi di sincronizzazione ed esportazione. Avanzate contiene
-anche Chiavi API AI su Android e la cancellazione locale.
+La pagina principale tiene solo le voci di ogni giorno. Account mostra lo
+stato della sincronizzazione. Attività raccoglie Da approvare (quando il
+server lo offre), Completate, Senza data, Cestino, Routine serale e
+Obiettivo passi. Calendario ha i Promemoria; Lavoro riunisce Semble e la
+stima del lavoro privato dove disponibili. Da approvare, Senza data e
+Cestino mostrano il numero di elementi solo se positivo.
+
+Tutto il resto è in **Avanzate**, una pagina a sé: Cronologia e link
+(Storico, Link salvati), Backup (Backup del Calendario, Backup automatici
+del telefono e del cloud, Esporta, Importa backup) e Sistema (Aggiungi alla
+schermata Home, Diagnostica con Salute dati, problemi di sincronizzazione,
+esportazione e cancellazione locale, Chiavi API AI su Android).
 Il comando Svuota compare solo se il Cestino contiene elementi.
+
+## Da approvare (assistenti esterni)
+
+Claude, ChatGPT o uno script collegati all'[API per agenti](docs/architecture/AGENT_API.md)
+non scrivono mai direttamente le attività: lasciano una proposta. Quando ce
+n'è almeno una, in cima a Oggi compare «N proposte da approvare»; la stessa
+lista è in Impostazioni → Attività → Da approvare. Ogni scheda dice chi la
+propone, che cosa (nuova attività, modifica, completa, riapri, cestino,
+ripristino), i valori prima e dopo e il motivo. **Approva** applica la
+modifica sul telefono come se l'avessi fatta tu; **Rifiuta** la scarta.
+Un'attività creata così porta ovunque il contrassegno «da Claude» (o il
+nome dell'assistente), nella lista e nell'editor, così non si confonde con
+quelle scritte a mano. Calendario e Semble sono in sola lettura per gli
+assistenti. Dettagli: [sportello Da approvare](docs/architecture/AGENT_PROPOSALS.md).
 
 ## Attività
 
@@ -97,9 +116,9 @@ nota con link. Il Cestino si trova nel menu ⋮.
   trovate evidenziate. La catena apre Link per servizio, dove lo stesso
   indirizzo è una riga sola e si sostituisce ovunque con annullamento.
   Indietro torna dal servizio al riepilogo;
-- **Impostazioni → Backup**: Backup automatici (telefono e cloud in una
-  pagina), Esporta (Markdown, CSV o JSON) e Importa backup;
-- **Impostazioni → Attività → Storico**: 90 giorni di revisioni locali,
+- **Impostazioni → Avanzate → Backup**: Backup automatici (telefono e cloud
+  in una pagina), Esporta (Markdown, CSV o JSON) e Importa backup;
+- **Impostazioni → Avanzate → Storico**: 90 giorni di revisioni locali,
   consultabili, esportabili e ripristinabili per singola attività;
 - «Salute dati» in Diagnostica: sync, outbox, backup, quantità locali e
   versione, senza contenuto delle attività.
@@ -127,7 +146,7 @@ Contratto e limiti: [backup e ciclo di vita](docs/architecture/TODO_BACKUP_AND_L
 
 ## Calendario (Android, copia sul Web)
 
-Su Android con sincronizzazione attiva, il backup del Calendario si apre da **Impostazioni → Backup**.
+Su Android con sincronizzazione attiva, il backup del Calendario si apre da **Impostazioni → Avanzate → Backup**.
 
 La sezione **Calendario** riunisce i calendari già sincronizzati dal telefono:
 Google e gli account Microsoft 365 configurati nelle app di sistema. Todo non

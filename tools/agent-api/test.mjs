@@ -2,7 +2,8 @@
 // Google or Semble is contacted and no real credential is used.
 import assert from 'node:assert/strict';
 import {generateKeyPairSync} from 'node:crypto';
-import {handle, appliesOn, planAvailabilityOver, parseRule, TOOLS, londonToday}
+import {handle, appliesOn, planAvailabilityOver, parseRule, TOOLS, londonToday,
+  writeEvent, addAvailability, removeRule}
   from '../../supabase/functions/todo-agent-api/index.ts';
 
 const TOKEN = 'tda_' + 'a'.repeat(64);
@@ -31,10 +32,12 @@ function fake({scopes = ['tasks:read', 'tasks:write', 'calendar:read', 'calendar
       }
       if (name === 'agent_api_log_v1') return reply(null);
       if (name === 'agent_api_tasks_v1') return reply({tasks: [], projects: []});
-      if (name === 'agent_api_task_write_v1') {
-        return body.task_id === 'missing' ? reply({code: 'P0002', message: 'unknown task'}, 404)
-          : reply({id: body.task_id ?? 'new', version: 9});
+      if (name === 'agent_api_task_write_v1') throw new Error('agents never write tasks directly');
+      if (name === 'agent_api_propose_v1') {
+        return body.p_task_id === 'missing' ? reply({code: 'P0002', message: 'unknown task'}, 404)
+          : reply({proposal_id: 'p1', status: 'pending', task_id: body.p_task_id ?? 'new'});
       }
+      if (name === 'agent_api_proposals_v1') return reply([{proposal_id: 'p1', status: 'approved'}]);
       if (name === 'agent_api_mirror_v1') return reply({uploaded_at: 'x', events: [
         {id: 'w1', title: 'Work', starts_at: '2026-12-05T12:00:00.000Z', source: 'phone_mirror'}]});
     }
@@ -68,7 +71,17 @@ const req = (path, {method = 'GET', body, token = TOKEN, headers = {}} = {}) => 
 const call = async (path, opts = {}, fakeOpts = {}) => {
   const {f, calls} = fake(fakeOpts);
   const res = await handle(req(path, opts), env, f);
-  return {status: res.status, body: res.status === 202 ? null : await res.json(), calls};
+  const text = await res.text();
+  return {status: res.status, body: text ? JSON.parse(text) : null, calls};
+};
+// The calendar and Semble write paths, reachable only from code since API 2.0.
+const direct = async (run, fakeOpts = {}) => {
+  const {f, calls} = fake(fakeOpts);
+  const ctx = {env, fetch: f, token: {token_id: 't1', user_id: 'u', label: 'dot', scopes: ['calendar:write', 'semble:write']}};
+  try { return {status: 200, body: await run(ctx), calls}; } catch (e) {
+    if (e?.status) return {status: e.status, body: {error: e.code}, calls};
+    throw e;
+  }
 };
 
 // OpenAPI without a token; everything else needs one.
@@ -90,20 +103,35 @@ assert.deepEqual([r.status, r.body.label], [200, 'dot']);
 // Scopes are enforced before any external call.
 r = await call('/v1/tasks', {method: 'POST', body: {title: 'x'}}, {scopes: ['tasks:read']});
 assert.equal(r.status, 403);
-assert.equal(r.calls.some(c => c.url.includes('task_write')), false);
+assert.equal(r.calls.some(c => c.url.includes('propose')), false);
 r = await call('/v1/semble/availability', {}, {scopes: ['tasks:read']});
 assert.equal(r.status, 403);
 assert.equal(r.calls.some(c => c.url.includes('semble')), false);
 
-// Tasks pass through to the SQL functions with the token id.
-r = await call('/v1/tasks', {method: 'POST', body: {title: 'x', show_date: '2026-12-10'}});
-assert.equal(r.status, 201);
-const writeCall = r.calls.find(c => c.url.endsWith('agent_api_task_write_v1'));
-assert.deepEqual(writeCall.body, {p_token_id: 't1', op: 'create', task_id: null, fields: {title: 'x', show_date: '2026-12-10'}});
+// Task writes become proposals (202) with the token id and the reason apart.
+r = await call('/v1/tasks', {method: 'POST', body: {title: 'x', show_date: '2026-12-10', reason: 'Dalla mail'}});
+assert.equal(r.status, 202);
+assert.equal(r.body.status, 'pending');
+const writeCall = r.calls.find(c => c.url.endsWith('agent_api_propose_v1'));
+assert.deepEqual(writeCall.body, {p_token_id: 't1', p_kind: 'task.create', p_task_id: null,
+  p_fields: {title: 'x', show_date: '2026-12-10'}, p_reason: 'Dalla mail'});
+assert.equal((await call('/v1/tasks', {method: 'POST', body: {title: 'x', reason: 5}})).status, 400);
 assert.equal((await call('/v1/tasks/missing', {method: 'PATCH', body: {title: 'y'}})).status, 404);
 r = await call('/v1/tasks/abc/complete', {method: 'POST'});
-assert.equal(r.calls.find(c => c.url.endsWith('agent_api_task_write_v1')).body.op, 'complete');
+assert.equal(r.status, 202);
+assert.equal(r.calls.find(c => c.url.endsWith('agent_api_propose_v1')).body.p_kind, 'task.complete');
 assert.equal((await call('/v1/tasks', {method: 'POST', body: [1]})).status, 400);
+r = await call('/v1/proposals');
+assert.deepEqual([r.status, r.body.proposals[0].status], [200, 'approved']);
+assert.equal((await call('/v1/proposals', {}, {scopes: ['tasks:read']})).status, 403);
+
+// Calendar and Semble no longer accept writes from agents.
+for (const [path, method] of [['/v1/calendar/events', 'POST'], ['/v1/calendar/events/g9', 'PATCH'],
+  ['/v1/calendar/events/g9', 'DELETE'], ['/v1/semble/availability', 'POST'], ['/v1/semble/availability/u-1?date=2099-01-05', 'DELETE']]) {
+  r = await call(path, {method, body: method === 'DELETE' ? undefined : {title: 'x'}});
+  assert.deepEqual([r.status, r.body.error], [403, 'proposals_only'], `${method} ${path}`);
+  assert.equal(r.calls.some(c => c.url.includes('googleapis') || c.url.includes('semble.io')), false);
+}
 
 // Calendar: Google live + phone mirror, cancelled events dropped, account skipped in the mirror.
 r = await call('/v1/calendar/events?from=2026-12-05&to=2026-12-06');
@@ -114,8 +142,8 @@ const list = r.calls.find(c => c.url.includes('/events?'));
 assert.ok(list.url.includes('timeMin=2026-12-05T00%3A00%3A00.000Z'));
 assert.equal((await call('/v1/calendar/events?from=2026-01-01&to=2026-06-01')).status, 400, 'max 62 days');
 
-r = await call('/v1/calendar/events', {method: 'POST', body: {title: 'Call', start: '2026-07-01T10:00', end: '2026-07-01T11:00'}});
-assert.equal(r.status, 201);
+r = await direct(c => writeEvent(c, 'create', null, {title: 'Call', start: '2026-07-01T10:00', end: '2026-07-01T11:00'}));
+assert.equal(r.status, 200);
 const created = r.calls.find(c => c.method === 'POST' && c.url.includes('/calendars/'));
 assert.equal(created.body.start.dateTime, '2026-07-01T09:00:00.000Z', 'London summer time without offset');
 assert.equal(created.body.extendedProperties.private.todoAgent, 'dot');
@@ -123,14 +151,14 @@ assert.deepEqual(r.calls.filter(c => c.url.endsWith('agent_api_log_v1')).map(c =
   ['calendar.create.request', 'calendar.create']);
 assert.equal(JSON.stringify(r.calls.filter(c => c.url.endsWith('agent_api_log_v1'))).includes('Call'), false,
   'no titles in the log');
-r = await call('/v1/calendar/events', {method: 'POST', body: {title: 'Winter', start: '2026-12-01T10:00', end: '2026-12-01T11:00'}});
+r = await direct(c => writeEvent(c, 'create', null, {title: 'Winter', start: '2026-12-01T10:00', end: '2026-12-01T11:00'}));
 assert.equal(r.calls.find(c => c.method === 'POST' && c.url.includes('/calendars/')).body.start.dateTime, '2026-12-01T10:00:00.000Z');
 
 // Only events created by the API can be changed.
-r = await call('/v1/calendar/events/g9', {method: 'DELETE'});
+r = await direct(c => writeEvent(c, 'delete', 'g9', {}));
 assert.equal(r.status, 403);
 assert.equal(r.calls.some(c => c.method === 'DELETE'), false);
-r = await call('/v1/calendar/events/g9', {method: 'DELETE'}, {googleEvent: {extendedProperties: {private: {todoAgent: 'dot'}}}});
+r = await direct(c => writeEvent(c, 'delete', 'g9', {}), {googleEvent: {extendedProperties: {private: {todoAgent: 'dot'}}}});
 assert.equal(r.status, 200);
 
 // Semble.
@@ -146,16 +174,17 @@ assert.deepEqual(r.body.days[0].free_slots, [{start: '10:00', end: '10:30'}]);
 assert.deepEqual(r.body.days[1].available, []);
 assert.equal(r.calls.find(c => c.url.includes('semble')).headers['x-token'], 'semble-test');
 
-r = await call('/v1/semble/availability', {method: 'POST', body: {date: '2099-01-05', start_time: '12:00', end_time: '14:00', available: true}},
+r = await direct(c => addAvailability(c, {date: '2099-01-05', start_time: '12:00', end_time: '14:00', available: true}),
   {rules: [oneDay]});
-assert.equal(r.status, 201);
+assert.equal(r.status, 200);
 const semble = r.calls.filter(c => c.url.includes('semble')).map(c => c.body.query.match(/(availabilityRules|createAvailability|deleteAvailability)/)[1]);
 assert.deepEqual(semble, ['availabilityRules', 'createAvailability', 'createAvailability', 'createAvailability', 'deleteAvailability'],
   'availability first, kept parts, then removal');
 assert.deepEqual(r.body.recreated.map(x => [x.start_time, x.end_time]), [['09:00', '12:00'], ['14:00', '17:00']]);
-assert.equal((await call('/v1/semble/availability', {method: 'POST', body: {date: '2000-01-01', start_time: '12:00', end_time: '14:00', available: false}})).status, 400);
-assert.equal((await call('/v1/semble/availability/w-1?date=2099-01-05', {method: 'DELETE'}, {rules: [weekly]})).status, 409);
-r = await call('/v1/semble/availability/u-1?date=2099-01-05', {method: 'DELETE'}, {rules: [oneDay]});
+assert.equal((await direct(c => addAvailability(c, {date: '2000-01-01', start_time: '12:00', end_time: '14:00', available: false}))).status, 400);
+const day = new URLSearchParams({date: '2099-01-05'});
+assert.equal((await direct(c => removeRule(c, 'w-1', day), {rules: [weekly]})).status, 409);
+r = await direct(c => removeRule(c, 'u-1', day), {rules: [oneDay]});
 assert.equal(r.status, 200);
 
 // Pure helpers mirror the Dart domain.
@@ -182,6 +211,11 @@ assert.equal(r.body.result.isError, true);
 r = await call('/mcp/' + TOKEN, {method: 'POST', token: null, body: {jsonrpc: '2.0', id: 4, method: 'tools/call',
   params: {name: 'set_task_state', arguments: {id: 'abc', action: 'delete'}}}});
 assert.equal(r.body.result.isError, undefined);
-assert.equal(r.calls.find(c => c.url.endsWith('agent_api_task_write_v1')).body.op, 'delete');
+assert.equal(r.calls.find(c => c.url.endsWith('agent_api_propose_v1')).body.p_kind, 'task.delete');
+r = await call('/mcp', {method: 'POST', body: {jsonrpc: '2.0', id: 5, method: 'tools/list'}});
+assert.deepEqual(r.body.result.tools.map(t => t.name),
+  ['list_tasks', 'create_task', 'update_task', 'set_task_state', 'list_proposals', 'list_events', 'semble_availability'],
+  'no calendar or Semble write tools');
+assert.equal(r.body.result.tools.find(t => t.name === 'list_proposals').annotations.readOnlyHint, true);
 assert.ok(TOOLS.every(t => t.schema.type === 'object'));
-console.log('Agent API function: auth, scopes, tasks, Google, Semble, MCP, OpenAPI OK');
+console.log('Agent API function: auth, scopes, proposals, read-only calendar/Semble, Google, Semble, MCP, OpenAPI OK');

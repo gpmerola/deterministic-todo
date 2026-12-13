@@ -323,6 +323,25 @@ class _TaskEditorState extends State<TaskEditor> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Build 385: where an assistant's task came from.
+                        if (agentOriginLabel(widget.task.externalSource)
+                            case final agent?)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Tooltip(
+                                message:
+                                    'Proposta da $agent e approvata da te in '
+                                    '«Da approvare»',
+                                child: AgentOriginBadge(
+                                  agent,
+                                  prefix: 'Proposta da ',
+                                  key: const ValueKey('task-editor-agent'),
+                                ),
+                              ),
+                            ),
+                          ),
                         Focus(
                           key: const ValueKey('task-editor-title-keyboard'),
                           onKeyEvent: _submitTitleFromKeyboard,

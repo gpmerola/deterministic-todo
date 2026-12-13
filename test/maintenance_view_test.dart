@@ -70,15 +70,30 @@ void main() {
     expect(find.textContaining('App aggiornata'), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-update-quiet')), findsOneWidget);
     expect(find.text('Manutenzione'), findsNothing);
+    // Build 385: the main page keeps only everyday entries; backup,
+    // history, links and diagnostics are on the «Avanzate» page.
+    for (final hidden in [
+      'Storico',
+      'Backup',
+      'Esporta',
+      'Importa backup',
+      'Backup del Calendario',
+      'Aggiungi alla schermata Home',
+      'Diagnostica',
+      'Link salvati',
+    ]) {
+      expect(find.text(hidden), findsNothing, reason: hidden);
+    }
+    await tester.scrollUntilVisible(find.text('Avanzate'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avanzate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Link salvati'), findsOneWidget);
     await tester.tap(find.text('Storico'));
     await tester.pumpAndSettle();
     expect(find.text('Ultimi 90 giorni su questo dispositivo'), findsOneWidget);
     expect(find.byTooltip('Esporta storico'), findsOneWidget);
     await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Backup'), 200);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Backup'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Esporta'));
     await tester.pumpAndSettle();
@@ -96,15 +111,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backup del Calendario'));
     expect(backup, 1);
-    expect(find.text('Aggiungi alla schermata Home'), findsNothing);
-    expect(find.text('Diagnostica'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Avanzate'), 200);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Avanzate'));
-    await tester.pumpAndSettle();
-    expect(find.text('Diagnostica'), findsOneWidget);
-    // Opening Avanzate closed Backup.
-    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.ensureVisible(find.text('Aggiungi alla schermata Home'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aggiungi alla schermata Home'));
@@ -119,8 +125,6 @@ void main() {
     await tester.tap(find.text('Cancella dati'));
     await tester.pumpAndSettle();
     expect(find.text('Cancella tutti i dati locali'), findsOneWidget);
-    expect(find.text('Importa backup'), findsNothing);
-    expect(find.text('Backup automatici'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
   });

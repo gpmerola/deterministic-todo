@@ -370,10 +370,13 @@ class TaskRepository {
     String? sectionId,
     int priority = 1,
     String itemKind = 'task',
+    String? withId,
+    String? externalSource,
+    String? externalId,
   }) async {
     final title = rawTitle.trim();
     if (title.isEmpty) throw const FormatException('Il titolo è obbligatorio');
-    final id = _uuid.v4();
+    final id = withId ?? _uuid.v4();
     final now = AppClock.nowUtc().microsecondsSinceEpoch;
     final maxQuery = db.selectOnly(db.tasks)
       ..addColumns([db.tasks.position.max()]);
@@ -396,6 +399,8 @@ class TaskRepository {
       projectId: Value(projectId),
       sectionId: Value(sectionId),
       priority: Value(priority),
+      externalSource: Value(externalSource),
+      externalId: Value(externalId),
       seriesId: Value(recurrence == null ? null : id),
       occurrenceKey: Value(recurrence == null ? null : showDate),
       position: (maxPosition ?? 0) + 1024,

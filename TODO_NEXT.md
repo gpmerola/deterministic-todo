@@ -17,6 +17,14 @@ telefono). Verificato da Claude: OpenAPI 200, token assente o falso 401
 dal database. Restano: ripubblicare la funzione con l'URL OpenAPI
 corretto, prova con il token vero (attività, calendario, Semble) e il GPT.
 
+## Sportello «Da approvare» (build 385)
+
+Codice, test e documentazione pronti ([AGENT_PROPOSALS](docs/architecture/AGENT_PROPOSALS.md)).
+Con il consenso esplicito dell'utente e insieme: applicare
+`supabase/migrations/202612130001_agent_proposals.sql` e ripubblicare
+`todo-agent-api` (API 2.0). Poi prova con un token: una proposta compare
+in Oggi, Approva la crea con «da <nome>», Rifiuta non tocca nulla.
+
 ## Collaudi fisici ancora da confermare
 
 Sul Galaxy, quando capita: spunta Routine serale nell'editor e gruppo in Oggi;

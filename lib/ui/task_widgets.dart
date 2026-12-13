@@ -304,9 +304,13 @@ class _TaskTileState extends State<TaskTile> {
       metadata.insert(0, markdownToPlainText(project.name));
     }
     final notes = notesPreview(task.notes);
+    // Build 385: a task approved from an assistant's proposal always says
+    // so, never mistaken for one the user wrote.
+    final agent = agentOriginLabel(task.externalSource);
     if ((notes == null || notes.isEmpty) &&
         metadata.isEmpty &&
-        overdue == null) {
+        overdue == null &&
+        agent == null) {
       return null;
     }
     final secondaryStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -316,6 +320,14 @@ class _TaskTileState extends State<TaskTile> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (agent != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 2),
+            child: AgentOriginBadge(
+              agent,
+              key: ValueKey('task-agent-${task.id}'),
+            ),
+          ),
         if (notes != null && notes.isNotEmpty)
           LinkedText(
             notes,

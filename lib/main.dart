@@ -22,6 +22,7 @@ import 'data/sync/server_migrations.dart';
 import 'data/sync/sync_service.dart';
 import 'data/task_repository.dart';
 import 'domain/agenda.dart';
+import 'domain/agent_proposal.dart';
 import 'domain/clock.dart';
 import 'domain/link_syntax.dart';
 import 'domain/quick_add_parser.dart';
@@ -33,6 +34,7 @@ import 'services/agenda_reminders.dart';
 import 'services/agenda_service.dart';
 import 'services/agenda_tasks.dart';
 import 'services/agenda_urgent_visits.dart';
+import 'services/agent_proposals.dart';
 import 'services/app_package_info.dart';
 import 'services/app_runtime.dart';
 import 'services/app_services.dart';
@@ -54,6 +56,7 @@ import 'services/platform_runtime_native.dart'
 import 'services/private_earnings_service.dart';
 import 'services/run_tracker_service.dart';
 import 'ui/activity_history_view.dart';
+import 'ui/agent_proposals_view.dart';
 import 'ui/app_section.dart';
 import 'ui/app_style.dart';
 import 'ui/app_undo.dart';
@@ -64,6 +67,7 @@ import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';
 import 'ui/display_dates.dart';
 import 'ui/evening_routine_toggle.dart';
+import 'ui/link_inventory_view.dart';
 import 'ui/link_text_editing_controller.dart';
 import 'ui/linked_text.dart';
 import 'ui/optional_settings.dart';
@@ -273,6 +277,7 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
       });
     });
 
+    if (services.enablePlatformServices) services.agentProposals?.start();
     if (services.agendaSync != null) {
       unawaited(services.agendaSync!.attach());
       if (appIsForeground) unawaited(services.agendaSync!.foreground());

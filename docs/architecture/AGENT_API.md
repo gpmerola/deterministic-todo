@@ -1,5 +1,10 @@
 # API per agenti esterni
 
+> Dalla versione 2.0 (build 385) gli agenti non scrivono più: ogni scrittura
+> sulle attività è una proposta che l'utente approva nell'app, Calendario e
+> Semble sono in sola lettura. Vedi [AGENT_PROPOSALS](AGENT_PROPOSALS.md); le
+> parti sotto su scritture dirette descrivono la versione 1.0.
+
 Richiesta dell'utente del 4 dicembre 2026: un assistente esterno (Dot di
 ChatGPT, Claude, uno script) deve poter leggere e scrivere attività,
 calendario e fasce Semble di Todo senza dipendere dal telefono e senza vedere
