@@ -58,8 +58,8 @@ class UndatedTasksView extends StatelessWidget {
     height: MediaQuery.sizeOf(context).height * 0.82,
     child: ScaffoldMessenger(
       child: Scaffold(
-        body: StreamBuilder<List<Task>>(
-          stream: repository.watchUndatedActive(),
+        body: _StableStream<List<Task>>(
+          create: () => repository.watchUndatedActive(),
           builder: (context, snapshot) {
             final tasks = snapshot.data ?? const <Task>[];
             return Column(

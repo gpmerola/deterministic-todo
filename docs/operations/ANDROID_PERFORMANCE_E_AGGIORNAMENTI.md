@@ -42,6 +42,14 @@ una release oltre 25 MiB si ferma prima della pubblicazione. Le regole
 vanno rigenerate da hardware reale quando cambia l'embedding Flutter, non
 estese a tentativi con classi non osservate.
 
+Dalla build 380 lo stesso budget vale per l'APK di Todo Test, sia in
+`publish-todo-test-fast.yml` sia in `make todo-test` sul Mac.
+`test/startup_budget_test.dart` apre l'app su Oggi con 200 attività e
+limita le letture SQLite all'avvio (15, misurate 7) e le scritture (4,
+misurate 2); un minuto a riposo non deve produrre alcuna lettura. Alzare un
+limite richiede una riga nel CHANGELOG. La RAM resta misurata solo sul
+telefono (telemetria locale sotto): nessun numero in CI.
+
 ## Avvio e CPU
 
 Il bootstrap apre Drift su un isolate nativo in background e attiva WAL. Dalla 2.8.0 non registra plugin di notifiche o fusi, non richiede i relativi permessi e non installa receiver al riavvio.
@@ -95,6 +103,11 @@ Il cambio schermata seleziona lo stream pertinente. Questo evita di tenere in RA
 
 - `tasks_status_order_idx (deleted_at, status, position, created_at, id)`;
 - `tasks_dates_idx (deleted_at, show_date, due_date)`.
+
+Uno stream creato dentro `build` riesegue la query a ogni ricostruzione:
+dalla build 380 Cestino, Senza data e l'indicatore delle modifiche in attesa
+dell'editor lo creano una volta sola (`_StableStream` o un campo `late
+final`).
 
 Il riordino confronta la posizione desiderata con quella persistita e non scrive né aggiunge outbox per righe già nella posizione corretta. Tutte le scritture necessarie restano transazionali e deterministiche.
 

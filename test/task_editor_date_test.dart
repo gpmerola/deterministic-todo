@@ -91,7 +91,7 @@ void main() {
           await tester.pumpAndSettle();
           // One date control: the × disappears and the chip says so.
           expect(noDate, findsNothing);
-          expect(find.widgetWithText(ActionChip, 'Senza data'), findsOneWidget);
+          expect(find.widgetWithText(InputChip, 'Senza data'), findsOneWidget);
           await tester.tap(find.byKey(const ValueKey('task-editor-save')));
           await tester.pumpAndSettle();
 
@@ -111,11 +111,12 @@ void main() {
           await tester.tap(find.text('Attività sintetica'));
           await tester.pumpAndSettle();
           expect(noDate, findsNothing);
-          expect(find.widgetWithText(ActionChip, 'Senza data'), findsOneWidget);
+          expect(find.widgetWithText(InputChip, 'Senza data'), findsOneWidget);
           await tester.enterText(
             find.byKey(const ValueKey('task-editor-title')),
             'Attività sintetica modificata',
           );
+          await tester.pump();
           await tester.tap(find.byKey(const ValueKey('task-editor-save')));
           await tester.pumpAndSettle();
           saved = await db.select(db.tasks).getSingle();

@@ -279,7 +279,7 @@ void main() {
         context: root,
         delegate: TaskSearchDelegate(
           repository,
-          tileBuilder: (task) => Text(task.title),
+          tileBuilder: (task, _) => Text(task.title),
         ),
       ),
     );

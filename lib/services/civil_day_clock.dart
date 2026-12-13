@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../domain/clock.dart';
-import '../../domain/task.dart';
+import '../domain/clock.dart';
+import '../domain/task.dart';
 
 /// Current civil day for date-derived views.
 ///

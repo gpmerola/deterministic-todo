@@ -43,12 +43,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Progetti'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(ValueKey('project-row-$project')),
-        matching: find.byType(PopupMenuButton<String>),
-      ),
-    );
+    // Build 380: the project menu opens with a long press.
+    await tester.longPress(find.byKey(ValueKey('project-row-$project')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Elimina'));
     await tester.pumpAndSettle();

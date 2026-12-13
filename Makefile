@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-clock check-features check-ci check-migrations check-sql
+check: test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql
 	flutter analyze
 	flutter test
 
@@ -41,6 +41,17 @@ check-migrations:
 .PHONY: check-features
 check-features:
 	python3 tools/check_feature_boundaries.py
+
+# Domain pure, UI out of data and services, Supabase and Calendar behind
+# their layers (docs/ARCHITETTURA.md, Livelli controllati).
+.PHONY: check-layers
+check-layers:
+	python3 tools/check_layers.py
+
+# Top-level code used nowhere in lib/ or test/.
+.PHONY: check-unused
+check-unused:
+	python3 tools/check_unused.py
 
 # DateTime.now is allowed only in lib/domain/clock.dart (AppClock).
 .PHONY: check-clock

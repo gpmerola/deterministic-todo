@@ -4,19 +4,11 @@ import '../../data/local/database.dart';
 import '../../data/sync/sync_service.dart';
 import '../../data/task_repository.dart';
 import '../app_undo.dart';
+import '../project_color.dart';
 import 'empty_view_label.dart';
 import 'task_order.dart';
 
-Color projectColor(String? value) => switch (value) {
-  'red' || 'berry_red' => Colors.red,
-  'orange' => Colors.orange,
-  'yellow' => Colors.amber,
-  'blue' || 'sky_blue' => Colors.blue,
-  'purple' || 'violet' => Colors.purple,
-  'pink' || 'magenta' => Colors.pink,
-  'green' || 'lime_green' => Colors.green,
-  _ => Colors.grey,
-};
+export '../project_color.dart';
 
 /// Project list, or the selected project's sections and items.
 ///
@@ -67,6 +59,7 @@ class _ProjectsViewState extends State<ProjectsView> {
   void didUpdateWidget(ProjectsView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedProjectId != widget.selectedProjectId) {
+      reordering = false;
       _selectSections();
     }
   }
@@ -89,15 +82,62 @@ class _ProjectsViewState extends State<ProjectsView> {
   }
 
   late final counts = repository.watchProjectCounts();
-  Widget _name(String id, int index, String name) =>
-      ReorderableDelayedDragStartListener(
-        key: ValueKey('drag-$id'),
-        index: index,
-        child: Semantics(
-          hint: 'Tieni premuto per riordinare',
-          child: Text(name),
-        ),
-      );
+
+  /// Build 380: a long press opens the actions; reordering is a separate
+  /// mode, entered from them, with visible handles and a «Fine» button.
+  bool reordering = false;
+
+  Widget _dragHandle(String id, int index) => ReorderableDragStartListener(
+    key: ValueKey('drag-$id'),
+    index: index,
+    child: const Padding(
+      padding: EdgeInsets.all(8),
+      child: Icon(Icons.drag_handle),
+    ),
+  );
+
+  Widget _reorderHeader() => ListTile(
+    key: const ValueKey('reorder-header'),
+    dense: true,
+    leading: const Icon(Icons.swap_vert),
+    title: const Text('Trascina le maniglie per riordinare'),
+    trailing: TextButton(
+      key: const ValueKey('reorder-done'),
+      onPressed: () => setState(() => reordering = false),
+      child: const Text('Fine'),
+    ),
+  );
+
+  /// Menu next to the widget of [context], as a ⋮ button would open it.
+  Future<String?> _menuAt(
+    BuildContext context,
+    List<PopupMenuEntry<String>> items,
+  ) {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(
+      Offset(box.size.width, 0),
+      ancestor: overlay,
+    );
+    return showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        origin.dx,
+        origin.dy,
+        overlay.size.width - origin.dx,
+        overlay.size.height - origin.dy,
+      ),
+      items: items,
+    );
+  }
+
+  static const _actions = <PopupMenuEntry<String>>[
+    PopupMenuItem(value: 'rename', child: Text('Rinomina')),
+    PopupMenuItem(value: 'reorder', child: Text('Riordina')),
+    PopupMenuDivider(),
+    PopupMenuItem(value: 'delete', child: Text('Elimina')),
+  ];
   late final orphanStream = repository.watchArchivedProjectsWithTasks();
 
   Future<void> _sync() async => widget.syncService?.sync();
@@ -143,12 +183,17 @@ class _ProjectsViewState extends State<ProjectsView> {
               icon: const Icon(Icons.arrow_back),
             ),
             titleSpacing: 0,
+            // Tap the name to rename it (build 380).
             title: Tooltip(
-              message: selected.name,
-              child: Text(
-                selected.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              message: 'Rinomina ${selected.name}',
+              child: InkWell(
+                key: const ValueKey('project-title-rename'),
+                onTap: () => _handleProjectAction('rename', selected),
+                child: Text(
+                  selected.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             actions: [
@@ -212,30 +257,66 @@ class _ProjectsViewState extends State<ProjectsView> {
                 builder: (_, snapshot) => ReorderableListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   buildDefaultDragHandles: false,
+                  header: reordering ? _reorderHeader() : null,
                   itemCount: activeProjects.length,
                   onReorderItem: (from, to) => _move(
                     repository.reorderProjects(activeProjects, from, to),
                   ),
                   itemBuilder: (context, index) {
                     final project = activeProjects[index];
-                    return ListTile(
+                    final open = snapshot.data?[project.id] ?? 0;
+                    // Projects with nothing open read quieter, in place
+                    // (build 380).
+                    final quiet = snapshot.hasData && open == 0;
+                    return _HoverActions(
                       key: ValueKey('project-row-${project.id}'),
-                      dense: true,
-                      leading: Icon(
-                        Icons.circle,
-                        size: 12,
-                        color: projectColor(project.color),
+                      enabled: !reordering,
+                      builder: (hovered) => Builder(
+                        builder: (rowContext) => ListTile(
+                          dense: true,
+                          leading: Icon(
+                            Icons.circle,
+                            size: 12,
+                            color: projectColor(
+                              project.color,
+                            ).withValues(alpha: quiet ? 0.45 : 1),
+                          ),
+                          title: Text(
+                            project.name,
+                            style: quiet
+                                ? TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  )
+                                : null,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (open > 0) Text('$open'),
+                              if (reordering)
+                                _dragHandle(project.id, index)
+                              else if (hovered)
+                                _projectActions(project),
+                            ],
+                          ),
+                          onTap: reordering
+                              ? null
+                              : () => widget.onSelectProject(project.id),
+                          onLongPress: reordering
+                              ? null
+                              : () async {
+                                  final action = await _menuAt(
+                                    rowContext,
+                                    _actions,
+                                  );
+                                  if (action != null) {
+                                    await _handleProjectAction(action, project);
+                                  }
+                                },
+                        ),
                       ),
-                      title: _name(project.id, index, project.name),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if ((snapshot.data?[project.id] ?? 0) > 0)
-                            Text('${snapshot.data![project.id]}'),
-                          _projectActions(project),
-                        ],
-                      ),
-                      onTap: () => widget.onSelectProject(project.id),
                     );
                   },
                 ),
@@ -270,41 +351,76 @@ class _ProjectsViewState extends State<ProjectsView> {
       key: key,
       padding: const EdgeInsets.only(bottom: 96),
       buildDefaultDragHandles: false,
+      header: reordering ? _reorderHeader() : null,
       itemCount: sections.length,
       onReorderItem: (from, to) =>
           _move(repository.reorderSections(sections, from, to)),
       itemBuilder: (_, index) {
         final section = sections[index];
-        final add = IconButton(
-          key: ValueKey('add-task-${section.id}'),
-          tooltip: 'Aggiungi attività in ${section.name}',
-          icon: const Icon(Icons.add),
-          onPressed: () => widget.onAddTask(project, section.id),
-        );
-        final name = _name(section.id, index, section.name);
+        final add = reordering
+            ? _dragHandle(section.id, index)
+            : IconButton(
+                key: ValueKey('add-task-${section.id}'),
+                tooltip: 'Aggiungi attività in ${section.name}',
+                icon: const Icon(Icons.add),
+                onPressed: () => widget.onAddTask(project, section.id),
+              );
         final sectionKey = PageStorageKey(
           'project-section-$projectId-${section.id}',
         );
+        // Long press on the name for the actions, tap still expands
+        // (build 380); the ⋮ shows only under a mouse pointer.
+        final name = Builder(
+          builder: (nameContext) => GestureDetector(
+            key: ValueKey('section-name-${section.id}'),
+            behavior: HitTestBehavior.opaque,
+            onLongPress: reordering
+                ? null
+                : () async {
+                    final action = await _menuAt(nameContext, _actions);
+                    if (action != null) {
+                      await _handleSectionAction(action, section);
+                    }
+                  },
+            child: Text(section.name),
+          ),
+        );
         if (!bySection.containsKey(section.id)) {
-          return ListTile(
+          return _HoverActions(
             key: sectionKey,
-            dense: true,
-            title: _sectionActions(section, child: name),
-            trailing: add,
+            enabled: !reordering,
+            builder: (hovered) => ListTile(
+              dense: true,
+              minTileHeight: 40,
+              title: reordering
+                  ? Text(section.name)
+                  : _sectionActions(section, child: name),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [add, if (hovered) _sectionActions(section)],
+              ),
+            ),
           );
         }
-        return ExpansionTile(
+        return _HoverActions(
           key: sectionKey,
-          initiallyExpanded: true,
-          title: name,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [add, _sectionActions(section)],
+          enabled: !reordering,
+          builder: (hovered) => ExpansionTile(
+            key: PageStorageKey('project-section-tile-${section.id}'),
+            initiallyExpanded: true,
+            dense: true,
+            minTileHeight: 40,
+            childrenPadding: EdgeInsets.zero,
+            title: reordering ? Text(section.name) : name,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [add, if (hovered) _sectionActions(section)],
+            ),
+            children: [
+              for (final task in bySection[section.id] ?? const <Task>[])
+                widget.tileBuilder(task),
+            ],
           ),
-          children: [
-            for (final task in bySection[section.id] ?? const <Task>[])
-              widget.tileBuilder(task),
-          ],
         );
       },
       footer: loose.isEmpty
@@ -312,6 +428,8 @@ class _ProjectsViewState extends State<ProjectsView> {
           : ExpansionTile(
               key: PageStorageKey('project-unsectioned-$projectId'),
               initiallyExpanded: true,
+              dense: true,
+              minTileHeight: 40,
               title: const Text('Senza sezione'),
               children: [for (final task in loose) widget.tileBuilder(task)],
             ),
@@ -361,15 +479,15 @@ class _ProjectsViewState extends State<ProjectsView> {
       key: ValueKey('project-actions-${project.id}'),
       tooltip: 'Azioni progetto',
       onSelected: (action) => _handleProjectAction(action, project),
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-        const PopupMenuDivider(),
-        const PopupMenuItem(value: 'delete', child: Text('Elimina')),
-      ],
+      itemBuilder: (_) => _actions,
     );
   }
 
   Future<void> _handleProjectAction(String action, Project project) async {
+    if (action == 'reorder') {
+      setState(() => reordering = true);
+      return;
+    }
     if (action == 'rename') {
       final name = await _askName(
         'Rinomina progetto',
@@ -460,11 +578,7 @@ class _ProjectsViewState extends State<ProjectsView> {
       key: ValueKey('section-actions-${section.id}'),
       tooltip: 'Azioni sezione',
       onSelected: (action) => _handleSectionAction(action, section),
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'rename', child: Text('Rinomina')),
-        const PopupMenuDivider(),
-        const PopupMenuItem(value: 'delete', child: Text('Elimina')),
-      ],
+      itemBuilder: (_) => _actions,
       child: child,
     );
   }
@@ -473,6 +587,10 @@ class _ProjectsViewState extends State<ProjectsView> {
     String action,
     ProjectSection section,
   ) async {
+    if (action == 'reorder') {
+      setState(() => reordering = true);
+      return;
+    }
     if (action == 'rename') {
       final name = await _askName(
         'Rinomina sezione',
@@ -558,4 +676,28 @@ Future<String?> createProjectDialog(
   controller.dispose();
   if (result == null || result.$1.trim().isEmpty) return null;
   return repository.createProject(result.$1, color: result.$2);
+}
+
+/// Tells [builder] whether a mouse pointer is over the row, to show the ⋮
+/// only then (web and desktop); on touch the actions come from a long press
+/// (build 380).
+class _HoverActions extends StatefulWidget {
+  const _HoverActions({required this.builder, this.enabled = true, super.key});
+
+  final Widget Function(bool hovered) builder;
+  final bool enabled;
+
+  @override
+  State<_HoverActions> createState() => _HoverActionsState();
+}
+
+class _HoverActionsState extends State<_HoverActions> {
+  bool hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => setState(() => hovered = true),
+    onExit: (_) => setState(() => hovered = false),
+    child: widget.builder(widget.enabled && hovered),
+  );
 }

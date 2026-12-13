@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/link_syntax.dart';
+import '../domain/text_fold.dart';
 
 /// Renders Markdown links without exposing their raw URLs.
 class LinkedText extends StatefulWidget {
@@ -12,8 +13,12 @@ class LinkedText extends StatefulWidget {
     this.onHold,
     this.maxLines,
     this.overflow = TextOverflow.clip,
+    this.highlight = const [],
     super.key,
   });
+
+  /// Search words to emphasise in the plain parts of [value].
+  final List<String> highlight;
 
   final String value;
   final ValueChanged<int>? onHold;
@@ -47,6 +52,28 @@ class _LinkedTextState extends State<LinkedText> {
     super.dispose();
   }
 
+  Iterable<InlineSpan> _plain(BuildContext context, String text) sync* {
+    final ranges = searchHighlightRanges(text, widget.highlight);
+    if (ranges.isEmpty) {
+      yield TextSpan(text: text);
+      return;
+    }
+    final scheme = Theme.of(context).colorScheme;
+    var offset = 0;
+    for (final (start, end) in ranges) {
+      if (start > offset) yield TextSpan(text: text.substring(offset, start));
+      yield TextSpan(
+        text: text.substring(start, end),
+        style: TextStyle(
+          backgroundColor: scheme.tertiaryContainer,
+          color: scheme.onTertiaryContainer,
+        ),
+      );
+      offset = end;
+    }
+    if (offset < text.length) yield TextSpan(text: text.substring(offset));
+  }
+
   @override
   Widget build(BuildContext context) {
     _disposeRecognizers();
@@ -59,7 +86,9 @@ class _LinkedTextState extends State<LinkedText> {
     ]);
     for (final (index, match) in matches.indexed) {
       if (match.start > offset) {
-        spans.add(TextSpan(text: displayValue.substring(offset, match.start)));
+        spans.addAll(
+          _plain(context, displayValue.substring(offset, match.start)),
+        );
       }
       final uri = Uri.parse(match.group(2)!);
       if (widget.onHold != null) {
@@ -101,7 +130,7 @@ class _LinkedTextState extends State<LinkedText> {
       offset = match.end;
     }
     if (offset < displayValue.length) {
-      spans.add(TextSpan(text: displayValue.substring(offset)));
+      spans.addAll(_plain(context, displayValue.substring(offset)));
     }
     return Text.rich(
       TextSpan(style: widget.style, children: spans),

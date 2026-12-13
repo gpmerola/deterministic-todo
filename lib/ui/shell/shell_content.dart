@@ -143,6 +143,7 @@ extension _ShellContent on _TaskShellState {
                 () => navigation.upcomingDays = (navigation.upcomingDays + 30)
                     .clamp(30, UpcomingTaskList.maxDays),
               ),
+              onAddOnDay: (date) => _showQuickAddSheet(date: date),
               tileBuilder: (task) => TaskTile(
                 key: ValueKey(task.id),
                 task: task,

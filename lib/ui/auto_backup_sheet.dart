@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../services/auto_backup_service.dart';
+import 'display_dates.dart';
 
 /// Lists the encrypted automatic backups. Returns an [AutoBackupEntry] or
 /// [AutoBackupSheet.fromFile]; the caller previews before any import.
@@ -47,9 +48,7 @@ class _AutoBackupSheetState extends State<AutoBackupSheet> {
     if (mounted) await showRecoveryCodeDialog(context, code, first: true);
   });
 
-  String _date(DateTime? value) => value == null
-      ? 'Mai'
-      : DateFormat('d MMM y, HH:mm', 'it').format(value.toLocal());
+  String _date(DateTime? value) => value == null ? 'Mai' : momentLabel(value);
 
   Future<void> _showCode() => _run(() async {
     final code = await widget.backups.recoveryCode();

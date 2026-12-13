@@ -79,7 +79,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CSV'), findsOneWidget);
     expect(find.text('JSON'), findsOneWidget);
-    expect(find.text('Markdown'), findsOneWidget);
+    expect(find.text('Markdown (ZIP)'), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.text('CSV'), findsNothing);
+    // Import sits next to export (build 380).
+    expect(find.text('Importa backup'), findsOneWidget);
     await tester.ensureVisible(find.text('Backup del Calendario'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backup del Calendario'));
@@ -91,6 +96,8 @@ void main() {
     await tester.tap(find.text('Avanzate'));
     await tester.pumpAndSettle();
     expect(find.text('Diagnostica'), findsOneWidget);
+    // Opening Avanzate closed Backup.
+    expect(find.text('Backup del Calendario'), findsNothing);
     await tester.ensureVisible(find.text('Aggiungi alla schermata Home'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aggiungi alla schermata Home'));
@@ -102,6 +109,11 @@ void main() {
     expect(find.byTooltip('Esporta diagnostica'), findsOneWidget);
     expect(find.byType(DataHealthView), findsOneWidget);
     expect(find.text('Problemi di sincronizzazione'), findsNothing);
+    await tester.tap(find.text('Cancella dati'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancella tutti i dati locali'), findsOneWidget);
+    expect(find.text('Importa backup'), findsNothing);
+    expect(find.text('Backup automatici'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 1));
   });

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
@@ -17,6 +16,7 @@ import '../../services/calendar_shortcut_service.dart' show CalendarLaunch;
 import '../../services/error_reporting.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
+import '../display_dates.dart';
 import 'agenda_backup_sheet.dart';
 import 'agenda_calendar_picker.dart';
 import 'agenda_colors.dart';
@@ -697,8 +697,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     final length = _grid.$4;
     final last = first.addDays(length - 1);
     final anchor = length <= 7 ? last : first.addDays(length ~/ 2);
-    final month = DateFormat('MMM yyyy', 'it').format(anchor.asLocalDate);
-    final detail = DateFormat('d MMM yyyy', 'it');
+    // "Dicembre"; the year only outside the current one (build 380).
+    final month = monthLabel(anchor, today: widget.today);
+    String detail(CivilDate day) => shortDayLabel(day, today: widget.today);
     final mirror = widget.service.mirrorLabel;
     final warnings = [
       if (zone == null && !loading) 'Fuso non riconosciuto',
@@ -706,9 +707,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     ];
     final backup = AgendaBackup.current;
     final header = AgendaHeader(
-      period: month[0].toUpperCase() + month.substring(1),
+      period: month,
       periodDetails: [
-        '${detail.format(first.asLocalDate)} → ${detail.format(last.asLocalDate)}',
+        '${detail(first)} → ${detail(last)}',
         ?zone,
         ?mirror,
       ].join(' · '),
@@ -786,6 +787,12 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                 _readDays(calendars, hidden, filter, first, count),
             peekDays: _peekDays,
             onOpenDay: _openDay,
+            onCreateOnDay: widget.service.canWrite
+                ? (day) => _createEvent(
+                    start: DateTime(day.year, day.month, day.day, 9),
+                    end: DateTime(day.year, day.month, day.day, 10),
+                  )
+                : null,
           );
     return Column(
       children: [

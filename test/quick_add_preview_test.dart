@@ -10,7 +10,6 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
 
 void main() {
   for (final width in [400.0, 1200.0]) {
@@ -43,12 +42,8 @@ void main() {
       );
       await tester.enterText(field, 'Leggi');
       await tester.pump();
-      expect(
-        find.textContaining(
-          DateFormat('EEE d MMM yyyy', 'it').format(DateTime.now()),
-        ),
-        findsOneWidget,
-      );
+      // Build 380: today reads as a word in the preview.
+      expect(find.textContaining('Oggi · '), findsOneWidget);
       expect(find.textContaining('Nessuna priorità'), findsOneWidget);
       await tester.enterText(field, 'Leggi #Progetto sintetico p1 ogni giorno');
       await tester.pump();

@@ -64,7 +64,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       legacyPreferences:
           (await repository.db
                   .customSelect(
-                    "SELECT COUNT(*) AS n FROM app_settings WHERE key GLOB 'project_view:*' OR key IN ('last_quick_project','agenda_ai_event_calendar','agenda_view_mode_v2','agenda_view_mode_v3','agenda_hidden_calendars')",
+                    "SELECT COUNT(*) AS n FROM app_settings WHERE key IN ('agenda_ai_event_calendar','agenda_view_mode_v2','agenda_view_mode_v3','agenda_hidden_calendars')",
                   )
                   .getSingle())
               .read<int>('n'),
@@ -125,9 +125,7 @@ class _DataHealthViewState extends State<DataHealthView> {
     }
   }
 
-  String _date(DateTime? value) => value == null
-      ? 'Mai'
-      : DateFormat('d MMM, HH:mm', 'it').format(value.toLocal());
+  String _date(DateTime? value) => value == null ? 'Mai' : momentLabel(value);
 
   @override
   Widget build(BuildContext context) => FutureBuilder(

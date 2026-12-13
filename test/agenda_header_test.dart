@@ -23,6 +23,8 @@ void main() {
                 name: 'Holidays',
                 accountName: 'Account',
               ),
+              // A second account keeps the grouping (build 380).
+              AgendaCalendar(id: 'three', name: 'Work', accountName: 'Other'),
             ],
             hidden: {},
           ),
@@ -110,11 +112,10 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byKey(const ValueKey('agenda-today')), findsNothing);
-    expect(find.byKey(const ValueKey('agenda-choose-calendars')), findsNothing);
+    // Build 380: filters are a direct icon, filled while active.
+    expect(find.byKey(const ValueKey('agenda-more')), findsNothing);
+    expect(find.byIcon(Icons.filter_alt), findsOneWidget);
     expect(find.textContaining('/'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
-    expect(find.text('Calendari e filtri'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
     await tester.pumpAndSettle();
     expect(chosen, 1);

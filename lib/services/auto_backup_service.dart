@@ -222,7 +222,7 @@ final class AutoBackupService {
       if (!listEquals(copy, bytes)) {
         throw const FormatException('Copia non verificata');
       }
-      await recordVerifiedCopy(db, now);
+      await BackupIntegrityGate.recordVerifiedCopy(db, now);
     }
     await db.batch(
       (b) => b.insertAllOnConflictUpdate(db.appSettings, [
@@ -331,26 +331,3 @@ final class AutoBackupService {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 }
-
-const _verifiedKey = 'backup_verified_saved_at';
-Stream<DateTime?> watchVerifiedCopy(AppDatabase db) =>
-    (db.select(db.appSettings)..where((row) => row.key.equals(_verifiedKey)))
-        .watchSingleOrNull()
-        .map((row) => DateTime.tryParse(row?.value ?? ''))
-        .distinct();
-Future<void> recordVerifiedCopy(AppDatabase db, DateTime savedAt) =>
-    db.transaction(() async {
-      final previous = await (db.select(
-        db.appSettings,
-      )..where((row) => row.key.equals(_verifiedKey))).getSingleOrNull();
-      final last = DateTime.tryParse(previous?.value ?? '');
-      if (last != null && !savedAt.isAfter(last)) return;
-      await db
-          .into(db.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(
-              key: _verifiedKey,
-              value: savedAt.toUtc().toIso8601String(),
-            ),
-          );
-    });

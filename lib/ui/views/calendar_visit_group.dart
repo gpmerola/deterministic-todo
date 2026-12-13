@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/calendar_visit_groups.dart';
+import '../display_dates.dart';
 import 'agenda_colors.dart';
 
 /// Three compact lines preserve full times even in narrow seven-column grids.
@@ -62,7 +63,7 @@ class CalendarVisitGroup extends StatelessWidget {
     if (selected != null && context.mounted) await onOpen(selected);
   }
 
-  static String _time(DateTime value) => DateFormat('HH:mm').format(value);
+  static String _time(DateTime value) => clockLabel(value);
 
   @override
   Widget build(BuildContext context) {

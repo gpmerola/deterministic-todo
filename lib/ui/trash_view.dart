@@ -59,15 +59,15 @@ class TrashView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * 0.82,
-    child: StreamBuilder<List<Task>>(
-      stream: repository.watchTrash(),
-      builder: (context, taskSnapshot) => StreamBuilder<List<Project>>(
-        stream: (repository.db.select(
+    child: _StableStream<List<Task>>(
+      create: () => repository.watchTrash(),
+      builder: (context, taskSnapshot) => _StableStream<List<Project>>(
+        create: () => (repository.db.select(
           repository.db.projects,
         )..where((row) => row.isArchived.equals(true))).watch(),
         builder: (context, projectSnapshot) =>
-            StreamBuilder<List<ProjectSection>>(
-              stream: (repository.db.select(
+            _StableStream<List<ProjectSection>>(
+              create: () => (repository.db.select(
                 repository.db.projectSections,
               )..where((row) => row.isArchived.equals(true))).watch(),
               builder: (context, sectionSnapshot) {

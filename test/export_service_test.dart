@@ -29,6 +29,7 @@ void main() {
       showDate: '2026-10-02',
     );
     for (final entry in {
+      'evening_start_minutes': '1260',
       'project_view:$project': 'board',
       'last_quick_project': project,
       'device_id': 'synthetic-source',
@@ -86,7 +87,8 @@ void main() {
             .cast<Map<String, dynamic>>()
             .map((r) => r['key'])
             .toSet(),
-        {'project_view:$project', 'last_quick_project'},
+        // Retired preferences stay out of new backups (build 380).
+        {'evening_start_minutes'},
       );
       await target
           .into(target.appSettings)
@@ -99,7 +101,7 @@ void main() {
       final preview = await importer.preview(backup);
       expect(
         [preview.added, preview.projects, preview.sections, preview.settings],
-        [1, 1, 1, 2],
+        [1, 1, 1, 1],
       );
       await importer.importValidated(backup);
       final restored = await target.select(target.tasks).getSingle();
@@ -117,7 +119,8 @@ void main() {
           r.key: r.value,
       };
       expect(settings['device_id'], 'synthetic-target');
-      expect(settings['project_view:$project'], 'board');
+      expect(settings['evening_start_minutes'], '1260');
+      expect(settings.containsKey('project_view:$project'), false);
       expect(settings.containsKey('calendar_event:synthetic'), false);
       expect(await target.select(target.outboxEntries).get(), hasLength(3));
       await importer.importValidated(backup);
@@ -216,5 +219,28 @@ void main() {
     await target.delete(target.tasks).go();
     expect((await importer.importValidated(backup)).skippedPurged, 1);
     expect(await target.select(target.tasks).get(), isEmpty);
+  });
+
+  test('old backups: retired preferences are skipped, then removed locally '
+      '(build 380)', () async {
+    final root =
+        jsonDecode(await exporter.exportJson()) as Map<String, dynamic>;
+    (root['settings'] as List).addAll([
+      {'key': 'last_quick_project', 'value': project},
+      {'key': 'project_view:$project', 'value': 'board'},
+    ]);
+    await importer.importValidated(jsonEncode(root));
+    final keys = {
+      for (final r in await target.select(target.appSettings).get()) r.key,
+    };
+    expect(keys.contains('last_quick_project'), false);
+    expect(keys.contains('project_view:$project'), false);
+    final repo = TaskRepository(source, deviceId: 'synthetic-source');
+    expect(await repo.removeRetiredSettings(), 2);
+    final left = {
+      for (final r in await source.select(source.appSettings).get()) r.key,
+    };
+    expect(left, containsAll(['evening_start_minutes', 'device_id']));
+    expect(left.contains('last_quick_project'), false);
   });
 }

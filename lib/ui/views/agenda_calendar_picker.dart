@@ -201,19 +201,14 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
       SwitchListTile(
         key: const ValueKey('agenda-hide-unanswered'),
         value: hideUnanswered,
+        // Explanations dropped in build 380: the titles say enough.
         title: const Text('Nascondi inviti senza risposta'),
-        subtitle: const Text(
-          'Riunioni a cui non hai accettato né rifiutato, come i broadcast',
-        ),
         onChanged: (value) => setState(() => hideUnanswered = value),
       ),
       SwitchListTile(
         key: const ValueKey('agenda-hide-holidays'),
         value: hideHolidays,
         title: const Text('Nascondi festività'),
-        subtitle: const Text(
-          'Calendari delle feste nazionali e religiose di ogni account',
-        ),
         onChanged: (value) => setState(() => hideHolidays = value),
       ),
       ExpansionTile(
@@ -300,61 +295,15 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
           ],
         ),
       const Divider(height: 24),
-      if (colors != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-          child: Text(
-            'Tocca il pallino per scegliere il colore di un calendario.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
     ];
     final groups = <String, List<AgendaCalendar>>{};
     for (final calendar in widget.calendars) {
       (groups[calendar.accountName] ??= []).add(calendar);
     }
-    for (final group in groups.entries) {
-      final account = group.key;
-      final eligible = group.value
-          .where((c) => !hideHolidays || !isHolidayCalendar(c))
-          .map((c) => c.id)
-          .toSet();
-      final visible = eligible.difference(hidden).length;
-
-      rows.add(
-        ExpansionTile(
-          key: PageStorageKey('calendar-account-$account'),
-          initiallyExpanded: true,
-          leading: eligible.isEmpty
-              ? null
-              : Switch(
-                  key: ValueKey('toggle-account-$account'),
-                  value: visible == eligible.length,
-                  onChanged: (enabled) => setState(() {
-                    if (enabled) {
-                      hidden.removeAll(eligible);
-                    } else {
-                      hidden.addAll(eligible);
-                    }
-                  }),
-                ),
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  account.isEmpty ? 'Sul telefono' : account,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
-              if (visible > 0)
-                Text('$visible', semanticsLabel: '$visible visibili'),
-            ],
-          ),
-          children: group.value.map((calendar) {
+    List<Widget> calendarRows(List<AgendaCalendar> calendars) => [
+      for (final calendar in calendars)
+        Builder(
+          builder: (_) {
             final holiday = hideHolidays && isHolidayCalendar(calendar);
             return SwitchListTile(
               // Held off by "Nascondi festività" while that is on.
@@ -386,9 +335,57 @@ class _AgendaCalendarPickerState extends State<AgendaCalendarPicker> {
                           : hidden.add(calendar.id);
                     }),
             );
-          }).toList(),
+          },
         ),
-      );
+    ];
+    // One account: its calendars directly, without a grouping level
+    // (build 380).
+    if (groups.length == 1) {
+      rows.addAll(calendarRows(groups.values.single));
+    } else {
+      for (final group in groups.entries) {
+        final account = group.key;
+        final eligible = group.value
+            .where((c) => !hideHolidays || !isHolidayCalendar(c))
+            .map((c) => c.id)
+            .toSet();
+        final visible = eligible.difference(hidden).length;
+
+        rows.add(
+          ExpansionTile(
+            key: PageStorageKey('calendar-account-$account'),
+            initiallyExpanded: true,
+            leading: eligible.isEmpty
+                ? null
+                : Switch(
+                    key: ValueKey('toggle-account-$account'),
+                    value: visible == eligible.length,
+                    onChanged: (enabled) => setState(() {
+                      if (enabled) {
+                        hidden.removeAll(eligible);
+                      } else {
+                        hidden.addAll(eligible);
+                      }
+                    }),
+                  ),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    account.isEmpty ? 'Sul telefono' : account,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+                if (visible > 0)
+                  Text('$visible', semanticsLabel: '$visible visibili'),
+              ],
+            ),
+            children: calendarRows(group.value),
+          ),
+        );
+      }
     }
     return SafeArea(
       child: ConstrainedBox(

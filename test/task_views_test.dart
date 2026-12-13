@@ -187,11 +187,24 @@ void main() {
     await db.close();
   });
 
-  test('le attività arretrate mostrano da quando aspettano (build 350)', () {
+  test('le attività arretrate mostrano da quando aspettano (build 380)', () {
     const today = CivilDate(2026, 11, 29);
+    expect(overdueLabel(_task('y', showDate: '2026-11-28'), today), 'Ieri');
     expect(
       overdueLabel(_task('a', showDate: '2026-11-27'), today),
-      'dal 27 nov',
+      '2 giorni fa',
+    );
+    expect(
+      overdueLabel(_task('w', showDate: '2026-11-22'), today),
+      '7 giorni fa',
+    );
+    expect(
+      overdueLabel(_task('z', showDate: '2026-11-21'), today),
+      'dal 21 nov',
+    );
+    expect(
+      overdueLabel(_task('x', showDate: '2025-12-30'), today),
+      'dal 30 dic 2025',
     );
     expect(overdueLabel(_task('b', showDate: '2026-11-29'), today), isNull);
     expect(overdueLabel(_task('c', showDate: '2026-12-01'), today), isNull);
@@ -260,9 +273,9 @@ void main() {
       ),
     );
     expect(find.text('A'), findsOneWidget);
-    final range = find.textContaining('30 dic 2026 → 1 gen 2027');
+    final range = find.textContaining('30 dic → 1 gen 2027');
     expect(range, findsOneWidget);
-    expect(find.textContaining('3 gen → 4 gen'), findsOneWidget);
+    expect(find.textContaining('3 gen → 4 gen 2027'), findsOneWidget);
     expect(find.textContaining('Domani ·'), findsNothing);
     await tester.tap(range);
     await tester.pumpAndSettle();

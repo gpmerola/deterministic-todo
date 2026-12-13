@@ -2,6 +2,7 @@ import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/link_syntax.dart';
 import '../domain/quick_add_metadata.dart';
+import '../domain/task.dart';
 import '../domain/task_planning.dart';
 
 /// Text and choices of one quick-add submission.
@@ -11,6 +12,7 @@ typedef QuickAddInput = ({
   int priority,
   String? projectId,
   String? sectionId,
+  CivilDate? date,
 });
 
 /// Owns quick-add persistence and its next-opening cache; never owns UI state.
@@ -42,7 +44,7 @@ class QuickAddService {
           project.name: project.id,
       },
     );
-    final parsed = parsePlannedQuickTask(metadata.text);
+    final parsed = parsePlannedQuickTask(metadata.text, fallback: input.date);
     final notes = input.notes.trim();
     await repository.create(
       linkifyPlainUrls(parsed.title),

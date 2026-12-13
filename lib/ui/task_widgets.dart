@@ -23,9 +23,12 @@ class TaskTile extends StatefulWidget {
     this.dense = false,
     this.highlightRemote = false,
     this.onSelected,
+    this.highlight = const [],
     super.key,
   });
 
+  /// Search words emphasised in the title and description (build 380).
+  final List<String> highlight;
   final Task task;
   final TaskRepository repository;
   final bool showDateMetadata;
@@ -96,7 +99,7 @@ class _TaskTileState extends State<TaskTile> {
         context,
         message: nextDate == null
             ? 'Attività completata'
-            : 'Completata · prossima: ${DateFormat('EEEE d MMMM yyyy', 'it').format(nextDate.asLocalDate)}',
+            : 'Completata · prossima: ${longDayLabel(nextDate).toLowerCase()}',
         undo: () => widget.repository.undoCompletion(widget.task),
         duration: const Duration(seconds: 2),
       );
@@ -195,11 +198,11 @@ class _TaskTileState extends State<TaskTile> {
                         width: 3,
                       ),
                     ),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadius.row,
             ),
             child: Material(
               type: MaterialType.transparency,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadius.row,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onSecondaryTapDown: (details) =>
@@ -260,7 +263,10 @@ class _TaskTileState extends State<TaskTile> {
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
                       ),
-                      child: LinkedText(widget.task.title),
+                      child: LinkedText(
+                        widget.task.title,
+                        highlight: widget.highlight,
+                      ),
                     ),
                     subtitle: _subtitle(widget.task),
                     // No ⋮ on every row since build 346: long press (or
@@ -285,10 +291,7 @@ class _TaskTileState extends State<TaskTile> {
     final overdue = overdueLabel(task, CivilDate.fromDateTime(AppClock.now()));
     final metadata = [
       if (overdue == null && widget.showDateMetadata && task.showDate != null)
-        DateFormat(
-          'd MMM',
-          'it',
-        ).format(CivilDate.parse(task.showDate!).asLocalDate),
+        shortDayLabel(CivilDate.parse(task.showDate!)),
       if (task.recurrence != null)
         '↻ ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
     ];
@@ -308,6 +311,7 @@ class _TaskTileState extends State<TaskTile> {
         if (notes != null && notes.isNotEmpty)
           LinkedText(
             notes,
+            highlight: widget.highlight,
             style: secondaryStyle,
             maxLines: notesPreviewLines,
             overflow: TextOverflow.ellipsis,
@@ -451,8 +455,9 @@ String taskAccessibilityLabel(Task task) {
   return details.join(', ');
 }
 
-/// "dal 27 nov" for an open task whose day has passed (build 350): how long
-/// it has been waiting, without opening it. Null when not overdue.
+/// "Ieri", "3 giorni fa", then "dal 27 nov" for an open task whose day has
+/// passed (builds 350, 380): how long it has been waiting, without opening
+/// it. Null when not overdue.
 String? overdueLabel(Task task, CivilDate today) {
   final showDate = task.showDate;
   if (showDate == null || task.status == TaskStatus.completed.name) {
@@ -464,6 +469,5 @@ String? overdueLabel(Task task, CivilDate today) {
   } on FormatException {
     return null;
   }
-  if (date.compareTo(today) >= 0) return null;
-  return 'dal ${DateFormat('d MMM', 'it').format(date.asLocalDate)}';
+  return overdueDayLabel(date, today: today);
 }

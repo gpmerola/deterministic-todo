@@ -320,9 +320,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Supervisione'), findsOneWidget);
     expect(find.text('Cena'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
     expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
@@ -342,6 +339,17 @@ void main() {
           )
           .first,
     );
+    // Shorter rows since build 380: bring it fully above the buttons.
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AgendaCalendarPicker),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(personal);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Applica'));
@@ -712,9 +720,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Tentative'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
     expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Backup del Calendario'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
@@ -733,8 +738,6 @@ void main() {
     expect(find.text('Tentative'), findsNothing);
     expect(find.text('Live Broadcast: live from X'), findsNothing);
     expect(find.text('Supervisione'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
     expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Backup del Calendario'), findsNothing);
     expect(find.byIcon(Icons.filter_alt), findsOneWidget);
@@ -1024,7 +1027,7 @@ void main() {
     final queries = <String>[];
     final delegate = TaskSearchDelegate(
       repo,
-      tileBuilder: (task) => ListTile(title: Text(task.title)),
+      tileBuilder: (task, _) => ListTile(title: Text(task.title)),
       searchEvents: (text) async {
         queries.add(text);
         return [
@@ -1119,18 +1122,6 @@ void main() {
     await tester.tap(find.text('Applica'));
     await tester.pumpAndSettle();
     expect(picked, ['me']);
-  });
-
-  test('fuso e nomi brevi per l intestazione e le proposte', () {
-    expect(shortZoneLabel('Europe/London · UTC+1'), 'London · UTC+1');
-    expect(compactZoneLabel('Europe/London · UTC+1'), 'UTC+1');
-    expect(compactZoneLabel('Europe/London'), 'London');
-    expect(
-      shortZoneLabel('America/Argentina/Buenos_Aires · UTC−3'),
-      'Buenos Aires · UTC−3',
-    );
-    expect(shortCalendarName('demo.calendario@example.org'), 'demo.calendario');
-    expect(shortCalendarName('✨ Assistente'), '✨ Assistente');
   });
 
   test('attività collegate: giorno lavorativo prima e dopo', () {
@@ -1557,7 +1548,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('agenda-zone')), findsNothing);
-    expect(find.text('Ott 2026'), findsOneWidget);
+    expect(find.text('Ottobre'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-pick-date')));
     await tester.pumpAndSettle();
     expect(find.textContaining('UTC+1'), findsWidgets);
@@ -1581,11 +1572,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('agenda-day-2026-10-05')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('agenda-more')));
-    await tester.pumpAndSettle();
     expect(find.text('Aggiungi alla schermata Home'), findsNothing);
     expect(find.text('Backup del Calendario'), findsNothing);
-    await tester.tap(find.text('Cerca'));
+    await tester.tap(find.byKey(const ValueKey('agenda-search')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-settings')));
     await tester.pumpAndSettle();
@@ -1714,23 +1703,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(await service.viewMode(), AgendaViewMode.fourWeeks);
-    expect(find.text('Ott 2026'), findsOneWidget);
+    expect(find.text('Ottobre'), findsOneWidget);
     expect(find.byType(AgendaDayCell), findsNWidgets(28));
     expect(find.byKey(const ValueKey('agenda-day-2026-10-05')), findsOneWidget);
     expect(find.byKey(const ValueKey('agenda-day-2026-11-01')), findsOneWidget);
     expect(find.byKey(const ValueKey('agenda-day-2026-11-02')), findsNothing);
     await tester.drag(find.byType(PageView).first, const Offset(-300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Nov 2026'), findsOneWidget);
+    expect(find.text('Novembre'), findsOneWidget);
     // No Today button since build 306: a swipe back returns.
     await tester.drag(find.byType(PageView).first, const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Ott 2026'), findsOneWidget);
+    expect(find.text('Ottobre'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-mode-twoWeeks')));
     await tester.pumpAndSettle();
-    expect(find.text('Ott 2026'), findsOneWidget);
+    expect(find.text('Ottobre'), findsOneWidget);
     expect(find.text('UTC+1'), findsNothing);
     expect(find.text('Supervisione'), findsOneWidget);
     expect(find.text('Ward round'), findsOneWidget);

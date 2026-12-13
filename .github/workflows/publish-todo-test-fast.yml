@@ -91,6 +91,11 @@ jobs:
           ANDROID_KEY_ALIAS: deterministic-todo
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # Same size budget as the stable release (build 380): a heavier APK
+      # stops here, before the phone is offered it.
+      - name: Check APK size budget
+        run: python3 tools/check_release_budgets.py build/app/outputs/flutter-apk/app-dev-release.apk
+
       - name: Prepare rolling dev manifest
         env:
           VERSION: ${{ steps.version.outputs.version }}

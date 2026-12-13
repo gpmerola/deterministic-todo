@@ -11,6 +11,7 @@ import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
 import '../../services/error_reporting.dart';
+import '../app_style.dart';
 import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
 import 'agenda_page_frame.dart';
@@ -497,7 +498,25 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                       if (widget.day == widget.today)
                         AgendaNowTick(
                           now: widget.now,
-                          builder: (context, now) => _nowLine(context, now),
+                          // Events already over under a light veil, with
+                          // the line, by the same tick (build 380).
+                          builder: (context, now) => Positioned.fill(
+                            child: IgnorePointer(
+                              child: Stack(
+                                children: [
+                                  if (!MediaQuery.highContrastOf(context))
+                                    for (final block in blocks)
+                                      if (!block.entry.end.isAfter(now))
+                                        _endedVeil(
+                                          context,
+                                          block,
+                                          constraints.maxWidth,
+                                        ),
+                                  _nowLine(context, now),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       if (_drag case final span?)
                         Positioned(
@@ -600,6 +619,23 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     );
   }
 
+  Widget _endedVeil(BuildContext context, TimelineBlock block, double width) {
+    final slot = timelineSlot(block, width - _gutter - 4);
+    return Positioned(
+      key: ValueKey('agenda-day-ended-${block.entry.instanceId}'),
+      top: scale.y(block.startMinute) + 1,
+      left: _gutter + slot.left,
+      width: slot.width - 2,
+      height: scale.y(block.endMinute) - scale.y(block.startMinute) - 2,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.block,
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.45),
+        ),
+      ),
+    );
+  }
+
   Widget _nowLine(BuildContext context, DateTime now) {
     final top = scale.y(now.hour * 60 + now.minute);
     final color = Theme.of(context).colorScheme.error;
@@ -662,7 +698,7 @@ class _Block extends StatelessWidget {
     return Material(
       color: outlined ? scheme.surface : color,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.block,
         side: clash
             ? BorderSide(color: scheme.error, width: 2)
             : inSemble
@@ -761,7 +797,7 @@ class AgendaDragGhost extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.primary.withValues(alpha: 0.25),
           border: Border.all(color: scheme.primary, width: 1.5),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: AppRadius.block,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 2, 4, 0),

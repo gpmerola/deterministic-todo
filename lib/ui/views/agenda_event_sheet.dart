@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
 import '../../services/agenda_marks.dart';
+import '../app_style.dart';
+import '../display_dates.dart';
 
 enum AgendaEventAction {
   edit,
@@ -119,16 +121,32 @@ class AgendaEventSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final day = DateFormat('EEEE d MMMM yyyy', 'it');
+    // The year only outside the current one (build 380).
+    String dayOf(DateTime value) =>
+        formatInstant(value, 'EEEE d MMMM', yearSuffix: ' y');
     final clock = DateFormat.Hm('it');
     final lastDay = entry.end.subtract(const Duration(days: 1));
     final when = entry.allDay
         ? (lastDay.isAfter(entry.start)
-              ? '${day.format(entry.start)} – ${day.format(lastDay)}'
-              : day.format(entry.start))
-        : '${day.format(entry.start)}\n'
+              ? '${dayOf(entry.start)} – ${dayOf(lastDay)}'
+              : dayOf(entry.start))
+        : '${dayOf(entry.start)}\n'
               '${clock.format(entry.start)}–${clock.format(entry.end)}';
     final meeting = entry.meeting;
+    final location = entry.location?.trim() ?? '';
+    // Build 380: an online "place" (a Teams or Meet name or link) says
+    // nothing the Partecipa button does not already offer.
+    final showLocation =
+        location.isNotEmpty &&
+        (meeting == null ||
+            (agendaMapsUri(location) != null &&
+                !location.contains(meeting.url.toString())));
+    // The phone's own zone is implied; the row stays when the zone is
+    // unknown or the event was created in another one.
+    final showZone =
+        !entry.allDay &&
+        (zoneLabel == null ||
+            (entry.eventZoneTimes != null && entry.timeZone != null));
     Widget row(IconData icon, String text, {Key? key}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -155,7 +173,7 @@ class AgendaEventSheet extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 6, right: 16),
                   decoration: BoxDecoration(
                     color: color ?? theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: AppRadius.chip,
                   ),
                 ),
                 Expanded(
@@ -168,7 +186,7 @@ class AgendaEventSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             row(Icons.schedule, when[0].toUpperCase() + when.substring(1)),
-            if (!entry.allDay)
+            if (showZone)
               row(
                 Icons.public,
                 [
@@ -209,8 +227,8 @@ class AgendaEventSheet extends StatelessWidget {
             if (entry.unanswered)
               row(Icons.help_outline, 'Invito ancora senza risposta'),
             if (entry.recurring) row(Icons.repeat, 'Evento ricorrente'),
-            if (entry.location?.trim().isNotEmpty ?? false)
-              if (agendaMapsUri(entry.location) case final maps?)
+            if (showLocation)
+              if (agendaMapsUri(location) case final maps?)
                 InkWell(
                   key: const ValueKey('agenda-sheet-location'),
                   onTap: () => unawaited(
@@ -229,7 +247,7 @@ class AgendaEventSheet extends StatelessWidget {
                         const SizedBox(width: 16),
                         Expanded(
                           child: Text(
-                            entry.location!.trim(),
+                            location,
                             style: TextStyle(
                               color: theme.colorScheme.primary,
                               decoration: TextDecoration.underline,
@@ -237,17 +255,12 @@ class AgendaEventSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Icon(
-                          Icons.open_in_new,
-                          size: 16,
-                          color: theme.colorScheme.primary,
-                        ),
                       ],
                     ),
                   ),
                 )
               else
-                row(Icons.place_outlined, entry.location!.trim()),
+                row(Icons.place_outlined, location),
             row(Icons.calendar_today_outlined, calendarName),
             if (localOnly)
               row(

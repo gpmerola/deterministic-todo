@@ -4,10 +4,13 @@ Aggiornato il 12 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## Build 376 in verifica
+## Build 380 in verifica
 
-2.159.1 sul ramo di sviluppo. Il collaudo fisico del Calendario e di
-Prossime sul Galaxy resta aperto. La versione stabile rimane la 374.
+2.162.0 sul ramo `agent/ui-simplify-380`, sopra la 379 (PR 39): le 55
+semplificazioni scelte dall'utente il 13 dicembre 2026. Analisi statica,
+test completi e controlli di `make check` verificati nel container; il
+collaudo fisico sul Galaxy e le immagini di riferimento della settimana
+(golden, solo Mac) restano da fare. La versione stabile rimane la 374.
 
 ## Verifiche del 12 dicembre 2026
 

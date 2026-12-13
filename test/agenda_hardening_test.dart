@@ -383,11 +383,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('2 settimane').last);
       await tester.pumpAndSettle();
-      expect(find.text('Nov 2026'), findsOneWidget);
+      expect(find.text('Novembre'), findsOneWidget);
       expect(find.text('Azzera filtri'), findsNothing);
       expect(find.textContaining('festività nascoste'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('agenda-more')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('agenda-choose-calendars')));
       await tester.pumpAndSettle();
       expect(find.textContaining('festività nascoste'), findsOneWidget);
@@ -395,12 +393,9 @@ void main() {
       await tester.pumpAndSettle();
       expect((await service.filter()).hideHolidays, true);
       expect(find.text('Azzera filtri'), findsNothing);
-      await tester.ensureVisible(find.text('Synthetic'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Synthetic'));
-      await tester.pumpAndSettle();
-      expect(find.text('Test'), findsNothing);
-      await tester.tap(find.text('Synthetic'));
+      // One account: its calendars directly, no grouping row (build 380).
+      expect(find.text('Synthetic'), findsNothing);
+      await tester.ensureVisible(find.text('Test'));
       await tester.pumpAndSettle();
       expect(find.text('Test'), findsOneWidget);
       await tester.tap(find.text('Applica'));

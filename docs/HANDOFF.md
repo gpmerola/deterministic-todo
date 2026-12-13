@@ -75,15 +75,23 @@ e API per agenti esterni, REST e MCP, senza telefono
   che `AppRuntime` ha aperto; `ui/shell/app_services_scope.dart` li fornisce
   ai widget con un `InheritedWidget` (`AppServicesScope.read/of`). Un servizio
   nuovo si aggiunge lì, non nello stato di un widget.
-- `lib/ui/` — shell: `lib/main.dart` (circa 600 righe) tiene il solo stato
-  d'interfaccia e il ciclo di vita di `_TaskShellState`, che legge i servizi
+- `lib/ui/` — shell: `lib/main.dart` (circa 410 righe dalla build 380) tiene
+  il solo stato d'interfaccia di `_TaskShellState`, che legge i servizi
   da `services`; i flussi sono `part` in `ui/shell/` come
-  estensioni dello stato: `todo_app.dart` (tema), `shell_layout.dart`
+  estensioni dello stato: `shell_lifecycle.dart` (primo piano, background,
+  manutenzione delle giornaliere), `shell_actions.dart` (navigazione,
+  creazione rapida), `todo_app.dart` (tema), `shell_layout.dart`
   (impalcatura, scorciatoie, pannello desktop), `shell_content.dart` (vista
   selezionata e riquadri attività), `shell_capture.dart` (attività collegate agli eventi e ricerca),
   `shell_maintenance.dart` (manutenzione giornaliera). Le estensioni usano
   `_update` al posto di `setState`. Un flusso nuovo va in uno di questi
-  `part`, non di nuovo in `main.dart`. Stato navigazione in
+  `part`, non di nuovo in `main.dart`. I listener (`addListener`,
+  `addHandler`) restano metodi della classe: un tear-off di estensione non è
+  garantito uguale alla rimozione. L'editor è `task_editor.dart` più
+  `task_editor_details.dart` (descrizione, link, progetto),
+  `task_editor_planning.dart` (data, ripetizione, priorità) e
+  `task_editor_save.dart` (salvataggio, calendario, eliminazione), estensioni
+  che usano `_set`. Stato navigazione in
   `ui/shell/shell_navigation.dart`; creazione rapida in
   `services/quick_add_service.dart`. Calendario: orchestrazione in
   `ui/views/agenda_view.dart`, filtri, header ed elenco in moduli separati

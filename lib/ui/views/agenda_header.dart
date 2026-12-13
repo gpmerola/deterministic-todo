@@ -168,44 +168,42 @@ class AgendaHeader extends StatelessWidget {
                   onPressed: onSettings,
                   icon: const Icon(Icons.settings_outlined),
                 ),
-              // The calendars (build 306) live
-              // here, to keep the row short.
-              if (onChoose != null || onSearch != null)
-                PopupMenuButton<String>(
-                  key: const ValueKey('agenda-more'),
-                  tooltip: 'Altro',
-                  onSelected: (value) {
-                    if (value == 'calendars') onChoose?.call();
-                    if (value == 'search') onSearch?.call();
-                  },
-                  itemBuilder: (_) => [
-                    if (onChoose != null)
-                      PopupMenuItem(
-                        key: const ValueKey('agenda-choose-calendars'),
-                        value: 'calendars',
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            filtered ? Icons.filter_alt : Icons.tune,
-                            color: filtered ? theme.colorScheme.primary : null,
-                          ),
-                          title: const Text('Calendari e filtri'),
-                        ),
-                      ),
-                    if (onSearch != null)
-                      const PopupMenuItem(
-                        value: 'search',
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.search_rounded),
-                          title: Text('Cerca'),
-                        ),
-                      ),
-                  ],
-                  child: const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(Icons.more_vert),
+              // Build 380: search and filters as direct icons, the "Altro"
+              // menu held only these two. The filter icon is filled and
+              // coloured while something is hidden.
+              if (onSearch != null)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-search'),
+                  tooltip: 'Cerca',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onSearch,
+                  icon: const Icon(Icons.search_rounded),
+                ),
+              if (onChoose != null)
+                IconButton(
+                  constraints: buttonSize,
+                  style: narrow
+                      ? IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        )
+                      : null,
+                  padding: EdgeInsets.zero,
+                  key: const ValueKey('agenda-choose-calendars'),
+                  tooltip: filtered
+                      ? 'Calendari e filtri · qualcosa è nascosto'
+                      : 'Calendari e filtri',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onChoose,
+                  icon: Icon(
+                    filtered ? Icons.filter_alt : Icons.filter_alt_outlined,
+                    color: filtered ? theme.colorScheme.primary : null,
                   ),
                 ),
             ],

@@ -1,5 +1,6 @@
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
+import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/quick_add_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ void main() {
         priority: 2,
         projectId: project,
         sectionId: section,
+        date: null,
       ), projects: service.projects);
       final first = await db.select(db.tasks).getSingle();
       expect(first.sectionId, section);
@@ -35,6 +37,7 @@ void main() {
         priority: 1,
         projectId: project,
         sectionId: section,
+        date: null,
       ), projects: service.projects);
       final second = (await db.select(db.tasks).get()).singleWhere(
         (t) => t.title == 'Rivedi',
@@ -51,6 +54,7 @@ void main() {
         priority: 1,
         projectId: null,
         sectionId: null,
+        date: null,
       ), projects: service.projects);
       final third = (await db.select(db.tasks).get()).singleWhere(
         (t) => t.title == 'Senza progetto',
@@ -64,6 +68,33 @@ void main() {
       final fresh = QuickAddService(repository);
       await fresh.refresh();
       expect(fresh.projects, hasLength(2));
+      // Build 380: a day heading in Prossime supplies the date unless the
+      // text names one.
+      await service.create((
+        text: 'Dal giorno toccato',
+        notes: '',
+        priority: 1,
+        projectId: null,
+        sectionId: null,
+        date: const CivilDate(2031, 3, 4),
+      ), projects: service.projects);
+      await service.create((
+        text: 'Il testo vince domani',
+        notes: '',
+        priority: 1,
+        projectId: null,
+        sectionId: null,
+        date: const CivilDate(2031, 3, 4),
+      ), projects: service.projects);
+      final tasks = await db.select(db.tasks).get();
+      expect(
+        tasks.singleWhere((t) => t.title == 'Dal giorno toccato').showDate,
+        '2031-03-04',
+      );
+      expect(
+        tasks.singleWhere((t) => t.title == 'Il testo vince').showDate,
+        isNot('2031-03-04'),
+      );
     },
   );
 }

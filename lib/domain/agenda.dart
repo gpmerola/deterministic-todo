@@ -789,27 +789,6 @@ String zoneLabel(String ianaId, int offsetSeconds) {
   return '$ianaId · $offset';
 }
 
-/// "London · UTC+1" from "Europe/London · UTC+1": the city part of the IANA
-/// id, for the narrow Agenda header (the full label stays in details).
-String shortZoneLabel(String label) {
-  final parts = label.split(' · ');
-  final city = parts.first.split('/').last.replaceAll('_', ' ');
-  return [city, ...parts.skip(1)].join(' · ');
-}
-
-/// "UTC+1" from "Europe/London · UTC+1": the discreet grid label (build
-/// 344). The full IANA zone stays in the event editor.
-String compactZoneLabel(String label) {
-  final parts = label.split(' · ');
-  return parts.length > 1 ? parts.skip(1).join(' · ') : shortZoneLabel(label);
-}
-
-/// "sennar.pierp" from "sennar.pierp@gmail.com"; other names unchanged.
-String shortCalendarName(String name) {
-  final at = name.indexOf('@');
-  return at > 0 ? name.substring(0, at) : name;
-}
-
 /// Working day before [date] (Friday for a Monday): when to prepare.
 CivilDate previousWorkingDay(CivilDate date) {
   var day = date.addDays(-1);

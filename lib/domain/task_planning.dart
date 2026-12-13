@@ -6,9 +6,15 @@ import 'task.dart';
 ///
 /// Quick creation defaults to today. The editor can explicitly keep no date;
 /// import and sync pipelines preserve the stored dates unchanged.
-QuickTaskDraft parsePlannedQuickTask(String input, {DateTime? now}) {
+/// [fallback] is the day used when the text names none (default: today),
+/// e.g. the day heading tapped in Prossime (build 380).
+QuickTaskDraft parsePlannedQuickTask(
+  String input, {
+  DateTime? now,
+  CivilDate? fallback,
+}) {
   final reference = now ?? AppClock.now();
-  final today = CivilDate.fromDateTime(reference);
+  final today = fallback ?? CivilDate.fromDateTime(reference);
   try {
     final parsed = const QuickAddParser().parse(input, now: reference);
     return QuickTaskDraft(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/local/database.dart';
 import '../../domain/task.dart';
+import '../display_dates.dart';
 
 /// Day-by-day timeline from [start], [days] at a time, empty days included.
 /// [tasks] are already filtered by SQL to the same window.
@@ -17,6 +17,7 @@ class UpcomingTaskList extends StatefulWidget {
     required this.days,
     required this.onLoadMore,
     required this.tileBuilder,
+    this.onAddOnDay,
     this.loaded = true,
     this.listKey,
     super.key,
@@ -32,6 +33,9 @@ class UpcomingTaskList extends StatefulWidget {
   final int days;
   final VoidCallback onLoadMore;
   final Widget Function(Task task) tileBuilder;
+
+  /// Tapping a day heading creates a task already planned on that day.
+  final ValueChanged<CivilDate>? onAddOnDay;
 
   @override
   State<UpcomingTaskList> createState() => _UpcomingTaskListState();
@@ -130,16 +134,18 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
           final date = start.addDays(first);
           if (count > 1) {
             final end = date.addDays(count - 1);
-            String label(CivilDate d) => DateFormat(
-              date.year == end.year ? 'd MMM' : 'd MMM yyyy',
-              'it',
-            ).format(d.asLocalDate);
+            // One year at the end when both days share it: "3 gen → 4 gen
+            // 2027"; none within the current year.
+            final first = shortDayLabel(
+              date,
+              today: date.year == end.year ? end : today,
+            );
             return ExpansionTile(
               key: PageStorageKey('gap-$date-$end'),
               dense: true,
               minTileHeight: 34,
               title: Text(
-                '${label(date)} → ${label(end)}',
+                '$first → ${shortDayLabel(end, today: today)}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               children: [
@@ -150,6 +156,9 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
                         ListTile(
                           dense: true,
                           title: Text(upcomingDayLabel(date.addDays(i), today)),
+                          onTap: widget.onAddOnDay == null
+                              ? null
+                              : () => widget.onAddOnDay!(date.addDays(i)),
                         ),
                     ],
                   ),
@@ -161,11 +170,17 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-                child: Text(
-                  upcomingDayLabel(date, today),
-                  style: Theme.of(context).textTheme.titleSmall,
+              InkWell(
+                key: ValueKey('upcoming-day-$date'),
+                onTap: widget.onAddOnDay == null
+                    ? null
+                    : () => widget.onAddOnDay!(date),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
+                  child: Text(
+                    upcomingDayLabel(date, today),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
               ),
               for (final task in dateTasks) widget.tileBuilder(task),
@@ -180,11 +195,13 @@ class _UpcomingTaskListState extends State<UpcomingTaskList> {
 
 /// "Domani · lunedì 30 novembre", "Dopodomani · …", then "Mercoledì 2
 /// dicembre" (build 350): the next two days read at a glance.
+/// The year appears only outside the current one (build 380).
 String upcomingDayLabel(CivilDate date, CivilDate today) {
-  final day = DateFormat('EEEE d MMMM', 'it').format(date.asLocalDate);
-  if (date == today.addDays(1)) return 'Domani · $day';
-  if (date == today.addDays(2)) return 'Dopodomani · $day';
-  return day[0].toUpperCase() + day.substring(1);
+  final day = longDayLabel(date, today: today);
+  final lower = day[0].toLowerCase() + day.substring(1);
+  if (date == today.addDays(1)) return 'Domani · $lower';
+  if (date == today.addDays(2)) return 'Dopodomani · $lower';
+  return day;
 }
 
 /// "Vai a data": jumps the timeline to a chosen future day.
@@ -208,7 +225,7 @@ class UpcomingDateJump extends StatelessWidget {
     key: const ValueKey('jump-to-future-date'),
     tooltip: selected == null
         ? 'Vai a data'
-        : 'Dal ${DateFormat('d MMM yyyy', 'it').format(selected!.asLocalDate)}',
+        : 'Dal ${shortDayLabel(selected!, today: today)}',
     isSelected: selected != null,
     onPressed: () => _pick(context),
     icon: const Icon(Icons.calendar_month_outlined),

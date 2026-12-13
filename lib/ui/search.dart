@@ -6,6 +6,7 @@ import '../data/task_repository.dart';
 import '../domain/agenda.dart';
 import '../domain/clock.dart';
 import '../domain/task.dart';
+import '../domain/text_fold.dart';
 import 'completion_hold.dart';
 import 'event_search_controller.dart';
 import 'link_inventory_view.dart';
@@ -27,7 +28,9 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   final Future<void> Function(BuildContext context, AgendaEntry entry)?
   openEvent;
   final TaskRepository repository;
-  final Widget Function(Task task) tileBuilder;
+
+  /// Builds a result; [words] are the query words to highlight.
+  final Widget Function(Task task, List<String> words) tileBuilder;
   final Set<TaskSearchFilter> _filters = {};
   final _revision = ValueNotifier(0);
 
@@ -35,6 +38,22 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   void dispose() {
     _revision.dispose();
     super.dispose();
+  }
+
+  /// "Oggi" and "Senza data" exclude each other: choosing one drops the
+  /// other instead of producing an always empty list.
+  void _toggle(TaskSearchFilter filter, bool selected) {
+    if (selected) {
+      _filters.add(filter);
+      if (filter == TaskSearchFilter.today) {
+        _filters.remove(TaskSearchFilter.undated);
+      } else if (filter == TaskSearchFilter.undated) {
+        _filters.remove(TaskSearchFilter.today);
+      }
+    } else {
+      _filters.remove(filter);
+    }
+    _revision.value++;
   }
 
   String? _streamKey;
@@ -122,10 +141,8 @@ class TaskSearchDelegate extends SearchDelegate<void> {
               PopupMenuButton<TaskSearchFilter>(
                 tooltip: 'Filtri attività',
                 icon: const Icon(Icons.filter_list),
-                onSelected: (value) {
-                  if (!_filters.remove(value)) _filters.add(value);
-                  _revision.value++;
-                },
+                onSelected: (value) =>
+                    _toggle(value, !_filters.contains(value)),
                 itemBuilder: (_) => [
                   for (final f in TaskSearchFilter.values)
                     CheckedPopupMenuItem(
@@ -142,12 +159,7 @@ class TaskSearchDelegate extends SearchDelegate<void> {
                     child: FilterChip(
                       label: Text(filter.label),
                       selected: _filters.contains(filter),
-                      onSelected: (selected) {
-                        selected
-                            ? _filters.add(filter)
-                            : _filters.remove(filter);
-                        _revision.value++;
-                      },
+                      onSelected: (selected) => _toggle(filter, selected),
                     ),
                   ),
             ],
@@ -184,7 +196,13 @@ class TaskSearchDelegate extends SearchDelegate<void> {
                       padding: EdgeInsets.all(16),
                       child: Text('Nessuna attività trovata.'),
                     ),
-                  for (final task in results) tileBuilder(task),
+                  for (final task in results)
+                    tileBuilder(
+                      task,
+                      rawQuery.startsWith('#')
+                          ? const []
+                          : searchWords(rawQuery),
+                    ),
                   if (searchEvents != null &&
                       _filters.isEmpty &&
                       !rawQuery.startsWith('#'))

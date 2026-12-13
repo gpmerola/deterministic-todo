@@ -65,8 +65,9 @@ extension _ShellCapture on _TaskShellState {
             }
           : null,
       openEvent: (context, entry) => _agendaFlows().show(context, entry),
-      tileBuilder: (task) => TaskTile(
+      tileBuilder: (task, words) => TaskTile(
         key: ValueKey('search-${task.id}'),
+        highlight: words,
         task: task,
         repository: services.repository,
       ),

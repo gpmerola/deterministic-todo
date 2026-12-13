@@ -20,6 +20,7 @@ export '../services/quick_add_service.dart' show QuickAddInput;
   required int priority,
   required String? projectId,
   required List<Project> projects,
+  CivilDate? date,
 }) {
   final metadata = parseQuickAddMetadata(
     value,
@@ -33,11 +34,11 @@ export '../services/quick_add_service.dart' show QuickAddInput;
   try {
     final now = AppClock.now();
     final draft = const QuickAddParser().parse(metadata.text, now: now);
-    final date = draft.showDate ?? CivilDate.fromDateTime(now);
+    final shown = draft.showDate ?? date ?? CivilDate.fromDateTime(now);
     final parts = <String>[
-      taskDateLabel(date),
+      taskDateLabel(shown),
       if (draft.recurrence != null)
-        recurrenceSmartLabel(draft.recurrence, date.toString()),
+        recurrenceSmartLabel(draft.recurrence, shown.toString()),
       metadata.priority == 1
           ? 'Nessuna priorità'
           : 'Priorità P${5 - metadata.priority}',
@@ -62,6 +63,7 @@ Future<void> showQuickAddSheet(
   required Future<bool> Function(QuickAddInput input) onSubmit,
   String? projectId,
   String? sectionId,
+  CivilDate? date,
 }) async {
   final openElapsed = Stopwatch()..start();
   var openLogged = false;
@@ -136,6 +138,7 @@ Future<void> showQuickAddSheet(
           priority: priority,
           projectId: projectId,
           projects: availableProjects,
+          date: date,
         );
         final effectivePriority = preview.metadata.priority;
         final effectiveProject = preview.metadata.projectId;
@@ -157,6 +160,7 @@ Future<void> showQuickAddSheet(
             priority: priority,
             projectId: projectId,
             projects: availableProjects,
+            date: date,
           );
           if (latest.error != null) return;
           setSheetState(() => submitting = true);
@@ -167,6 +171,7 @@ Future<void> showQuickAddSheet(
                   priority: priority,
                   projectId: projectId,
                   sectionId: sectionId,
+                  date: date,
                 )) &&
                 sheetContext.mounted) {
               submitted = true;

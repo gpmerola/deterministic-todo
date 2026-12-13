@@ -224,4 +224,73 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
     },
   );
+
+  testWidgets(
+    'stesso URL in una riga, sostituito ovunque, annullabile e ritorno ai servizi (build 380)',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = TaskRepository(db, deviceId: 'test');
+      await repo.create(
+        'Prima',
+        notes: 'https://claude.ai/a e ancora https://claude.ai/a',
+      );
+      await repo.create('Seconda', notes: '[Chat](https://claude.ai/a)');
+      await tester.pumpWidget(MaterialApp(home: LinkInventoryView(repo)));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.tap(find.text('Claude'));
+      await tester.pumpAndSettle();
+      expect(find.text('Claude · 3 volte'), findsOneWidget);
+      expect(find.byTooltip('Mostra URL completo'), findsNothing);
+      await tester.longPress(find.text('Prima'));
+      await tester.pumpAndSettle();
+      expect(find.text('https://claude.ai/a'), findsOneWidget);
+      await tester.tap(find.text('Chiudi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Sostituisci ovunque'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('link-url')),
+        'https://example.org/b',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      Future<List<String?>> notes() async => [
+        for (final t in await db.select(db.tasks).get()) t.notes,
+      ];
+      expect(await notes(), [
+        'https://example.org/b e ancora https://example.org/b',
+        '[Chat](https://example.org/b)',
+      ]);
+      // Claude has no links left: back to the services.
+      expect(find.text('1 servizio'), findsOneWidget);
+      expect(find.text('Link sostituiti in 2 testi'), findsOneWidget);
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(await notes(), [
+        'https://claude.ai/a e ancora https://claude.ai/a',
+        '[Chat](https://claude.ai/a)',
+      ]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 1));
+    },
+  );
+
+  test('ricerca e Link per servizio usano la stessa lista (build 380)', () {
+    for (final service in knownWebServices) {
+      for (final alias in service.aliases) {
+        expect(serviceUrlTerms(alias), service.urlTerms, reason: alias);
+      }
+      for (final term in service.urlTerms) {
+        expect(
+          linkService(
+            Uri.parse('https://${term.endsWith('/') ? term : '$term/'}x'),
+          ),
+          service.name,
+          reason: term,
+        );
+      }
+    }
+  });
 }

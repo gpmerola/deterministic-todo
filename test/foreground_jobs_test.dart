@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:deterministic_todo/ui/shell/foreground_jobs.dart';
+import 'package:deterministic_todo/services/foreground_jobs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
