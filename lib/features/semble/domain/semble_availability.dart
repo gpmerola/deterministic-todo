@@ -205,7 +205,10 @@ final class SembleRecurrence {
   }
 }
 
-enum SembleBandKind { available, unavailable }
+/// [available]: a free slot Semble offers (or, outside the slot window,
+/// open by the rules); [open]: open by the rules but not offered as a slot
+/// (booked, admin time, booking settings), build 389; [unavailable]: blocked.
+enum SembleBandKind { available, open, unavailable }
 
 /// A free slot Semble would offer to book (build 318), as instants.
 typedef SembleSlot = ({DateTime start, DateTime end});
@@ -222,6 +225,8 @@ DateTime? sembleLocalTime(String value) {
 /// [ruleBands] of [day] with the available ones replaced by Semble's free
 /// [slots] (build 318): green only where a visit can really be booked, net
 /// of bookings and breaks. Adjacent slots join; unavailable bands stay.
+/// The rest of the rules' open time stays as [SembleBandKind.open] (build
+/// 389), so hours opened in Semble show even when nothing is bookable.
 List<SembleBand> sembleSlotBands(
   List<SembleBand> ruleBands,
   Iterable<SembleSlot> slots,
@@ -238,11 +243,25 @@ List<SembleBand> sembleSlotBands(
           minute(slot.end.isAfter(next) ? next : slot.end),
         ),
   ];
+  final free = _union(spans);
+  final blocked = _union([
+    for (final band in ruleBands)
+      if (band.kind == SembleBandKind.unavailable)
+        (band.startMinute, band.endMinute),
+  ]);
+  final notOffered = _union([...free, ...blocked]);
   return [
     for (final band in ruleBands)
       if (band.kind == SembleBandKind.unavailable) band,
-    for (final (start, end) in _union(spans))
+    for (final (start, end) in free)
       SembleBand(SembleBandKind.available, start, end),
+    for (final band in ruleBands)
+      if (band.kind == SembleBandKind.available)
+        for (final (start, end) in _subtract((
+          band.startMinute,
+          band.endMinute,
+        ), notOffered))
+          SembleBand(SembleBandKind.open, start, end),
   ]..sort((a, b) => a.startMinute.compareTo(b.startMinute));
 }
 
@@ -439,7 +458,7 @@ List<SembleBand> sembleFreeBands(
   if (taken.isEmpty) return bands;
   final result = <SembleBand>[];
   for (final band in bands) {
-    if (band.kind != SembleBandKind.available) {
+    if (band.kind == SembleBandKind.unavailable) {
       result.add(band);
       continue;
     }
@@ -449,7 +468,7 @@ List<SembleBand> sembleFreeBands(
     ), taken)) {
       final whole = start == band.startMinute && end == band.endMinute;
       if (whole || end - start >= minFree) {
-        result.add(SembleBand(SembleBandKind.available, start, end));
+        result.add(SembleBand(band.kind, start, end));
       }
     }
   }

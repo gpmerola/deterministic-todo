@@ -844,8 +844,11 @@ void main() {
         day,
       );
       expect(bands, [
+        const SembleBand(SembleBandKind.open, 0, 60),
         const SembleBand(SembleBandKind.unavailable, 60, 120),
+        SembleBand(SembleBandKind.open, 120, from),
         SembleBand(SembleBandKind.available, from, from + 75),
+        SembleBand(SembleBandKind.open, from + 75, 24 * 60),
       ]);
     });
 
