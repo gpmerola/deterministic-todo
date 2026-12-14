@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: context-budgets test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql
+check: context-budgets test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql check-ai-ignore
 	flutter analyze
 	flutter test
 
@@ -124,3 +124,8 @@ context:
 
 context-budgets:
 	@python3 tools/context.py --budgets
+
+# .geminiignore, .claude/settings.json and AGENTS.md repeat .aiignore exactly.
+.PHONY: check-ai-ignore
+check-ai-ignore:
+	python3 tools/ai_ignore.py
