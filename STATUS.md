@@ -12,21 +12,19 @@ le ultime verifiche documentate e non attestano questa build.
 
 ## Verifiche del 13 dicembre 2026
 
-Release 2.162.0 (build 380) pubblicata da `main` (PR 39 e 40,
-[run 49047046109](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109)):
+Release 2.169.0 (build 387) pubblicata da `main` (PR 45, merge `fc90557`,
+[run 49181153697](https://github.com/gpmerola/deterministic-todo/actions/runs/49181153697)):
 tutti i job superati, incluso il confronto di versione, build e commit fra Web
-e Android. Via ADB (USB) il Galaxy ha Todo Test 2.162.0-dev, versionCode
-2380, aggiornata il 13 dicembre alle 00:33; l'utente l'ha provata e tutto
-funziona. Le immagini di riferimento della vista a tre giorni sono state
-rigenerate sul Mac (solo ora di inizio nelle celle), 4 test golden su 4.
+e Android; `release-info.json` riporta 2.169.0, build 387, commit `fc90557`.
+La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 ## Versioni distribuite
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.162.0, build 380 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49047046109) il 13 dicembre 2026 da `main` (merge `78b24d4`, PR 40) |
-| Todo Test (`.dev`) | 2380 | [manifest pubblicato](https://github.com/gpmerola/deterministic-todo/actions/runs/49045783526) il 13 dicembre 2026 |
-| Todo Test installata sul Galaxy | 2380 | verificata via ADB il 13 dicembre 2026, aggiornata dall'app alle 00:33 |
+| Stabile (Web e APK diretti) | 2.169.0, build 387 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49181153697) il 13 dicembre 2026 da `main` (merge `fc90557`, PR 45) |
+| Todo Test (`.dev`) | 2.170.0, 2388 | manifest `todo-test-latest` (commit `a789629`) letto il 14 dicembre 2026 |
+| Todo Test installata sul Galaxy | 2386 | provata dall'utente il 13 dicembre 2026 (non letta via ADB) |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 ## Dispositivo di collaudo
