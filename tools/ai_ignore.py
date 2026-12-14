@@ -26,8 +26,14 @@ def patterns(root: Path = ROOT) -> list[str]:
 
 
 def claude_rule(pattern: str) -> str:
-    # A pattern that matches a directory also matches what is under it.
-    return f'Read({pattern.rstrip("/")})'
+    # Folders get an explicit /** so every file inside is blocked; an
+    # unanchored folder (.dart_tool/) matches at any depth, like in .gitignore.
+    if not pattern.endswith('/'):
+        return f'Read({pattern})'
+    path = pattern.rstrip('/')
+    if not path.startswith('/'):
+        path = '**/' + path
+    return f'Read({path}/**)'
 
 
 def gemini_text(items: list[str]) -> str:
