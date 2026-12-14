@@ -18,6 +18,7 @@ stessa proposta e non suggerire modifiche che contaminino test attivi.
 - Usare un branch `agent/*`, pushare il branch e mantenere aggiornata la pull request. Non pushare modifiche non verificate.
 - La documentazione fa parte del codice: ogni modifica di comportamento, architettura, schema, build, release o limitazione deve aggiornare nello stesso commit almeno README, `docs/` e/o `CHANGELOG.md` secondo pertinenza.
 - Non dichiarare completata una funzione senza analisi statica e test proporzionati. Ogni regressione deterministica deve avere un test.
+- Non leggere i percorsi elencati in `.aiignore` (segreti, file generati, schemi Drift, build): fonte unica per tutti gli assistenti, copiata in `.geminiignore` e `.claude/settings.json` da `python3 tools/ai_ignore.py write`. Codex non ha un file equivalente e segue questa riga.
 - Non committare keystore, password, token o chiavi amministrative. La chiave Android resta in `private_release_keys/` e nei GitHub Actions Secrets.
 
 ## Regole per area

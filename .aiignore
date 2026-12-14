@@ -1,0 +1,22 @@
+# Percorsi che gli assistenti AI non leggono: fonte unica per Claude,
+# Gemini e Codex/ChatGPT. Sintassi .gitignore, percorsi dalla radice. Dopo
+# ogni modifica: python3 tools/ai_ignore.py write (make check lo verifica).
+# I file restano nel repository: servono a build, migrazioni e CI.
+
+# Segreti e configurazione locale
+/private_release_keys/
+/supabase/config.json
+
+# Generati o compilati: si rigenerano, non si leggono
+/web/drift_worker.js
+/web/sqlite3.wasm
+/lib/**/*.g.dart
+/drift_schemas/
+/test/generated_migrations/
+/pubspec.lock
+
+# Cartelle di build e dipendenze scaricate
+/build/
+/.dart_tool/
+/android/.gradle/
+/tools/sql-tests/node_modules/

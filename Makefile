@@ -26,6 +26,7 @@ schema-dump:
 # Local Markdown links resolve and docs/README.md lists every document.
 check-docs:
 	python3 tools/check_docs.py
+	python3 tools/ai_ignore.py check
 
 # One Flutter version (.flutter-version) for this Mac and every workflow;
 # actions pinned by commit SHA; Dependabot configured.
