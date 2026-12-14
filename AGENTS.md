@@ -60,3 +60,33 @@ reale Semble nei test. Solo il contapassi è attivo.
 Il riferimento operativo per performance e release Android è `docs/operations/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md`.
 Il comando locale canonico è `make check`; `make check-generated` verifica
 separatamente che il codice Drift generato sia aggiornato.
+
+## File esclusi dagli assistenti AI
+
+<!-- ai-ignore:begin (generato da tools/ai_ignore.py, non modificare) -->
+Non leggere né indicizzare questi percorsi (fonte unica `.aiignore`; Gemini e Claude li bloccano già con `.geminiignore` e `.claude/settings.json`, Codex non ha un file di esclusione e segue questa lista). Si leggono solo se il compito li riguarda direttamente, per esempio una migrazione dello schema.
+
+- `/private_release_keys/`
+- `/supabase/config.json`
+- `*.jks`
+- `*.keystore`
+- `/web/drift_worker.js`
+- `/web/sqlite3.wasm`
+- `*.g.dart`
+- `/drift_schemas/`
+- `/test/generated_migrations/`
+- `/pubspec.lock`
+- `/build/`
+- `/coverage/`
+- `/temp/`
+- `.dart_tool/`
+- `.gradle/`
+- `node_modules/`
+- `*.png`
+- `*.jpg`
+- `*.jpeg`
+- `*.webp`
+- `*.ico`
+- `*.apk`
+- `*.aab`
+<!-- ai-ignore:end -->

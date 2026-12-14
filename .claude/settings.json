@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/private_release_keys/**)",
+      "Read(/supabase/config.json)",
+      "Read(*.jks)",
+      "Read(*.keystore)",
+      "Read(/web/drift_worker.js)",
+      "Read(/web/sqlite3.wasm)",
+      "Read(*.g.dart)",
+      "Read(/drift_schemas/**)",
+      "Read(/test/generated_migrations/**)",
+      "Read(/pubspec.lock)",
+      "Read(/build/**)",
+      "Read(/coverage/**)",
+      "Read(/temp/**)",
+      "Read(**/.dart_tool/**)",
+      "Read(**/.gradle/**)",
+      "Read(**/node_modules/**)",
+      "Read(*.png)",
+      "Read(*.jpg)",
+      "Read(*.jpeg)",
+      "Read(*.webp)",
+      "Read(*.ico)",
+      "Read(*.apk)",
+      "Read(*.aab)"
+    ]
+  }
+}

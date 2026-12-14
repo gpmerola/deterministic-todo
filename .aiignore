@@ -1,0 +1,37 @@
+# Fonte unica dei file che gli assistenti AI non leggono (sintassi .gitignore).
+# Restano tutti nel repository: servono a compilare, migrare e firmare.
+# Dopo ogni modifica: python3 tools/ai_ignore.py write
+# (rigenera .geminiignore, .claude/settings.json e la sezione in AGENTS.md).
+
+# Segreti e configurazione locale
+/private_release_keys/
+/supabase/config.json
+*.jks
+*.keystore
+
+# Motore SQLite del Web, compilato
+/web/drift_worker.js
+/web/sqlite3.wasm
+
+# Codice e schemi generati da Drift e build_runner
+*.g.dart
+/drift_schemas/
+/test/generated_migrations/
+
+# Dipendenze bloccate e cartelle di build
+/pubspec.lock
+/build/
+/coverage/
+/temp/
+.dart_tool/
+.gradle/
+node_modules/
+
+# Immagini e binari
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico
+*.apk
+*.aab

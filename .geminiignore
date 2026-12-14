@@ -1,0 +1,24 @@
+# Generato da tools/ai_ignore.py da .aiignore: non modificare a mano.
+/private_release_keys/
+/supabase/config.json
+*.jks
+*.keystore
+/web/drift_worker.js
+/web/sqlite3.wasm
+*.g.dart
+/drift_schemas/
+/test/generated_migrations/
+/pubspec.lock
+/build/
+/coverage/
+/temp/
+.dart_tool/
+.gradle/
+node_modules/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico
+*.apk
+*.aab
