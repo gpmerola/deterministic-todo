@@ -4,6 +4,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/services/agenda_mirror.dart';
 import 'package:deterministic_todo/services/agenda_phone_sync.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,7 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'support/sync_server.dart';
 
 /// Holds the first calendar-access check until [release] completes.
-class _GatedService extends AgendaService {
+class _GatedService extends AndroidAgendaService {
   _GatedService(super.database);
   final release = Completer<void>();
   int accessChecks = 0;
@@ -94,7 +95,7 @@ void main() {
   });
 }
 
-class _GrantedService extends AgendaService {
+class _GrantedService extends AndroidAgendaService {
   _GrantedService(super.database);
 
   @override

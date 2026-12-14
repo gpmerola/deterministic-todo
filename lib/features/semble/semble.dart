@@ -18,6 +18,7 @@ import 'semble_flag.dart';
 
 export 'domain/semble_bookings.dart'
     show
+        estimateWithSembleBookings,
         SembleBooking,
         SembleBookingEntry,
         SembleOutcome,

@@ -1,4 +1,3 @@
-import '../features/semble/semble.dart';
 import 'agenda.dart';
 import 'task.dart';
 
@@ -54,7 +53,7 @@ List<CalendarVisitItem> calendarVisitItems(
       !e.allDay &&
       !e.isTask &&
       !e.unanswered &&
-      !e.isSembleCancelled &&
+      !e.cancelled &&
       !e.title.startsWith('In attesa · ') &&
       e.calendarIds.isNotEmpty &&
       !overlapping.contains(e) &&

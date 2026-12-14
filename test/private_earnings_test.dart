@@ -2,6 +2,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/private_earnings.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/services/private_earnings_service.dart';
 import 'package:deterministic_todo/ui/private_earnings_sheet.dart';
 import 'package:drift/native.dart';
@@ -32,7 +33,7 @@ AgendaEntry entry(
   );
 }
 
-class _Agenda extends AgendaService {
+class _Agenda extends AndroidAgendaService {
   _Agenda(super.database);
   AgendaAccess permission = AgendaAccess.granted;
   bool fail = false;

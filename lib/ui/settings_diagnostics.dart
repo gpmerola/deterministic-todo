@@ -1,4 +1,4 @@
-part of '../main.dart';
+part of 'settings_view.dart';
 
 /// Diagnostica: data health, sync problems, diagnostic export and local
 /// reset (build 381: split out of settings_view.dart).
@@ -22,7 +22,7 @@ extension _SettingsDiagnostics on SettingsView {
   }
 
   Future<void> _resetLocalData(BuildContext context) async {
-    if (syncClient?.auth.currentUser != null) {
+    if (syncClient?.connected == true) {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
@@ -96,12 +96,8 @@ extension _SettingsDiagnostics on SettingsView {
               'Salute dati': DataHealthView(
                 repository: repository,
                 syncService: syncService,
-                onDisconnect: syncClient == null
-                    ? null
-                    : () => syncClient!.auth.signOut(),
-                serverMigrations: syncClient == null
-                    ? null
-                    : () => readServerMigrations(syncClient!),
+                onDisconnect: syncClient?.disconnect,
+                serverMigrations: syncClient?.migrations,
               ),
               'Cancella dati': ListView(
                 children: [

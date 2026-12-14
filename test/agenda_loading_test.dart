@@ -4,13 +4,20 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_load_controller.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Service extends AgendaService {
+class _Service extends AndroidAgendaService {
   _Service(super.db);
+  @override
+  List<AgendaSourceEvent>? cachedEvents(
+    DateTime a,
+    DateTime b,
+    List<String> ids,
+  ) => const [];
   int calls = 0;
   Completer<void>? gate;
   AgendaAccess permission = AgendaAccess.granted;
@@ -55,6 +62,36 @@ void main() {
   });
 
   test(
+    'cached and fresh days use the same visibility and adjustment',
+    () async {
+      var calls = 0;
+      final loader = AgendaLoadController(
+        _Service(db),
+        adjustEntries: (calendars, hidden) {
+          expect(hidden, {'off'});
+          return (entries) {
+            calls++;
+            return entries;
+          };
+        },
+      );
+      addTearDown(loader.dispose);
+      final period = loader.period(
+        const [],
+        {'off'},
+        AgendaFilter.none,
+        const CivilDate(2026, 12, 14),
+        3,
+      );
+      expect(
+        period.peek()!.map((d) => d.date.toString()),
+        (await period.read()).map((d) => d.date.toString()),
+      );
+      expect(calls, 2);
+    },
+  );
+
+  test(
     'equivalent loads coalesce; a concurrent edit guarantees a later read',
     () async {
       final service = _Service(db)..gate = Completer<void>();
@@ -89,7 +126,7 @@ void main() {
             }
             return null;
           });
-      final service = AgendaService(db);
+      final service = AndroidAgendaService(db);
       final start = DateTime(2026, 10, 1), end = DateTime(2026, 11, 1);
       for (var i = 0; i < 10; i++) {
         await service.events(start, end, ['synthetic']);
@@ -119,7 +156,7 @@ void main() {
             }
             return null;
           });
-      final service = AgendaService(db, now: () => now);
+      final service = AndroidAgendaService(db, now: () => now);
       final start = DateTime(2026, 10, 1), end = DateTime(2026, 11, 1);
       await service.events(start, end, ['synthetic']);
       now = now.add(AgendaService.eventCacheLifetime);
@@ -147,7 +184,7 @@ void main() {
             }
             return null;
           });
-      final service = AgendaService(db);
+      final service = AndroidAgendaService(db);
       final start = DateTime(2026, 10, 1), end = DateTime(2026, 11, 1);
       final requests = [
         service.events(start, end, ['synthetic']),

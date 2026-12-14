@@ -1,4 +1,4 @@
-part of '../main.dart';
+part of 'task_editor.dart';
 
 /// Description, links, show date and project fields of the task editor
 /// (build 380: split out of task_editor.dart).
@@ -6,9 +6,9 @@ extension _TaskEditorDetails on _TaskEditorState {
   Future<void> _deleteTask() async {
     if (saving) return;
     _set(() => saving = true);
-    draftTimer?.cancel();
+    draftQueue.cancel();
     try {
-      await draftWork;
+      await draftQueue.pending;
       await widget.repository.softDelete(widget.task);
       await drafts.remove(widget.task.id);
       if (mounted) _set(() => allowClose = true);

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('app.deterministic.todo/agenda');
   final db = AppDatabase.forTesting(NativeDatabase.memory());
-  final service = AgendaService(db);
+  final service = AndroidAgendaService(db);
   String status = 'FAIL';
   String phase = 'copy';
   String? cleanupId;

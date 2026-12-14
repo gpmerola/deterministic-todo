@@ -8,6 +8,7 @@ import '../data/local/database.dart';
 import '../data/local/integrity_check.dart';
 import '../data/local_settings.dart';
 import '../domain/clock.dart';
+import 'backup_schedule.dart';
 import 'diagnostic_log_service.dart';
 import 'export_service.dart';
 
@@ -149,21 +150,20 @@ final class AutoBackupService {
   final AppDatabase db;
   final EncryptedBackupStore store;
   final DateTime Function() _now;
-  Future<bool>? _running;
-
-  /// True when a new file was written.
-  Future<bool> runIfDue() => _running ??= _runIfDue().whenComplete(() {
-    _running = null;
-  });
+  final _schedule = BackupSchedule();
+  Future<bool> runIfDue() => _schedule.run(_runIfDue);
 
   Future<bool> _runIfDue() async {
     final now = _now().toUtc();
     final last = await _instant(lastAtKey);
     final attempt = await _instant(attemptAtKey);
-    if (last != null && now.difference(last) < interval) return false;
-    if (attempt != null &&
-        (last == null || attempt.isAfter(last)) &&
-        now.difference(attempt) < retry) {
+    if (!BackupSchedule.due(
+      now,
+      last,
+      attempt,
+      interval: interval,
+      retry: retry,
+    )) {
       return false;
     }
     try {

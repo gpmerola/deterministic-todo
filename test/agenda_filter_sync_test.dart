@@ -4,6 +4,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/sync/synced_settings.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,7 +35,7 @@ void main() {
               ),
             ),
           );
-      final service = AgendaService(db);
+      final service = AndroidAgendaService(db);
 
       final filter = await service.filter();
       expect(filter.hideUnanswered, isTrue);
@@ -57,7 +58,7 @@ void main() {
 
   test('showing a hidden event removes only its key', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    final service = AgendaService(db);
+    final service = AndroidAgendaService(db);
     final a = HiddenAgendaEvent(
       key: 'a',
       title: 'A',

@@ -1,6 +1,7 @@
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_event_flows.dart';
 import 'package:deterministic_todo/ui/views/agenda_event_sheet.dart';
 import 'package:drift/native.dart';
@@ -60,7 +61,7 @@ void main() {
     ) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
-      final service = AgendaService(db);
+      final service = AndroidAgendaService(db);
       final entry = AgendaEntry(
         instanceId: 'synthetic',
         key: 'synthetic-key',
@@ -187,20 +188,23 @@ void main() {
   test('hidden events survive saving and reading the filter', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    final service = AgendaService(db);
+    final service = AndroidAgendaService(db);
     final entry = _merge([
       _event('k1', 'kcl', 'Ward round', 6),
     ], const AgendaFilter()).single;
     await service.hideEvent(entry);
     await service.hideEvent(entry, series: true);
-    final read = await AgendaService(db).filter();
+    final read = await AndroidAgendaService(db).filter();
     expect(
       [for (final h in read.hiddenEvents) h.key],
       [entry.key, agendaTitleKey('Ward round')],
     );
     expect(read.hideHolidays, isTrue);
     await service.showHiddenEvent(entry.key);
-    expect((await AgendaService(db).filter()).hiddenEvents, hasLength(1));
+    expect(
+      (await AndroidAgendaService(db).filter()).hiddenEvents,
+      hasLength(1),
+    );
   });
 
   Future<void> pumpSheet(

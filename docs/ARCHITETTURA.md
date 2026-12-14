@@ -23,6 +23,27 @@ condivise solo con `SyncedSettings`. Date nell'interfaccia da
 `ui/display_dates.dart`, colori, raggi e larghezze da `ui/app_style.dart`, ora
 corrente solo da `AppClock`.
 
+## Lettura e sostituzione dei moduli
+
+`make context` genera un indice locale senza avviare Flutter. Per esempio
+`make context FEATURE=upload` mostra il contratto, le dipendenze dirette
+e una selezione di test. `python3 tools/context.py --feature upload --source`
+aggiunge i file principali. `--titles` include i nomi letterali dei test.
+Le espressioni regolari non risolvono il dispatch dinamico. Schemi storici,
+worker compilato, lockfile e file generati restano disponibili su richiesta.
+
+`make context-budgets` segnala librerie grandi contando anche le parti.
+Considera entrambi i rami degli import condizionali. Le soglie invitano
+a una revisione. I test in `tools/test_context.py` bloccano il ritorno
+delle dipendenze transitive rimosse. Per una nuova area aggiornare
+`FEATURES` e indicare test e documento pertinenti.
+
+La shell compone schermate autonome. Il punto di ingresso esporta i nomi
+pubblici per compatibilità. Importare la libreria specifica nei nuovi client.
+Per sostituire un componente, eseguire prima i suoi test sul comportamento
+esistente, cambiare l'implementazione dietro lo stesso contratto e ripetere
+la suite. Nessuna doppia scrittura sui dati reali.
+
 ## Dati e tempo
 
 `tasks` ha UUID v4, titolo, note, stato, `show_date` come data civile ISO

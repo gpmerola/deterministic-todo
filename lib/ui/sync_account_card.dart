@@ -1,4 +1,13 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:drift/drift.dart' show QueryRow;
+import 'package:flutter/material.dart';
+
+import '../data/sync/sync_account.dart';
+import '../data/sync/sync_service.dart';
+import '../data/task_repository.dart';
+import 'display_dates.dart';
+import 'sync_issues_view.dart';
 
 /// A transient failure with an automatic retry already scheduled is not
 /// alarming yet. Repeated failures, conflicts and rejections stay red.
@@ -143,7 +152,7 @@ class SyncAccountCard extends StatefulWidget {
     super.key,
   });
 
-  final SupabaseClient? client;
+  final SyncAccount? client;
   final SyncService? syncService;
 
   /// Opens the details (Salute dati) where "sync now" and "disconnect"
@@ -157,14 +166,14 @@ class SyncAccountCard extends StatefulWidget {
 class _SyncAccountCardState extends State<SyncAccountCard> {
   final email = TextEditingController();
   final password = TextEditingController();
-  StreamSubscription<AuthState>? authSubscription;
+  StreamSubscription<void>? authSubscription;
   bool busy = false;
   String? message;
 
   @override
   void initState() {
     super.initState();
-    authSubscription = widget.client?.auth.onAuthStateChange.listen((_) {
+    authSubscription = widget.client?.changes.listen((_) {
       if (mounted) setState(() {});
     });
   }
@@ -185,14 +194,11 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
       message = null;
     });
     try {
-      await client.auth.signInWithPassword(
-        email: email.text.trim(),
-        password: password.text,
-      );
+      await client.connect(email: email.text.trim(), password: password.text);
       await widget.syncService?.sync();
       message = 'Collegamento permanente attivo.';
       password.clear();
-    } on AuthException catch (error) {
+    } on FormatException catch (error) {
       message = error.message;
     } on Object {
       message = 'Collegamento non riuscito. Controlla la connessione.';
@@ -210,8 +216,8 @@ class _SyncAccountCardState extends State<SyncAccountCard> {
         title: Text('Sincronizzazione non configurata'),
       );
     }
-    final user = client.auth.currentUser;
-    if (user != null) {
+
+    if (client.connected) {
       final service = widget.syncService;
       return StreamBuilder<SyncSnapshot>(
         stream: service?.snapshots,

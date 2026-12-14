@@ -1,4 +1,57 @@
-part of '../main.dart';
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../data/diagnostic_queries.dart';
+import '../data/local/database.dart';
+import '../data/local/integrity_check.dart';
+import '../data/local_settings.dart';
+import '../data/sync/sync_account.dart';
+import '../data/sync/sync_service.dart';
+import '../data/task_repository.dart';
+import '../domain/clock.dart';
+import '../domain/task.dart';
+import '../features/semble/semble.dart';
+import '../services/agent_proposals.dart';
+import '../services/app_package_info.dart';
+import '../services/auto_backup_service.dart';
+import '../services/cloud_backup_service.dart';
+import '../services/diagnostic_log_service.dart';
+import '../services/evening_routine.dart';
+import '../services/export_service.dart';
+import '../services/markdown_export.dart';
+import '../services/picked_text.dart';
+import '../services/platform_runtime_native.dart'
+    if (dart.library.js_interop) '../services/platform_runtime_web.dart';
+import '../services/private_earnings_service.dart';
+import 'activity_history_view.dart';
+import 'agent_proposals_view.dart';
+import 'app_style.dart';
+import 'auto_backup_sheet.dart';
+import 'cloud_backup_sheet.dart';
+import 'confirm_dialog.dart';
+import 'daily_steps_sheet.dart';
+import 'data_health_view.dart';
+import 'display_dates.dart';
+import 'link_inventory_view.dart';
+import 'optional_settings.dart';
+import 'shell/app_update_flow.dart';
+import 'shell/daily_steps_controller.dart';
+import 'stable_stream.dart';
+import 'sync_account_card.dart';
+import 'sync_issues_view.dart';
+import 'trash_view.dart';
+import 'undated_tasks_view.dart';
+
+part 'settings_backup.dart';
+part 'settings_diagnostics.dart';
+part 'settings_widgets.dart';
 
 class SettingsView extends StatelessWidget {
   const SettingsView({
@@ -33,7 +86,7 @@ class SettingsView extends StatelessWidget {
   /// Calendar filter holding the Semble «hide admin items» flag.
   /// Read only when Semble's page opens: building the service needs
   /// the platform calendar or the Supabase client.
-  final AgendaService Function()? agendaService;
+  final CalendarSettingsSource? agendaService;
 
   final VoidCallback? onCalendarBackup;
   final VoidCallback? onPinCalendar;
@@ -43,7 +96,7 @@ class SettingsView extends StatelessWidget {
   final DailyStepsController? steps;
   final int dailyStepGoal;
   final Future<void> Function(int) onDailyStepGoalChanged;
-  final SupabaseClient? syncClient;
+  final SyncAccount? syncClient;
   final SyncService? syncService;
 
   Future<void> _editDailyStepGoal(BuildContext context) async {
@@ -76,7 +129,7 @@ class SettingsView extends StatelessWidget {
               ),
             ],
           ),
-          _StableStream<({int trash, int undated})>(
+          StableStream<({int trash, int undated})>(
             key: ObjectKey(repository),
             create: repository.watchSettingsCounts,
             builder: (context, snapshot) {
@@ -130,7 +183,7 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _StableStream<int>(
+                  StableStream<int>(
                     create: EveningRoutine(repository.db).watchStart,
                     builder: (context, snapshot) {
                       final minutes =
@@ -214,9 +267,7 @@ class SettingsView extends StatelessWidget {
                     context: context,
                     showDragHandle: true,
                     isScrollControlled: true,
-                    builder: (_) => AgendaReminderSheet(
-                      reminders: AgendaReminders(agendaService!()),
-                    ),
+                    builder: (_) => calendarReminders(agendaService!),
                   ),
                 ),
               ],
@@ -249,6 +300,20 @@ class SettingsView extends StatelessWidget {
 
 /// The «Avanzate» page (build 385): every tool that is not used every day.
 extension _SettingsAdvanced on SettingsView {
+  Widget _destination(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Widget Function() open,
+  ) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => open())),
+  );
+
   Future<void> _openAdvanced(BuildContext context) =>
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
@@ -266,26 +331,17 @@ extension _SettingsAdvanced on SettingsView {
                     _SettingsGroup(
                       'Cronologia e link',
                       children: [
-                        ListTile(
-                          leading: const Icon(Icons.history),
-                          title: const Text('Storico'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(page).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  ActivityHistoryView(repository: repository),
-                            ),
-                          ),
+                        _destination(
+                          page,
+                          Icons.history,
+                          'Storico',
+                          () => ActivityHistoryView(repository: repository),
                         ),
-                        ListTile(
-                          leading: const Icon(Icons.link),
-                          title: const Text('Link salvati'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(page).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => LinkInventoryView(repository),
-                            ),
-                          ),
+                        _destination(
+                          page,
+                          Icons.link,
+                          'Link salvati',
+                          () => LinkInventoryView(repository),
                         ),
                       ],
                     ),

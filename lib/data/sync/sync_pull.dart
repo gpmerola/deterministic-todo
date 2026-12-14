@@ -1,27 +1,53 @@
-part of 'sync_service.dart';
+import 'dart:async';
 
-/// Full pull, projects, purges and recurring reconciliation (split from
-/// SyncService, build 382).
-extension _SyncPull on SyncService {
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../domain/clock.dart';
+import '../local/database.dart';
+import 'paged_remote.dart';
+import 'purge_batch_merge.dart';
+import 'remote_batch_merge.dart';
+import 'remote_latency.dart';
+import 'sync_overview.dart';
+import 'sync_request_scope.dart';
+import 'sync_status.dart';
+import 'task_fingerprints.dart';
+
+/// The coordinator owns lifecycle, cancellations and visible state.
+/// This worker only reads and merges one scoped set of remote changes.
+final class SyncPull {
+  SyncPull(this.db, this.client, this._requests);
+  final AppDatabase db;
+  final SupabaseClient client;
+  final SyncRequestScope _requests;
+  static const bucketFetchConcurrency = 6;
+
   /// Complete pull: overview, projects, changed task buckets, alignment and
   /// purges. [enter] records and reports each stage.
-  Future<({int remoteRows, int? divergedBuckets})> _fullPull(
-    void Function(SyncStage stage, int remoteRows) enter,
-  ) async {
+  Future<({int remoteRows, int? divergedBuckets})> run({
+    required Duration? timeout,
+    required Future<String?> Function() deviceId,
+    required DateTime? Function() openedAt,
+    required DateTime Function() clock,
+    required void Function(RemoteLatencySamples) report,
+    required void Function(SyncAlignment) onAlignment,
+    required void Function(({DateTime? at})?) onPreferences,
+    required void Function(SyncStage stage, int remoteRows) enter,
+  }) async {
     var remoteCount = 0;
     int? divergedBuckets;
-    _machine.snapshotStarted();
+
     enter(SyncStage.overview, remoteCount);
     // A connection that died while the device slept can hang without an
     // error. The first check gives up early and retries; after a failure the
     // normal limit applies, so a slow server still completes.
-    _overviewPreferences = null;
+    onPreferences(null);
     final overview = await SyncOverview.fetch(
       client,
       _requests,
-      timeout: _machine.consecutiveFailures == 0 ? firstCheckTimeout : null,
+      timeout: timeout,
     );
-    _overviewPreferences = overview?.preferences;
+    onPreferences(overview?.preferences);
     final repair = await needsRemoteNullRepair(db);
     enter(SyncStage.projects, remoteCount);
     await _syncProjects(repair ? null : overview);
@@ -40,8 +66,8 @@ extension _SyncPull on SyncService {
           );
     final buckets = changed?.buckets;
     final latency = RemoteLatencySamples(
-      await _deviceId(),
-      openedAt: _openedAt,
+      await deviceId(),
+      openedAt: openedAt(),
     );
     Future<void> merge(List<Map<String, dynamic>> page) async {
       final arrivedAt = clock();
@@ -62,12 +88,8 @@ extension _SyncPull on SyncService {
       // Each diverged bucket holds a handful of rows: fetch several at once
       // instead of one round trip after another (build 346), then merge in
       // bucket order on the single database writer.
-      for (
-        var i = 0;
-        i < buckets.length;
-        i += SyncService.bucketFetchConcurrency
-      ) {
-        final group = buckets.skip(i).take(SyncService.bucketFetchConcurrency);
+      for (var i = 0; i < buckets.length; i += bucketFetchConcurrency) {
+        final group = buckets.skip(i).take(bucketFetchConcurrency);
         final fetched = await Future.wait([
           for (final bucket in group)
             remotePages(
@@ -84,7 +106,7 @@ extension _SyncPull on SyncService {
         }
       }
     }
-    _reportLatency(latency, RemoteChangePath.full);
+    report(latency);
     if (repair) await markRemoteNullRepaired(db);
     if (changed != null) {
       divergedBuckets = await unresolvedTaskBuckets(
@@ -94,10 +116,12 @@ extension _SyncPull on SyncService {
         _requests,
         version: changed.version,
       );
-      _alignment = SyncAlignment(
-        divergedBuckets,
-        checkedAt: AppClock.nowUtc(),
-        contentChecked: changed.version >= taskFingerprintV2,
+      onAlignment(
+        SyncAlignment(
+          divergedBuckets,
+          checkedAt: AppClock.nowUtc(),
+          contentChecked: changed.version >= taskFingerprintV2,
+        ),
       );
     } else if (repair && overview != null) {
       // After the complete pull, measure every server bucket once.
@@ -108,45 +132,21 @@ extension _SyncPull on SyncService {
         _requests,
         version: overview.taskVersion,
       );
-      _alignment = SyncAlignment(
-        divergedBuckets,
-        checkedAt: AppClock.nowUtc(),
-        contentChecked: overview.taskVersion >= taskFingerprintV2,
-        repaired: true,
+      onAlignment(
+        SyncAlignment(
+          divergedBuckets,
+          checkedAt: AppClock.nowUtc(),
+          contentChecked: overview.taskVersion >= taskFingerprintV2,
+          repaired: true,
+        ),
       );
     }
     enter(SyncStage.purgePull, remoteCount);
     if (overview == null ||
         !await overview.matches(db, 'purged_entities', _requests)) {
-      await _pullPurgedEntities();
+      await purges();
     }
     return (remoteRows: remoteCount, divergedBuckets: divergedBuckets);
-  }
-
-  /// Remote rows for the task groups of this cycle, `null` when absent.
-  /// One request per [SyncService.idBatchSize] entities instead of one per entity.
-  Future<Map<String, Map<String, dynamic>?>> _prefetchTasks(
-    Iterable<String> ids,
-  ) async {
-    final pending = ids.toSet().toList();
-    final result = <String, Map<String, dynamic>?>{};
-    for (
-      var start = 0;
-      start < pending.length;
-      start += SyncService.idBatchSize
-    ) {
-      final batch = pending.skip(start).take(SyncService.idBatchSize).toList();
-      final rows = await _requests.send(
-        client.from('tasks').select().inFilter('id', batch),
-      );
-      for (final id in batch) {
-        result[id] = null;
-      }
-      for (final row in rows) {
-        result[row['id'] as String] = Map<String, dynamic>.from(row);
-      }
-    }
-    return result;
   }
 
   Future<void> _syncProjects(SyncOverview? overview) async {
@@ -194,12 +194,8 @@ extension _SyncPull on SyncService {
         }
       }
     }
-    for (
-      var start = 0;
-      start < changed.length;
-      start += SyncService.idBatchSize
-    ) {
-      final batch = changed.skip(start).take(SyncService.idBatchSize).toList();
+    for (var start = 0; start < changed.length; start += syncIdBatchSize) {
+      final batch = changed.skip(start).take(syncIdBatchSize).toList();
       final rows = await _requests.send(
         client.from(table).select().inFilter('id', batch),
       );
@@ -209,7 +205,7 @@ extension _SyncPull on SyncService {
     }
   }
 
-  Future<void> _pullRemoteProjects({
+  Future<void> projects({
     required Set<String> projectIds,
     required Set<String> sectionIds,
   }) async {
@@ -218,12 +214,8 @@ extension _SyncPull on SyncService {
       'project_sections': sectionIds,
     }.entries) {
       final ids = group.value.toList();
-      for (
-        var start = 0;
-        start < ids.length;
-        start += SyncService.idBatchSize
-      ) {
-        final batch = ids.skip(start).take(SyncService.idBatchSize).toList();
+      for (var start = 0; start < ids.length; start += syncIdBatchSize) {
+        final batch = ids.skip(start).take(syncIdBatchSize).toList();
         for (final raw in await _requests.send(
           client.from(group.key).select().inFilter('id', batch),
         )) {
@@ -238,7 +230,7 @@ extension _SyncPull on SyncService {
   }
 
   /// Older servers remain usable, but cannot perform the new safe purge.
-  Future<void> _pullPurgedEntities() async {
+  Future<void> purges() async {
     try {
       await for (final page in remotePages(
         client,
@@ -252,38 +244,5 @@ extension _SyncPull on SyncService {
     } on PostgrestException catch (e) {
       if (!const {'42P01', 'PGRST205'}.contains(e.code)) rethrow;
     }
-  }
-
-  Future<bool> _reconcileRecurringOccurrence(Task local) async {
-    final seriesId = local.seriesId;
-    final occurrenceKey = local.occurrenceKey;
-    if (seriesId == null || occurrenceKey == null) return false;
-
-    final rows = await _requests.send(
-      client
-          .from('tasks')
-          .select()
-          .eq('series_id', seriesId)
-          .eq('occurrence_key', occurrenceKey)
-          .limit(1),
-    );
-    if (rows.isEmpty) return false;
-    final remote = Map<String, dynamic>.from(rows.first);
-    final remoteId = remote['id'] as String;
-    if (remoteId == local.id) return false;
-
-    await db.recordSyncRevision(
-      entityId: local.id,
-      source: 'sync_conflict',
-      before: remote,
-      after: taskToRemote(local, client.auth.currentUser!.id),
-      operationIds:
-          (await (db.select(
-                db.outboxEntries,
-              )..where((row) => row.entityId.equals(local.id))).get())
-              .map((row) => row.operationId)
-              .toList(),
-    );
-    throw const SyncIntentConflictException();
   }
 }

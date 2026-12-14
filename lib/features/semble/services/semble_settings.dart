@@ -205,11 +205,9 @@ class SembleSettings {
   }
 
   static SyncedSettings? _synced(AppDatabase? database) {
-    final shared = SyncedSettings.shared;
-    if (database == null) return shared;
-    return shared != null && identical(shared.db, database)
-        ? shared
-        : SyncedSettings(database);
+    return database == null
+        ? SyncedSettings.shared
+        : SyncedSettings.forDatabase(database);
   }
 
   /// Rules last read and their window, for the background conflict check:

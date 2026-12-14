@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/agenda_period.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/clock.dart';
 import '../../domain/task.dart';
@@ -14,12 +15,10 @@ import '../../services/agenda_marks.dart';
 import '../app_style.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
-import 'agenda_day_view.dart';
 import 'agenda_event_label.dart';
 import 'agenda_grid_parts.dart';
 import 'agenda_page_cache.dart';
 import 'agenda_page_frame.dart';
-import 'agenda_weeks_view.dart' show mondayOf;
 import 'calendar_visit_group.dart';
 
 /// Day columns with hours to scale, like Google Calendar's week view: free

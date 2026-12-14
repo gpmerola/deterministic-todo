@@ -108,3 +108,10 @@ Sul telefono `integration_test/auto_backup_smoke.dart` prova Keystore e
 MediaStore reali nel package `.dev.validation` con soli byte sintetici
 (compilare in release con `-t` e firma Todo Test, leggere l'esito con
 `adb logcat -s flutter:V`).
+
+## Pianificazione condivisa
+
+`BackupSchedule` accorpa richieste automatiche concorrenti per destinazione
+e calcola le soglie di intervallo e ritentativo. Telefono e cloud mantengono
+istanze, chiavi, cifratura, formati e criteri di conservazione indipendenti.
+Un backup manuale continua a ignorare la scadenza automatica.

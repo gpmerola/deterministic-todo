@@ -1,6 +1,7 @@
 import 'clock.dart';
 import 'quick_add_parser.dart';
 import 'task.dart';
+export 'task_status.dart' hide dailyRolloverGuard;
 
 /// UI planning policy shared by Android and Web.
 ///
@@ -37,21 +38,3 @@ CivilDate? plannedEditorDate(String input, {DateTime? now}) {
     return CivilDate.fromDateTime(reference);
   }
 }
-
-/// Planning of an open task is derived from its civil date alone.
-///
-/// `status` only distinguishes completed and waiting items: `inbox`,
-/// `available` and `scheduled` are equivalent open values. They are still
-/// written, projected from the date at write time, because older clients
-/// filter on them. A civil-day transition changes visibility, never the
-/// persisted task version. View membership itself is defined once, in SQL,
-/// by `TaskRepository.watchView`.
-TaskStatus legacyOpenStatus(String? showDate, CivilDate today) =>
-    showDate == null
-    ? TaskStatus.inbox
-    : showDate.compareTo(today.toString()) <= 0
-    ? TaskStatus.available
-    : TaskStatus.scheduled;
-
-bool isOpenStatus(String status) =>
-    status != TaskStatus.completed.name && status != TaskStatus.waiting.name;

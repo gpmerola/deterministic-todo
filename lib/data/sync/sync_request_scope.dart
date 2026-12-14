@@ -75,3 +75,6 @@ class SyncRequestScope {
     }
   }
 }
+
+/// Keep remote identifier filters below proxy URL limits.
+const syncIdBatchSize = 100;

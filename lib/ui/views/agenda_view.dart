@@ -80,7 +80,11 @@ class AgendaView extends StatefulWidget {
 }
 
 class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
-  late final loader = AgendaLoadController(widget.service);
+  late final loader = AgendaLoadController(
+    widget.service,
+    adjustEntries: (calendars, hidden) =>
+        SembleLayer.shared.adjustEntries(calendars, hidden),
+  );
   bool _wasBackground = false;
   AgendaAccess? access;
   List<AgendaCalendar> calendars = const [];
@@ -431,24 +435,8 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     zone = service.lastZoneLabel;
   }
 
-  List<AgendaDay>? _peekDays(CivilDate first, int count) {
-    final events = widget.service
-        .cachedEvents(first.asLocalDate, first.addDays(count).asLocalDate, [
-          for (final calendar in calendars)
-            if (!hidden.contains(calendar.id)) calendar.id,
-        ]);
-    if (events == null) return null;
-    return buildAgenda(
-      events: events,
-      tasks: widget.service.cachedTasks(first, count) ?? const [],
-      calendars: calendars,
-      hiddenCalendarIds: hidden,
-      filter: filter,
-      first: first,
-      days: count,
-      adjust: SembleLayer.shared.adjustEntries(calendars, hidden),
-    );
-  }
+  List<AgendaDay>? _peekDays(CivilDate first, int count) =>
+      loader.period(calendars, hidden, filter, first, count).peek();
 
   Future<List<AgendaDay>> _readDays(
     List<AgendaCalendar> calendars,
@@ -456,7 +444,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     AgendaFilter filter,
     CivilDate first,
     int count,
-  ) => loader.readDays(calendars, hidden, filter, first, count);
+  ) => loader.period(calendars, hidden, filter, first, count).read();
 
   AgendaEventFlows get _flows => AgendaEventFlows(
     service: widget.service,

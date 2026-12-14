@@ -4,6 +4,12 @@ Aggiornato il 13 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Build 388 in verifica, 14 dicembre 2026
+
+Riorganizzazione interna su main 387. Verificare manifest Todo Test e
+collaudo Galaxy separatamente. Le versioni distribuite sotto riportano
+le ultime verifiche documentate e non attestano questa build.
+
 ## Verifiche del 13 dicembre 2026
 
 Release 2.169.0 (build 387) pubblicata da `main` (PR 45, merge `fc90557`,

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../features/semble/semble.dart';
+import '../services/agenda_reminders.dart';
 import '../services/agenda_service.dart';
 import '../services/ai_settings.dart';
 import '../services/private_earnings_service.dart';
 import 'ai_settings_view.dart';
 import 'private_earnings_sheet.dart';
+import 'views/agenda_reminder_sheet.dart';
 
 List<Widget> workSettings(
   BuildContext context,
@@ -62,3 +65,7 @@ Widget apiSettings(BuildContext context) => ListTile(
     ),
   ),
 );
+
+typedef CalendarSettingsSource = AgendaService Function();
+Widget calendarReminders(CalendarSettingsSource source) =>
+    AgendaReminderSheet(reminders: AgendaReminders(source()));

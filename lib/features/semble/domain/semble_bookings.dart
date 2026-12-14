@@ -1,6 +1,8 @@
 import '../../../domain/agenda.dart';
 import '../../../domain/clock.dart';
+import '../../../domain/private_earnings.dart';
 import '../../../domain/text_fold.dart';
+import '../../../domain/visit_outcome.dart';
 import 'semble_time.dart';
 
 export 'semble_time.dart';
@@ -8,7 +10,7 @@ export 'semble_time.dart';
 /// What Semble recorded for a booking (build 288). Read from
 /// `bookingJourney`: Semble has no status enum for attendance, only the
 /// moments the reception marks.
-enum SembleOutcome { attended, dna, cancelled, unknown }
+typedef SembleOutcome = VisitOutcome;
 
 /// A clinic booking without any patient field: start, length, type and
 /// journey. The key cannot read the clinician (`settingsSeeUsers`), so
@@ -242,6 +244,7 @@ List<AgendaEntry> sembleAdjustEntries({
     for (final booking in cancelled.values)
       sembleClinicalEntry(
         AgendaEntry(
+          cancelled: true,
           instanceId:
               '$sembleCancelledPrefix${booking.start.millisecondsSinceEpoch}',
           calendarIds: [semble.first],
@@ -271,3 +274,64 @@ List<AgendaEntry> sembleAdjustEntries({
 const sembleMaxStaleCopies = 5;
 
 int _minute(DateTime value) => value.millisecondsSinceEpoch ~/ 60000;
+
+/// The month's private work with Semble's bookings as the source of its
+/// visits (build 293): type, times and outcome come from each booking, so
+/// the estimate no longer depends on the iCal copy, its titles or its wrong
+/// times. Calendar entries of a Semble calendar are dropped, and so is any
+/// other private calendar entry starting with a booking. heydoc and other
+/// visits stay. A
+/// deleted booking counts as cancelled only when no live booking of the user
+/// starts in the same minute (moved in place).
+PrivateEarnings estimateWithSembleBookings({
+  required Iterable<AgendaEntry> calendarEntries,
+  required Iterable<SembleBooking> bookings,
+  required Set<String> sembleCalendarIds,
+  required DateTime now,
+}) {
+  int minute(DateTime value) => value.millisecondsSinceEpoch ~/ 60000;
+  final all = bookings.toList();
+  final booked = {for (final booking in all) minute(booking.start)};
+  final live = {
+    for (final booking in all)
+      if (!booking.deleted) minute(booking.start),
+  };
+  final outcomes = <String, SembleOutcome>{};
+  final visits = <AgendaEntry>[];
+  for (final (index, booking) in all.indexed) {
+    if (booking.deleted && live.contains(minute(booking.start))) continue;
+    final id =
+        '$sembleBookingPrefix${booking.start.millisecondsSinceEpoch}#$index';
+    outcomes[id] = booking.outcome;
+    visits.add(
+      AgendaEntry(
+        instanceId: id,
+        calendarIds: const ['semble'],
+        title: booking.appointmentTitle ?? '',
+        start: booking.start,
+        end: booking.end ?? booking.start,
+        allDay: false,
+      ),
+    );
+  }
+  final others = [
+    for (final entry in calendarEntries)
+      if (!entry.calendarIds.any(sembleCalendarIds.contains) &&
+          !booked.contains(minute(entry.start)))
+        entry,
+  ];
+  final result = estimatePrivateEarnings(
+    [...others, ...visits],
+    now,
+    outcome: (entry) => outcomes[entry.instanceId] ?? SembleOutcome.unknown,
+    sembleEntry: (entry) => outcomes.containsKey(entry.instanceId),
+  );
+  final month = visits
+      .where(
+        (visit) =>
+            !visit.start.isBefore(DateTime(now.year, now.month)) &&
+            visit.start.isBefore(DateTime(now.year, now.month + 1)),
+      )
+      .length;
+  return result.withSembleVisits(month);
+}
