@@ -16,15 +16,14 @@ Release 2.169.0 (build 387) pubblicata da `main` (PR 45, merge `fc90557`,
 [run 49181153697](https://github.com/gpmerola/deterministic-todo/actions/runs/49181153697)):
 tutti i job superati, incluso il confronto di versione, build e commit fra Web
 e Android; `release-info.json` riporta 2.169.0, build 387, commit `fc90557`.
-Todo Test 2.169.0 (versionCode 2387) è sul manifest rolling; la 2.168.0
-(2386) è stata provata dall'utente sul Galaxy.
+La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 ## Versioni distribuite
 
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.169.0, build 387 | [release verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/49181153697) il 13 dicembre 2026 da `main` (merge `fc90557`, PR 45) |
-| Todo Test (`.dev`) | 2387 | manifest `todo-test-latest` pubblicato dal Mac il 13 dicembre 2026 |
+| Todo Test (`.dev`) | 2.170.0, 2388 | manifest `todo-test-latest` (commit `a789629`) letto il 14 dicembre 2026 |
 | Todo Test installata sul Galaxy | 2386 | provata dall'utente il 13 dicembre 2026 (non letta via ADB) |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
