@@ -5,6 +5,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_event_editor.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
 import 'package:drift/native.dart';
@@ -22,7 +23,7 @@ const calendar = AgendaCalendar(
 );
 final date = DateTime(2026, 10, 6, 23);
 
-class _Service extends AgendaService {
+class _Service extends AndroidAgendaService {
   _Service(super.database);
   bool fail = false;
   bool failHide = false;

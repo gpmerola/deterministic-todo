@@ -8,6 +8,7 @@ import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
 import 'agent_proposals.dart';
+import 'android_agenda_service.dart';
 import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
 import 'civil_day_clock.dart';
@@ -73,7 +74,7 @@ final class AppServices {
       (isAndroidPlatform || (isWebPlatform && syncClient != null));
 
   late final AgendaService agendaService = isAndroidPlatform
-      ? AgendaService(repository.db)
+      ? AndroidAgendaService(repository.db)
       : WebAgendaService(repository.db, syncClient!);
 
   /// Encrypted weekly snapshot; Android Keystore only, never on the Web.

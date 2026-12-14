@@ -2,6 +2,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_backup.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -92,7 +93,7 @@ void main() {
 }
 
 /// Calendars come from a list the test changes, not from the provider.
-class _FakeAgendaService extends AgendaService {
+class _FakeAgendaService extends AndroidAgendaService {
   _FakeAgendaService(super.database);
 
   List<AgendaCalendar> phone = const [];

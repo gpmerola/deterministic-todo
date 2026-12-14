@@ -11,6 +11,23 @@ void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
   tearDownAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false);
 
+  test('shared preferences never cross database boundaries', () async {
+    final previous = SyncedSettings.shared;
+    final a = AppDatabase.forTesting(NativeDatabase.memory());
+    final b = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(() async {
+      SyncedSettings.shared = previous;
+      await a.close();
+      await b.close();
+    });
+    final shared = SyncedSettings.shared = SyncedSettings(a);
+    expect(SyncedSettings.forDatabase(a), same(shared));
+    final other = SyncedSettings.forDatabase(b);
+    await other.write('agenda_hidden:k1', 'hidden');
+    expect(await shared.read('agenda_hidden:k1'), isNull);
+    expect(await other.read('agenda_hidden:k1'), 'hidden');
+  });
+
   late SyntheticSyncServer server;
   setUp(() => server = SyntheticSyncServer()..preferences = true);
 

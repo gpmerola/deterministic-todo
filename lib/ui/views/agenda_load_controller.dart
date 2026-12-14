@@ -2,8 +2,14 @@ import 'dart:async';
 
 import '../../domain/agenda.dart';
 import '../../domain/task.dart';
-import '../../features/semble/semble.dart';
+
 import '../../services/agenda_service.dart';
+
+typedef AgendaAdjustment =
+    List<AgendaEntry> Function(List<AgendaEntry>)? Function(
+      List<AgendaCalendar>,
+      Set<String>,
+    );
 
 class AgendaLoadResult {
   const AgendaLoadResult({
@@ -27,7 +33,8 @@ class AgendaLoadResult {
 /// Owns calendar reads independently of widgets. Equivalent overlapping reads
 /// share one result; edits arriving during a read queue exactly one fresh pass.
 class AgendaLoadController {
-  AgendaLoadController(this.service);
+  AgendaLoadController(this.service, {this.adjustEntries});
+  final AgendaAdjustment? adjustEntries;
   final AgendaService service;
   Future<AgendaLoadResult>? _active;
   bool _again = false;
@@ -85,33 +92,72 @@ class AgendaLoadController {
     );
   }
 
-  Future<List<AgendaDay>> readDays(
+  AgendaPeriod period(
     List<AgendaCalendar> calendars,
     Set<String> hidden,
     AgendaFilter filter,
     CivilDate first,
     int count,
-  ) async {
-    final (events, tasks) = await (
-      service.events(first.asLocalDate, first.addDays(count).asLocalDate, [
-        for (final calendar in calendars)
-          if (!hidden.contains(calendar.id)) calendar.id,
-      ]),
-      service.tasks(first, count),
-    ).wait;
-    return buildAgenda(
-      events: events,
-      tasks: tasks,
-      calendars: calendars,
-      hiddenCalendarIds: hidden,
-      filter: filter,
-      first: first,
-      days: count,
-      adjust: SembleLayer.shared.adjustEntries(calendars, hidden),
-    );
-  }
+  ) => AgendaPeriod(
+    service,
+    AgendaVisibility(calendars, hidden, filter),
+    first,
+    count,
+    adjustEntries,
+  );
 
   void dispose() {
     _disposed = true;
+  }
+}
+
+/// Identical filtering and layout for the synchronous preview and fresh read.
+final class AgendaPeriod {
+  AgendaPeriod(
+    this.service,
+    this.visibility,
+    this.first,
+    this.count,
+    this.adjustEntries,
+  );
+  final AgendaService service;
+  final AgendaVisibility visibility;
+  final CivilDate first;
+  final int count;
+  final AgendaAdjustment? adjustEntries;
+  List<AgendaDay> _days(
+    List<AgendaSourceEvent> events,
+    List<AgendaTaskItem> tasks,
+  ) => buildAgenda(
+    events: events,
+    tasks: tasks,
+    calendars: visibility.calendars,
+    hiddenCalendarIds: visibility.hidden,
+    filter: visibility.filter,
+    first: first,
+    days: count,
+    adjust: adjustEntries?.call(visibility.calendars, visibility.hidden),
+  );
+  List<AgendaDay>? peek() {
+    final events = service.cachedEvents(
+      first.asLocalDate,
+      first.addDays(count).asLocalDate,
+      visibility.shownIds,
+    );
+    return events == null
+        ? null
+        : _days(events, service.cachedTasks(first, count) ?? const []);
+  }
+
+  Future<List<AgendaDay>> read() async {
+    final (events, tasks) = await (
+      service.events(
+        first.asLocalDate,
+        first.addDays(count).asLocalDate,
+        visibility.shownIds,
+      ),
+      service.tasks(first, count),
+    ).wait;
+    return _days(events, tasks);
   }
 }

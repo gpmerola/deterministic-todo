@@ -6,6 +6,7 @@ import 'package:deterministic_todo/services/agenda_phone_sync.dart';
 import 'package:deterministic_todo/services/agenda_requests.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/services/agenda_web_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -434,7 +435,7 @@ void main() {
   });
 }
 
-class _FakePhone extends AgendaService {
+class _FakePhone extends AndroidAgendaService {
   _FakePhone(super.database);
 
   final created = <AgendaEventDraft>[];
@@ -478,7 +479,7 @@ class _FakePhone extends AgendaService {
       deleted.add((instanceId, series));
 }
 
-class _QueueService extends AgendaService {
+class _QueueService extends AndroidAgendaService {
   _QueueService(super.database);
 
   final dismissed = <String>[];
@@ -548,15 +549,17 @@ void calendarColorTests() {
   test('user colours are saved per calendar and survive a restart', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    final service = AgendaService(db);
+    final service = AndroidAgendaService(db);
     expect(await service.calendarColors(), isEmpty);
     await service.saveCalendarColors({'kcl': '#8E24AA', 'slam': '#039BE5'});
-    final reopened = AgendaService(db);
+    final reopened = AndroidAgendaService(db);
     expect(await reopened.calendarColors(), {
       'kcl': '#8E24AA',
       'slam': '#039BE5',
     });
     await reopened.saveCalendarColors({'slam': '#039BE5'});
-    expect(await AgendaService(db).calendarColors(), {'slam': '#039BE5'});
+    expect(await AndroidAgendaService(db).calendarColors(), {
+      'slam': '#039BE5',
+    });
   });
 }

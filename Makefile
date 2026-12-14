@@ -1,7 +1,7 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql
+check: context-budgets test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql
 	flutter analyze
 	flutter test
 
@@ -116,3 +116,11 @@ build-web:
 # Synthetic host measurement only; no production database, keys or files.
 benchmark-backup:
 	flutter test test/backup_preparation_benchmark_test.dart --dart-define=RUN_BACKUP_BENCHMARK=true --reporter expanded
+
+.PHONY: context context-budgets
+export FEATURE
+context:
+	@python3 tools/context.py $${FEATURE:+--feature "$$FEATURE"}
+
+context-budgets:
+	@python3 tools/context.py --budgets

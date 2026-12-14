@@ -19,6 +19,14 @@ Calendario (copia per il Web, richieste, backup) sono in [AGENDA](AGENDA.md).
   resuscitano con una modifica normale, solo con un ripristino esplicito.
 - Nessun titolo, nota, UUID personale o token nei log e nella diagnostica.
 
+## Esecuzione
+
+`SyncService` possiede il ciclo di vita e passa lo stesso `SyncRequestScope`
+alle fasi indipendenti `SyncUpload.run` e `SyncPull.run`. La prima gestisce
+anche prelettura, conflitti di ricorrenza e ricevute. La seconda scarica e
+unisce le righe, comunicando avanzamento, impronte, preferenze e latenza.
+Le due fasi non si importano. `SyncAccount` separa la UI dal client di accesso.
+
 ## Scrittura
 
 Payload schema 2:
@@ -209,3 +217,6 @@ ciclo di vita, macchina a stati, gruppi in parallelo, panoramica),
 `tools/sql-tests/` (impronte, panoramica, preferenze, purge) e
 `tools/test_todo_sync_timeline.py`. Il server sintetico rispetta ordine
 richiesto, abort e limiti di pagina come quello reale.
+
+Le preferenze usano `SyncedSettings.forDatabase`. L'istanza condivisa viene
+riutilizzata solo quando il database richiesto è lo stesso.

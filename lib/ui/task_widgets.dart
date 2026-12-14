@@ -1,4 +1,24 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/local/database.dart';
+import '../data/task_repository.dart';
+import '../domain/agent_proposal.dart';
+import '../domain/clock.dart';
+import '../domain/link_syntax.dart';
+import '../domain/task.dart';
+import '../services/diagnostic_log_service.dart';
+import 'agent_proposals_view.dart';
+import 'app_style.dart';
+import 'app_undo.dart';
+import 'completion_hold.dart';
+import 'display_dates.dart';
+import 'linked_text.dart';
+import 'priority_color.dart';
+import 'task_editor.dart';
+import 'views/projects_view.dart';
 
 /// Lines of description shown in lists (3 until build 324: too few, user
 /// request); the editor always shows all of it.

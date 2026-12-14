@@ -1,4 +1,15 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../data/local/database.dart';
+import '../data/sync/sync_service.dart';
+import '../data/task_repository.dart';
+import '../domain/task.dart';
+import 'app_undo.dart';
+import 'confirm_dialog.dart';
+import 'linked_text.dart';
+import 'stable_stream.dart';
 
 class UndatedTasksView extends StatelessWidget {
   const UndatedTasksView({
@@ -46,7 +57,7 @@ class UndatedTasksView extends StatelessWidget {
     height: MediaQuery.sizeOf(context).height * 0.82,
     child: ScaffoldMessenger(
       child: Scaffold(
-        body: _StableStream<List<Task>>(
+        body: StableStream<List<Task>>(
           create: () => repository.watchUndatedActive(),
           builder: (context, snapshot) {
             final tasks = snapshot.data ?? const <Task>[];

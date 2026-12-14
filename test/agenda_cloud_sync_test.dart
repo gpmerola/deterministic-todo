@@ -6,6 +6,7 @@ import 'package:deterministic_todo/services/agenda_mirror.dart';
 import 'package:deterministic_todo/services/agenda_phone_sync.dart';
 import 'package:deterministic_todo/services/agenda_requests.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:drift/native.dart';
@@ -22,7 +23,7 @@ import 'support/sync_server.dart';
 class _Calendar extends Mock implements DeviceCalendar {}
 
 /// Counts cloud sync requests; calendar access is granted.
-class _Phone extends AgendaService {
+class _Phone extends AndroidAgendaService {
   _Phone(super.database) : super(calendar: _Calendar());
   int cloudSyncs = 0;
 
@@ -63,7 +64,7 @@ class _MirrorPhone extends _Phone {
 }
 
 /// Web-like service: remote changes while watched, reloads counted.
-class _Watched extends AgendaService {
+class _Watched extends AndroidAgendaService {
   _Watched(super.database) : super(calendar: _Calendar());
   final changes = ValueNotifier<int>(0);
   final watching = <bool>[];
@@ -143,7 +144,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    service = AgendaService(db, calendar: _Calendar());
+    service = AndroidAgendaService(db, calendar: _Calendar());
   });
 
   tearDown(() async {

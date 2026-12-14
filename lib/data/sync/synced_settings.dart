@@ -25,6 +25,13 @@ class SyncedSettings {
   /// The app's instance, set at startup; null in tests that do not need it.
   static SyncedSettings? shared;
 
+  static SyncedSettings forDatabase(AppDatabase database) {
+    final current = shared;
+    return current != null && identical(current.db, database)
+        ? current
+        : SyncedSettings(database);
+  }
+
   /// Bumped after remote changes are applied, with the changed keys, so
   /// views that cache these values (Calendar, Semble layer) reload.
   static final remoteChanges = ValueNotifier<Set<String>>(const {});

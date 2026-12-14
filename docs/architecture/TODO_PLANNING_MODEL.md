@@ -144,6 +144,16 @@ Se la lettura delle preferenze fallisce, le attività restano tutte accessibili.
 Test: `test/evening_routine_test.dart` (spunta, raggruppamento, riapertura
 SQLite, serie e backup), oltre alle regressioni delle viste esistenti.
 
+## Moduli delle attività
+
+`TaskQueries` raccoglie le letture locali di `TaskRepository`.
+`task_status.dart` definisce le regole di stato senza importare il parser
+o chi invia le modifiche. `TaskEditorSession` collega bozze, attività
+in attesa di invio, routine, esportazione e rilettura dopo il salvataggio.
+Il desktop può chiedere di conservare la bozza tramite `TaskEditorHandle`.
+`DraftQueue` serializza le scritture degli editor attività ed evento.
+Ogni editor gestisce l'errore e conserva la possibilità di riprovare.
+
 ## Struttura della shell
 
 `lib/main.dart` contiene avvio, tema, navigazione e layout della shell. Il

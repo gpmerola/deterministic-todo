@@ -1,12 +1,29 @@
-part of 'sync_service.dart';
+import 'dart:async';
 
-/// Outbox upload and acknowledgement (split from SyncService, build 382).
-extension _SyncUpload on SyncService {
+import 'package:drift/drift.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../local/database.dart';
+import 'project_sync_writer.dart';
+import 'remote_batch_merge.dart';
+import 'sync_policy.dart';
+import 'sync_request_scope.dart';
+import 'sync_status.dart';
+import 'task_sync_writer.dart';
+
+/// One upload cycle, bound to its cancellable request scope.
+final class SyncUpload {
+  SyncUpload(this.db, this.client, this._requests);
+  final AppDatabase db;
+  final SupabaseClient client;
+  final SyncRequestScope _requests;
+
+  static const receiptBatchSize = 200;
+
   /// Uploads the outbox, parents before tasks, with one acknowledgement per
   /// entity. Rejected or conflicting entities are added to [isolated] and do
   /// not stop the others.
-  Future<({int uploaded, int rebased, Set<String> rejectedCodes})>
-  _uploadOutbox(
+  Future<({int uploaded, int rebased, Set<String> rejectedCodes})> run(
     List<OutboxEntry> entries,
     Set<String> isolated,
     void Function(SyncStage stage) enter,
@@ -131,16 +148,12 @@ extension _SyncUpload on SyncService {
             'payload': syncReceipt(op),
           },
     ];
-    for (
-      var start = 0;
-      start < receipts.length;
-      start += SyncService.receiptBatchSize
-    ) {
+    for (var start = 0; start < receipts.length; start += receiptBatchSize) {
       await _requests.send(
         client
             .from('sync_operations')
             .upsert(
-              receipts.skip(start).take(SyncService.receiptBatchSize).toList(),
+              receipts.skip(start).take(receiptBatchSize).toList(),
               onConflict: 'operation_id',
               ignoreDuplicates: true,
             ),
@@ -178,5 +191,60 @@ extension _SyncUpload on SyncService {
     isolated.addAll(ids);
     await (db.update(db.outboxEntries)..where((r) => r.operationId.isIn(ids)))
         .write(OutboxEntriesCompanion(lastError: Value(marker)));
+  }
+
+  /// Remote rows for the task groups of this cycle, `null` when absent.
+  /// One request per [syncIdBatchSize] entities instead of one per entity.
+  Future<Map<String, Map<String, dynamic>?>> _prefetchTasks(
+    Iterable<String> ids,
+  ) async {
+    final pending = ids.toSet().toList();
+    final result = <String, Map<String, dynamic>?>{};
+    for (var start = 0; start < pending.length; start += syncIdBatchSize) {
+      final batch = pending.skip(start).take(syncIdBatchSize).toList();
+      final rows = await _requests.send(
+        client.from('tasks').select().inFilter('id', batch),
+      );
+      for (final id in batch) {
+        result[id] = null;
+      }
+      for (final row in rows) {
+        result[row['id'] as String] = Map<String, dynamic>.from(row);
+      }
+    }
+    return result;
+  }
+
+  Future<bool> _reconcileRecurringOccurrence(Task local) async {
+    final seriesId = local.seriesId;
+    final occurrenceKey = local.occurrenceKey;
+    if (seriesId == null || occurrenceKey == null) return false;
+
+    final rows = await _requests.send(
+      client
+          .from('tasks')
+          .select()
+          .eq('series_id', seriesId)
+          .eq('occurrence_key', occurrenceKey)
+          .limit(1),
+    );
+    if (rows.isEmpty) return false;
+    final remote = Map<String, dynamic>.from(rows.first);
+    final remoteId = remote['id'] as String;
+    if (remoteId == local.id) return false;
+
+    await db.recordSyncRevision(
+      entityId: local.id,
+      source: 'sync_conflict',
+      before: remote,
+      after: taskToRemote(local, client.auth.currentUser!.id),
+      operationIds:
+          (await (db.select(
+                db.outboxEntries,
+              )..where((row) => row.entityId.equals(local.id))).get())
+              .map((row) => row.operationId)
+              .toList(),
+    );
+    throw const SyncIntentConflictException();
   }
 }

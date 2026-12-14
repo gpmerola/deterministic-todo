@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'local/database.dart';
@@ -18,4 +19,24 @@ class EditorDrafts {
 
   Future<void> remove(String id) =>
       LocalSettings(db).remove('editor_draft:$id');
+}
+
+/// One queue per open editor. A failed write is reported to its caller
+/// without poisoning later saves. Never remove a draft ahead of a write.
+final class DraftQueue {
+  Timer? _timer;
+  Future<void> _pending = Future.value();
+  Future<void> get pending => _pending;
+
+  void cancel() => _timer?.cancel();
+  void schedule(void Function() save) {
+    cancel();
+    _timer = Timer(const Duration(milliseconds: 300), save);
+  }
+
+  Future<void> enqueue(Future<void> Function() save) {
+    final result = _pending.then((_) => save());
+    _pending = result.catchError((Object _) {});
+    return result;
+  }
 }

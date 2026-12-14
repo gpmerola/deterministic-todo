@@ -9,22 +9,18 @@ import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
-import 'paged_remote.dart';
 import 'preference_sync.dart';
-import 'project_sync_writer.dart';
-import 'purge_batch_merge.dart';
 import 'realtime_versions.dart';
 import 'remote_batch_merge.dart';
 import 'remote_latency.dart';
 import 'sync_connection.dart';
 import 'sync_machine.dart';
-import 'sync_overview.dart';
 import 'sync_policy.dart';
+import 'sync_pull.dart';
 import 'sync_request_scope.dart';
 import 'sync_status.dart';
+import 'sync_upload.dart';
 import 'synced_settings.dart';
-import 'task_fingerprints.dart';
-import 'task_sync_writer.dart';
 
 export 'realtime_versions.dart';
 export 'remote_latency.dart';
@@ -33,15 +29,12 @@ export 'sync_machine.dart';
 export 'sync_policy.dart';
 export 'sync_status.dart';
 
-part 'sync_pull.dart';
-part 'sync_upload.dart';
-
 class SyncService {
   SyncService(this.db, this.client) {
     preferences = PreferenceSync(
       db,
       client,
-      SyncedSettings.shared ?? SyncedSettings(db),
+      SyncedSettings.forDatabase(db),
       deviceId: _deviceId,
     );
     preferences.settings.onLocalChange = () {
@@ -63,7 +56,7 @@ class SyncService {
   static const eventDebounce = Duration(milliseconds: 120);
 
   /// Diverged task buckets downloaded in parallel during a full check.
-  static const bucketFetchConcurrency = 6;
+  static const bucketFetchConcurrency = SyncPull.bucketFetchConcurrency;
 
   /// A visible client that regains focus (a Web tab, Android after the
   /// notification shade) relies on Realtime. A socket that died silently
@@ -142,8 +135,8 @@ class SyncService {
   }
 
   /// Keeps `id=in.(...)` URLs well below common proxy limits.
-  static const idBatchSize = 100;
-  static const receiptBatchSize = 200;
+  static const idBatchSize = syncIdBatchSize;
+  static const receiptBatchSize = SyncUpload.receiptBatchSize;
   final AppDatabase db;
   final SupabaseClient client;
   final _state = StreamController<SyncSnapshot>.broadcast();
@@ -159,6 +152,7 @@ class SyncService {
   final _scopes = <SyncRequestScope>{};
   final _operations = <Future<void>>{};
   static final _scopeKey = Object();
+  SyncPull get _pull => SyncPull(db, client, _requests);
   SyncRequestScope get _requests => Zone.current[_scopeKey] as SyncRequestScope;
 
   Future<void> _runScoped(
@@ -572,7 +566,7 @@ class SyncService {
       }
       if (queued['projects']!.isNotEmpty ||
           queued['project_sections']!.isNotEmpty) {
-        await _pullRemoteProjects(
+        await _pull.projects(
           projectIds: queued['projects']!,
           sectionIds: queued['project_sections']!,
         );
@@ -627,7 +621,7 @@ class SyncService {
       throw const SyncWriteVerificationException();
     }
     await _requests.send(client.rpc('purge_trash_v2'));
-    await _pullPurgedEntities();
+    await _pull.purges();
   }
 
   Future<void> _syncUntilQuiet() async {
@@ -716,20 +710,35 @@ class SyncService {
     final timer = Stopwatch()..start();
     final isolated = <String>{};
     try {
-      final upload = await _uploadOutbox(
-        entries,
-        isolated,
-        (next) => stage = next,
-      );
+      final upload = await SyncUpload(
+        db,
+        client,
+        _requests,
+      ).run(entries, isolated, (next) => stage = next);
       stage = SyncStage.taskPull;
       if (pullAll) _machine.pullStarted();
       var remoteCount = 0;
       int? divergedBuckets;
       if (pullAll) {
-        final pulled = await _fullPull((next, remoteRows) {
-          stage = next;
-          _reportProgress(cycle, next, entries.length, remoteRows: remoteRows);
-        });
+        _machine.snapshotStarted();
+        final pulled = await _pull.run(
+          timeout: _machine.consecutiveFailures == 0 ? firstCheckTimeout : null,
+          deviceId: _deviceId,
+          openedAt: () => _openedAt,
+          clock: () => clock(),
+          report: (samples) => _reportLatency(samples, RemoteChangePath.full),
+          onAlignment: (value) => _alignment = value,
+          onPreferences: (value) => _overviewPreferences = value,
+          enter: (next, remoteRows) {
+            stage = next;
+            _reportProgress(
+              cycle,
+              next,
+              entries.length,
+              remoteRows: remoteRows,
+            );
+          },
+        );
         remoteCount = pulled.remoteRows;
         divergedBuckets = pulled.divergedBuckets;
       }

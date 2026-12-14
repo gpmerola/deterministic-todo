@@ -19,8 +19,7 @@ import '../domain/task.dart';
 /// recurring series is flagged by series, so every occurrence follows.
 class AgendaTaskLinks {
   AgendaTaskLinks(this._database, {SyncedSettings? settings})
-    : _settings =
-          settings ?? SyncedSettings.shared ?? SyncedSettings(_database);
+    : _settings = settings ?? SyncedSettings.forDatabase(_database);
 
   /// The pre-366 list, kept only on the phone.
   static const key = 'agenda_task_links';

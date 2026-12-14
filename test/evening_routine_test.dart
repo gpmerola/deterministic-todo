@@ -78,7 +78,10 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                EveningRoutineToggle(db: db, task: evening),
+                EveningRoutineToggle(
+                  routine: EveningRoutine(db),
+                  task: evening,
+                ),
                 Expanded(
                   child: TodayTaskList(
                     database: db,

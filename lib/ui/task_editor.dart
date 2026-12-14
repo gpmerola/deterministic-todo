@@ -1,4 +1,33 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/editor_drafts.dart';
+import '../data/local/database.dart';
+import '../data/task_repository.dart';
+import '../domain/agent_proposal.dart';
+import '../domain/clock.dart';
+import '../domain/quick_add_parser.dart';
+import '../domain/task.dart';
+import '../domain/task_planning.dart';
+import '../services/diagnostic_log_service.dart';
+import '../services/platform_runtime_native.dart'
+    if (dart.library.js_interop) '../services/platform_runtime_web.dart';
+import '../services/task_editor_session.dart';
+import 'activity_history_view.dart';
+import 'agent_proposals_view.dart';
+import 'app_undo.dart';
+import 'evening_routine_toggle.dart';
+import 'link_text_editing_controller.dart';
+import 'linked_text.dart';
+import 'task_controls.dart';
+import 'task_link_dialog.dart';
+
+part 'task_editor_details.dart';
+part 'task_editor_planning.dart';
+part 'task_editor_save.dart';
 
 class TaskEditor extends StatefulWidget {
   const TaskEditor({
@@ -20,7 +49,11 @@ class TaskEditor extends StatefulWidget {
   State<TaskEditor> createState() => _TaskEditorState();
 }
 
-class _TaskEditorState extends State<TaskEditor> {
+abstract class TaskEditorHandle extends State<TaskEditor> {
+  Future<bool> preserveDraft();
+}
+
+class _TaskEditorState extends TaskEditorHandle {
   late final LinkTextEditingController title =
       LinkTextEditingController.fromMarkdown(
         widget.task.title,
@@ -39,7 +72,8 @@ class _TaskEditorState extends State<TaskEditor> {
 
   /// Local "Mostra in agenda" flag; see AgendaTaskLinks.
   bool showInAgenda = false;
-  late final agendaLinks = AgendaTaskLinks(widget.repository.db);
+  late final session = TaskEditorSession(widget.repository);
+  late final agendaLinks = session.links;
   bool saving = false;
   bool editingNotes = false;
   final notesFocus = FocusNode();
@@ -60,23 +94,21 @@ class _TaskEditorState extends State<TaskEditor> {
 
   bool allowClose = false;
   late Task baseline = widget.task;
-  late final drafts = EditorDrafts(widget.repository.db);
+  late final drafts = session.drafts;
 
   /// Created once: a stream built in [build] re-ran its query at every
   /// keystroke (build 380).
-  late final Stream<List<OutboxEntry>> pendingChanges =
-      (widget.repository.db.select(
-        widget.repository.db.outboxEntries,
-      )..where((r) => r.entityId.equals(widget.task.id))).watch();
+  late final Stream<List<OutboxEntry>> pendingChanges = session.pending(
+    widget.task.id,
+  );
   bool draftRestored = false;
   bool restoringDraft = false;
-  Timer? draftTimer;
-  Future<void> draftWork = Future.value();
+  final draftQueue = DraftQueue();
 
   void _scheduleDraft() {
-    draftTimer?.cancel();
+    draftQueue.cancel();
     if (saving || restoringDraft || allowClose) return;
-    draftTimer = Timer(const Duration(milliseconds: 300), () {
+    draftQueue.schedule(() {
       unawaited(preserveDraft());
     });
   }
@@ -181,14 +213,13 @@ class _TaskEditorState extends State<TaskEditor> {
     }
   }
 
+  @override
   Future<bool> preserveDraft() async {
-    draftTimer?.cancel();
+    draftQueue.cancel();
     if (saving) return false;
     try {
       if (_matchesTask(baseline)) {
-        await (draftWork = draftWork.then(
-          (_) => drafts.remove(widget.task.id),
-        ));
+        await draftQueue.enqueue(() => drafts.remove(widget.task.id));
       } else {
         final value = <String, dynamic>{
           'schema': 1,
@@ -202,13 +233,10 @@ class _TaskEditorState extends State<TaskEditor> {
           'sectionId': projectSectionId,
           'dateCleared': dateExplicitlyCleared,
         };
-        await (draftWork = draftWork.then(
-          (_) => drafts.write(widget.task.id, value),
-        ));
+        await draftQueue.enqueue(() => drafts.write(widget.task.id, value));
       }
       return true;
     } on Object {
-      draftWork = Future.value();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -261,7 +289,7 @@ class _TaskEditorState extends State<TaskEditor> {
 
   @override
   void dispose() {
-    draftTimer?.cancel();
+    draftQueue.cancel();
     title.dispose();
     notesFocus.dispose();
     notes.dispose();
@@ -367,7 +395,7 @@ class _TaskEditorState extends State<TaskEditor> {
                         const SizedBox(height: 6),
                         _compactActions(),
                         EveningRoutineToggle(
-                          db: widget.repository.db,
+                          routine: session.routine,
                           task: widget.task,
                           compatible: recurrence != 'none',
                         ),

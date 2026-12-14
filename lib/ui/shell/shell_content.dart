@@ -9,7 +9,9 @@ extension _ShellContent on _TaskShellState {
       return SettingsView(
         steps: steps,
         repository: services.repository,
-        syncClient: services.syncClient,
+        syncClient: services.syncClient == null
+            ? null
+            : SyncAccount(services.syncClient!),
         syncService: services.syncService,
         agentProposals: services.agentProposals,
         autoBackup: services.autoBackup,
@@ -329,7 +331,7 @@ extension _ShellContent on _TaskShellState {
             if (selectedDesktopTaskId == task.id) return;
             if (await _closeDesktopEditor() && mounted) {
               _update(() {
-                desktopEditorKey = GlobalKey<_TaskEditorState>();
+                desktopEditorKey = GlobalKey<TaskEditorHandle>();
                 selectedDesktopTaskId = task.id;
               });
             }

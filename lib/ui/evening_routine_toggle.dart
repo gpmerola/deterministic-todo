@@ -6,13 +6,13 @@ import '../services/evening_routine.dart';
 /// Like the Calendar visibility control, saves immediately on an explicit tap.
 class EveningRoutineToggle extends StatefulWidget {
   const EveningRoutineToggle({
-    required this.db,
+    required this.routine,
     required this.task,
     this.compatible = true,
     super.key,
   });
 
-  final AppDatabase db;
+  final EveningRoutine routine;
   final Task task;
 
   /// The routine is one setting per series: offered only for a repeating
@@ -25,20 +25,20 @@ class EveningRoutineToggle extends StatefulWidget {
 }
 
 class _EveningRoutineToggleState extends State<EveningRoutineToggle> {
-  late Stream<Set<String>> flags = EveningRoutine(widget.db).watch();
+  late Stream<Set<String>> flags = widget.routine.watch();
   bool saving = false;
 
   @override
   void didUpdateWidget(covariant EveningRoutineToggle oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.db != widget.db) flags = EveningRoutine(widget.db).watch();
+    if (oldWidget.routine != widget.routine) flags = widget.routine.watch();
   }
 
   Future<void> _change(bool? value) async {
     if (value == null || saving) return;
     setState(() => saving = true);
     try {
-      await EveningRoutine(widget.db).setEnabled(widget.task, value);
+      await widget.routine.setEnabled(widget.task, value);
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

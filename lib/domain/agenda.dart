@@ -427,8 +427,11 @@ final class AgendaEntry {
     this.taskId,
     this.completed = false,
     this.unanswered = false,
+    this.cancelled = false,
     this.key = '',
   });
+
+  final bool cancelled;
 
   /// [agendaEventKey] of the merged occurrence: what "Nascondi" stores.
   final String key;
@@ -485,6 +488,7 @@ final class AgendaEntry {
         taskId: taskId,
         completed: completed,
         unanswered: unanswered,
+        cancelled: cancelled,
         key: key,
       );
 }

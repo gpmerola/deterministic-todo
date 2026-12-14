@@ -1,4 +1,4 @@
-part of '../main.dart';
+part of 'task_editor.dart';
 
 /// Date, recurrence, priority, project and agenda controls of the task
 /// editor (build 380: split out of task_editor.dart).
