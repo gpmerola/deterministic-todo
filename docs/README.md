@@ -6,6 +6,9 @@ stato: un fatto volatile vive in un solo documento, altrove si mette un link.
 
 ## Orientamento
 
+[Regole operative per area](operations/REGOLE_MODULI.md) e
+[collaudi, osservazioni ed esclusioni](operations/COLLAUDI_APERTI.md).
+
 | Domanda | Fonte |
 |---|---|
 | Che cosa fa l'app | [README](../README.md) |

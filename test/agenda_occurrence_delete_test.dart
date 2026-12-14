@@ -1,6 +1,7 @@
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -20,7 +21,7 @@ void main() {
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     calendar = _Calendar();
-    service = AgendaService(db, calendar: calendar);
+    service = AndroidAgendaService(db, calendar: calendar);
     native = [];
     when(
       () => calendar.deleteEvent(instanceId: any(named: 'instanceId')),

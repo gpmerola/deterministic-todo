@@ -11,7 +11,7 @@ import '../features/semble/semble.dart';
 import '../services/agenda_mirror.dart';
 import '../services/agenda_phone_sync.dart';
 import '../services/agenda_reminders.dart';
-import '../services/agenda_service.dart';
+import '../services/android_agenda_service.dart';
 import 'background_session_storage.dart';
 
 /// Headless entry point (see `AgendaBackground.java`): runs only when the
@@ -34,7 +34,7 @@ Future<String> runAgendaBackground(String reason) async {
   if (reason == 'reminders') {
     final database = AppDatabase();
     try {
-      final service = AgendaService(database);
+      final service = AndroidAgendaService(database);
       await AgendaReminders(service).refresh();
       // Same trigger: events that arrived in bookable Semble time.
       await SembleConflicts(service).check();
@@ -72,7 +72,7 @@ Future<String> runAgendaBackground(String reason) async {
     // stored session is left untouched for the app.
     if (session == null) return 'retry:session_unavailable';
     final sync = AgendaPhoneSync(
-      service: AgendaService(database),
+      service: AndroidAgendaService(database),
       client: client,
       deviceId: device.value,
     );

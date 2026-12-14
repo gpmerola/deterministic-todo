@@ -1,4 +1,22 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import '../data/diagnostic_queries.dart';
+import '../data/local/integrity_check.dart';
+import '../data/local_settings.dart';
+import '../data/sync/server_migrations.dart';
+import '../data/sync/sync_service.dart';
+import '../data/task_repository.dart';
+import '../domain/clock.dart';
+import '../services/app_package_info.dart';
+import '../services/auto_backup_service.dart';
+import '../services/last_exit.dart';
+import '../services/platform_runtime_native.dart'
+    if (dart.library.js_interop) '../services/platform_runtime_web.dart';
+import 'display_dates.dart';
+import 'sync_live_status.dart';
 
 class DataHealthView extends StatefulWidget {
   const DataHealthView({

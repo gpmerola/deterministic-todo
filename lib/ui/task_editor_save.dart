@@ -1,4 +1,4 @@
-part of '../main.dart';
+part of 'task_editor.dart';
 
 /// Saving, calendar export and deletion of the task editor (build 380:
 /// split out of task_editor.dart).
@@ -28,9 +28,7 @@ extension _TaskEditorSave on _TaskEditorState {
       sectionId: projectSectionId,
       updateProject: true,
     );
-    final refreshed = await (widget.repository.db.select(
-      widget.repository.db.tasks,
-    )..where((row) => row.id.equals(widget.task.id))).getSingle();
+    final refreshed = await session.reload(widget.task.id);
     elapsed.stop();
     unawaited(
       DiagnosticLogService.instance.event(
@@ -48,7 +46,7 @@ extension _TaskEditorSave on _TaskEditorState {
   /// After a successful save: forgets the draft and closes the editor.
   Future<void> _closeSaved(Task saved) async {
     baseline = saved;
-    await draftWork;
+    await draftQueue.pending;
     await drafts.remove(widget.task.id);
     if (!mounted) return;
     _set(() => allowClose = true);
@@ -103,9 +101,7 @@ extension _TaskEditorSave on _TaskEditorState {
     _set(() => saving = true);
     try {
       final saved = await _save();
-      final result = await CalendarService(
-        widget.repository.db,
-      ).exportTask(saved);
+      final result = await session.export(saved);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       await _closeSaved(saved);

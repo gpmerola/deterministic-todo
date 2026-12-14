@@ -130,8 +130,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
   bool ready = false;
   bool leaving = false;
   bool restored = false;
-  Timer? _timer;
-  Future<void> _work = Future.value();
+  final _draftQueue = DraftQueue();
   late String _baseline;
 
   Map<String, dynamic> _state() => {
@@ -228,19 +227,18 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
   void setState(VoidCallback fn) {
     super.setState(fn);
     if (!ready || saving || leaving) return;
-    _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 300), _persist);
+    _draftQueue.schedule(_persist);
   }
 
   Future<void> _persist() async {
-    _timer?.cancel();
+    _draftQueue.cancel();
     if (!ready || leaving || widget.drafts == null || widget.draftId == null) {
       return;
     }
     final value = _state();
     final dirty = _dirty;
-    _work = _work
-        .then((_) async {
+    await _draftQueue
+        .enqueue(() async {
           if (dirty) {
             await widget.drafts!.write(widget.draftId!, value);
           } else {
@@ -256,7 +254,6 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
             );
           }
         });
-    await _work;
   }
 
   @override
@@ -288,7 +285,7 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _draftQueue.cancel();
     WidgetsBinding.instance.removeObserver(this);
     title.dispose();
     location.dispose();
@@ -384,8 +381,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       return;
     }
     if (!mounted) return;
-    _timer?.cancel();
-    await _work;
+    _draftQueue.cancel();
+    await _draftQueue.pending;
     try {
       if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
     } on Object catch (failure) {
@@ -521,8 +518,8 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       return;
     }
     // The write succeeded: never repeat it because draft cleanup failed.
-    _timer?.cancel();
-    await _work;
+    _draftQueue.cancel();
+    await _draftQueue.pending;
     try {
       if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
     } catch (failure) {

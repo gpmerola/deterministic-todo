@@ -4,7 +4,7 @@
 Rules, checked on the import directives of `lib/`:
 
 * `lib/domain/` is pure Dart: no Flutter, no Supabase, and no import of
-  `data/`, `services/` or `ui/` (a feature's public file is allowed).
+  `data/`, `services/` or `ui/`.
 * `lib/data/` and `lib/services/` never import `lib/ui/`.
 * Supabase is reached only from `lib/data/sync/`, `lib/services/`,
   `lib/background/`, `lib/main.dart` and the shell's services scope.
@@ -51,10 +51,7 @@ def rule(source: str, target: str) -> str | None:
     if source.startswith("lib/domain/"):
         if target.startswith("package:flutter/"):
             return "domain is pure Dart"
-        if target.startswith("lib/") and not (
-            target.startswith("lib/domain/")
-            or re.fullmatch(r"lib/features/(\w+)/\1\.dart", target)
-        ):
+        if target.startswith("lib/") and not target.startswith("lib/domain/"):
             return "domain imports only domain"
     if (
         source.startswith(("lib/data/", "lib/services/"))

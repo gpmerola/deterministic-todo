@@ -40,10 +40,5 @@ class EveningRoutine {
   Future<void> setEnabled(Task task, bool enabled) =>
       _settings.write('$prefix${identity(task)}', enabled ? '1' : null);
 
-  SyncedSettings get _settings {
-    final shared = SyncedSettings.shared;
-    return shared != null && identical(shared.db, db)
-        ? shared
-        : SyncedSettings(db);
-  }
+  SyncedSettings get _settings => SyncedSettings.forDatabase(db);
 }

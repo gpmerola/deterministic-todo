@@ -4,6 +4,7 @@ import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/agenda_mirror.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/services/agenda_web_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -186,7 +187,7 @@ void main() {
   });
 }
 
-class _ReadOnlyService extends AgendaService {
+class _ReadOnlyService extends AndroidAgendaService {
   _ReadOnlyService(super.database);
   bool mirrored = true;
 

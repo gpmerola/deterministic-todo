@@ -1,4 +1,4 @@
-part of '../main.dart';
+part of 'settings_view.dart';
 
 /// Export, import and the automatic backup page of the Settings (build 381:
 /// split out of settings_view.dart).
@@ -317,7 +317,7 @@ class _VerifiedDate extends StatelessWidget {
   const _VerifiedDate(this.db);
   final AppDatabase db;
   @override
-  Widget build(BuildContext context) => _StableStream<DateTime?>(
+  Widget build(BuildContext context) => StableStream<DateTime?>(
     key: ObjectKey(db),
     create: () => BackupIntegrityGate.watchVerifiedCopy(db),
     builder: (context, snapshot) {

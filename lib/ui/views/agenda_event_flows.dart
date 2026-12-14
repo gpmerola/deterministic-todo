@@ -279,8 +279,7 @@ class AgendaEventFlows {
         }
       case AgendaEventAction.mark:
       case AgendaEventAction.unmark:
-        final settings =
-            SyncedSettings.shared ?? SyncedSettings(service.database);
+        final settings = SyncedSettings.forDatabase(service.database);
         await AgendaMarks.setMarked(
           settings,
           entry,

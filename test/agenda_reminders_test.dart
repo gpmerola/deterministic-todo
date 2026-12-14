@@ -2,13 +2,14 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_reminders.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_reminder_sheet.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Calendar extends AgendaService {
+class _Calendar extends AndroidAgendaService {
   _Calendar(super.database);
   AgendaAccess permission = AgendaAccess.granted;
   List<AgendaSourceEvent> rows = [];

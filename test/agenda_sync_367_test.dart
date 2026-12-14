@@ -6,6 +6,7 @@ import 'package:deterministic_todo/services/agenda_mirror.dart';
 import 'package:deterministic_todo/services/agenda_phone_sync.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/services/agenda_web_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
@@ -29,7 +30,7 @@ const _home = AgendaCalendar(
 );
 
 /// Phone with fixed synthetic calendars and events.
-class _Phone extends AgendaService {
+class _Phone extends AndroidAgendaService {
   _Phone(super.database) : super(calendar: _Calendar());
   List<AgendaCalendar> list = const [_work, _home];
   List<String> titles = const ['Uno', 'Due', 'Tre'];

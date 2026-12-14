@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/agenda_period.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/clock.dart';
 import '../../domain/task.dart';
@@ -17,12 +18,7 @@ import 'agenda_grid_parts.dart';
 import 'agenda_page_frame.dart';
 import 'calendar_visit_group.dart';
 
-typedef AgendaDaysLoader =
-    Future<List<AgendaDay>> Function(CivilDate first, int days);
-typedef AgendaDaysPeek = List<AgendaDay>? Function(CivilDate first, int days);
-
-/// New event at [start]; [end] when dragged to a length, otherwise an hour.
-typedef AgendaCreateAt = Future<void> Function(DateTime start, {DateTime? end});
+export '../../domain/agenda_period.dart' hide mondayOf;
 
 /// Google Calendar-like day view: 24 hours to scale, so gaps between
 /// meetings are visible; swipe for the previous or next day.

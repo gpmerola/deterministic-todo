@@ -10,6 +10,7 @@ import '../data/local_settings.dart';
 import '../domain/clock.dart';
 import 'backup_gzip_io.dart'
     if (dart.library.js_interop) 'backup_gzip_web.dart';
+import 'backup_schedule.dart';
 import 'diagnostic_log_service.dart';
 import 'export_service.dart';
 
@@ -199,22 +200,21 @@ final class CloudBackupService {
   final CloudBackupRemote remote;
   final String deviceId;
   final DateTime Function() _now;
-  Future<bool>? _running;
-
-  /// True when a new copy was stored.
-  Future<bool> runIfDue() => _running ??= _runIfDue().whenComplete(() {
-    _running = null;
-  });
+  final _schedule = BackupSchedule();
+  Future<bool> runIfDue() => _schedule.run(_runIfDue);
 
   Future<bool> _runIfDue() async {
     if (!backupGzipSupported || !remote.available) return false;
     final now = _now().toUtc();
     final last = await _instant(lastAtKey);
     final attempt = await _instant(attemptAtKey);
-    if (last != null && now.difference(last) < interval) return false;
-    if (attempt != null &&
-        (last == null || attempt.isAfter(last)) &&
-        now.difference(attempt) < retry) {
+    if (!BackupSchedule.due(
+      now,
+      last,
+      attempt,
+      interval: interval,
+      retry: retry,
+    )) {
       return false;
     }
     await _set(attemptAtKey, now.toIso8601String());

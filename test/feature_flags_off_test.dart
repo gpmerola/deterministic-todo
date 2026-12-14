@@ -6,7 +6,7 @@ import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/features/h96_remote/h96_remote.dart';
 import 'package:deterministic_todo/features/semble/semble.dart';
 import 'package:deterministic_todo/main.dart';
-import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +35,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     await SembleConflicts(
-      AgendaService(db),
+      AndroidAgendaService(db),
       settings: _UntouchedSettings(),
     ).check();
   }, skip: skip);

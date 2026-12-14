@@ -11,6 +11,9 @@ sono in [STATUS](STATUS.md), la storia delle versioni in
 [CHANGELOG](CHANGELOG.md), tutto il resto nella
 [mappa della documentazione](docs/README.md).
 
+Per orientarsi nei sorgenti usare `make context` o, per un solo flusso,
+`make context FEATURE=calendar-week`. Dettagli in [architettura](docs/ARCHITETTURA.md).
+
 ## Piattaforme
 
 - **Android 8 o successivo** (minimo API 26): app firmata, aggiornata

@@ -4,13 +4,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/clock.dart';
+import '../../domain/task_status.dart' show dailyRolloverGuard;
 import '../local/database.dart';
 import 'sync_request_scope.dart';
-
-/// Outbox guard of the automatic move of an overdue daily task to today.
-/// Another device may have completed, deleted or moved the task meanwhile:
-/// the move is then dropped instead of reopening or redating that row.
-const dailyRolloverGuard = 'daily_rollover';
 
 bool _guardHolds(Task remote, Map<String, dynamic> op) {
   if (op['guard'] != dailyRolloverGuard) return true;

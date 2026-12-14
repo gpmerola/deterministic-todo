@@ -246,9 +246,18 @@ Importi lordi stimati, mai salvati.
 
 ## Codice e test
 
+`AgendaPeriod` applica lo stesso filtro e lo stesso adattamento sia alla
+cache sia alla lettura aggiornata. La vista fornisce la funzione Semble.
+Il dominio usa l'esito della visita e lo stato di cancellazione senza
+importare la feature. I tipi di intervallo e il lunedì di riferimento sono
+in `agenda_period.dart`. Le griglie non importano le altre viste.
+Gli adattatori Android e Web condividono il contratto astratto. Solo
+Android usa il provider nativo.
+
 - Dominio puro: `lib/domain/agenda.dart` (unione, filtri, giorni, link),
   `agenda_links.dart`, `agenda_request.dart`, `private_earnings.dart`.
-- Servizi: `agenda_service.dart` (provider, calendari, scelte),
+- Servizi: `agenda_service.dart` (contratto, visibilità e scelte),
+  `android_agenda_service.dart` (provider, cache e permessi),
   `agenda_web_service.dart`, `agenda_mirror.dart`, `agenda_phone_sync.dart`,
   `agenda_requests.dart`, `agenda_backup.dart`, `agenda_tasks.dart`,
   `agenda_marks.dart`, `agenda_reminders.dart`, `agenda_urgent_visits.dart`,

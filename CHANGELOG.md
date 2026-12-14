@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.170.0 (build 388) · Moduli indipendenti
+
+Schermate separate dalla shell, letture Todo locali, invio e ricezione
+indipendenti, Calendario Android e Web con un contratto comune.
+Gli editor possono salvare nuovamente dopo un errore di scrittura della bozza.
+Nessun cambio di schema. Indice locale con `make context`.
+
 ## 2.169.0 (build 387) · Ancora più snella
 
 Nessun cambiamento visibile.

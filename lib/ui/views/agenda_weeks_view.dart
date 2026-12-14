@@ -3,20 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/agenda_period.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../display_dates.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
-import 'agenda_day_view.dart';
 import 'agenda_page_cache.dart';
 import 'agenda_page_frame.dart';
 import 'calendar_visit_group.dart';
 
-/// Monday of the week containing [day].
-CivilDate mondayOf(CivilDate day) =>
-    day.addDays(-(day.asLocalDate.weekday - DateTime.monday));
+export '../../domain/agenda_period.dart' show mondayOf;
 
 /// Two, three or four Monday-first weeks. Each page reads only its visible range.
 class AgendaWeeksView extends StatefulWidget {

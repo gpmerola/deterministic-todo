@@ -8,6 +8,7 @@ import 'package:deterministic_todo/features/semble/domain/semble_availability.da
 import 'package:deterministic_todo/features/semble/domain/semble_bookings.dart';
 import 'package:deterministic_todo/features/semble/services/semble_service.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/services/private_earnings_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -373,6 +374,8 @@ void main() {
       ];
       final before = adjust(bookings, const [], now: at10);
       final ghost = before.singleWhere((e) => e.isSembleCancelled);
+      expect(ghost.cancelled, isTrue);
+      expect(ghost.copyWith(end: ghost.end).cancelled, isTrue);
       expect(ghost.isSembleBooking, isTrue);
       expect(ghost.title, 'Annullata · Follow-up 30');
       expect(ghost.start, noon);
@@ -552,7 +555,7 @@ class SocketExceptionLike implements Exception {
   const SocketExceptionLike();
 }
 
-class _Agenda extends AgendaService {
+class _Agenda extends AndroidAgendaService {
   _Agenda(super.database);
 
   @override

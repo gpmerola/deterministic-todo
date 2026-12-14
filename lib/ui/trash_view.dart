@@ -1,4 +1,13 @@
-part of '../main.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../data/local/database.dart';
+import '../data/sync/sync_service.dart';
+import '../data/task_repository.dart';
+import 'confirm_dialog.dart';
+import 'linked_text.dart';
+import 'stable_stream.dart';
 
 class TrashView extends StatelessWidget {
   const TrashView({required this.repository, this.syncService, super.key});
@@ -46,14 +55,14 @@ class TrashView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * 0.82,
-    child: _StableStream<List<Task>>(
+    child: StableStream<List<Task>>(
       create: () => repository.watchTrash(),
-      builder: (context, taskSnapshot) => _StableStream<List<Project>>(
+      builder: (context, taskSnapshot) => StableStream<List<Project>>(
         create: () => (repository.db.select(
           repository.db.projects,
         )..where((row) => row.isArchived.equals(true))).watch(),
         builder: (context, projectSnapshot) =>
-            _StableStream<List<ProjectSection>>(
+            StableStream<List<ProjectSection>>(
               create: () => (repository.db.select(
                 repository.db.projectSections,
               )..where((row) => row.isArchived.equals(true))).watch(),

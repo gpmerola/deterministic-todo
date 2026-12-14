@@ -3,11 +3,12 @@ import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/services/agenda_reminders.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/services/agenda_urgent_visits.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Calendar extends AgendaService {
+class _Calendar extends AndroidAgendaService {
   _Calendar(super.database);
   AgendaAccess permission = AgendaAccess.granted;
   int reads = 0;
