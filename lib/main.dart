@@ -38,6 +38,7 @@ import 'ui/app_style.dart';
 import 'ui/completion_hold.dart';
 import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';
+import 'ui/notice.dart';
 import 'ui/quick_add_sheet.dart';
 import 'ui/search.dart';
 import 'ui/settings_view.dart';

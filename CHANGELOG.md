@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.173.0 (build 391) · Impostazioni e messaggi
+
+Cestino e Senza data condividono intestazione e stato vuoto. Nel Cestino
+un solo componente mostra le tre categorie, con ripristino distinto per
+attività, progetti e sezioni. Impostazioni e Avanzate usano la stessa
+impaginazione. I messaggi semplici con pulsante di chiusura sono definiti
+in un solo punto. Nessun cambio di schema o di azioni disponibili.
+
 ## 2.172.0 (build 390) · Calendario sempre aggiornato, navigazione sul Web
 
 Col Calendario aperto l'app chiede a Google di sincronizzare ogni 3 minuti e

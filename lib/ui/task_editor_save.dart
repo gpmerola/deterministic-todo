@@ -67,9 +67,7 @@ extension _TaskEditorSave on _TaskEditorState {
       await _closeSaved(saved);
     } on FormatException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString()), showCloseIcon: true),
-      );
+      ScaffoldMessenger.of(context).notice(error.message.toString());
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -106,20 +104,13 @@ extension _TaskEditorSave on _TaskEditorState {
       final messenger = ScaffoldMessenger.of(context);
       await _closeSaved(saved);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Aggiunta a ${result.calendarName}'),
-          showCloseIcon: true,
-        ),
-      );
+      messenger.notice('Aggiunta a ${result.calendarName}');
     } on Object catch (error) {
       if (!mounted) return;
       final message = error is FormatException
           ? error.message.toString()
           : 'Impossibile aggiungere al calendario.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message), showCloseIcon: true));
+      ScaffoldMessenger.of(context).notice(message);
     } finally {
       if (mounted) _set(() => saving = false);
     }

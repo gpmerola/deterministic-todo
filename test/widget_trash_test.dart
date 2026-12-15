@@ -7,24 +7,77 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('il Cestino nelle Impostazioni ripristina le attività', (
-    tester,
-  ) async {
+  TaskRepository setup(WidgetTester tester) {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
+    return repository;
+  }
+
+  Future<void> settings(WidgetTester tester, TaskRepository repository) async {
+    await tester.pumpWidget(TodoApp(repository: repository));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Impostazioni'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Ripristina la sezione senza toccare il progetto archiviato', (
+    tester,
+  ) async {
+    final repository = setup(tester);
+    final db = repository.db;
+    final id = await repository.createProject('Attivo');
+    await repository.createProjectSection(id, 'Sezione sintetica');
+    await repository.createProject('Archiviato');
+    final archived = await (db.select(
+      db.projects,
+    )..where((p) => p.name.equals('Archiviato'))).getSingle();
+    await repository.updateProject(archived, isArchived: true);
+    await repository.updateProjectSection(
+      await db.select(db.projectSections).getSingle(),
+      isArchived: true,
+    );
+    await settings(tester, repository);
+    await tester.tap(find.text('Cestino'));
+    await tester.pumpAndSettle();
+    expect(find.text('Progetti (1)'), findsOneWidget);
+    expect(find.text('Sezioni (1)'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const PageStorageKey('trash-sections')),
+        matching: find.byTooltip('Ripristina'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sezioni (1)'), findsNothing);
+    expect(find.text('Progetti (1)'), findsOneWidget);
+    expect(
+      (await db.select(db.projectSections).getSingle()).isArchived,
+      isFalse,
+    );
+    await tester.tap(find.byTooltip('Ripristina'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cestino vuoto'), findsOneWidget);
+    expect(find.text('Svuota'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await db.close();
+  });
+
+  testWidgets('il Cestino nelle Impostazioni ripristina le attività', (
+    tester,
+  ) async {
+    final repository = setup(tester);
+    final db = repository.db;
     final id = await repository.create('Da recuperare');
     final task = await (db.select(
       db.tasks,
     )..where((row) => row.id.equals(id))).getSingle();
     await repository.softDelete(task);
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pumpAndSettle();
+    await settings(tester, repository);
     await tester.tap(find.text('Cestino'));
     await tester.pumpAndSettle();
 
@@ -45,21 +98,14 @@ void main() {
   });
 
   testWidgets('il Cestino può essere svuotato definitivamente', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    final repository = TaskRepository(db, deviceId: 'test-device');
+    final repository = setup(tester);
+    final db = repository.db;
     final id = await repository.create('Da svuotare');
     final task = await (db.select(
       db.tasks,
     )..where((row) => row.id.equals(id))).getSingle();
     await repository.softDelete(task);
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pumpAndSettle();
+    await settings(tester, repository);
     await tester.tap(find.text('Cestino'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Svuota'));
@@ -78,22 +124,15 @@ void main() {
   testWidgets('Impostazioni permette di ripulire le attività senza data', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    final repository = TaskRepository(db, deviceId: 'test-device');
+    final repository = setup(tester);
+    final db = repository.db;
     final undatedId = await repository.create('Inbox da ripulire');
     await repository.create(
       'Attività pianificata',
       status: TaskStatus.available,
       showDate: CivilDate.fromDateTime(DateTime.now()).toString(),
     );
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pumpAndSettle();
+    await settings(tester, repository);
     await tester.tap(find.text('Senza data'));
     await tester.pumpAndSettle();
 

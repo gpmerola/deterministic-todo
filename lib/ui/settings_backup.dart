@@ -36,13 +36,8 @@ extension _SettingsBackup on SettingsView {
       await _importBackup(context);
     } on Object {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Importazione non riuscita. Verifica il file di backup; nessuna modifica parziale è stata salvata.',
-            ),
-            showCloseIcon: true,
-          ),
+        ScaffoldMessenger.of(context).notice(
+          'Importazione non riuscita. Verifica il file di backup; nessuna modifica parziale è stata salvata.',
         );
       }
     }
@@ -85,12 +80,7 @@ extension _SettingsBackup on SettingsView {
     if (confirmed == true) {
       await service.importValidated(source);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Importazione completata'),
-            showCloseIcon: true,
-          ),
-        );
+        ScaffoldMessenger.of(context).notice('Importazione completata');
       }
     }
   }
@@ -145,17 +135,12 @@ extension _SettingsBackup on SettingsView {
         final wrongCode =
             error is PlatformException &&
             const {'key_mismatch', 'invalid_code'}.contains(error.code);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              wrongCode
-                  ? 'Codice di ripristino non valido per questo backup. '
-                        'Nessuna modifica è stata salvata.'
-                  : 'Ripristino non riuscito: il file non è un backup '
-                        'leggibile. Nessuna modifica è stata salvata.',
-            ),
-            showCloseIcon: true,
-          ),
+        ScaffoldMessenger.of(context).notice(
+          wrongCode
+              ? 'Codice di ripristino non valido per questo backup. '
+                    'Nessuna modifica è stata salvata.'
+              : 'Ripristino non riuscito: il file non è un backup '
+                    'leggibile. Nessuna modifica è stata salvata.',
         );
       }
     }
@@ -173,14 +158,9 @@ extension _SettingsBackup on SettingsView {
       }
     } on Object {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Ripristino dal cloud non riuscito. Nessuna modifica è stata '
-              'salvata.',
-            ),
-            showCloseIcon: true,
-          ),
+        ScaffoldMessenger.of(context).notice(
+          'Ripristino dal cloud non riuscito. Nessuna modifica è stata '
+          'salvata.',
         );
       }
     }

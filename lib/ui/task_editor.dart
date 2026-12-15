@@ -22,6 +22,7 @@ import 'app_undo.dart';
 import 'evening_routine_toggle.dart';
 import 'link_text_editing_controller.dart';
 import 'linked_text.dart';
+import 'notice.dart';
 import 'task_controls.dart';
 import 'task_link_dialog.dart';
 

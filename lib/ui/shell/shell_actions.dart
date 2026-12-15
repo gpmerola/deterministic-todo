@@ -38,9 +38,7 @@ extension _ShellActions on _TaskShellState {
         ),
       );
       if (!mounted) return false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString()), showCloseIcon: true),
-      );
+      ScaffoldMessenger.of(context).notice(error.message.toString());
       return false;
     }
   }
