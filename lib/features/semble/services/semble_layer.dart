@@ -75,9 +75,7 @@ class SembleLayer extends ChangeNotifier {
 
   /// Free slots from Semble (build 318) and the days they cover; null when
   /// not read, and the green then comes from the rules.
-  List<SembleSlot>? _slots;
-  CivilDate? _slotsFirst;
-  CivilDate? _slotsLast;
+  SembleSlotWindow? _slots;
 
   /// Whether the green of the days read shows Semble's free slots.
   bool get slotsActive => _slots != null;
@@ -197,18 +195,7 @@ class SembleLayer extends ChangeNotifier {
     final last = _last;
     if (!active || first == null || last == null) return const [];
     if (day.compareTo(first) < 0 || day.compareTo(last) > 0) return const [];
-    final bands = sembleShiftBands(sembleBandsFor(_rules, day), zoneShift(day));
-    final slots = _slots;
-    final slotsFirst = _slotsFirst;
-    final slotsLast = _slotsLast;
-    if (slots == null ||
-        slotsFirst == null ||
-        slotsLast == null ||
-        day.compareTo(slotsFirst) < 0 ||
-        day.compareTo(slotsLast) > 0) {
-      return bands;
-    }
-    return sembleSlotBands(bands, slots, day);
+    return sembleDayBands(_rules, day, zoneShift, _slots);
   }
 
   /// Ids of [entries] on [day] that are not Semble visits but fall in
@@ -394,25 +381,25 @@ class SembleLayer extends ChangeNotifier {
     }
     if (rulesRead) {
       try {
-        _slots = await _client.slots(
+        final last = today.addDays(bookingDaysAhead);
+        final slots = await _client.slots(
           key: key!,
           userId: config.userId!,
           first: today,
-          last: today.addDays(bookingDaysAhead),
+          last: last,
         );
-        _slotsFirst = today;
-        _slotsLast = today.addDays(bookingDaysAhead);
+        _slots = (slots: slots, first: today, last: last);
         try {
-          await _settings.saveSlots(_slots!, today, _slotsLast!);
+          await _settings.saveSlots(slots, today, last);
         } on Object {
           // The background check then uses the rules.
         }
       } on SembleException {
         // The rules stay the green: wider, never missing.
-        _slots = _slotsFirst = _slotsLast = null;
+        _slots = null;
       }
     } else {
-      _slots = _slotsFirst = _slotsLast = null;
+      _slots = null;
     }
     // Writes need a working key: no «Blocca» offer with a refused one.
     _canBlock =
@@ -491,7 +478,7 @@ class SembleLayer extends ChangeNotifier {
     _setBookings(const []);
     _first = _last = _fetchedAt = _readFor = _attemptedAt = null;
     _rulesSavedAt = _bookingsSavedAt = null;
-    _slots = _slotsFirst = _slotsLast = null;
+    _slots = null;
     rulesFromCache = false;
     bookingsSource = SembleBookingsSource.none;
     failure = icalFailure = null;

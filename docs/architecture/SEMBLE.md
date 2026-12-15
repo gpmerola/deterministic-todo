@@ -199,3 +199,11 @@ feed non invia CORS).
 `test/semble_*_test.dart`: regole e sottrazioni, slot, orari di Londra, iCal,
 prenotazioni ed esiti, blocchi e sostituzione, conflitti, impostazioni. Client
 finti, nessuna scrittura sul Semble reale.
+
+## Implementazione della build 393
+
+Calendario e controllo in background usano `sembleDayBands` per applicare
+lo spostamento di fuso e limitare la disponibilità ai giorni coperti da
+`SembleSlotWindow`. Una finestra vuota è diversa da una lettura assente.
+Gli inviti senza risposta contano nel bordo ambra anche quando sono esclusi
+dal calcolo dei minuti occupati.

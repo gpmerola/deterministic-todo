@@ -325,6 +325,27 @@ List<SembleBand> sembleShiftBands(List<SembleBand> bands, int minutes) {
   ];
 }
 
+typedef SembleSlotWindow = ({
+  List<SembleSlot> slots,
+  CivilDate first,
+  CivilDate last,
+});
+
+List<SembleBand> sembleDayBands(
+  List<SembleRule> rules,
+  CivilDate day,
+  int Function(CivilDate) zoneShift,
+  SembleSlotWindow? slots,
+) {
+  final bands = sembleShiftBands(sembleBandsFor(rules, day), zoneShift(day));
+  if (slots == null ||
+      day.compareTo(slots.first) < 0 ||
+      day.compareTo(slots.last) > 0) {
+    return bands;
+  }
+  return sembleSlotBands(bands, slots.slots, day);
+}
+
 /// Minutes of [day] taken by events (build 287): timed, not tasks, not
 /// invitations still unanswered unless [unanswered]. Clipped to the day,
 /// end exclusive.
@@ -333,6 +354,14 @@ List<(int, int)> agendaBusyMinutes(
   CivilDate day, {
   bool unanswered = false,
 }) {
+  final clip = _busyClipper(day);
+  return [
+    for (final entry in entries)
+      if (unanswered || !entry.unanswered) ?clip(entry),
+  ];
+}
+
+(int, int)? Function(AgendaEntry) _busyClipper(CivilDate day) {
   final dayStart = day.asLocalDate;
   final dayEnd = day.addDays(1).asLocalDate;
   int minuteOf(DateTime value) {
@@ -341,16 +370,17 @@ List<(int, int)> agendaBusyMinutes(
     return value.hour * 60 + value.minute;
   }
 
-  return [
-    for (final entry in entries)
-      if (!entry.allDay &&
-          !entry.isTask &&
-          (unanswered || !entry.unanswered) &&
-          !entry.isSembleCancelled &&
-          entry.end.isAfter(dayStart) &&
-          entry.start.isBefore(dayEnd))
-        (minuteOf(entry.start), minuteOf(entry.end)),
-  ].where((span) => span.$2 > span.$1).toList();
+  return (entry) {
+    if (entry.allDay ||
+        entry.isTask ||
+        entry.isSembleCancelled ||
+        !entry.end.isAfter(dayStart) ||
+        !entry.start.isBefore(dayEnd)) {
+      return null;
+    }
+    final start = minuteOf(entry.start), end = minuteOf(entry.end);
+    return end > start ? (start, end) : null;
+  };
 }
 
 /// Instance ids of [entries] that are not visits ([isVisit]) and overlap
@@ -370,16 +400,13 @@ Set<String> sembleOverlaps(
         (band.startMinute, band.endMinute),
   ];
   if (open.isEmpty) return const {};
+  final clip = _busyClipper(day);
   return {
     for (final entry in entries)
       if (!isVisit(entry) && (now == null || entry.end.isAfter(now)))
         // An invitation not answered yet (Teams) still takes the time
         // (build 307).
-        for (final (start, end) in agendaBusyMinutes(
-          [entry],
-          day,
-          unanswered: true,
-        ))
+        if (clip(entry) case (final start, final end))
           if (open.any((band) => start < band.$2 && end > band.$1))
             entry.instanceId,
   };
@@ -412,7 +439,7 @@ List<AgendaEntry> sembleConflicts({
   required DateTime until,
   required bool Function(AgendaEntry entry) isVisit,
   int Function(CivilDate day) zoneShift = sembleZoneShift,
-  ({List<SembleSlot> slots, CivilDate first, CivilDate last})? slots,
+  SembleSlotWindow? slots,
 }) {
   final timed = [
     for (final entry in entries)
@@ -428,13 +455,7 @@ List<AgendaEntry> sembleConflicts({
   if (day.compareTo(first) < 0) day = first;
   final end = CivilDate.fromDateTime(until);
   while (day.compareTo(end) <= 0 && day.compareTo(last) <= 0) {
-    var bands = sembleShiftBands(sembleBandsFor(rules, day), zoneShift(day));
-    // Build 321: where free slots were read, only they are bookable.
-    if (slots != null &&
-        day.compareTo(slots.first) >= 0 &&
-        day.compareTo(slots.last) <= 0) {
-      bands = sembleSlotBands(bands, slots.slots, day);
-    }
+    final bands = sembleDayBands(rules, day, zoneShift, slots);
     final ids = sembleOverlaps(timed, day, bands, isVisit, now: now);
     for (final entry in timed) {
       if (ids.contains(entry.instanceId)) found[entry.instanceId] = entry;
