@@ -30,8 +30,13 @@ class _Phone extends AndroidAgendaService {
   @override
   Future<AgendaAccess> access() async => AgendaAccess.granted;
 
+  final forced = <bool>[];
+
   @override
-  Future<void> requestCloudSync() async => cloudSyncs++;
+  Future<void> requestCloudSync({bool force = false}) async {
+    cloudSyncs++;
+    forced.add(force);
+  }
 }
 
 /// Granted phone with a fixed, synthetic calendar content.
@@ -163,6 +168,8 @@ void main() {
     await service.requestCloudSync();
     expect(calls.map((c) => c.method), ['requestCloudSync']);
     expect(calls.single.arguments, isNull);
+    await service.requestCloudSync(force: true);
+    expect(calls.last.arguments, {'force': true});
   });
 
   test('un rifiuto o un lato nativo assente non diventano errori', () async {
@@ -223,6 +230,127 @@ void main() {
     now = now.add(AgendaMirror.maxUnchangedAge);
     expect(await mirror().upload(), isTrue);
     expect(server.agendaSnapshots, 4);
+  });
+
+  testWidgets('il Calendario aperto chiede a Google di sincronizzare ogni '
+      'pochi minuti, solo in primo piano; il trascinamento forza', (
+    tester,
+  ) async {
+    await initializeDateFormatting('it');
+    final phone = _MirrorPhone(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(
+            service: phone,
+            today: const CivilDate(2026, 12, 9),
+            autoSyncEvery: const Duration(minutes: 3),
+            syncSettle: const Duration(seconds: 30),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final start = phone.cloudSyncs;
+    await tester.pump(const Duration(minutes: 3));
+    await tester.pump(const Duration(seconds: 30));
+    expect(phone.cloudSyncs, start + 1);
+    expect(phone.forced.last, isFalse);
+    await tester.pump(const Duration(minutes: 3));
+    expect(phone.cloudSyncs, start + 2);
+
+    // In the background nothing runs.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 10));
+    expect(phone.cloudSyncs, start + 2);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(minutes: 3));
+    expect(phone.cloudSyncs, start + 3);
+
+    // The pull is forced past the native throttle.
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 600),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(phone.forced.last, isTrue);
+
+    // Leaving the Calendar stops the timer.
+    final left = phone.cloudSyncs;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 10));
+    expect(phone.cloudSyncs, left);
+  });
+
+  testWidgets('su schermo largo frecce, Oggi e tastiera cambiano periodo', (
+    tester,
+  ) async {
+    await initializeDateFormatting('it');
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final phone = _MirrorPhone(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(
+            service: phone,
+            today: const CivilDate(2026, 12, 9),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String period() =>
+        tester.widget<Text>(find.byKey(const ValueKey('agenda-period'))).data!;
+    final start = period();
+    await tester.tap(find.byKey(const ValueKey('agenda-next')));
+    await tester.pumpAndSettle();
+    final next = period();
+    expect(next, isNot(start));
+    await tester.tap(find.byKey(const ValueKey('agenda-previous')));
+    await tester.pumpAndSettle();
+    expect(period(), start);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(period(), next);
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(period(), isNot(start));
+    await tester.tap(find.byKey(const ValueKey('agenda-today')));
+    await tester.pumpAndSettle();
+    expect(period(), start);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sul telefono niente frecce: si scorre come prima', (
+    tester,
+  ) async {
+    await initializeDateFormatting('it');
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaView(
+            service: _MirrorPhone(db),
+            today: const CivilDate(2026, 12, 9),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('agenda-next')), findsNothing);
+    expect(find.byKey(const ValueKey('agenda-today')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the Calendar listens only while shown and reloads on news', (

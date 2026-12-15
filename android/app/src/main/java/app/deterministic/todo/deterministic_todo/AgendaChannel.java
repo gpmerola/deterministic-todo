@@ -136,10 +136,11 @@ public final class AgendaChannel {
                     return;
                 }
                 if (call.method.equals("requestCloudSync")) {
+                    // Arguments are null for ordinary requests, {force: true} for a pull.
                     Handler main = new Handler(Looper.getMainLooper());
                     IO.execute(() -> {
                         try {
-                            boolean asked = AgendaCloudSync.request(app);
+                            boolean asked = AgendaCloudSync.request(app, Boolean.TRUE.equals(call.argument("force")));
                             main.post(() -> result.success(asked));
                         } catch (RuntimeException error) {
                             main.post(() -> result.error("cloud_sync_failed", "Sincronizzazione non richiesta.", null));

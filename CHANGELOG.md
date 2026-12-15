@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.172.0 (build 390) · Calendario sempre aggiornato, navigazione sul Web
+
+Col Calendario aperto l'app chiede a Google di sincronizzare ogni 3 minuti e
+rilegge gli eventi, poi ancora 30 secondi dopo; si ferma uscendo dal
+Calendario o dall'app, quindi nessun consumo in background. Il trascinamento
+in basso forza subito la sync con Google anche se ne è appena partita una.
+Sul Web e sugli schermi larghi compaiono le frecce ‹ › accanto al mese e il
+pulsante «Oggi»; ← → e PagSu PagGiù cambiano periodo, T torna a oggi.
+Nessun cambio di schema.
+
 ## 2.171.0 (build 389) · Ore Semble aperte sempre visibili
 
 Nel Calendario le ore aperte in Semble ma non offerte come slot

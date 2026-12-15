@@ -38,7 +38,7 @@ class WebAgendaService extends AgendaService {
 
   /// The web cannot reach the phone's accounts; the phone syncs them.
   @override
-  Future<void> requestCloudSync() async {}
+  Future<void> requestCloudSync({bool force = false}) async {}
 
   final _remoteChanges = ValueNotifier<int>(0);
   RealtimeChannel? _remoteChannel;
