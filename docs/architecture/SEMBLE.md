@@ -139,7 +139,12 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
 - **Fasce** (Giorno, 3 giorni, Settimana; `AgendaSembleBands`): verde dove si
   è prenotabili e liberi (`sembleFreeBands`: disponibilità meno eventi a
   orario, scartati i pezzi sotto 30 minuti; nei giorni coperti dagli slot
-  vale `sembleSlotBands`), righe grigie dove un'indisponibilità blocca. Le
+  vale `sembleSlotBands`), righe grigie dove un'indisponibilità blocca.
+  Dalla build 389, nei giorni degli slot, le ore aperte dalle regole ma non
+  offerte da Semble come slot (già prenotate, tempo amministrativo,
+  impostazioni di prenotazione) restano visibili in verde più tenue
+  (`SembleBandKind.open`, legenda «Aperto, non prenotabile»): non contano
+  come tempo prenotabile e non accendono il bordo ambra. Le
   fasce ignorano i tocchi. Le griglie a settimane non le mostrano.
 - **Visite**: il calendario Semble ha il colore `SemblePalette.visit`; ogni
   visita finisce con i minuti clinici del titolo (`sembleClinicalEntry`,

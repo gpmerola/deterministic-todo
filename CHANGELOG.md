@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.171.0 (build 389) · Ore Semble aperte sempre visibili
+
+Nel Calendario le ore aperte in Semble ma non offerte come slot
+prenotabili (già prenotate, tempo amministrativo, impostazioni di
+prenotazione) compaiono in verde più tenue invece di restare vuote; il verde
+pieno resta per gli slot prenotabili e le righe grigie per i blocchi. La
+legenda in Impostazioni → Semble distingue «Prenotabile» e «Aperto, non
+prenotabile». Nessun cambio di schema e nessuna scrittura su Semble.
+
 ## 2.170.0 (build 388) · Moduli indipendenti
 
 Schermate separate dalla shell, letture Todo locali, invio e ricezione

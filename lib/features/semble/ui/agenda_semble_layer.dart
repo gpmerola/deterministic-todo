@@ -6,8 +6,9 @@ import '../domain/semble_availability.dart';
 import '../services/semble_service.dart';
 
 /// Semble colours, one green family (build 300, user request): visits
-/// solid green, bookable time a light green tint, blocked time grey-green
-/// stripes. Events of other calendars inside bookable time get an amber
+/// solid green, bookable time a light green tint, time open in Semble but
+/// not offered as a slot a fainter tint (build 389), blocked time
+/// grey-green stripes. Events of other calendars inside bookable time get an amber
 /// edge.
 abstract final class SemblePalette {
   static bool _dark(ColorScheme scheme) => scheme.brightness == Brightness.dark;
@@ -21,6 +22,12 @@ abstract final class SemblePalette {
   static Color available(ColorScheme scheme) =>
       availableEdge(scheme).withValues(alpha: _dark(scheme) ? 0.16 : 0.12);
 
+  static Color open(ColorScheme scheme) =>
+      availableEdge(scheme).withValues(alpha: _dark(scheme) ? 0.07 : 0.05);
+
+  static Color openEdge(ColorScheme scheme) =>
+      availableEdge(scheme).withValues(alpha: 0.3);
+
   static Color _blocked(ColorScheme scheme) =>
       _dark(scheme) ? const Color(0xFF9DB5A6) : const Color(0xFF52705E);
 
@@ -30,6 +37,9 @@ abstract final class SemblePalette {
   /// Solid swatches of the legend in Settings.
   static Color legendAvailable(ColorScheme scheme) =>
       availableEdge(scheme).withValues(alpha: 0.9);
+
+  static Color legendOpen(ColorScheme scheme) =>
+      availableEdge(scheme).withValues(alpha: 0.3);
 
   static Color legendUnavailable(ColorScheme scheme) =>
       _blocked(scheme).withValues(alpha: 0.6);
@@ -91,6 +101,8 @@ class AgendaSembleBands extends StatelessWidget {
                 accent: SemblePalette.availableEdge(
                   scheme,
                 ).withValues(alpha: 0.7),
+                open: SemblePalette.open(scheme),
+                openAccent: SemblePalette.openEdge(scheme),
                 unavailable: unavailableColor(scheme),
               ),
             );
@@ -107,6 +119,8 @@ class _BandsPainter extends CustomPainter {
     required this.scale,
     required this.available,
     required this.accent,
+    required this.open,
+    required this.openAccent,
     required this.unavailable,
   });
 
@@ -114,6 +128,8 @@ class _BandsPainter extends CustomPainter {
   final TimelineScale scale;
   final Color available;
   final Color accent;
+  final Color open;
+  final Color openAccent;
   final Color unavailable;
 
   @override
@@ -132,6 +148,12 @@ class _BandsPainter extends CustomPainter {
           canvas.drawRect(
             Rect.fromLTWH(rect.left, rect.top, 3, rect.height),
             Paint()..color = accent,
+          );
+        case SembleBandKind.open:
+          canvas.drawRect(rect, Paint()..color = open);
+          canvas.drawRect(
+            Rect.fromLTWH(rect.left, rect.top, 2, rect.height),
+            Paint()..color = openAccent,
           );
         case SembleBandKind.unavailable:
           canvas.save();
@@ -155,6 +177,7 @@ class _BandsPainter extends CustomPainter {
   bool shouldRepaint(covariant _BandsPainter old) =>
       old.scale != scale ||
       old.available != available ||
+      old.open != open ||
       old.unavailable != unavailable ||
       !_same(old.bands, bands);
 

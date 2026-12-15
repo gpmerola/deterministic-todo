@@ -495,6 +495,34 @@ void main() {
       }
     });
 
+    test('le ore aperte ma non offerte come slot restano visibili', () {
+      // 15 December 2026: Semble opens 12:00-15:00 but offers only
+      // 13:45-14:00; the rest is open, not bookable (build 389).
+      const day = CivilDate(2026, 12, 15);
+      final noon = day.asLocalDate.add(const Duration(hours: 13, minutes: 45));
+      final bands = sembleSlotBands(
+        const [
+          SembleBand(SembleBandKind.available, 720, 900),
+          SembleBand(SembleBandKind.unavailable, 1110, 1410),
+        ],
+        [(start: noon, end: noon.add(const Duration(minutes: 15)))],
+        day,
+      );
+      expect(bands, const [
+        SembleBand(SembleBandKind.open, 720, 825),
+        SembleBand(SembleBandKind.available, 825, 840),
+        SembleBand(SembleBandKind.open, 840, 900),
+        SembleBand(SembleBandKind.unavailable, 1110, 1410),
+      ]);
+      // Visits cut the open time too; it never counts as bookable.
+      expect(sembleFreeBands(bands, const [(720, 780)]), const [
+        SembleBand(SembleBandKind.open, 780, 825),
+        SembleBand(SembleBandKind.available, 825, 840),
+        SembleBand(SembleBandKind.open, 840, 900),
+        SembleBand(SembleBandKind.unavailable, 1110, 1410),
+      ]);
+    });
+
     test('la pausa di 15 minuti non diventa spazio libero', () {
       const open = SembleBand(SembleBandKind.available, 600, 720);
       expect(sembleFreeBands([open], [(600, 615), (630, 645)]), const [

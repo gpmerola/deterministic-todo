@@ -684,7 +684,15 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
           children: [
             swatch(SemblePalette.legendAvailable(theme.colorScheme)),
             const SizedBox(width: 6),
-            const Text('Disponibile'),
+            const Text('Prenotabile'),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            swatch(SemblePalette.legendOpen(theme.colorScheme)),
+            const SizedBox(width: 6),
+            const Text('Aperto, non prenotabile'),
           ],
         ),
         Row(
