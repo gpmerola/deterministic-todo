@@ -236,14 +236,10 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       return;
     }
     final value = _state();
-    final dirty = _dirty;
+    final changes = jsonEncode(value) == _baseline ? null : value;
     await _draftQueue
         .enqueue(() async {
-          if (dirty) {
-            await widget.drafts!.write(widget.draftId!, value);
-          } else {
-            await widget.drafts!.remove(widget.draftId!);
-          }
+          await widget.drafts!.persist(widget.draftId!, changes);
           _draftWriteFailed = false;
         })
         .catchError((Object _) {

@@ -219,23 +219,21 @@ class _TaskEditorState extends TaskEditorHandle {
     draftQueue.cancel();
     if (saving) return false;
     try {
-      if (_matchesTask(baseline)) {
-        await draftQueue.enqueue(() => drafts.remove(widget.task.id));
-      } else {
-        final value = <String, dynamic>{
-          'schema': 1,
-          'baseline': baseline.toJson(),
-          'title': title.toMarkdown(),
-          'notes': notes.toMarkdown(),
-          'date': showDate.text,
-          'recurrence': recurrence,
-          'priority': priority,
-          'projectId': projectId,
-          'sectionId': projectSectionId,
-          'dateCleared': dateExplicitlyCleared,
-        };
-        await draftQueue.enqueue(() => drafts.write(widget.task.id, value));
-      }
+      final value = _matchesTask(baseline)
+          ? null
+          : <String, dynamic>{
+              'schema': 1,
+              'baseline': baseline.toJson(),
+              'title': title.toMarkdown(),
+              'notes': notes.toMarkdown(),
+              'date': showDate.text,
+              'recurrence': recurrence,
+              'priority': priority,
+              'projectId': projectId,
+              'sectionId': projectSectionId,
+              'dateCleared': dateExplicitlyCleared,
+            };
+      await draftQueue.enqueue(() => drafts.persist(widget.task.id, value));
       return true;
     } on Object {
       if (mounted) {
