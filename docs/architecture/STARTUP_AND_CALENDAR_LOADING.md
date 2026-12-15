@@ -144,3 +144,9 @@ validazione separato, nessun accesso al database operativo); con
 pagine e, dalla build 365, su settimane nuove con pause
 ([esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-calendar-week-build.md),
 [build 365](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-12-10-week-page-365.md)).
+
+## Implementazione della build 393
+
+La scheda di dettaglio si apre con `AgendaEventSheet.show`. Il menu
+rapido usa gli stessi nomi di `AgendaEventAction` per le azioni comuni.
+Le azioni esterne di partecipazione e mappe restano separate.
