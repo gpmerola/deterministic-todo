@@ -9,6 +9,7 @@ import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
+import '../local_settings.dart';
 import 'preference_sync.dart';
 import 'realtime_versions.dart';
 import 'remote_batch_merge.dart';
@@ -121,9 +122,8 @@ class SyncService {
 
   String? _localDeviceId;
 
-  Future<String?> _deviceId() async => _localDeviceId ??= (await (db.select(
-    db.appSettings,
-  )..where((row) => row.key.equals('device_id'))).getSingleOrNull())?.value;
+  Future<String?> _deviceId() async =>
+      _localDeviceId ??= await LocalSettings(db).read('device_id');
 
   void _reportLatency(RemoteLatencySamples samples, RemoteChangePath path) {
     final latency = samples.summary(path, clock());
@@ -227,24 +227,6 @@ class SyncService {
 
   void _emit(SyncSnapshot snapshot) {
     if (_disposed) return;
-    // Every phase carries the last measured alignment; only a sync updates it.
-    if (snapshot.alignment == null && _alignment != null) {
-      snapshot = SyncSnapshot(
-        snapshot.phase,
-        pending: snapshot.pending,
-        lastSuccess: snapshot.lastSuccess,
-        error: snapshot.error,
-        stage: snapshot.stage,
-        lastFailure: snapshot.lastFailure,
-        lastError: snapshot.lastError,
-        lastFailureStage: snapshot.lastFailureStage,
-        lastRecovery: snapshot.lastRecovery,
-        retryAt: snapshot.retryAt,
-        consecutiveFailures: snapshot.consecutiveFailures,
-        alignment: _alignment,
-        errorClass: snapshot.errorClass,
-      );
-    }
     _latest = snapshot;
     _state.add(snapshot);
   }
@@ -260,6 +242,7 @@ class SyncService {
       _emit(
         SyncSnapshot(
           SyncPhase.offline,
+          alignment: _alignment,
           pending: _latest.pending,
           lastSuccess: _latest.lastSuccess,
         ),
@@ -267,7 +250,8 @@ class SyncService {
     },
     onOnline: _onNetworkChanged,
     onSubscribed: () => unawaited(sync(freshSnapshot: true)),
-    onRecord: _queueRealtimeChange,
+    onRecord: (table, payload) =>
+        _queueRealtimeRecord(table, payload.newRecord, payload.oldRecord),
     retryDelay: () =>
         inFastRecovery ? fastRetryDelay : const Duration(seconds: 2),
   );
@@ -281,7 +265,7 @@ class SyncService {
     }
     _retryTimer?.cancel();
     _retryTimer = null;
-    unawaited(_subscribeRealtime());
+    unawaited(_connection.subscribe());
     unawaited(sync());
   }
 
@@ -294,7 +278,7 @@ class SyncService {
     if (nextUserId != _authenticatedUserId) {
       _cancelRequests();
       _announcedVersions = _emptyAnnouncements();
-      unawaited(_removeRealtime());
+      unawaited(_connection.disconnect());
     }
     final shouldSync = shouldSyncForAuthChange(
       _authenticatedUserId,
@@ -302,11 +286,11 @@ class SyncService {
     );
     _authenticatedUserId = nextUserId;
     if (nextUserId != null) {
-      unawaited(_subscribeRealtime());
+      unawaited(_connection.subscribe());
       if (shouldSync) unawaited(sync());
     } else {
-      unawaited(_removeRealtime());
-      _emit(const SyncSnapshot(SyncPhase.disabled));
+      unawaited(_connection.disconnect());
+      _emit(SyncSnapshot(SyncPhase.disabled, alignment: _alignment));
     }
   }
 
@@ -327,7 +311,7 @@ class SyncService {
     if (outcome == SyncStartOutcome.background) return;
     _openedAt = clock();
     if (client.auth.currentUser != null) {
-      unawaited(_subscribeRealtime());
+      unawaited(_connection.subscribe());
       unawaited(sync());
     }
     _startTimer();
@@ -408,9 +392,11 @@ class SyncService {
     final active = _realtimeRemoval;
     if (active != null) return active;
     late final Future<void> operation;
-    operation = _removeRealtime().catchError((Object _) {}).whenComplete(() {
-      if (identical(_realtimeRemoval, operation)) _realtimeRemoval = null;
-    });
+    operation = _connection.disconnect().catchError((Object _) {}).whenComplete(
+      () {
+        if (identical(_realtimeRemoval, operation)) _realtimeRemoval = null;
+      },
+    );
     _realtimeRemoval = operation;
     return operation;
   }
@@ -434,7 +420,7 @@ class SyncService {
     });
     await _realtimeRemoval;
     if (_disposed || _paused || client.auth.currentUser == null) return;
-    await _subscribeRealtime();
+    await _connection.subscribe();
     await check;
   }
 
@@ -448,11 +434,6 @@ class SyncService {
     _outboxTimer?.cancel();
     _outboxTimer = Timer(eventDebounce, () => unawaited(sync(pullAll: false)));
   }
-
-  Future<void> _subscribeRealtime() => _connection.subscribe();
-
-  void _queueRealtimeChange(String table, PostgresChangePayload payload) =>
-      _queueRealtimeRecord(table, payload.newRecord, payload.oldRecord);
 
   void _queueRealtimeRecord(
     String table,
@@ -561,8 +542,6 @@ class SyncService {
     }
   }
 
-  Future<void> _removeRealtime() => _connection.disconnect();
-
   /// [freshSnapshot] requires a remote read that starts after this call. A
   /// full check whose remote snapshot is already under way cannot satisfy it.
   Future<void> sync({bool pullAll = true, bool freshSnapshot = false}) {
@@ -634,6 +613,7 @@ class SyncService {
     _emit(
       SyncSnapshot(
         SyncPhase.syncing,
+        alignment: _alignment,
         pending: pending,
         stage: stage,
         lastSuccess: _latest.lastSuccess,
@@ -650,7 +630,7 @@ class SyncService {
 
   Future<void> _syncOnce({required bool pullAll}) async {
     if (client.auth.currentUser == null) {
-      _emit(const SyncSnapshot(SyncPhase.disabled));
+      _emit(SyncSnapshot(SyncPhase.disabled, alignment: _alignment));
       return;
     }
     _requests.check();
@@ -673,6 +653,7 @@ class SyncService {
     _emit(
       SyncSnapshot(
         SyncPhase.syncing,
+        alignment: _alignment,
         pending: entries.length,
         stage: stage,
         consecutiveFailures: _machine.consecutiveFailures,
@@ -842,6 +823,7 @@ class SyncService {
       _emit(
         SyncSnapshot(
           SyncPhase.error,
+          alignment: _alignment,
           pending: entries.length,
           error: errorCode,
           stage: stage,
@@ -922,7 +904,7 @@ class SyncService {
     await _connection.dispose();
     await preferences.dispose();
     await _outbox?.cancel();
-    await _removeRealtime();
+    await _connection.disconnect();
     await Future.wait(_operations.toList());
     await _state.close();
     await _remoteTaskChanges.close();

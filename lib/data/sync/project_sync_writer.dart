@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../local/database.dart';
 import 'sync_request_scope.dart';
 import 'task_sync_writer.dart';
+import 'versioned_sync_writer.dart';
 
 bool isProjectOperation(OutboxEntry entry) =>
     entry.operation == 'projects' || entry.operation == 'project_sections';
@@ -51,24 +52,26 @@ class ProjectSyncWriter {
     final payloads = entries
         .map((e) => jsonDecode(e.payload) as Map<String, dynamic>)
         .toList();
-    final ids = entries.map((e) => e.operationId).toList();
+    final writer = VersionedSyncWriter(
+      db,
+      scope,
+      client,
+      table,
+      first.entityId,
+      entries,
+    );
     Future<void> conflict(Map<String, dynamic>? remote) async {
       scope.check();
-      await db.recordSyncRevision(
-        entityId: first.entityId,
-        entityType: table,
-        source: 'sync_conflict',
-        before: remote,
-        after: Map<String, dynamic>.from(payloads.last['snapshot'] as Map),
-        operationIds: ids,
+      await writer.record(
+        'sync_conflict',
+        remote,
+        Map<String, dynamic>.from(payloads.last['snapshot'] as Map),
       );
       throw const SyncIntentConflictException();
     }
 
     for (var retry = 0; retry < 4; retry++) {
-      final rows = await scope.send(
-        client.from(table).select().eq('id', first.entityId).limit(1),
-      );
+      final rows = await writer.read();
       final remote = rows.firstOrNull;
       final active = <int>[];
       for (var i = 0; i < entries.length; i++) {
@@ -149,28 +152,10 @@ class ProjectSyncWriter {
         payloads[i]['attempt'] = {'before': remote, 'after': candidate};
         await _save(entries[i], payloads[i]);
       }
-      scope.check();
-      await db.recordSyncRevision(
-        entityId: first.entityId,
-        entityType: table,
-        source: 'sync_attempt',
-        before: remote,
-        after: candidate,
-        operationIds: ids,
-      );
+      await writer.record('sync_attempt', remote, candidate);
       List<Map<String, dynamic>> written;
       try {
-        written = remote == null
-            ? await scope.send(client.from(table).insert(candidate).select())
-            : await scope.send(
-                client
-                    .from(table)
-                    .update(candidate)
-                    .eq('id', first.entityId)
-                    .eq('logical_version', remote['logical_version'])
-                    .eq('device_id', remote['device_id'])
-                    .select(),
-              );
+        written = await writer.write(candidate, remote);
       } on PostgrestException catch (e) {
         if (e.code != '23505') rethrow;
         written = [];
@@ -190,15 +175,7 @@ class ProjectSyncWriter {
         payloads[i]['confirmed'] = true;
         await _save(entries[i], payloads[i]);
       }
-      scope.check();
-      await db.recordSyncRevision(
-        entityId: first.entityId,
-        entityType: table,
-        source: 'sync_accepted',
-        before: remote,
-        after: accepted,
-        operationIds: ids,
-      );
+      await writer.record('sync_accepted', remote, accepted);
       return accepted;
     }
     throw const SyncConcurrentWriteException();
