@@ -244,12 +244,12 @@ List<SembleBand> sembleSlotBands(
         ),
   ];
   final free = _union(spans);
-  final blocked = _union([
+  final notOffered = _union([
+    ...free,
     for (final band in ruleBands)
       if (band.kind == SembleBandKind.unavailable)
         (band.startMinute, band.endMinute),
   ]);
-  final notOffered = _union([...free, ...blocked]);
   return [
     for (final band in ruleBands)
       if (band.kind == SembleBandKind.unavailable) band,

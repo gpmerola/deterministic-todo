@@ -319,22 +319,12 @@ String weekBlockSpan(AgendaEntry entry) =>
     '${compactTime(entry.start)}–${compactTime(entry.end)}';
 
 /// Fill and text colour of a week block.
-({Color fill, bool outlined, Color onColor}) weekBlockStyle(
+AgendaBlockStyle weekBlockStyle(
   AgendaEntry entry,
   Color color,
   ColorScheme scheme,
 ) {
-  final fill = agendaEventFill(color, scheme);
-  // Unanswered invitations: outlined, not filled, like Google Calendar;
-  // cancelled Semble bookings too, faded (build 303).
-  final cancelled = entry.isSembleCancelled;
-  final outlined = entry.unanswered || cancelled;
-  final onColor = cancelled
-      ? scheme.onSurfaceVariant
-      : outlined
-      ? scheme.onSurface
-      : agendaOnFill(fill);
-  return (fill: fill, outlined: outlined, onColor: onColor);
+  return agendaBlockStyle(entry, agendaEventFill(color, scheme), scheme);
 }
 
 class AgendaWeekPage extends StatefulWidget {
@@ -608,10 +598,7 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
     Map<String, CalendarVisitItem> groups,
   ) {
     final theme = Theme.of(context);
-    final clashing = agendaOverlaps(
-      entries.where((entry) => !entry.isSembleCancelled).toList(),
-    ).keys.toSet();
-    final inSemble = SembleLayer.shared.overlapsFor(date, entries);
+    final (:clashing, :inSemble) = agendaWarnings(date, entries);
     final line = theme.colorScheme.outlineVariant.withValues(alpha: 0.4);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -683,13 +670,11 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                         ),
                 ),
               if (_drag.date == date && _drag.span != null)
-                Positioned(
-                  key: ValueKey('agenda-week-drag-$date'),
-                  top: scale.y(_drag.span!.start),
-                  height: scale.y(_drag.span!.end) - scale.y(_drag.span!.start),
+                _drag.preview(
+                  ValueKey('agenda-week-drag-$date'),
+                  scale,
                   left: 0.5,
                   right: 0.5,
-                  child: AgendaDragGhost(span: _drag.span!),
                 ),
               if (date == widget.today)
                 agendaNowLayer(
@@ -715,39 +700,28 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
     bool inSemble = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final (:fill, :outlined, :onColor) = weekBlockStyle(entry, color, scheme);
+    final style = weekBlockStyle(entry, color, scheme);
     final cancelled = entry.isSembleCancelled;
-    return Material(
-      color: outlined ? scheme.surface : fill,
-      // Overlapping another timed event: outlined in the error colour.
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.chip,
-        side: clash
-            ? BorderSide(color: scheme.error, width: 1.5)
-            // Not a visit, inside bookable Semble time (build 300).
-            : inSemble
-            ? BorderSide(color: SemblePalette.overlap(scheme), width: 1.5)
-            : outlined
-            ? BorderSide(color: fill, width: 1.5)
-            : BorderSide(color: agendaAccentText(color, scheme), width: 0.8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => unawaited(widget.onOpen(entry)),
-        onLongPress: widget.onLongPress == null
-            ? null
-            : () => unawaited(widget.onLongPress!(entry)),
-        child: Padding(
-          padding: WeekPagePlan.labelPadding,
-          child: AgendaEventLabel(
-            title: AgendaMarks.displayTitle(entry),
-            startTime: compactTime(entry.start),
-            // The whole span where the block is wide (3 days); the start
-            // time must read at a glance (user request, build 220).
-            span: weekBlockSpan(entry),
-            color: onColor,
-            cancelled: cancelled,
-          ),
+    return agendaTimedEvent(
+      entry: entry,
+      scheme: scheme,
+      accent: color,
+      clash: clash,
+      inSemble: inSemble,
+      style: style,
+      compact: true,
+      onTap: widget.onOpen,
+      onLongPress: widget.onLongPress,
+      child: Padding(
+        padding: WeekPagePlan.labelPadding,
+        child: AgendaEventLabel(
+          title: AgendaMarks.displayTitle(entry),
+          startTime: compactTime(entry.start),
+          // The whole span where the block is wide (3 days); the start
+          // time must read at a glance (user request, build 220).
+          span: weekBlockSpan(entry),
+          color: style.onColor,
+          cancelled: cancelled,
         ),
       ),
     );

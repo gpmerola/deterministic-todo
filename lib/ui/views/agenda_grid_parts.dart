@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/task.dart';
+import '../../features/semble/semble.dart';
 import '../app_style.dart';
+import 'agenda_colors.dart';
 import 'agenda_now_tick.dart';
 
 /// Pieces shared by the hour grids of the Day view and of Week / 3 days:
@@ -28,6 +32,23 @@ class AgendaDragCreate {
   }
 
   void move(int minute) => span = dragSpan(_pressed!, minute);
+
+  Widget preview(
+    Key key,
+    TimelineScale scale, {
+    required double left,
+    required double right,
+  }) {
+    final range = span!;
+    return Positioned(
+      key: key,
+      top: scale.y(range.start),
+      height: scale.y(range.end) - scale.y(range.start),
+      left: left,
+      right: right,
+      child: AgendaDragGhost(span: range),
+    );
+  }
 
   /// The span dragged so far, clearing the drag.
   AgendaSpan? take() {
@@ -208,4 +229,74 @@ class AgendaDragGhost extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cancelled bookings are still displayed but do not clash.
+({Set<String> clashing, Set<String> inSemble}) agendaWarnings(
+  CivilDate day,
+  List<AgendaEntry> entries,
+) => (
+  clashing: agendaOverlaps(
+    entries.where((entry) => !entry.isSembleCancelled).toList(),
+  ).keys.toSet(),
+  inSemble: SembleLayer.shared.overlapsFor(day, entries),
+);
+
+typedef AgendaBlockStyle = ({Color fill, bool outlined, Color onColor});
+
+AgendaBlockStyle agendaBlockStyle(
+  AgendaEntry entry,
+  Color fill,
+  ColorScheme scheme,
+) {
+  final cancelled = entry.isSembleCancelled;
+  final outlined = entry.unanswered || cancelled;
+  final onColor = cancelled
+      ? scheme.onSurfaceVariant
+      : outlined
+      ? scheme.onSurface
+      : agendaOnFill(fill);
+  return (fill: fill, outlined: outlined, onColor: onColor);
+}
+
+/// Day and week share gestures and border precedence. The compact week
+/// uses the original calendar colour for its accent, before tinting.
+Widget agendaTimedEvent({
+  required AgendaEntry entry,
+  required ColorScheme scheme,
+  required AgendaBlockStyle style,
+  required Color accent,
+  required bool clash,
+  required bool inSemble,
+  required bool compact,
+  required Future<void> Function(AgendaEntry) onTap,
+  required Future<void> Function(AgendaEntry)? onLongPress,
+  required Widget child,
+}) {
+  final (:fill, :outlined, onColor: _) = style;
+  final warningWidth = compact ? 1.5 : 2.0;
+  return Material(
+    color: outlined ? scheme.surface : fill,
+    shape: RoundedRectangleBorder(
+      borderRadius: compact ? AppRadius.chip : AppRadius.block,
+      side: clash
+          ? BorderSide(color: scheme.error, width: warningWidth)
+          : inSemble
+          ? BorderSide(
+              color: SemblePalette.overlap(scheme),
+              width: warningWidth,
+            )
+          : outlined
+          ? BorderSide(color: fill, width: 1.5)
+          : BorderSide(color: agendaAccentText(accent, scheme), width: 0.8),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => unawaited(onTap(entry)),
+      onLongPress: onLongPress == null
+          ? null
+          : () => unawaited(onLongPress(entry)),
+      child: child,
+    ),
+  );
 }

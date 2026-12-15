@@ -151,6 +151,34 @@ void main() {
     expect(server.inReads, reads + 2);
   });
 
+  test(
+    'a versionless notification survives duplicate echoes in either order',
+    () async {
+      final id = await phone.create('Echo');
+      await sync.sync();
+      final echo = Map<String, dynamic>.from(server.tables['tasks']![id]!);
+      final unknown = {'id': id};
+      var reads = server.inReads;
+      for (final records in [
+        [unknown, echo, echo],
+        [echo, unknown, echo],
+      ]) {
+        await sync.pullRealtimeChangesForTesting(
+          'tasks',
+          const [],
+          records: records,
+        );
+        expect(server.inReads, ++reads);
+        await sync.pullRealtimeChangesForTesting(
+          'tasks',
+          const [],
+          records: [echo],
+        );
+        expect(server.inReads, reads);
+      }
+    },
+  );
+
   test('a local-only row is reported as an unresolved bucket', () async {
     final id = await phone.create('Solo locale');
     await a.delete(a.outboxEntries).go();

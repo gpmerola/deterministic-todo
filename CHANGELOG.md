@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.174.0 (build 392) · Semplificazioni interne
+
+Giorno e settimana condividono il disegno dei blocchi e del trascinamento.
+L’editor riusa i pulsanti degli orari e la pulizia della bozza dopo il
+salvataggio. Un solo elenco di notifiche Realtime per tabella conserva
+anche gli ID senza versione. Controlli condivisi per progetti e sezioni,
+navigazione delle Impostazioni, legenda e disegno delle fasce Semble.
+Nessun cambio di schema, comandi o frequenze di aggiornamento.
+
 ## 2.173.0 (build 391) · Impostazioni e messaggi
 
 Cestino e Senza data condividono intestazione e stato vuoto. Nel Cestino

@@ -283,107 +283,85 @@ class SettingsView extends StatelessWidget {
     _SettingsGroup(
       '',
       children: [
-        ListTile(
+        settingsPageLink(
+          context,
+          Icons.tune,
+          'Avanzate',
+          _advancedPage,
           key: const ValueKey('settings-advanced'),
-          leading: const Icon(Icons.tune),
-          title: const Text('Avanzate'),
-          subtitle: const Text('Backup, storico, link, diagnostica'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _openAdvanced(context),
+          subtitle: 'Backup, storico, link, diagnostica',
         ),
       ],
     ),
   ]);
-}
 
-/// The «Avanzate» page (build 385): every tool that is not used every day.
-extension _SettingsAdvanced on SettingsView {
-  Widget _destination(
-    BuildContext context,
-    IconData icon,
-    String label,
-    Widget Function() open,
-  ) => ListTile(
-    leading: Icon(icon),
-    title: Text(label),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => open())),
-  );
-
-  Future<void> _openAdvanced(BuildContext context) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (page) => Scaffold(
-            appBar: AppBar(title: const Text('Avanzate')),
-            body: _settingsList([
-              _SettingsGroup(
-                'Cronologia e link',
-                children: [
-                  _destination(
-                    page,
-                    Icons.history,
-                    'Storico',
-                    () => ActivityHistoryView(repository: repository),
-                  ),
-                  _destination(
-                    page,
-                    Icons.link,
-                    'Link salvati',
-                    () => LinkInventoryView(repository),
-                  ),
-                ],
-              ),
-              _SettingsGroup(
-                'Backup',
-                verified: repository.db,
-                children: [
-                  if (onCalendarBackup != null)
-                    ListTile(
-                      leading: const Icon(Icons.calendar_month_outlined),
-                      title: const Text('Backup del Calendario'),
-                      onTap: onCalendarBackup,
-                    ),
-                  if (autoBackup != null || cloudBackup != null)
-                    ListTile(
-                      leading: const Icon(Icons.enhanced_encryption_outlined),
-                      title: const Text('Backup automatici'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showBackups(page),
-                    ),
-                  _ExportTile(
-                    db: repository.db,
-                    onExport: (json) => _export(page, json),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.file_upload_outlined),
-                    title: const Text('Importa backup'),
-                    onTap: () => _import(page),
-                  ),
-                ],
-              ),
-              _SettingsGroup(
-                'Sistema',
-                children: [
-                  if (onPinCalendar != null)
-                    ListTile(
-                      leading: const Icon(Icons.add_to_home_screen),
-                      title: const Text('Aggiungi alla schermata Home'),
-                      onTap: onPinCalendar,
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.health_and_safety_outlined),
-                    title: const Text('Diagnostica'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _showHealth(page),
-                  ),
-                  // Android only: the key lives in the Android Keystore.
-                  if (isAndroidPlatform) apiSettings(page),
-                ],
-              ),
-            ]),
+  Widget _advancedPage(BuildContext page) => Scaffold(
+    appBar: AppBar(title: const Text('Avanzate')),
+    body: _settingsList([
+      _SettingsGroup(
+        'Cronologia e link',
+        children: [
+          settingsPageLink(
+            page,
+            Icons.history,
+            'Storico',
+            (_) => ActivityHistoryView(repository: repository),
           ),
-        ),
-      );
+          settingsPageLink(
+            page,
+            Icons.link,
+            'Link salvati',
+            (_) => LinkInventoryView(repository),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        'Backup',
+        verified: repository.db,
+        children: [
+          if (onCalendarBackup != null)
+            ListTile(
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: const Text('Backup del Calendario'),
+              onTap: onCalendarBackup,
+            ),
+          if (autoBackup != null || cloudBackup != null)
+            ListTile(
+              leading: const Icon(Icons.enhanced_encryption_outlined),
+              title: const Text('Backup automatici'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showBackups(page),
+            ),
+          _ExportTile(
+            db: repository.db,
+            onExport: (json) => _export(page, json),
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('Importa backup'),
+            onTap: () => _import(page),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        'Sistema',
+        children: [
+          if (onPinCalendar != null)
+            ListTile(
+              leading: const Icon(Icons.add_to_home_screen),
+              title: const Text('Aggiungi alla schermata Home'),
+              onTap: onPinCalendar,
+            ),
+          ListTile(
+            leading: const Icon(Icons.health_and_safety_outlined),
+            title: const Text('Diagnostica'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showHealth(page),
+          ),
+          // Android only: the key lives in the Android Keystore.
+          if (isAndroidPlatform) apiSettings(page),
+        ],
+      ),
+    ]),
+  );
 }

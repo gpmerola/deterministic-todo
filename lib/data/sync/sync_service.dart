@@ -198,15 +198,12 @@ class SyncService {
   SyncStage? _lastFailureStage;
   DateTime? _lastRecoveryAt;
   Set<String> _observedOutboxOperations = const {};
-  final Map<String, Set<String>> _pendingRealtimeIds = {
-    'tasks': <String>{},
-    'projects': <String>{},
-    'project_sections': <String>{},
-  };
 
   /// Highest version announced per queued ID; null when an event had none
   /// (for example a delete), which always requires a fetch.
-  final Map<String, Map<String, LogicalVersion?>> _announcedVersions = {
+  var _announcedVersions = _emptyAnnouncements();
+
+  static Map<String, Map<String, LogicalVersion?>> _emptyAnnouncements() => {
     'tasks': {},
     'projects': {},
     'project_sections': {},
@@ -296,12 +293,7 @@ class SyncService {
     final nextUserId = state.session?.user.id;
     if (nextUserId != _authenticatedUserId) {
       _cancelRequests();
-      for (final ids in _pendingRealtimeIds.values) {
-        ids.clear();
-      }
-      for (final versions in _announcedVersions.values) {
-        versions.clear();
-      }
+      _announcedVersions = _emptyAnnouncements();
       unawaited(_removeRealtime());
     }
     final shouldSync = shouldSyncForAuthChange(
@@ -341,6 +333,17 @@ class SyncService {
     _startTimer();
   }
 
+  void _stopTimers() {
+    _timer?.cancel();
+    _timer = null;
+    _outboxTimer?.cancel();
+    _outboxTimer = null;
+    _realtimeTimer?.cancel();
+    _realtimeTimer = null;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
   void pause() {
     // A debounced edit, or one queued behind the active cycle, is sent now
     // instead of waiting for the next foreground: the other device sees it.
@@ -352,14 +355,7 @@ class SyncService {
       signedIn: client.auth.currentUser != null,
     );
     if (outcome == SyncPauseOutcome.ignored) return;
-    _timer?.cancel();
-    _timer = null;
-    _outboxTimer?.cancel();
-    _outboxTimer = null;
-    _realtimeTimer?.cancel();
-    _realtimeTimer = null;
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _stopTimers();
     unawaited(_suspendRealtime());
     unawaited(preferences.unsubscribe());
     if (outcome == SyncPauseOutcome.flushUploads) {
@@ -430,16 +426,11 @@ class SyncService {
     _resumeFirstMs = null;
     final check = sync().whenComplete(() {
       if (_disposed) return;
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'resume_check',
-          fields: {
-            'first_ms': ?_resumeFirstMs,
-            'total_ms': clock().difference(resumedAt).inMilliseconds,
-            'realtime': _connection.link.value.name,
-          },
-        ),
-      );
+      _log('resume_check', {
+        'first_ms': ?_resumeFirstMs,
+        'total_ms': clock().difference(resumedAt).inMilliseconds,
+        'realtime': _connection.link.value.name,
+      });
     });
     await _realtimeRemoval;
     if (_disposed || _paused || client.auth.currentUser == null) return;
@@ -471,7 +462,6 @@ class SyncService {
     if (_disposed || _paused) return;
     final id = (newRecord['id'] ?? oldRecord['id']) as String?;
     if (id == null) return;
-    _pendingRealtimeIds[table]!.add(id);
     final versions = _announcedVersions[table]!;
     final next = announcedVersion(newRecord);
     final previous = versions[id];
@@ -511,27 +501,18 @@ class SyncService {
 
   Future<void> _pullQueuedRealtimeChangesScoped() async {
     if (_disposed || _paused || client.auth.currentUser == null) return;
-    final queued = {
-      for (final entry in _pendingRealtimeIds.entries)
-        entry.key: entry.value.toSet(),
-    };
-    final announced = {
-      for (final entry in _announcedVersions.entries)
-        entry.key: Map<String, LogicalVersion?>.from(entry.value),
-    };
-    for (final ids in _pendingRealtimeIds.values) {
-      ids.clear();
-    }
-    for (final versions in _announcedVersions.values) {
-      versions.clear();
-    }
+    // Detach the whole batch before the first await. New notifications,
+    // even for these same IDs, belong to the next batch.
+    final announced = _announcedVersions;
+    _announcedVersions = _emptyAnnouncements();
     try {
-      for (final table in queued.keys) {
-        queued[table] = await realtimeIdsToFetch(
+      final queued = <String, Set<String>>{};
+      for (final entry in announced.entries) {
+        queued[entry.key] = await realtimeIdsToFetch(
           db,
-          table,
-          queued[table]!,
-          announced[table]!,
+          entry.key,
+          entry.value.keys.toSet(),
+          entry.value,
         );
       }
       final changedTasks = <String>{};
@@ -635,6 +616,14 @@ class SyncService {
     }
   }
 
+  void _log(
+    String event,
+    Map<String, Object?> fields, {
+    String level = 'info',
+  }) => unawaited(
+    DiagnosticLogService.instance.event(event, fields: fields, level: level),
+  );
+
   void _reportProgress(
     int cycle,
     SyncStage stage,
@@ -650,18 +639,13 @@ class SyncService {
         lastSuccess: _latest.lastSuccess,
       ),
     );
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'sync_progress',
-        fields: {
-          'cycle_id': cycle,
-          'sync_stage': stage.name,
-          'pending': pending,
-          'remote_rows': remoteRows,
-          ..._requests.pullDiagnostics,
-        },
-      ),
-    );
+    _log('sync_progress', {
+      'cycle_id': cycle,
+      'sync_stage': stage.name,
+      'pending': pending,
+      'remote_rows': remoteRows,
+      ..._requests.pullDiagnostics,
+    });
   }
 
   Future<void> _syncOnce({required bool pullAll}) async {
@@ -694,19 +678,14 @@ class SyncService {
         consecutiveFailures: _machine.consecutiveFailures,
       ),
     );
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'sync_started',
-        fields: {
-          'pending': entries.length,
-          'cycle_id': cycle,
-          'sync_stage': stage.name,
-          'pull_all': pullAll,
-          'outbox_oldest_age_ms': oldestOutboxAgeMs,
-          'auth_state': syncAuthState(client.auth.currentSession),
-        },
-      ),
-    );
+    _log('sync_started', {
+      'pending': entries.length,
+      'cycle_id': cycle,
+      'sync_stage': stage.name,
+      'pull_all': pullAll,
+      'outbox_oldest_age_ms': oldestOutboxAgeMs,
+      'auth_state': syncAuthState(client.auth.currentSession),
+    });
     final timer = Stopwatch()..start();
     final isolated = <String>{};
     try {
@@ -810,60 +789,43 @@ class SyncService {
         _resumeFirstMs = clock().difference(resumedAt).inMilliseconds;
         _resumeCheckMs.value = _resumeFirstMs;
       }
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'sync_completed',
-          fields: {
-            'count': entries.length,
-            'cycle_id': cycle,
-            'sync_stage': SyncStage.idle.name,
-            'pending': remaining.length,
-            'auth_state': syncAuthState(client.auth.currentSession),
-            'request_count': _requests.requestCount,
-            'network_ms': _requests.networkMs,
-            'comparison_ms': _requests.comparisonMs,
-            'purge_ms': _requests.purgeMs,
-            'uploaded_entities': upload.uploaded,
-            'rebased_entities': upload.rebased,
-            'remote_rows': remoteCount,
-            'conflicts': conflicts,
-            'rejected': rejected,
-            'diverged_buckets': ?divergedBuckets,
-            if (upload.rejectedCodes.isNotEmpty)
-              'rejected_codes': (upload.rejectedCodes.toList()..sort()).join(
-                ',',
-              ),
-            'pull_all': pullAll,
-            ..._requests.pullDiagnostics,
-            'duration_ms': timer.elapsedMilliseconds,
-          },
-        ),
-      );
+      _log('sync_completed', {
+        'count': entries.length,
+        'cycle_id': cycle,
+        'sync_stage': SyncStage.idle.name,
+        'pending': remaining.length,
+        'auth_state': syncAuthState(client.auth.currentSession),
+        'request_count': _requests.requestCount,
+        'network_ms': _requests.networkMs,
+        'comparison_ms': _requests.comparisonMs,
+        'purge_ms': _requests.purgeMs,
+        'uploaded_entities': upload.uploaded,
+        'rebased_entities': upload.rebased,
+        'remote_rows': remoteCount,
+        'conflicts': conflicts,
+        'rejected': rejected,
+        'diverged_buckets': ?divergedBuckets,
+        if (upload.rejectedCodes.isNotEmpty)
+          'rejected_codes': (upload.rejectedCodes.toList()..sort()).join(','),
+        'pull_all': pullAll,
+        ..._requests.pullDiagnostics,
+        'duration_ms': timer.elapsedMilliseconds,
+      });
       if (recoveredFailures > 0) {
-        unawaited(
-          DiagnosticLogService.instance.event(
-            'sync_recovered',
-            fields: {
-              'cycle_id': cycle,
-              'recovered_failures': recoveredFailures,
-              'pending': entries.length,
-              'duration_ms': timer.elapsedMilliseconds,
-            },
-          ),
-        );
+        _log('sync_recovered', {
+          'cycle_id': cycle,
+          'recovered_failures': recoveredFailures,
+          'pending': entries.length,
+          'duration_ms': timer.elapsedMilliseconds,
+        });
       }
     } catch (error) {
       if (!_requests.isActive) {
-        unawaited(
-          DiagnosticLogService.instance.event(
-            'sync_cancelled',
-            fields: {
-              'cycle_id': cycle,
-              'sync_stage': stage.name,
-              'pending': entries.length,
-            },
-          ),
-        );
+        _log('sync_cancelled', {
+          'cycle_id': cycle,
+          'sync_stage': stage.name,
+          'pending': entries.length,
+        });
         return;
       }
       timer.stop();
@@ -918,29 +880,23 @@ class SyncService {
           // La diagnostica dell'outbox non deve mascherare l'errore originale.
         }
       }
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'sync_failed',
-          level: 'error',
-          fields: {
-            'pending': entries.length,
-            'cycle_id': cycle,
-            'sync_stage': stage.name,
-            'error_type': safeSyncErrorType(error),
-            if (error is PostgrestException) 'error_code': error.code,
-            'error_class': safeSyncErrorClass(error),
-            'pull_all': pullAll,
-            ..._requests.pullDiagnostics,
-            'network_state': networkState,
-            'auth_state': syncAuthState(client.auth.currentSession),
-            'failure_index': _machine.consecutiveFailures,
-            'retry_delay_ms': retryDelay?.inMilliseconds,
-            'retry_at': retryAt?.toIso8601String(),
-            'outbox_oldest_age_ms': oldestOutboxAgeMs,
-            'duration_ms': timer.elapsedMilliseconds,
-          },
-        ),
-      );
+      _log('sync_failed', {
+        'pending': entries.length,
+        'cycle_id': cycle,
+        'sync_stage': stage.name,
+        'error_type': safeSyncErrorType(error),
+        if (error is PostgrestException) 'error_code': error.code,
+        'error_class': safeSyncErrorClass(error),
+        'pull_all': pullAll,
+        ..._requests.pullDiagnostics,
+        'network_state': networkState,
+        'auth_state': syncAuthState(client.auth.currentSession),
+        'failure_index': _machine.consecutiveFailures,
+        'retry_delay_ms': retryDelay?.inMilliseconds,
+        'retry_at': retryAt?.toIso8601String(),
+        'outbox_oldest_age_ms': oldestOutboxAgeMs,
+        'duration_ms': timer.elapsedMilliseconds,
+      }, level: 'error');
     }
   }
 
@@ -962,10 +918,7 @@ class SyncService {
   Future<void> _dispose() async {
     _machine.dispose();
     _cancelRequests();
-    _timer?.cancel();
-    _outboxTimer?.cancel();
-    _realtimeTimer?.cancel();
-    _retryTimer?.cancel();
+    _stopTimers();
     await _connection.dispose();
     await preferences.dispose();
     await _outbox?.cancel();

@@ -667,41 +667,31 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   }
 
   Widget _legend(ThemeData theme) {
-    Widget swatch(Color color) => Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
+    final scheme = theme.colorScheme;
+    Widget item(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label),
+      ],
     );
     return Wrap(
       spacing: 16,
       runSpacing: 4,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            swatch(SemblePalette.legendAvailable(theme.colorScheme)),
-            const SizedBox(width: 6),
-            const Text('Prenotabile'),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            swatch(SemblePalette.legendOpen(theme.colorScheme)),
-            const SizedBox(width: 6),
-            const Text('Aperto, non prenotabile'),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            swatch(SemblePalette.legendUnavailable(theme.colorScheme)),
-            const SizedBox(width: 6),
-            const Text('Non disponibile (righe)'),
-          ],
+        item(SemblePalette.legendAvailable(scheme), 'Prenotabile'),
+        item(SemblePalette.legendOpen(scheme), 'Aperto, non prenotabile'),
+        item(
+          SemblePalette.legendUnavailable(scheme),
+          'Non disponibile (righe)',
         ),
       ],
     );
@@ -727,8 +717,9 @@ final class _SembleSingle {
     final lastDay = rule.endDate ?? rule.startDate;
     final start = at(rule.startDate, rule.startMinute);
     final end = at(lastDay, rule.endMinute);
-    final dayStart = at(rule.startDate, rule.startMinute);
-    final dayEnd = at(rule.startDate, rule.endMinute);
+    final dayEnd = lastDay == rule.startDate
+        ? end
+        : at(rule.startDate, rule.endMinute);
     final range = lastDay == rule.startDate
         ? dayOfLabel(start)
         : '${dayOfLabel(start)} – ${dayOfLabel(end)}';
@@ -737,7 +728,7 @@ final class _SembleSingle {
       available: !rule.unavailability,
       start: start,
       end: end,
-      label: '$range · ${clockLabel(dayStart)}–${clockLabel(dayEnd)}',
+      label: '$range · ${clockLabel(start)}–${clockLabel(dayEnd)}',
       london: '${_hm(rule.startMinute)}–${_hm(rule.endMinute)}',
       fromTodo: fromTodo,
     );
