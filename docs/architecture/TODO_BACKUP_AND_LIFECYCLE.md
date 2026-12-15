@@ -115,3 +115,10 @@ MediaStore reali nel package `.dev.validation` con soli byte sintetici
 e calcola le soglie di intervallo e ritentativo. Telefono e cloud mantengono
 istanze, chiavi, cifratura, formati e criteri di conservazione indipendenti.
 Un backup manuale continua a ignorare la scadenza automatica.
+
+## Implementazione della build 393
+
+Le due destinazioni usano `BackupSettings` per leggere le scadenze,
+registrare gli errori e controllare l’integrità prima di esportare.
+`LocalSettings.writeAll` salva insieme i metadati di successo. La verifica
+della copia cifrata resta locale e la compressione resta nel servizio cloud.

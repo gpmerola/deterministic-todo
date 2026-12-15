@@ -12,7 +12,6 @@ import 'backup_gzip_io.dart'
     if (dart.library.js_interop) 'backup_gzip_web.dart';
 import 'backup_schedule.dart';
 import 'diagnostic_log_service.dart';
-import 'export_service.dart';
 
 /// One copy of the Todo backup JSON 2 kept in the user's Supabase account.
 final class CloudBackupEntry {
@@ -206,18 +205,16 @@ final class CloudBackupService {
   Future<bool> _runIfDue() async {
     if (!backupGzipSupported || !remote.available) return false;
     final now = _now().toUtc();
-    final last = await _instant(lastAtKey);
-    final attempt = await _instant(attemptAtKey);
-    if (!BackupSchedule.due(
+    if (!await _settings.backupDue(
       now,
-      last,
-      attempt,
-      interval: interval,
-      retry: retry,
+      lastAtKey,
+      attemptAtKey,
+      interval,
+      retry,
     )) {
       return false;
     }
-    await _set(attemptAtKey, now.toIso8601String());
+    await _settings.write(attemptAtKey, now.toIso8601String());
     try {
       return await backupNow(now: now);
     } on Object {
@@ -238,11 +235,7 @@ final class CloudBackupService {
       );
       return written;
     } on Object catch (error) {
-      try {
-        await _set(failedAtKey, at.toIso8601String());
-      } on Object {
-        // A failed database must not hide the original error.
-      }
+      await _settings.recordFailure(failedAtKey, at);
       // Only the type: the payload carries task titles and notes.
       unawaited(
         DiagnosticLogService.instance.event(
@@ -255,15 +248,11 @@ final class CloudBackupService {
   }
 
   Future<bool> _backupNow(DateTime now) async {
-    // A damaged database must not be uploaded: the server would then rotate
-    // out a good copy to make room for it.
-    await BackupIntegrityGate.ensure(
-      db,
-      purpose: 'cloud_backup',
-      check: integrity,
-      now: () => now,
+    final (:bytes, contentHash: hash) = await _settings.checkedExport(
+      'cloud_backup',
+      integrity,
+      now,
     );
-    final (:bytes, contentHash: hash) = await ExportService(db).exportBackup();
     var written = false;
     if (await remote.latestHash() != hash) {
       final content = bytes.length >= 64 * 1024
@@ -278,21 +267,16 @@ final class CloudBackupService {
           ) ==
           'saved';
     }
-    await db.batch(
-      (b) => b.insertAllOnConflictUpdate(db.appSettings, [
-        AppSettingsCompanion.insert(
-          key: lastAtKey,
-          value: now.toIso8601String(),
-        ),
-        AppSettingsCompanion.insert(key: failedAtKey, value: ''),
-      ]),
-    );
+    await _settings.writeAll({
+      lastAtKey: now.toIso8601String(),
+      failedAtKey: '',
+    });
     return written;
   }
 
   Future<CloudBackupStatus> status() async {
-    final checked = await _instant(lastAtKey);
-    final failed = await _instant(failedAtKey);
+    final checked = await _settings.readInstant(lastAtKey);
+    final failed = await _settings.readInstant(failedAtKey);
     List<CloudBackupEntry>? entries;
     try {
       entries = await remote.list();
@@ -306,7 +290,7 @@ final class CloudBackupService {
     );
   }
 
-  /// JSON 2 text, to be previewed and imported by [ExportService].
+  /// JSON 2 text, to be previewed and imported by the import service.
   Future<String> read(CloudBackupEntry entry) async {
     final content = await remote.content(entry.id);
     return content.length >= 64 * 1024
@@ -315,6 +299,4 @@ final class CloudBackupService {
   }
 
   LocalSettings get _settings => LocalSettings(db);
-  Future<DateTime?> _instant(String key) => _settings.readInstant(key);
-  Future<void> _set(String key, String value) => _settings.write(key, value);
 }

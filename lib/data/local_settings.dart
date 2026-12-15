@@ -31,6 +31,13 @@ class LocalSettings {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 
+  Future<void> writeAll(Map<String, String> values) => db.batch(
+    (batch) => batch.insertAllOnConflictUpdate(db.appSettings, [
+      for (final e in values.entries)
+        AppSettingsCompanion.insert(key: e.key, value: e.value),
+    ]),
+  );
+
   Future<void> remove(String key) =>
       (db.delete(db.appSettings)..where((row) => row.key.equals(key))).go();
 }
