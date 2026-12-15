@@ -41,12 +41,16 @@ class AndroidAgendaService extends AgendaService {
   /// Asks Android to sync the phone's calendar accounts with their servers
   /// now (Google included), as a calendar app's refresh button does. Returns
   /// at once: the sync runs in the system and the provider revision shows
-  /// its result. Throttled natively to one request every two minutes; does
-  /// nothing on other platforms or when refused.
+  /// its result. Throttled natively to one request every two minutes, except
+  /// a [force]d one (the user's pull, build 390); does nothing on other
+  /// platforms or when refused.
   @override
-  Future<void> requestCloudSync() async {
+  Future<void> requestCloudSync({bool force = false}) async {
     try {
-      await _channel.invokeMethod<bool>('requestCloudSync');
+      await _channel.invokeMethod<bool>(
+        'requestCloudSync',
+        force ? const {'force': true} : null,
+      );
     } on MissingPluginException {
       // Not on Android.
     } on PlatformException {

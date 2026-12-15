@@ -67,7 +67,8 @@ abstract class AgendaService {
   });
   Future<void> deleteEvent(String instanceId, {bool series = false});
   Future<List<AgendaEntry>> searchEvents(String text, DateTime now);
-  Future<void> requestCloudSync();
+  /// [force]: the user's pull, not throttled natively (build 390).
+  Future<void> requestCloudSync({bool force = false});
   Future<String?> providerRevision() async => null;
   void invalidateEventCache() {}
   List<AgendaSourceEvent>? cachedEvents(

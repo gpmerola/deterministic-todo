@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/sync/synced_settings.dart';
 import '../../domain/agenda.dart';
@@ -44,6 +45,8 @@ class AgendaView extends StatefulWidget {
     this.onPull,
     this.launch,
     this.todayRequest = 0,
+    this.autoSyncEvery = const Duration(minutes: 3),
+    this.syncSettle = const Duration(seconds: 30),
     super.key,
   });
 
@@ -74,6 +77,15 @@ class AgendaView extends StatefulWidget {
   onCreateTask;
   final CivilDate today;
   final int todayRequest;
+
+  /// While the Calendar is shown and the app in front, Google is asked to
+  /// sync and the events re-read this often (build 390). Never in the
+  /// background: the timer stops with the view or the app.
+  final Duration autoSyncEvery;
+
+  /// After a sync request, the events are re-read once more this much later,
+  /// when Google has usually delivered (build 390).
+  final Duration syncSettle;
 
   @override
   State<AgendaView> createState() => _AgendaViewState();
@@ -143,6 +155,35 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     widget.service.watchRemote(true);
     _seedFromMemory();
     unawaited(_load(changed: false));
+    _startAutoSync();
+  }
+
+  Timer? _autoSync;
+  Timer? _settle;
+
+  void _startAutoSync() {
+    _autoSync?.cancel();
+    _autoSync = Timer.periodic(widget.autoSyncEvery, (_) => _autoTick());
+  }
+
+  void _stopAutoSync() {
+    _autoSync?.cancel();
+    _settle?.cancel();
+    _autoSync = _settle = null;
+  }
+
+  void _autoTick() {
+    if (!mounted) return;
+    unawaited(widget.service.requestCloudSync());
+    unawaited(_load(changed: false));
+    _settleLater();
+  }
+
+  void _settleLater() {
+    _settle?.cancel();
+    _settle = Timer(widget.syncSettle, () {
+      if (mounted) unawaited(_load(changed: false));
+    });
   }
 
   @override
@@ -203,17 +244,23 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       _wasBackground = true;
       widget.service.watchRemote(false);
+      _stopAutoSync();
     }
     if (state == AppLifecycleState.resumed && _wasBackground) {
       _wasBackground = false;
       widget.service.watchRemote(true);
+      _startAutoSync();
+      // The shell asks Google to sync on resume; read again once it answered.
       unawaited(_load(changed: false));
+      _settleLater();
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _stopAutoSync();
+    _keys.dispose();
     widget.launch?.removeListener(_launchRequested);
     widget.service.remoteChanges?.removeListener(_remoteChanged);
     widget.service.watchRemote(false);
@@ -272,18 +319,21 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   /// shell's general sync, together.
   Future<void> _pull() async {
     await Future.wait<void>([
-      _load(),
+      _load(force: true),
       if (widget.onPull case final pull?) pull(),
     ]);
   }
 
-  Future<void> _load({bool changed = true}) async {
+  Future<void> _load({bool changed = true, bool force = false}) async {
     if (!mounted) return;
     final generation = ++_generation;
     if (changed) {
       widget.service.invalidateEventCache();
-      // Pull to refresh and edits: ask Google to sync now as well.
-      unawaited(widget.service.requestCloudSync());
+      // Pull to refresh and edits: ask Google to sync now as well; the pull
+      // is never throttled, and the events are read again once Google has
+      // had time to answer (build 390).
+      unawaited(widget.service.requestCloudSync(force: force));
+      _settleLater();
     }
     setState(() {
       loading = true;
@@ -557,6 +607,27 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     controller.jumpToPage(index);
   }
 
+  /// One period back or forward, as a swipe would (build 390).
+  void _step(int delta) {
+    final (controller, _, _, _, count) = _grid;
+    if (!controller.hasClients) return;
+    final page =
+        (controller.page ?? controller.initialPage.toDouble()).round() + delta;
+    if (page < 0 || page >= count) return;
+    unawaited(
+      controller.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  late final _keys = FocusNode(debugLabel: 'agenda-keys');
+
+  /// Web and wide screens: arrows in the header and keyboard focus.
+  bool get _pager => isWebPlatform || MediaQuery.sizeOf(context).width >= 700;
+
   Future<void> _pickDate() async {
     final (_, origin, base, length, count) = _grid;
     final first = _firstDay();
@@ -739,6 +810,9 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       onFailures: _showFailures,
       onSearch: widget.onSearch,
       onSettings: widget.onSettings,
+      onPrevious: _pager ? () => _step(-1) : null,
+      onNext: _pager ? () => _step(1) : null,
+      onToday: _pager ? () => _goTo(widget.today) : null,
     );
     final three = mode == AgendaViewMode.threeDays;
     final body = three || mode == AgendaViewMode.week
@@ -781,6 +855,31 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
                   )
                 : null,
           );
+    // Keyboard (build 390): ← → and PagUp PagDown change period, T is
+    // today. A click in the Calendar gives it the keys back.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _step(1),
+        const SingleActivator(LogicalKeyboardKey.keyT): () =>
+            _goTo(widget.today),
+      },
+      child: Focus(
+        focusNode: _keys,
+        autofocus: _pager,
+        child: Listener(
+          onPointerDown: (_) {
+            if (_pager && !_keys.hasFocus) _keys.requestFocus();
+          },
+          child: _content(header, body),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(Widget header, Widget body) {
     return Column(
       children: [
         header,

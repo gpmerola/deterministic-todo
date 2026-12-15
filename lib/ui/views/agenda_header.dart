@@ -21,8 +21,17 @@ class AgendaHeader extends StatelessWidget {
     required this.periodDetails,
     required this.onPickDate,
     this.warning,
+    this.onPrevious,
+    this.onNext,
+    this.onToday,
     super.key,
   });
+
+  /// Previous and next period and back to today (build 390): arrows beside
+  /// the month on the Web and wide screens, where pages cannot be swiped.
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback? onToday;
 
   /// Supabase backup of Todo's own Agenda data (phone only).
   final VoidCallback? onBackup;
@@ -135,6 +144,13 @@ class AgendaHeader extends StatelessWidget {
                     ),
                 ],
               ),
+              if (onPrevious != null)
+                button(
+                  key: const ValueKey('agenda-previous'),
+                  tooltip: 'Periodo precedente (←)',
+                  onPressed: onPrevious,
+                  icon: const Icon(Icons.chevron_left),
+                ),
               Expanded(
                 child: Tooltip(
                   message: periodDetails,
@@ -157,6 +173,22 @@ class AgendaHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onNext != null)
+                button(
+                  key: const ValueKey('agenda-next'),
+                  tooltip: 'Periodo successivo (→)',
+                  onPressed: onNext,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              if (onToday != null)
+                Tooltip(
+                  message: 'Torna a oggi (T)',
+                  child: TextButton(
+                    key: const ValueKey('agenda-today'),
+                    onPressed: onToday,
+                    child: const Text('Oggi'),
+                  ),
+                ),
               if (onCreate != null)
                 button(
                   key: const ValueKey('agenda-new-event'),

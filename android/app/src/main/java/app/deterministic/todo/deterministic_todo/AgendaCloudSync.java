@@ -42,11 +42,14 @@ final class AgendaCloudSync {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** True when a request was sent; false when throttled or refused. */
-    static synchronized boolean request(Context context) {
+    /**
+     * True when a request was sent; false when throttled or refused. A
+     * [force]d request (the user's pull, build 390) skips the throttle.
+     */
+    static synchronized boolean request(Context context, boolean force) {
         long now = SystemClock.elapsedRealtime();
         SharedPreferences.Editor log = prefs(context).edit();
-        if (!due(lastRequest, now)) {
+        if (!force && !due(lastRequest, now)) {
             log.putInt("throttled", prefs(context).getInt("throttled", 0) + 1).apply();
             return false;
         }

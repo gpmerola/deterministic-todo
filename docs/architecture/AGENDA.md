@@ -35,9 +35,14 @@ libero/occupato pubblicato e abbonato in Google; KCL non pubblica ICS.
   Modifica ed eliminazione solo se il calendario è scrivibile e l'utente è
   l'organizzatore (`IS_ORGANIZER`); gli inviti altrui si cambiano da chi li
   organizza.
-- **Lettura su richiesta.** Nessun polling. Rilettura all'apertura, al ritorno
-  in primo piano mentre è visibile, al trascinamento, dopo una modifica e al
-  cambio di calendari o filtri. Calendari, scelte e intervalli letti restano
+- **Lettura su richiesta.** Nessun polling in background. Rilettura
+  all'apertura, al ritorno in primo piano mentre è visibile, al trascinamento,
+  dopo una modifica e al cambio di calendari o filtri. Dalla build 390, solo
+  mentre il Calendario è aperto e l'app in primo piano, ogni 3 minuti chiede
+  la sync a Google e rilegge (`autoSyncEvery`); dopo ogni richiesta rilegge
+  ancora 30 secondi più tardi (`syncSettle`), quando Google ha di solito
+  consegnato. Il timer si ferma uscendo dal Calendario o dall'app.
+  Calendari, scelte e intervalli letti restano
   in memoria per la sessione (al massimo 64 intervalli), così riaprendo la
   vista compare subito e si aggiorna dietro.
 - **Fuso.** Sempre l'IANA del sistema (`AgendaChannel.deviceZone`), riletto a
@@ -87,11 +92,16 @@ volta sola. Il cambio vista conserva la data selezionata.
   dei calendari in `agenda_calendar_colors`.
 
 **Barra in alto**: vista, mese toccabile (salto alla data, pressione lunga per
-periodo, fuso e copia), frecce mensili, nuovo evento, ingranaggio e «Altro»
+periodo, fuso e copia), nuovo evento, ingranaggio e «Altro»
 (ricerca, calendari e filtri). Il secondo tocco sulla scheda Calendario torna
 a oggi. **Trascinare in basso** in ogni vista (`agendaPullPredicate`, griglia a
 settimane avvolta in `_PullableHeight`) rilegge il Calendario e avvia la
 sincronizzazione generale dell'app.
+
+**Navigazione sul Web e su schermi larghi** (build 390, larghezza almeno 700
+o Web): frecce ‹ › accanto al mese e pulsante «Oggi». Con la tastiera ← → e
+PagSu PagGiù cambiano periodo, T torna a oggi; un clic nel Calendario gli
+ridà i tasti. Sul telefono si scorre come prima.
 
 **Oggi** ha in cima `TodayAgendaStrip`: al massimo due appuntamenti che
 restano, «+N», icona con il numero di eventi di giornata intera, conto alla
@@ -154,7 +164,9 @@ modifiche ai server. Per non aspettare, l'app chiede ad Android una sync
 manuale urgente senza nominare l'account
 (`ContentResolver.requestSync(null, CalendarContract.AUTHORITY, …)`), al
 massimo ogni 2 minuti (`AgendaCloudSync`): all'apertura, al ritorno in primo
-piano, al trascinamento, dopo una modifica e dopo le richieste del Web.
+piano, ogni 3 minuti col Calendario aperto, dopo una modifica e dopo le
+richieste del Web. Il trascinamento manda `force` e salta il limite dei 2
+minuti (build 390).
 Diagnostica nel provider ADB `todo_sync_debug` (`agenda_cloud_sync_*`).
 
 ## Copia sul Web
