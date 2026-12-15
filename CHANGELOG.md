@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.175.0 (build 393) · Todo Test
+
+Le viste a tre giorni, settimana e più settimane condividono la navigazione
+e i tentativi di lettura. Il dettaglio evento apre direttamente la scheda
+e riusa le righe di menu. Gli editor condividono la gestione della bozza
+quando il testo torna allo stato iniziale. Sincronizzazione, backup e fasce
+Semble riusano le regole comuni. Nessuna migrazione o nuova funzione.
+
 ## 2.174.0 (build 392) · Semplificazioni interne
 
 Giorno e settimana condividono il disegno dei blocchi e del trascinamento.
