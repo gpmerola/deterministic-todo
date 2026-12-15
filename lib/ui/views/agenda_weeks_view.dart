@@ -1,53 +1,41 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../domain/agenda.dart';
-import '../../domain/agenda_period.dart';
 import '../../domain/calendar_visit_groups.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../display_dates.dart';
 import 'agenda_chip.dart';
 import 'agenda_colors.dart';
-import 'agenda_page_cache.dart';
-import 'agenda_page_frame.dart';
+import 'agenda_pager.dart';
 import 'calendar_visit_group.dart';
 
 export '../../domain/agenda_period.dart' show mondayOf;
 
 /// Two, three or four Monday-first weeks. Each page reads only its visible range.
-class AgendaWeeksView extends StatefulWidget {
+class AgendaWeeksView extends AgendaPager {
   const AgendaWeeksView({
-    required this.today,
-    required this.revision,
-    required this.loadDays,
-    required this.peekDays,
-    required this.colors,
-    required this.onOpenDay,
+    required super.today,
+    required super.revision,
+    required super.loadDays,
+    required super.peekDays,
+    required super.colors,
+    required super.onOpenDay,
     this.onCreateOnDay,
     this.weekCount = 2,
     this.onOpenEntry,
-    this.controller,
-    this.onPeriodChanged,
+    super.controller,
+    super.onPeriodChanged,
     super.key,
   });
 
   final Future<void> Function(AgendaEntry)? onOpenEntry;
   final int weekCount;
+  @override
   int get pageDays => weekCount * 7;
-
-  final CivilDate today;
-  final int revision;
-  final AgendaDaysLoader loadDays;
-  final AgendaDaysPeek peekDays;
-  final Map<String, Color?> colors;
-  final ValueChanged<CivilDate> onOpenDay;
 
   /// Long press on a day: a new event on that day (build 380).
   final ValueChanged<CivilDate>? onCreateOnDay;
-  final PageController? controller;
-  final ValueChanged<CivilDate>? onPeriodChanged;
 
   static const pagesBack = 26;
   static const pagesAhead = 78;
@@ -56,93 +44,25 @@ class AgendaWeeksView extends StatefulWidget {
   State<AgendaWeeksView> createState() => _AgendaWeeksViewState();
 }
 
-class _AgendaWeeksViewState extends State<AgendaWeeksView> {
-  /// Starts on the current week when no controller is given.
-  late final PageController _ownController = PageController(
-    initialPage: AgendaWeeksView.pagesBack,
-  );
-  final _cache = AgendaPageCache<List<AgendaDay>>();
-
-  @override
-  void initState() {
-    super.initState();
-    _cache.focus((widget.controller ?? _ownController).initialPage);
-    _cache.addListener(_onPagesChanged);
-  }
-
-  void _onPagesChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _cache.dispose();
-    _ownController.dispose();
-    super.dispose();
-  }
-
-  CivilDate _firstOf(int page) => mondayOf(
-    widget.today,
-  ).addDays((page - AgendaWeeksView.pagesBack) * widget.pageDays);
-
-  @override
-  void didUpdateWidget(covariant AgendaWeeksView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.today != widget.today ||
-        oldWidget.weekCount != widget.weekCount) {
-      _cache.invalidate(clear: true);
-    } else if (oldWidget.revision != widget.revision) {
-      _cache.invalidate();
-    }
-  }
-
-  Future<void> _fetch(int page) =>
-      _cache.load(page, () => widget.loadDays(_firstOf(page), widget.pageDays));
-
-  @override
-  Widget build(BuildContext context) => PageView.builder(
-    onPageChanged: (index) {
-      _cache.focus(index);
-      widget.onPeriodChanged?.call(_firstOf(index));
-    },
-    key: const PageStorageKey('agenda-weeks'),
-    controller: widget.controller ?? _ownController,
-    // Sideways, like the week and day views (build 206).
-    itemCount: AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
-    itemBuilder: (context, page) {
-      final first = _firstOf(page);
-      final days = _cache.read(
-        page,
-        () => widget.peekDays(first, widget.pageDays),
+class _AgendaWeeksViewState extends AgendaPagerState<AgendaWeeksView> {
+  _AgendaWeeksViewState()
+    : super(
+        'agenda-weeks',
+        AgendaWeeksView.pagesBack,
+        AgendaWeeksView.pagesAhead,
       );
-      if (_cache.needsLoad(page)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_fetch(page));
-        });
-      }
-      return _PullableHeight(
-        child: AgendaPageFrame(
-          failed: _cache.failed(page),
-          loading: _cache.loading(page),
-          onRetry: () => unawaited(
-            _cache.retry(
-              page,
-              () => widget.loadDays(_firstOf(page), widget.pageDays),
-            ),
-          ),
-          child: AgendaWeeksPage(
-            onOpenEntry: widget.onOpenEntry,
-            weekCount: widget.weekCount,
-            first: first,
-            today: widget.today,
-            days: days ?? const [],
-            colors: widget.colors,
-            onDay: widget.onOpenDay,
-            onCreateOnDay: widget.onCreateOnDay,
-          ),
-        ),
-      );
-    },
+  @override
+  Widget wrapPage(Widget frame) => _PullableHeight(child: frame);
+  @override
+  Widget content(CivilDate first, List<AgendaDay> days) => AgendaWeeksPage(
+    onOpenEntry: widget.onOpenEntry,
+    weekCount: widget.weekCount,
+    first: first,
+    today: widget.today,
+    days: days,
+    colors: widget.colors,
+    onDay: widget.onOpenDay,
+    onCreateOnDay: widget.onCreateOnDay,
   );
 }
 

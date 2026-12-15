@@ -12,8 +12,10 @@ void main() {
     testWidgets('$mode exposes failed read and recovers with retry', (
       tester,
     ) async {
+      final requests = <(CivilDate, int)>[];
       var fail = true, calls = 0;
       Future<List<AgendaDay>> load(CivilDate first, int count) async {
+        requests.add((first, count));
         calls++;
         if (fail) throw StateError('synthetic failure');
         return [];
@@ -51,6 +53,14 @@ void main() {
       await tester.tap(find.text('Riprova'));
       await tester.pumpAndSettle();
       expect(calls, before + 1);
+      for (final (first, count) in requests) {
+        expect(first, CivilDate(2026, 10, mode == 'threeDays' ? 13 : 12));
+        expect(count, switch (mode) {
+          'threeDays' => 3,
+          'weeks' => 14,
+          _ => 7,
+        });
+      }
       expect(find.text('Riprova'), findsNothing);
       expect(tester.takeException(), isNull);
     });
