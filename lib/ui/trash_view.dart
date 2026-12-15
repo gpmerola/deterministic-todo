@@ -7,7 +7,9 @@ import '../data/sync/sync_service.dart';
 import '../data/task_repository.dart';
 import 'confirm_dialog.dart';
 import 'linked_text.dart';
+import 'notice.dart';
 import 'stable_stream.dart';
+import 'task_list_sheet.dart';
 
 class TrashView extends StatelessWidget {
   const TrashView({required this.repository, this.syncService, super.key});
@@ -37,184 +39,134 @@ class TrashView extends StatelessWidget {
       } else {
         await repository.purgeLocalTrash();
       }
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Cestino svuotato'), showCloseIcon: true),
-      );
+      messenger.notice('Cestino svuotato');
     } on Object {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Cestino non svuotato completamente. Verifica la sincronizzazione e che il server supporti la cancellazione protetta.',
-          ),
-          showCloseIcon: true,
-        ),
+      messenger.notice(
+        'Cestino non svuotato completamente. Verifica la sincronizzazione e che il server supporti la cancellazione protetta.',
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * 0.82,
-    child: StableStream<List<Task>>(
-      create: () => repository.watchTrash(),
-      builder: (context, taskSnapshot) => StableStream<List<Project>>(
+  Widget build(BuildContext context) => StableStream<List<Task>>(
+    create: repository.watchTrash,
+    builder: (context, tasks) => StableStream<List<Project>>(
+      create: () => (repository.db.select(
+        repository.db.projects,
+      )..where((row) => row.isArchived.equals(true))).watch(),
+      builder: (context, projects) => StableStream<List<ProjectSection>>(
         create: () => (repository.db.select(
-          repository.db.projects,
+          repository.db.projectSections,
         )..where((row) => row.isArchived.equals(true))).watch(),
-        builder: (context, projectSnapshot) =>
-            StableStream<List<ProjectSection>>(
-              create: () => (repository.db.select(
-                repository.db.projectSections,
-              )..where((row) => row.isArchived.equals(true))).watch(),
-              builder: (context, sectionSnapshot) {
-                final tasks = taskSnapshot.data ?? const <Task>[];
-                final projects = projectSnapshot.data ?? const <Project>[];
-                final sections =
-                    sectionSnapshot.data ?? const <ProjectSection>[];
-                final empty =
-                    tasks.isEmpty && projects.isEmpty && sections.isEmpty;
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Cestino',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          if (!empty)
-                            TextButton(
-                              onPressed: () => _emptyTrash(context),
-                              child: const Text('Svuota'),
-                            ),
-                          IconButton(
-                            tooltip: 'Chiudi',
-                            onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.close),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: empty
-                          ? const Center(child: Text('Cestino vuoto'))
-                          : ListView(
-                              padding: const EdgeInsets.only(bottom: 24),
-                              children: [
-                                if (tasks.isNotEmpty)
-                                  ExpansionTile(
-                                    key: const PageStorageKey('trash-tasks'),
-                                    initiallyExpanded: true,
-                                    title: Text('Attività (${tasks.length})'),
-                                    children: [
-                                      for (final task in tasks)
-                                        ListTile(
-                                          dense: true,
-                                          leading: const Icon(
-                                            Icons.check_box_outlined,
-                                          ),
-                                          title: LinkedText(
-                                            task.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          trailing: IconButton(
-                                            tooltip: 'Ripristina',
-                                            onPressed: () async {
-                                              try {
-                                                await repository.restore(task);
-                                              } on FormatException catch (
-                                                error
-                                              ) {
-                                                if (!context.mounted) return;
-                                                ScaffoldMessenger.of(
-                                                  context,
-                                                ).showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      error.message,
-                                                    ),
-                                                    showCloseIcon: true,
-                                                  ),
-                                                );
-                                                return;
-                                              }
-                                              await syncService?.sync();
-                                            },
-                                            icon: const Icon(Icons.restore),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                if (projects.isNotEmpty)
-                                  ExpansionTile(
-                                    key: const PageStorageKey('trash-projects'),
-                                    initiallyExpanded: true,
-                                    title: Text(
-                                      'Progetti (${projects.length})',
-                                    ),
-                                    children: [
-                                      for (final project in projects)
-                                        ListTile(
-                                          dense: true,
-                                          leading: const Icon(
-                                            Icons.folder_outlined,
-                                          ),
-                                          title: Text(project.name),
-                                          trailing: IconButton(
-                                            tooltip: 'Ripristina',
-                                            onPressed: () async {
-                                              await repository.updateProject(
-                                                project,
-                                                isArchived: false,
-                                              );
-                                              await syncService?.sync();
-                                            },
-                                            icon: const Icon(Icons.restore),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                if (sections.isNotEmpty)
-                                  ExpansionTile(
-                                    key: const PageStorageKey('trash-sections'),
-                                    initiallyExpanded: true,
-                                    title: Text('Sezioni (${sections.length})'),
-                                    children: [
-                                      for (final section in sections)
-                                        ListTile(
-                                          dense: true,
-                                          leading: const Icon(
-                                            Icons.view_agenda_outlined,
-                                          ),
-                                          title: Text(section.name),
-                                          trailing: IconButton(
-                                            tooltip: 'Ripristina',
-                                            onPressed: () async {
-                                              await repository
-                                                  .updateProjectSection(
-                                                    section,
-                                                    isArchived: false,
-                                                  );
-                                              await syncService?.sync();
-                                            },
-                                            icon: const Icon(Icons.restore),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                    ),
-                  ],
-                );
-              },
-            ),
+        builder: (context, sections) => _content(
+          context,
+          tasks.data ?? const [],
+          projects.data ?? const [],
+          sections.data ?? const [],
+        ),
       ),
     ),
+  );
+
+  Widget _content(
+    BuildContext context,
+    List<Task> tasks,
+    List<Project> projects,
+    List<ProjectSection> sections,
+  ) {
+    final empty = tasks.isEmpty && projects.isEmpty && sections.isEmpty;
+    return taskListSheet(
+      context,
+      title: 'Cestino',
+      emptyLabel: 'Cestino vuoto',
+      actionLabel: 'Svuota',
+      onAction: empty ? null : () => _emptyTrash(context),
+      list: empty
+          ? null
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                if (tasks.isNotEmpty)
+                  _group(
+                    'trash-tasks',
+                    'Attività',
+                    Icons.check_box_outlined,
+                    tasks,
+                    (task) => LinkedText(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    (task) async {
+                      try {
+                        await repository.restore(task);
+                      } on FormatException catch (error) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).notice(error.message);
+                        }
+                        return;
+                      }
+                      await syncService?.sync();
+                    },
+                  ),
+                if (projects.isNotEmpty)
+                  _group(
+                    'trash-projects',
+                    'Progetti',
+                    Icons.folder_outlined,
+                    projects,
+                    (project) => Text(project.name),
+                    (project) async {
+                      await repository.updateProject(
+                        project,
+                        isArchived: false,
+                      );
+                      await syncService?.sync();
+                    },
+                  ),
+                if (sections.isNotEmpty)
+                  _group(
+                    'trash-sections',
+                    'Sezioni',
+                    Icons.view_agenda_outlined,
+                    sections,
+                    (section) => Text(section.name),
+                    (section) async {
+                      await repository.updateProjectSection(
+                        section,
+                        isArchived: false,
+                      );
+                      await syncService?.sync();
+                    },
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _group<T>(
+    String id,
+    String label,
+    IconData icon,
+    List<T> items,
+    Widget Function(T) title,
+    Future<void> Function(T) restore,
+  ) => ExpansionTile(
+    key: PageStorageKey(id),
+    initiallyExpanded: true,
+    title: Text('$label (${items.length})'),
+    children: [
+      for (final item in items)
+        ListTile(
+          dense: true,
+          leading: Icon(icon),
+          title: title(item),
+          trailing: IconButton(
+            tooltip: 'Ripristina',
+            onPressed: () => restore(item),
+            icon: const Icon(Icons.restore),
+          ),
+        ),
+    ],
   );
 }

@@ -59,19 +59,30 @@ extension _TaskEditorSave on _TaskEditorState {
     }
   }
 
-  Future<void> _commit() async {
+  Future<void> _commit({bool exportToCalendar = false}) async {
     if (saving) return;
     _set(() => saving = true);
     try {
       final saved = await _save();
+      if (!exportToCalendar) {
+        await _closeSaved(saved);
+        return;
+      }
+      final result = await session.export(saved);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       await _closeSaved(saved);
+      if (mounted) messenger.notice('Aggiunta a ${result.calendarName}');
     } on FormatException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString()), showCloseIcon: true),
-      );
+      ScaffoldMessenger.of(context).notice(error.message.toString());
     } on Object {
-      if (mounted) {
+      if (!mounted) return;
+      if (exportToCalendar) {
+        ScaffoldMessenger.of(
+          context,
+        ).notice('Impossibile aggiungere al calendario.');
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -94,34 +105,5 @@ extension _TaskEditorSave on _TaskEditorState {
     }
     unawaited(_commit());
     return KeyEventResult.handled;
-  }
-
-  Future<void> _saveAndExportToCalendar() async {
-    if (saving) return;
-    _set(() => saving = true);
-    try {
-      final saved = await _save();
-      final result = await session.export(saved);
-      if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      await _closeSaved(saved);
-      if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Aggiunta a ${result.calendarName}'),
-          showCloseIcon: true,
-        ),
-      );
-    } on Object catch (error) {
-      if (!mounted) return;
-      final message = error is FormatException
-          ? error.message.toString()
-          : 'Impossibile aggiungere al calendario.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message), showCloseIcon: true));
-    } finally {
-      if (mounted) _set(() => saving = false);
-    }
   }
 }

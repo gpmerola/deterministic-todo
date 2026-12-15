@@ -40,6 +40,7 @@ import 'daily_steps_sheet.dart';
 import 'data_health_view.dart';
 import 'display_dates.dart';
 import 'link_inventory_view.dart';
+import 'notice.dart';
 import 'optional_settings.dart';
 import 'shell/app_update_flow.dart';
 import 'shell/daily_steps_controller.dart';
@@ -107,298 +108,260 @@ class SettingsView extends StatelessWidget {
     if (value != null) await onDailyStepGoalChanged(value);
   }
 
-  @override
-  Widget build(BuildContext context) => Align(
+  Widget _taskSheet(
+    BuildContext context,
+    IconData icon,
+    String title,
+    Widget count,
+    WidgetBuilder builder, {
+    AnimationStyle? animation,
+  }) => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    trailing: count,
+    onTap: () => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      sheetAnimationStyle: animation,
+      builder: builder,
+    ),
+  );
+
+  Widget _settingsList(List<Widget> children) => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppLayout.readableWidth),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-        children: [
-          _UpdateTile(checkForUpdates),
-          const SizedBox(height: 12),
-          _SettingsGroup(
-            'Account',
-            children: [
-              SyncAccountCard(
-                client: syncClient,
-                syncService: syncService,
-                onDetails: syncService == null
-                    ? null
-                    : () => _showHealth(context),
-              ),
-            ],
-          ),
-          StableStream<({int trash, int undated})>(
-            key: ObjectKey(repository),
-            create: repository.watchSettingsCounts,
-            builder: (context, snapshot) {
-              Widget counter(int count, String id) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (count > 0)
-                    Text('$count', key: ValueKey('settings-count-$id')),
-                  const Icon(Icons.chevron_right),
-                ],
-              );
-              return _SettingsGroup(
-                'Attività',
-                children: [
-                  if (agentProposals case final proposals?)
-                    ListenableBuilder(
-                      listenable: proposals,
-                      builder: (context, _) => !proposals.available
-                          ? const SizedBox.shrink()
-                          : ListTile(
-                              key: const ValueKey('settings-agent-proposals'),
-                              leading: const Icon(Icons.smart_toy_outlined),
-                              title: const Text('Da approvare'),
-                              trailing: counter(
-                                proposals.pending.length,
-                                'agent-proposals',
-                              ),
-                              onTap: () =>
-                                  showAgentProposals(context, proposals),
-                            ),
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.check_circle_outline),
-                    title: const Text('Attività completate'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: showCompleted,
-                  ),
-
-                  ListTile(
-                    leading: const Icon(Icons.event_busy_outlined),
-                    title: const Text('Senza data'),
-                    trailing: counter(snapshot.data?.undated ?? 0, 'undated'),
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      showDragHandle: true,
-                      builder: (_) => UndatedTasksView(
-                        repository: repository,
-                        syncService: syncService,
-                      ),
-                    ),
-                  ),
-                  StableStream<int>(
-                    create: EveningRoutine(repository.db).watchStart,
-                    builder: (context, snapshot) {
-                      final minutes =
-                          snapshot.data ?? EveningRoutine.defaultMinutes;
-                      final time = TimeOfDay(
-                        hour: minutes ~/ 60,
-                        minute: minutes % 60,
-                      );
-                      return ListTile(
-                        leading: const Icon(Icons.bedtime_outlined),
-                        title: const Text('Routine serale'),
-                        trailing: Text(time.format(context)),
-                        onTap: () async {
-                          final chosen = await showTimePicker(
-                            context: context,
-                            initialTime: time,
-                            helpText: 'Apri la routine serale dalle',
-                          );
-                          if (chosen != null) {
-                            await EveningRoutine(
-                              repository.db,
-                            ).setStart(chosen.hour * 60 + chosen.minute);
-                          }
-                        },
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: const Text('Cestino'),
-                    trailing: counter(snapshot.data?.trash ?? 0, 'trash'),
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      showDragHandle: true,
-                      sheetAnimationStyle: const AnimationStyle(
-                        duration: Duration.zero,
-                        reverseDuration: Duration.zero,
-                      ),
-                      builder: (_) => TrashView(
-                        repository: repository,
-                        syncService: syncService,
-                      ),
-                    ),
-                  ),
-                  // The step counter's only setting, without a group of its
-                  // own (build 380).
-                  ListTile(
-                    leading: const Icon(Icons.track_changes_outlined),
-                    title: const Text('Obiettivo passi'),
-                    trailing: steps == null
-                        ? Text(
-                            NumberFormat.decimalPattern(
-                              'it',
-                            ).format(dailyStepGoal),
-                          )
-                        : ListenableBuilder(
-                            listenable: steps!,
-                            builder: (_, _) => Text(
-                              NumberFormat.decimalPattern(
-                                'it',
-                              ).format(steps!.goal),
-                            ),
-                          ),
-                    onTap: () => _editDailyStepGoal(context),
-                  ),
-                ],
-              );
-            },
-          ),
-          if (isAndroidPlatform && agendaService != null)
-            _SettingsGroup(
-              'Calendario',
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Promemoria'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    isScrollControlled: true,
-                    builder: (_) => calendarReminders(agendaService!),
-                  ),
-                ),
-              ],
-            ),
-          if (sembleAvailable)
-            _SettingsGroup(
-              'Lavoro',
-              children: [...workSettings(context, agendaService, earnings)],
-            ),
-          // Build 385: backup, history, links and diagnostics live on one
-          // page of their own; the main page keeps what is used every day.
-          _SettingsGroup(
-            '',
-            children: [
-              ListTile(
-                key: const ValueKey('settings-advanced'),
-                leading: const Icon(Icons.tune),
-                title: const Text('Avanzate'),
-                subtitle: const Text('Backup, storico, link, diagnostica'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openAdvanced(context),
-              ),
-            ],
-          ),
-        ],
+        children: children,
       ),
     ),
   );
-}
 
-/// The «Avanzate» page (build 385): every tool that is not used every day.
-extension _SettingsAdvanced on SettingsView {
-  Widget _destination(
-    BuildContext context,
-    IconData icon,
-    String label,
-    Widget Function() open,
-  ) => ListTile(
-    leading: Icon(icon),
-    title: Text(label),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => open())),
-  );
+  @override
+  Widget build(BuildContext context) => _settingsList([
+    _UpdateTile(checkForUpdates),
+    const SizedBox(height: 12),
+    _SettingsGroup(
+      'Account',
+      children: [
+        SyncAccountCard(
+          client: syncClient,
+          syncService: syncService,
+          onDetails: syncService == null ? null : () => _showHealth(context),
+        ),
+      ],
+    ),
+    StableStream<({int trash, int undated})>(
+      key: ObjectKey(repository),
+      create: repository.watchSettingsCounts,
+      builder: (context, snapshot) {
+        Widget goal(int value) =>
+            Text(NumberFormat.decimalPattern('it').format(value));
+        Widget counter(int count, String id) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (count > 0) Text('$count', key: ValueKey('settings-count-$id')),
+            const Icon(Icons.chevron_right),
+          ],
+        );
+        return _SettingsGroup(
+          'Attività',
+          children: [
+            if (agentProposals case final proposals?)
+              ListenableBuilder(
+                listenable: proposals,
+                builder: (context, _) => !proposals.available
+                    ? const SizedBox.shrink()
+                    : ListTile(
+                        key: const ValueKey('settings-agent-proposals'),
+                        leading: const Icon(Icons.smart_toy_outlined),
+                        title: const Text('Da approvare'),
+                        trailing: counter(
+                          proposals.pending.length,
+                          'agent-proposals',
+                        ),
+                        onTap: () => showAgentProposals(context, proposals),
+                      ),
+              ),
+            ListTile(
+              leading: const Icon(Icons.check_circle_outline),
+              title: const Text('Attività completate'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: showCompleted,
+            ),
 
-  Future<void> _openAdvanced(BuildContext context) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (page) => Scaffold(
-            appBar: AppBar(title: const Text('Avanzate')),
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.readableWidth,
-                ),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [
-                    _SettingsGroup(
-                      'Cronologia e link',
-                      children: [
-                        _destination(
-                          page,
-                          Icons.history,
-                          'Storico',
-                          () => ActivityHistoryView(repository: repository),
-                        ),
-                        _destination(
-                          page,
-                          Icons.link,
-                          'Link salvati',
-                          () => LinkInventoryView(repository),
-                        ),
-                      ],
-                    ),
-                    _SettingsGroup(
-                      'Backup',
-                      verified: repository.db,
-                      children: [
-                        if (onCalendarBackup != null)
-                          ListTile(
-                            leading: const Icon(Icons.calendar_month_outlined),
-                            title: const Text('Backup del Calendario'),
-                            onTap: onCalendarBackup,
-                          ),
-                        if (autoBackup != null || cloudBackup != null)
-                          ListTile(
-                            leading: const Icon(
-                              Icons.enhanced_encryption_outlined,
-                            ),
-                            title: const Text('Backup automatici'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => _showBackups(page),
-                          ),
-                        _ExportTile(
-                          db: repository.db,
-                          onExport: (json) => _export(page, json),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.file_upload_outlined),
-                          title: const Text('Importa backup'),
-                          onTap: () => _import(page),
-                        ),
-                      ],
-                    ),
-                    _SettingsGroup(
-                      'Sistema',
-                      children: [
-                        if (onPinCalendar != null)
-                          ListTile(
-                            leading: const Icon(Icons.add_to_home_screen),
-                            title: const Text('Aggiungi alla schermata Home'),
-                            onTap: onPinCalendar,
-                          ),
-                        ListTile(
-                          leading: const Icon(Icons.health_and_safety_outlined),
-                          title: const Text('Diagnostica'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _showHealth(page),
-                        ),
-                        // Android only: the key lives in the Android Keystore.
-                        if (isAndroidPlatform) apiSettings(page),
-                      ],
-                    ),
-                  ],
-                ),
+            _taskSheet(
+              context,
+              Icons.event_busy_outlined,
+              'Senza data',
+              counter(snapshot.data?.undated ?? 0, 'undated'),
+              (_) => UndatedTasksView(
+                repository: repository,
+                syncService: syncService,
               ),
             ),
+            StableStream<int>(
+              create: EveningRoutine(repository.db).watchStart,
+              builder: (context, snapshot) {
+                final minutes = snapshot.data ?? EveningRoutine.defaultMinutes;
+                final time = TimeOfDay(
+                  hour: minutes ~/ 60,
+                  minute: minutes % 60,
+                );
+                return ListTile(
+                  leading: const Icon(Icons.bedtime_outlined),
+                  title: const Text('Routine serale'),
+                  trailing: Text(time.format(context)),
+                  onTap: () async {
+                    final chosen = await showTimePicker(
+                      context: context,
+                      initialTime: time,
+                      helpText: 'Apri la routine serale dalle',
+                    );
+                    if (chosen != null) {
+                      await EveningRoutine(
+                        repository.db,
+                      ).setStart(chosen.hour * 60 + chosen.minute);
+                    }
+                  },
+                );
+              },
+            ),
+            _taskSheet(
+              context,
+              Icons.delete_outline,
+              'Cestino',
+              counter(snapshot.data?.trash ?? 0, 'trash'),
+              (_) =>
+                  TrashView(repository: repository, syncService: syncService),
+              animation: AnimationStyle.noAnimation,
+            ),
+            // The step counter's only setting, without a group of its
+            // own (build 380).
+            ListTile(
+              leading: const Icon(Icons.track_changes_outlined),
+              title: const Text('Obiettivo passi'),
+              trailing: steps == null
+                  ? goal(dailyStepGoal)
+                  : ListenableBuilder(
+                      listenable: steps!,
+                      builder: (_, _) => goal(steps!.goal),
+                    ),
+              onTap: () => _editDailyStepGoal(context),
+            ),
+          ],
+        );
+      },
+    ),
+    if (isAndroidPlatform && agendaService != null)
+      _SettingsGroup(
+        'Calendario',
+        children: [
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Promemoria'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              isScrollControlled: true,
+              builder: (_) => calendarReminders(agendaService!),
+            ),
           ),
+        ],
+      ),
+    if (sembleAvailable)
+      _SettingsGroup(
+        'Lavoro',
+        children: [...workSettings(context, agendaService, earnings)],
+      ),
+    // Build 385: backup, history, links and diagnostics live on one
+    // page of their own; the main page keeps what is used every day.
+    _SettingsGroup(
+      '',
+      children: [
+        settingsPageLink(
+          context,
+          Icons.tune,
+          'Avanzate',
+          _advancedPage,
+          key: const ValueKey('settings-advanced'),
+          subtitle: 'Backup, storico, link, diagnostica',
         ),
-      );
+      ],
+    ),
+  ]);
+
+  Widget _advancedPage(BuildContext page) => Scaffold(
+    appBar: AppBar(title: const Text('Avanzate')),
+    body: _settingsList([
+      _SettingsGroup(
+        'Cronologia e link',
+        children: [
+          settingsPageLink(
+            page,
+            Icons.history,
+            'Storico',
+            (_) => ActivityHistoryView(repository: repository),
+          ),
+          settingsPageLink(
+            page,
+            Icons.link,
+            'Link salvati',
+            (_) => LinkInventoryView(repository),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        'Backup',
+        verified: repository.db,
+        children: [
+          if (onCalendarBackup != null)
+            ListTile(
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: const Text('Backup del Calendario'),
+              onTap: onCalendarBackup,
+            ),
+          if (autoBackup != null || cloudBackup != null)
+            ListTile(
+              leading: const Icon(Icons.enhanced_encryption_outlined),
+              title: const Text('Backup automatici'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showBackups(page),
+            ),
+          _ExportTile(
+            db: repository.db,
+            onExport: (json) => _export(page, json),
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('Importa backup'),
+            onTap: () => _import(page),
+          ),
+        ],
+      ),
+      _SettingsGroup(
+        'Sistema',
+        children: [
+          if (onPinCalendar != null)
+            ListTile(
+              leading: const Icon(Icons.add_to_home_screen),
+              title: const Text('Aggiungi alla schermata Home'),
+              onTap: onPinCalendar,
+            ),
+          ListTile(
+            leading: const Icon(Icons.health_and_safety_outlined),
+            title: const Text('Diagnostica'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showHealth(page),
+          ),
+          // Android only: the key lives in the Android Keystore.
+          if (isAndroidPlatform) apiSettings(page),
+        ],
+      ),
+    ]),
+  );
 }

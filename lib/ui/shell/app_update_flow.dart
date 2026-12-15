@@ -9,6 +9,7 @@ import '../../services/diagnostic_log_service.dart';
 import '../../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
 import '../../services/update_service.dart';
+import '../notice.dart';
 
 enum UpdateResult { current, available, failed }
 
@@ -163,12 +164,7 @@ class AppUpdateFlow {
     }
     if (!await UpdateService.stillApplies(update)) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('L’app è già aggiornata'),
-            showCloseIcon: true,
-          ),
-        );
+        ScaffoldMessenger.of(context).notice('L’app è già aggiornata');
       }
       return;
     }

@@ -133,7 +133,7 @@ extension _TaskEditorPlanning on _TaskEditorState {
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
               if (value == 'delete') unawaited(_deleteTask());
-              if (value == 'calendar') _saveAndExportToCalendar();
+              if (value == 'calendar') _commit(exportToCalendar: true);
               if (value == 'agenda') unawaited(_toggleAgenda());
               if (value == 'history') {
                 Navigator.of(context).push(

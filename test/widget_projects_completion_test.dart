@@ -8,6 +8,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
 void main() {
+  void usePhoneSize(WidgetTester tester) {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Future<void> launch(WidgetTester tester, TaskRepository repository) async {
+    await tester.pumpWidget(TodoApp(repository: repository));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> close(WidgetTester tester, AppDatabase db) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await db.close();
+  }
+
   testWidgets('ricorrenza e priorità sono riconoscibili nella lista', (
     tester,
   ) async {
@@ -20,8 +38,7 @@ void main() {
       priority: 4,
     );
 
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     expect(find.textContaining('ogni domenica'), findsOneWidget);
     expect(find.textContaining('Mostra'), findsNothing);
@@ -34,9 +51,7 @@ void main() {
     );
     final decoration = surface.decoration! as BoxDecoration;
     expect((decoration.border! as Border).left.width, 3);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('le attività sono ordinate automaticamente per priorità', (
@@ -47,8 +62,7 @@ void main() {
     await repository.create('P4', priority: 1);
     await repository.create('P1', priority: 4);
     await repository.create('P2', priority: 3);
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     expect(
       tester.getTopLeft(find.text('P1')).dy,
@@ -58,24 +72,18 @@ void main() {
       tester.getTopLeft(find.text('P2')).dy,
       lessThan(tester.getTopLeft(find.text('P4')).dy),
     );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('Progetti naviga da elenco minimale al dettaglio', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    usePhoneSize(tester);
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
     final projectId = await repository.createProject('Casa');
     await repository.create('Pulizie', projectId: projectId);
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
     await tester.tap(find.text('Progetti'));
     await tester.pumpAndSettle();
 
@@ -108,23 +116,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Pulizie'), findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('nei progetti Aggiungi usa lo stesso composer rapido', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    usePhoneSize(tester);
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
     final projectId = await repository.createProject('Casa');
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
     await tester.tap(find.text('Progetti'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Casa'));
@@ -164,8 +166,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
     final taskId = await repository.create('Animami');
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pump(const Duration(milliseconds: 50));
@@ -186,9 +187,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(collapse, findsNothing);
     expect((await db.select(db.tasks).getSingle()).status, 'completed');
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('l Undo del completamento dura meno della cancellazione', (
@@ -197,8 +196,7 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
     await repository.create('Completa rapidamente');
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pump(const Duration(milliseconds: 450));
@@ -207,9 +205,7 @@ void main() {
       tester.widget<SnackBar>(find.byType(SnackBar)).duration,
       const Duration(seconds: 2),
     );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('una ricorrenza completata annuncia la prossima data', (
@@ -227,8 +223,7 @@ void main() {
         unit: RecurrenceUnit.day,
       ).encode(),
     );
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pump(const Duration(milliseconds: 450));
@@ -242,24 +237,18 @@ void main() {
     ).format(next.asLocalDate);
     expect(find.text('Completata · prossima: $expected'), findsOneWidget);
     expect(find.byTooltip('Chiudi'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 
   testWidgets('un progetto chiamato Inbox si converte solo esplicitamente', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    usePhoneSize(tester);
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = TaskRepository(db, deviceId: 'test-device');
     final inboxId = await repository.createProject('Inbox');
     await repository.create('Dal contenitore Inbox', projectId: inboxId);
-    await tester.pumpWidget(TodoApp(repository: repository));
-    await tester.pumpAndSettle();
+    await launch(tester, repository);
 
     // The name alone no longer changes behaviour: it is an ordinary project.
     expect(find.text('Dal contenitore Inbox'), findsNothing);
@@ -283,8 +272,6 @@ void main() {
     expect(find.text('Dal contenitore Inbox'), findsOneWidget);
     final task = await db.select(db.tasks).getSingle();
     expect(task.projectId, isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 1));
-    await db.close();
+    await close(tester, db);
   });
 }

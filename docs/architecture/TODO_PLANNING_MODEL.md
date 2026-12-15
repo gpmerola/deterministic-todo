@@ -197,3 +197,10 @@ conversione implicita.
 - `test/civil_day_clock_test.dart`: un solo timer, recupero dopo sospensione.
 - `test/sync_foreground_test.dart`: ricerca in SQLite, ordine, limite, `%`.
 - `test/database_migration_test.dart`: migrazione 10 → 11 con trigger e indice.
+
+## Implementazione della build 393
+
+Gli editor di attività ed eventi passano a `EditorDrafts.persist` le
+modifiche o un valore nullo per cancellare la bozza tornata allo stato
+iniziale. Ogni editor mantiene la propria coda. Salva e Salva nel calendario
+condividono la protezione dai doppi invii e chiudono dopo il successo.

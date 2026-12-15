@@ -38,40 +38,6 @@ enum AgendaEventAction {
 }
 
 /// Google Calendar-like detail of one occurrence. Returns the chosen action.
-Future<AgendaEventAction?> showAgendaEventSheet(
-  BuildContext context, {
-  required AgendaEntry entry,
-  required String calendarName,
-  required bool editable,
-  required String? zoneLabel,
-  Color? color,
-  bool canCreateTasks = false,
-  bool canOpenInCalendar = true,
-  bool localOnly = false,
-  bool canCopyInTodo = false,
-  List<AgendaEntry> overlaps = const [],
-  bool canSembleBlock = false,
-  bool? sembleIgnored,
-}) => showModalBottomSheet<AgendaEventAction>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  builder: (_) => AgendaEventSheet(
-    entry: entry,
-    calendarName: calendarName,
-    editable: editable,
-    zoneLabel: zoneLabel,
-    color: color,
-    canCreateTasks: canCreateTasks,
-    canOpenInCalendar: canOpenInCalendar,
-    localOnly: localOnly,
-    canCopyInTodo: canCopyInTodo,
-    overlaps: overlaps,
-    canSembleBlock: canSembleBlock,
-    sembleIgnored: sembleIgnored,
-  ),
-);
-
 class AgendaEventSheet extends StatelessWidget {
   const AgendaEventSheet({
     required this.entry,
@@ -88,6 +54,14 @@ class AgendaEventSheet extends StatelessWidget {
     this.sembleIgnored,
     super.key,
   });
+
+  Future<AgendaEventAction?> show(BuildContext context) =>
+      showModalBottomSheet<AgendaEventAction>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => this,
+      );
 
   /// In bookable Semble time: false while the amber edge shows, true once
   /// the user removed it; null otherwise.
@@ -146,14 +120,43 @@ class AgendaEventSheet extends StatelessWidget {
         !entry.allDay &&
         (zoneLabel == null ||
             (entry.eventZoneTimes != null && entry.timeZone != null));
-    Widget row(IconData icon, String text, {Key? key}) => Padding(
+    PopupMenuItem<AgendaEventAction> item(
+      AgendaEventAction value,
+      String id,
+      IconData icon,
+      String title, [
+      String? subtitle,
+    ]) => PopupMenuItem(
+      key: ValueKey('agenda-sheet-$id'),
+      value: value,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle),
+      ),
+    );
+    Widget row(
+      IconData icon,
+      String text, {
+      Key? key,
+      Key? rowKey,
+      TextStyle? style,
+    }) => Padding(
+      key: rowKey,
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            icon,
+            size: 20,
+            color: style?.color ?? theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 16),
-          Expanded(child: Text(text, key: key)),
+          Expanded(
+            child: Text(text, key: key, style: style),
+          ),
         ],
       ),
     );
@@ -196,32 +199,17 @@ class AgendaEventSheet extends StatelessWidget {
                 key: const ValueKey('agenda-sheet-zone'),
               ),
             if (overlaps.isNotEmpty)
-              Padding(
-                key: const ValueKey('agenda-sheet-overlaps'),
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.warning_amber_rounded,
-                      size: 20,
-                      color: theme.colorScheme.error,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        [
-                          'Si sovrappone a:',
-                          for (final other in overlaps)
-                            '${clockLabel(other.start)}–'
-                                '${clockLabel(other.end)} '
-                                '${other.title.isEmpty ? '(senza titolo)' : other.title}',
-                        ].join('\n'),
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
-                  ],
-                ),
+              row(
+                Icons.warning_amber_rounded,
+                [
+                  'Si sovrappone a:',
+                  for (final other in overlaps)
+                    '${clockLabel(other.start)}–'
+                        '${clockLabel(other.end)} '
+                        '${other.title.isEmpty ? '(senza titolo)' : other.title}',
+                ].join('\n'),
+                rowKey: const ValueKey('agenda-sheet-overlaps'),
+                style: TextStyle(color: theme.colorScheme.error),
               ),
             if (entry.unanswered)
               row(Icons.help_outline, 'Invito ancora senza risposta'),
@@ -233,28 +221,13 @@ class AgendaEventSheet extends StatelessWidget {
                   onTap: () => unawaited(
                     launchUrl(maps, mode: LaunchMode.externalApplication),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.place_outlined,
-                          size: 20,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            location,
-                            style: TextStyle(
-                              color: theme.colorScheme.primary,
-                              decoration: TextDecoration.underline,
-                              decorationColor: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
+                  child: row(
+                    Icons.place_outlined,
+                    location,
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
+                      decoration: TextDecoration.underline,
+                      decorationColor: theme.colorScheme.primary,
                     ),
                   ),
                 )
@@ -335,84 +308,60 @@ class AgendaEventSheet extends StatelessWidget {
                     itemBuilder: (_) => [
                       if (entry.key.isNotEmpty)
                         AgendaMarks.isMarked(entry)
-                            ? const PopupMenuItem(
-                                key: ValueKey('agenda-sheet-unmark'),
-                                value: AgendaEventAction.unmark,
-                                child: ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Icon(Icons.star),
-                                  title: Text('Togli evidenza'),
-                                ),
+                            ? item(
+                                AgendaEventAction.unmark,
+                                'unmark',
+                                Icons.star,
+                                'Togli evidenza',
                               )
-                            : const PopupMenuItem(
-                                key: ValueKey('agenda-sheet-mark'),
-                                value: AgendaEventAction.mark,
-                                child: ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Icon(Icons.star_outline),
-                                  title: Text('Evidenzia'),
-                                ),
+                            : item(
+                                AgendaEventAction.mark,
+                                'mark',
+                                Icons.star_outline,
+                                'Evidenzia',
                               ),
                       if (sembleIgnored == false)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-semble-ignore'),
-                          value: AgendaEventAction.sembleIgnore,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.format_color_reset_outlined),
-                            title: Text('Togli il bordo ambra'),
-                            subtitle: Text('Solo per questo evento'),
-                          ),
+                        item(
+                          AgendaEventAction.sembleIgnore,
+                          'semble-ignore',
+                          Icons.format_color_reset_outlined,
+                          'Togli il bordo ambra',
+                          'Solo per questo evento',
                         ),
                       if (sembleIgnored == true)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-semble-unignore'),
-                          value: AgendaEventAction.sembleUnignore,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.border_left),
-                            title: Text('Rimetti il bordo ambra'),
-                          ),
+                        item(
+                          AgendaEventAction.sembleUnignore,
+                          'semble-unignore',
+                          Icons.border_left,
+                          'Rimetti il bordo ambra',
                         ),
                       if (!localOnly && canCopyInTodo)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-edit-in-todo'),
-                          value: AgendaEventAction.editInTodo,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.edit_note),
-                            title: Text('Modifica solo in Todo'),
-                          ),
+                        item(
+                          AgendaEventAction.editInTodo,
+                          'edit-in-todo',
+                          Icons.edit_note,
+                          'Modifica solo in Todo',
                         ),
                       if (!localOnly)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-hide'),
-                          value: AgendaEventAction.hide,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.visibility_off_outlined),
-                            title: Text('Nascondi in Todo'),
-                          ),
+                        item(
+                          AgendaEventAction.hide,
+                          'hide',
+                          Icons.visibility_off_outlined,
+                          'Nascondi in Todo',
                         ),
                       if (canCreateTasks)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-linked-task'),
-                          value: AgendaEventAction.linkedTask,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.playlist_add),
-                            title: Text('Crea attività collegata'),
-                          ),
+                        item(
+                          AgendaEventAction.linkedTask,
+                          'linked-task',
+                          Icons.playlist_add,
+                          'Crea attività collegata',
                         ),
                       if (canOpenInCalendar)
-                        const PopupMenuItem(
-                          key: ValueKey('agenda-sheet-open'),
-                          value: AgendaEventAction.openInCalendar,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.open_in_new),
-                            title: Text('Apri nel calendario'),
-                          ),
+                        item(
+                          AgendaEventAction.openInCalendar,
+                          'open',
+                          Icons.open_in_new,
+                          'Apri nel calendario',
                         ),
                     ],
                     child: const Padding(

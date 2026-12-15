@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/cloud_backup_service.dart';
 import 'display_dates.dart';
+import 'notice.dart';
 
 /// Copies of the Todo backup in the user's Supabase account. Returns the
 /// [CloudBackupEntry] to restore; the caller previews it and asks for
@@ -34,9 +35,7 @@ class _CloudBackupSheetState extends State<CloudBackupSheet> {
       message = 'Copia nel cloud non riuscita';
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message), showCloseIcon: true));
+    ScaffoldMessenger.of(context).notice(message);
     setState(() {
       busy = false;
       state = widget.backups.status();

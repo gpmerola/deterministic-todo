@@ -94,15 +94,14 @@ void main() {
         MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () async => chosen = await showAgendaEventSheet(
-                context,
+              onPressed: () async => chosen = await AgendaEventSheet(
                 entry: _event('Teams', 9, 0, 10, 0),
                 calendarName: 'KCL',
                 editable: false,
                 zoneLabel: null,
                 canOpenInCalendar: false,
                 sembleIgnored: ignored,
-              ),
+              ).show(context),
               child: const Text('apri'),
             ),
           ),

@@ -16,6 +16,7 @@ import '../services/last_exit.dart';
 import '../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../services/platform_runtime_web.dart';
 import 'display_dates.dart';
+import 'notice.dart';
 import 'sync_live_status.dart';
 
 class DataHealthView extends StatefulWidget {
@@ -113,18 +114,13 @@ class _DataHealthViewState extends State<DataHealthView> {
     if (!mounted) return;
     setState(() => verifying = false);
     unawaited(_refresh());
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(switch (result) {
-          DatabaseIntegrity.ok => 'Database integro.',
-          DatabaseIntegrity.failed =>
-            'Controllo non superato: esporta un JSON e ripristina una copia.',
-          DatabaseIntegrity.skipped =>
-            'Controllo non disponibile su questo dispositivo.',
-        }),
-        showCloseIcon: true,
-      ),
-    );
+    ScaffoldMessenger.maybeOf(context)?.notice(switch (result) {
+      DatabaseIntegrity.ok => 'Database integro.',
+      DatabaseIntegrity.failed =>
+        'Controllo non superato: esporta un JSON e ripristina una copia.',
+      DatabaseIntegrity.skipped =>
+        'Controllo non disponibile su questo dispositivo.',
+    });
   }
 
   Future<void> _refresh() async {

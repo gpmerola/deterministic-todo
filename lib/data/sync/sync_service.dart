@@ -9,6 +9,7 @@ import '../../domain/clock.dart';
 import '../../domain/task.dart' show LogicalVersion;
 import '../../services/diagnostic_log_service.dart';
 import '../local/database.dart';
+import '../local_settings.dart';
 import 'preference_sync.dart';
 import 'realtime_versions.dart';
 import 'remote_batch_merge.dart';
@@ -121,9 +122,8 @@ class SyncService {
 
   String? _localDeviceId;
 
-  Future<String?> _deviceId() async => _localDeviceId ??= (await (db.select(
-    db.appSettings,
-  )..where((row) => row.key.equals('device_id'))).getSingleOrNull())?.value;
+  Future<String?> _deviceId() async =>
+      _localDeviceId ??= await LocalSettings(db).read('device_id');
 
   void _reportLatency(RemoteLatencySamples samples, RemoteChangePath path) {
     final latency = samples.summary(path, clock());
@@ -198,15 +198,12 @@ class SyncService {
   SyncStage? _lastFailureStage;
   DateTime? _lastRecoveryAt;
   Set<String> _observedOutboxOperations = const {};
-  final Map<String, Set<String>> _pendingRealtimeIds = {
-    'tasks': <String>{},
-    'projects': <String>{},
-    'project_sections': <String>{},
-  };
 
   /// Highest version announced per queued ID; null when an event had none
   /// (for example a delete), which always requires a fetch.
-  final Map<String, Map<String, LogicalVersion?>> _announcedVersions = {
+  var _announcedVersions = _emptyAnnouncements();
+
+  static Map<String, Map<String, LogicalVersion?>> _emptyAnnouncements() => {
     'tasks': {},
     'projects': {},
     'project_sections': {},
@@ -230,24 +227,6 @@ class SyncService {
 
   void _emit(SyncSnapshot snapshot) {
     if (_disposed) return;
-    // Every phase carries the last measured alignment; only a sync updates it.
-    if (snapshot.alignment == null && _alignment != null) {
-      snapshot = SyncSnapshot(
-        snapshot.phase,
-        pending: snapshot.pending,
-        lastSuccess: snapshot.lastSuccess,
-        error: snapshot.error,
-        stage: snapshot.stage,
-        lastFailure: snapshot.lastFailure,
-        lastError: snapshot.lastError,
-        lastFailureStage: snapshot.lastFailureStage,
-        lastRecovery: snapshot.lastRecovery,
-        retryAt: snapshot.retryAt,
-        consecutiveFailures: snapshot.consecutiveFailures,
-        alignment: _alignment,
-        errorClass: snapshot.errorClass,
-      );
-    }
     _latest = snapshot;
     _state.add(snapshot);
   }
@@ -263,6 +242,7 @@ class SyncService {
       _emit(
         SyncSnapshot(
           SyncPhase.offline,
+          alignment: _alignment,
           pending: _latest.pending,
           lastSuccess: _latest.lastSuccess,
         ),
@@ -270,7 +250,8 @@ class SyncService {
     },
     onOnline: _onNetworkChanged,
     onSubscribed: () => unawaited(sync(freshSnapshot: true)),
-    onRecord: _queueRealtimeChange,
+    onRecord: (table, payload) =>
+        _queueRealtimeRecord(table, payload.newRecord, payload.oldRecord),
     retryDelay: () =>
         inFastRecovery ? fastRetryDelay : const Duration(seconds: 2),
   );
@@ -284,7 +265,7 @@ class SyncService {
     }
     _retryTimer?.cancel();
     _retryTimer = null;
-    unawaited(_subscribeRealtime());
+    unawaited(_connection.subscribe());
     unawaited(sync());
   }
 
@@ -296,13 +277,8 @@ class SyncService {
     final nextUserId = state.session?.user.id;
     if (nextUserId != _authenticatedUserId) {
       _cancelRequests();
-      for (final ids in _pendingRealtimeIds.values) {
-        ids.clear();
-      }
-      for (final versions in _announcedVersions.values) {
-        versions.clear();
-      }
-      unawaited(_removeRealtime());
+      _announcedVersions = _emptyAnnouncements();
+      unawaited(_connection.disconnect());
     }
     final shouldSync = shouldSyncForAuthChange(
       _authenticatedUserId,
@@ -310,11 +286,11 @@ class SyncService {
     );
     _authenticatedUserId = nextUserId;
     if (nextUserId != null) {
-      unawaited(_subscribeRealtime());
+      unawaited(_connection.subscribe());
       if (shouldSync) unawaited(sync());
     } else {
-      unawaited(_removeRealtime());
-      _emit(const SyncSnapshot(SyncPhase.disabled));
+      unawaited(_connection.disconnect());
+      _emit(SyncSnapshot(SyncPhase.disabled, alignment: _alignment));
     }
   }
 
@@ -335,10 +311,21 @@ class SyncService {
     if (outcome == SyncStartOutcome.background) return;
     _openedAt = clock();
     if (client.auth.currentUser != null) {
-      unawaited(_subscribeRealtime());
+      unawaited(_connection.subscribe());
       unawaited(sync());
     }
     _startTimer();
+  }
+
+  void _stopTimers() {
+    _timer?.cancel();
+    _timer = null;
+    _outboxTimer?.cancel();
+    _outboxTimer = null;
+    _realtimeTimer?.cancel();
+    _realtimeTimer = null;
+    _retryTimer?.cancel();
+    _retryTimer = null;
   }
 
   void pause() {
@@ -352,14 +339,7 @@ class SyncService {
       signedIn: client.auth.currentUser != null,
     );
     if (outcome == SyncPauseOutcome.ignored) return;
-    _timer?.cancel();
-    _timer = null;
-    _outboxTimer?.cancel();
-    _outboxTimer = null;
-    _realtimeTimer?.cancel();
-    _realtimeTimer = null;
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _stopTimers();
     unawaited(_suspendRealtime());
     unawaited(preferences.unsubscribe());
     if (outcome == SyncPauseOutcome.flushUploads) {
@@ -412,9 +392,11 @@ class SyncService {
     final active = _realtimeRemoval;
     if (active != null) return active;
     late final Future<void> operation;
-    operation = _removeRealtime().catchError((Object _) {}).whenComplete(() {
-      if (identical(_realtimeRemoval, operation)) _realtimeRemoval = null;
-    });
+    operation = _connection.disconnect().catchError((Object _) {}).whenComplete(
+      () {
+        if (identical(_realtimeRemoval, operation)) _realtimeRemoval = null;
+      },
+    );
     _realtimeRemoval = operation;
     return operation;
   }
@@ -430,20 +412,15 @@ class SyncService {
     _resumeFirstMs = null;
     final check = sync().whenComplete(() {
       if (_disposed) return;
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'resume_check',
-          fields: {
-            'first_ms': ?_resumeFirstMs,
-            'total_ms': clock().difference(resumedAt).inMilliseconds,
-            'realtime': _connection.link.value.name,
-          },
-        ),
-      );
+      _log('resume_check', {
+        'first_ms': ?_resumeFirstMs,
+        'total_ms': clock().difference(resumedAt).inMilliseconds,
+        'realtime': _connection.link.value.name,
+      });
     });
     await _realtimeRemoval;
     if (_disposed || _paused || client.auth.currentUser == null) return;
-    await _subscribeRealtime();
+    await _connection.subscribe();
     await check;
   }
 
@@ -458,11 +435,6 @@ class SyncService {
     _outboxTimer = Timer(eventDebounce, () => unawaited(sync(pullAll: false)));
   }
 
-  Future<void> _subscribeRealtime() => _connection.subscribe();
-
-  void _queueRealtimeChange(String table, PostgresChangePayload payload) =>
-      _queueRealtimeRecord(table, payload.newRecord, payload.oldRecord);
-
   void _queueRealtimeRecord(
     String table,
     Map<String, dynamic> newRecord,
@@ -471,7 +443,6 @@ class SyncService {
     if (_disposed || _paused) return;
     final id = (newRecord['id'] ?? oldRecord['id']) as String?;
     if (id == null) return;
-    _pendingRealtimeIds[table]!.add(id);
     final versions = _announcedVersions[table]!;
     final next = announcedVersion(newRecord);
     final previous = versions[id];
@@ -511,27 +482,18 @@ class SyncService {
 
   Future<void> _pullQueuedRealtimeChangesScoped() async {
     if (_disposed || _paused || client.auth.currentUser == null) return;
-    final queued = {
-      for (final entry in _pendingRealtimeIds.entries)
-        entry.key: entry.value.toSet(),
-    };
-    final announced = {
-      for (final entry in _announcedVersions.entries)
-        entry.key: Map<String, LogicalVersion?>.from(entry.value),
-    };
-    for (final ids in _pendingRealtimeIds.values) {
-      ids.clear();
-    }
-    for (final versions in _announcedVersions.values) {
-      versions.clear();
-    }
+    // Detach the whole batch before the first await. New notifications,
+    // even for these same IDs, belong to the next batch.
+    final announced = _announcedVersions;
+    _announcedVersions = _emptyAnnouncements();
     try {
-      for (final table in queued.keys) {
-        queued[table] = await realtimeIdsToFetch(
+      final queued = <String, Set<String>>{};
+      for (final entry in announced.entries) {
+        queued[entry.key] = await realtimeIdsToFetch(
           db,
-          table,
-          queued[table]!,
-          announced[table]!,
+          entry.key,
+          entry.value.keys.toSet(),
+          entry.value,
         );
       }
       final changedTasks = <String>{};
@@ -579,8 +541,6 @@ class SyncService {
       if (_requests.isActive && !_disposed && !_paused) unawaited(sync());
     }
   }
-
-  Future<void> _removeRealtime() => _connection.disconnect();
 
   /// [freshSnapshot] requires a remote read that starts after this call. A
   /// full check whose remote snapshot is already under way cannot satisfy it.
@@ -635,6 +595,14 @@ class SyncService {
     }
   }
 
+  void _log(
+    String event,
+    Map<String, Object?> fields, {
+    String level = 'info',
+  }) => unawaited(
+    DiagnosticLogService.instance.event(event, fields: fields, level: level),
+  );
+
   void _reportProgress(
     int cycle,
     SyncStage stage,
@@ -645,28 +613,24 @@ class SyncService {
     _emit(
       SyncSnapshot(
         SyncPhase.syncing,
+        alignment: _alignment,
         pending: pending,
         stage: stage,
         lastSuccess: _latest.lastSuccess,
       ),
     );
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'sync_progress',
-        fields: {
-          'cycle_id': cycle,
-          'sync_stage': stage.name,
-          'pending': pending,
-          'remote_rows': remoteRows,
-          ..._requests.pullDiagnostics,
-        },
-      ),
-    );
+    _log('sync_progress', {
+      'cycle_id': cycle,
+      'sync_stage': stage.name,
+      'pending': pending,
+      'remote_rows': remoteRows,
+      ..._requests.pullDiagnostics,
+    });
   }
 
   Future<void> _syncOnce({required bool pullAll}) async {
     if (client.auth.currentUser == null) {
-      _emit(const SyncSnapshot(SyncPhase.disabled));
+      _emit(SyncSnapshot(SyncPhase.disabled, alignment: _alignment));
       return;
     }
     _requests.check();
@@ -689,24 +653,20 @@ class SyncService {
     _emit(
       SyncSnapshot(
         SyncPhase.syncing,
+        alignment: _alignment,
         pending: entries.length,
         stage: stage,
         consecutiveFailures: _machine.consecutiveFailures,
       ),
     );
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'sync_started',
-        fields: {
-          'pending': entries.length,
-          'cycle_id': cycle,
-          'sync_stage': stage.name,
-          'pull_all': pullAll,
-          'outbox_oldest_age_ms': oldestOutboxAgeMs,
-          'auth_state': syncAuthState(client.auth.currentSession),
-        },
-      ),
-    );
+    _log('sync_started', {
+      'pending': entries.length,
+      'cycle_id': cycle,
+      'sync_stage': stage.name,
+      'pull_all': pullAll,
+      'outbox_oldest_age_ms': oldestOutboxAgeMs,
+      'auth_state': syncAuthState(client.auth.currentSession),
+    });
     final timer = Stopwatch()..start();
     final isolated = <String>{};
     try {
@@ -810,60 +770,43 @@ class SyncService {
         _resumeFirstMs = clock().difference(resumedAt).inMilliseconds;
         _resumeCheckMs.value = _resumeFirstMs;
       }
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'sync_completed',
-          fields: {
-            'count': entries.length,
-            'cycle_id': cycle,
-            'sync_stage': SyncStage.idle.name,
-            'pending': remaining.length,
-            'auth_state': syncAuthState(client.auth.currentSession),
-            'request_count': _requests.requestCount,
-            'network_ms': _requests.networkMs,
-            'comparison_ms': _requests.comparisonMs,
-            'purge_ms': _requests.purgeMs,
-            'uploaded_entities': upload.uploaded,
-            'rebased_entities': upload.rebased,
-            'remote_rows': remoteCount,
-            'conflicts': conflicts,
-            'rejected': rejected,
-            'diverged_buckets': ?divergedBuckets,
-            if (upload.rejectedCodes.isNotEmpty)
-              'rejected_codes': (upload.rejectedCodes.toList()..sort()).join(
-                ',',
-              ),
-            'pull_all': pullAll,
-            ..._requests.pullDiagnostics,
-            'duration_ms': timer.elapsedMilliseconds,
-          },
-        ),
-      );
+      _log('sync_completed', {
+        'count': entries.length,
+        'cycle_id': cycle,
+        'sync_stage': SyncStage.idle.name,
+        'pending': remaining.length,
+        'auth_state': syncAuthState(client.auth.currentSession),
+        'request_count': _requests.requestCount,
+        'network_ms': _requests.networkMs,
+        'comparison_ms': _requests.comparisonMs,
+        'purge_ms': _requests.purgeMs,
+        'uploaded_entities': upload.uploaded,
+        'rebased_entities': upload.rebased,
+        'remote_rows': remoteCount,
+        'conflicts': conflicts,
+        'rejected': rejected,
+        'diverged_buckets': ?divergedBuckets,
+        if (upload.rejectedCodes.isNotEmpty)
+          'rejected_codes': (upload.rejectedCodes.toList()..sort()).join(','),
+        'pull_all': pullAll,
+        ..._requests.pullDiagnostics,
+        'duration_ms': timer.elapsedMilliseconds,
+      });
       if (recoveredFailures > 0) {
-        unawaited(
-          DiagnosticLogService.instance.event(
-            'sync_recovered',
-            fields: {
-              'cycle_id': cycle,
-              'recovered_failures': recoveredFailures,
-              'pending': entries.length,
-              'duration_ms': timer.elapsedMilliseconds,
-            },
-          ),
-        );
+        _log('sync_recovered', {
+          'cycle_id': cycle,
+          'recovered_failures': recoveredFailures,
+          'pending': entries.length,
+          'duration_ms': timer.elapsedMilliseconds,
+        });
       }
     } catch (error) {
       if (!_requests.isActive) {
-        unawaited(
-          DiagnosticLogService.instance.event(
-            'sync_cancelled',
-            fields: {
-              'cycle_id': cycle,
-              'sync_stage': stage.name,
-              'pending': entries.length,
-            },
-          ),
-        );
+        _log('sync_cancelled', {
+          'cycle_id': cycle,
+          'sync_stage': stage.name,
+          'pending': entries.length,
+        });
         return;
       }
       timer.stop();
@@ -880,6 +823,7 @@ class SyncService {
       _emit(
         SyncSnapshot(
           SyncPhase.error,
+          alignment: _alignment,
           pending: entries.length,
           error: errorCode,
           stage: stage,
@@ -918,29 +862,23 @@ class SyncService {
           // La diagnostica dell'outbox non deve mascherare l'errore originale.
         }
       }
-      unawaited(
-        DiagnosticLogService.instance.event(
-          'sync_failed',
-          level: 'error',
-          fields: {
-            'pending': entries.length,
-            'cycle_id': cycle,
-            'sync_stage': stage.name,
-            'error_type': safeSyncErrorType(error),
-            if (error is PostgrestException) 'error_code': error.code,
-            'error_class': safeSyncErrorClass(error),
-            'pull_all': pullAll,
-            ..._requests.pullDiagnostics,
-            'network_state': networkState,
-            'auth_state': syncAuthState(client.auth.currentSession),
-            'failure_index': _machine.consecutiveFailures,
-            'retry_delay_ms': retryDelay?.inMilliseconds,
-            'retry_at': retryAt?.toIso8601String(),
-            'outbox_oldest_age_ms': oldestOutboxAgeMs,
-            'duration_ms': timer.elapsedMilliseconds,
-          },
-        ),
-      );
+      _log('sync_failed', {
+        'pending': entries.length,
+        'cycle_id': cycle,
+        'sync_stage': stage.name,
+        'error_type': safeSyncErrorType(error),
+        if (error is PostgrestException) 'error_code': error.code,
+        'error_class': safeSyncErrorClass(error),
+        'pull_all': pullAll,
+        ..._requests.pullDiagnostics,
+        'network_state': networkState,
+        'auth_state': syncAuthState(client.auth.currentSession),
+        'failure_index': _machine.consecutiveFailures,
+        'retry_delay_ms': retryDelay?.inMilliseconds,
+        'retry_at': retryAt?.toIso8601String(),
+        'outbox_oldest_age_ms': oldestOutboxAgeMs,
+        'duration_ms': timer.elapsedMilliseconds,
+      }, level: 'error');
     }
   }
 
@@ -962,14 +900,11 @@ class SyncService {
   Future<void> _dispose() async {
     _machine.dispose();
     _cancelRequests();
-    _timer?.cancel();
-    _outboxTimer?.cancel();
-    _realtimeTimer?.cancel();
-    _retryTimer?.cancel();
+    _stopTimers();
     await _connection.dispose();
     await preferences.dispose();
     await _outbox?.cancel();
-    await _removeRealtime();
+    await _connection.disconnect();
     await Future.wait(_operations.toList());
     await _state.close();
     await _remoteTaskChanges.close();

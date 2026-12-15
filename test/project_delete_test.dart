@@ -9,6 +9,45 @@ import 'package:flutter_test/flutter_test.dart';
 /// «Elimina» on a project with open tasks used to archive it and leave the
 /// tasks bound to it, invisible in every project view (build 265).
 void main() {
+  test(
+    'project and section edits keep untouched fields and skip no-ops',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repository = TaskRepository(db, deviceId: 'synthetic');
+      final id = await repository.createProject(' A ');
+      await repository.createProjectSection(id, ' B ');
+      final project = await db.select(db.projects).getSingle();
+      final section = await db.select(db.projectSections).getSingle();
+      await repository.updateProject(
+        project,
+        name: ' A ',
+        position: project.position,
+      );
+      await repository.updateProjectSection(
+        section,
+        name: ' B ',
+        isArchived: false,
+      );
+      expect(await db.select(db.projects).getSingle(), project);
+      expect(await db.select(db.projectSections).getSingle(), section);
+      await repository.updateProject(project, name: ' C ');
+      await repository.updateProjectSection(section, name: ' D ');
+      await repository.updateProject(project, position: 17);
+      await repository.updateProjectSection(section, position: 19);
+      final p = await db.select(db.projects).getSingle();
+      final s = await db.select(db.projectSections).getSingle();
+      expect(
+        (p.name, p.position, p.logicalVersion),
+        ('C', 17, project.logicalVersion + 2),
+      );
+      expect(
+        (s.name, s.position, s.logicalVersion),
+        ('D', 19, section.logicalVersion + 2),
+      );
+    },
+  );
+
   Future<(AppDatabase, TaskRepository)> setUpApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;

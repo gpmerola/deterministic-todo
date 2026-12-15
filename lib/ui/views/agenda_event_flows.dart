@@ -103,8 +103,7 @@ class AgendaEventFlows {
     final calendar = calendarOf(entry);
     final overlaps = await _overlapsOf(entry);
     if (!context.mounted) return false;
-    final action = await showAgendaEventSheet(
-      context,
+    final action = await AgendaEventSheet(
       entry: entry,
       calendarName: calendar == null
           ? ''
@@ -128,7 +127,7 @@ class AgendaEventFlows {
       overlaps: overlaps,
       canSembleBlock: _canSembleBlock(entry),
       sembleIgnored: _sembleIgnored(entry),
-    );
+    ).show(context);
     if (!context.mounted || action == null) return false;
     return perform(context, entry, action);
   }
@@ -218,14 +217,7 @@ class AgendaEventFlows {
       return false;
     }
     if (choice == 'details') return show(context, entry);
-    final action = switch (choice) {
-      'linkedTask' => AgendaEventAction.linkedTask,
-      'edit' => AgendaEventAction.edit,
-      'editInTodo' => AgendaEventAction.editInTodo,
-      'hide' => AgendaEventAction.hide,
-      'delete' => AgendaEventAction.delete,
-      _ => null,
-    };
+    final action = AgendaEventAction.values.asNameMap()[choice];
     if (action == null) return false;
     return perform(context, entry, action);
   }

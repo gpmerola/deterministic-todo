@@ -3,17 +3,23 @@ part of 'task_repository.dart';
 /// Projects and sections: create, edit, move to Inbox, reorder (split from
 /// TaskRepository, build 382).
 extension TaskRepositoryProjects on TaskRepository {
-  Future<String> createProject(String rawName, {String? color}) async {
-    final name = rawName.trim();
+  String _validatedName(String raw) {
+    final name = raw.trim();
     if (name.isEmpty) throw const FormatException('Il nome è obbligatorio');
+    return name;
+  }
+
+  Value<T> _changed<T extends Object>(T? value, T previous) =>
+      value == null || value == previous ? const Value.absent() : Value(value);
+
+  int _nextPosition(Iterable<int> positions) =>
+      positions.fold<int>(0, (highest, n) => n > highest ? n : highest) + 1024;
+
+  Future<String> createProject(String rawName, {String? color}) async {
+    final name = _validatedName(rawName);
     final id = _uuid.v4();
     final rows = await db.select(db.projects).get();
-    final position =
-        rows.fold<int>(
-          0,
-          (max, row) => row.position > max ? row.position : max,
-        ) +
-        1024;
+    final position = _nextPosition(rows.map((row) => row.position));
     await db
         .into(db.projects)
         .insert(
@@ -29,18 +35,12 @@ extension TaskRepositoryProjects on TaskRepository {
   }
 
   Future<String> createProjectSection(String projectId, String rawName) async {
-    final name = rawName.trim();
-    if (name.isEmpty) throw const FormatException('Il nome è obbligatorio');
+    final name = _validatedName(rawName);
     final id = _uuid.v4();
     final rows = await (db.select(
       db.projectSections,
     )..where((row) => row.projectId.equals(projectId))).get();
-    final position =
-        rows.fold<int>(
-          0,
-          (max, row) => row.position > max ? row.position : max,
-        ) +
-        1024;
+    final position = _nextPosition(rows.map((row) => row.position));
     await db
         .into(db.projectSections)
         .insert(
@@ -61,15 +61,13 @@ extension TaskRepositoryProjects on TaskRepository {
     int? position,
     bool? isArchived,
   }) async {
-    final normalizedName = name?.trim();
-    if (normalizedName != null && normalizedName.isEmpty) {
-      throw const FormatException('Il nome è obbligatorio');
-    }
-    if ((normalizedName == null || normalizedName == project.name) &&
-        (position == null || position == project.position) &&
-        (isArchived == null || isArchived == project.isArchived)) {
-      return;
-    }
+    final newName = _changed(
+      name == null ? null : _validatedName(name),
+      project.name,
+    );
+    final newPosition = _changed(position, project.position);
+    final archived = _changed(isArchived, project.isArchived);
+    if (!newName.present && !newPosition.present && !archived.present) return;
     await db.transaction(() async {
       final current = await (db.select(
         db.projects,
@@ -78,15 +76,9 @@ extension TaskRepositoryProjects on TaskRepository {
         db.projects,
       )..where((row) => row.id.equals(project.id))).write(
         ProjectsCompanion(
-          name: normalizedName == null || normalizedName == project.name
-              ? const Value.absent()
-              : Value(normalizedName),
-          position: position == null || position == project.position
-              ? const Value.absent()
-              : Value(position),
-          isArchived: isArchived == null || isArchived == project.isArchived
-              ? const Value.absent()
-              : Value(isArchived),
+          name: newName,
+          position: newPosition,
+          isArchived: archived,
           logicalVersion: Value(current.logicalVersion + 1),
           deviceId: Value(deviceId),
         ),
@@ -100,15 +92,13 @@ extension TaskRepositoryProjects on TaskRepository {
     int? position,
     bool? isArchived,
   }) async {
-    final normalizedName = name?.trim();
-    if (normalizedName != null && normalizedName.isEmpty) {
-      throw const FormatException('Il nome è obbligatorio');
-    }
-    if ((normalizedName == null || normalizedName == section.name) &&
-        (position == null || position == section.position) &&
-        (isArchived == null || isArchived == section.isArchived)) {
-      return;
-    }
+    final newName = _changed(
+      name == null ? null : _validatedName(name),
+      section.name,
+    );
+    final newPosition = _changed(position, section.position);
+    final archived = _changed(isArchived, section.isArchived);
+    if (!newName.present && !newPosition.present && !archived.present) return;
     await db.transaction(() async {
       final current = await (db.select(
         db.projectSections,
@@ -117,15 +107,9 @@ extension TaskRepositoryProjects on TaskRepository {
         db.projectSections,
       )..where((row) => row.id.equals(section.id))).write(
         ProjectSectionsCompanion(
-          name: normalizedName == null || normalizedName == section.name
-              ? const Value.absent()
-              : Value(normalizedName),
-          position: position == null || position == section.position
-              ? const Value.absent()
-              : Value(position),
-          isArchived: isArchived == null || isArchived == section.isArchived
-              ? const Value.absent()
-              : Value(isArchived),
+          name: newName,
+          position: newPosition,
+          isArchived: archived,
           logicalVersion: Value(current.logicalVersion + 1),
           deviceId: Value(deviceId),
         ),

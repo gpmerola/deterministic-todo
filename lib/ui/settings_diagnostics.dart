@@ -52,12 +52,7 @@ extension _SettingsDiagnostics on SettingsView {
     if (confirmed != true) return;
     await repository.resetAllLocalData();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Dati locali cancellati'),
-          showCloseIcon: true,
-        ),
-      );
+      ScaffoldMessenger.of(context).notice('Dati locali cancellati');
     }
   }
 
