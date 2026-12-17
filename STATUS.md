@@ -1,8 +1,20 @@
 # Stato corrente
 
-Aggiornato il 13 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 15 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Release 2.172.0 (build 390), 15 dicembre 2026
+
+Ore Semble aperte ma non prenotabili in verde tenue (PR 51, build 389),
+sync automatica del Calendario ogni 3 minuti mentre è aperto, trascinamento
+che forza la sync con Google e frecce, «Oggi» e tastiera sul Web (PR 52).
+Pubblicata come stabile da `main` (merge `a46ed65`,
+[run 49536038747](https://github.com/gpmerola/deterministic-todo/actions/runs/49536038747)):
+tutti i job superati, incluso il confronto fra Web e Android;
+`release-info.json` riporta 2.172.0, build 390, commit `a46ed65`. La 389 è
+stata vista sul Galaxy via ADB il 14 dicembre (fasce Semble del 15
+dicembre); la 390 non è ancora stata provata sul telefono.
 
 ## Release 2.170.0 (build 388), 14 dicembre 2026
 
@@ -24,9 +36,9 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.170.0, build 388 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/49202737952) del 14 dicembre 2026 da `main` (merge `6b01376`, PR 46); la precedente 2.169.0 (387) da `fc90557` |
-| Todo Test (`.dev`) | 2.170.0, 2388 | manifest `todo-test-latest` (commit `a789629`) letto il 14 dicembre 2026 |
-| Todo Test installata sul Galaxy | 2386 | provata dall'utente il 13 dicembre 2026 (non letta via ADB) |
+| Stabile (Web e APK diretti) | 2.172.0, build 390 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/49536038747) del 15 dicembre 2026 da `main` (merge `a46ed65`, PR 51 e 52); la precedente 2.170.0 (388) da `6b01376` |
+| Todo Test (`.dev`) | 2.172.0, 2390 | pubblicata il 15 dicembre 2026 dal branch `agent/calendar-autosync` (commit della PR 52) |
+| Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
 ## Dispositivo di collaudo
