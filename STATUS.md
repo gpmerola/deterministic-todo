@@ -1,8 +1,23 @@
 # Stato corrente
 
-Aggiornato il 15 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 17 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Release 2.176.0 (build 394), 17 dicembre 2026
+
+Visite raggruppate del Calendario nello stesso verde delle visite singole
+(PR 56), insieme alle semplificazioni interne delle build 391 a 393 (PR 55).
+Pubblicazione autorizzata con `PUBBLICA` dall'utente. Stabile da `main`
+(merge `097bbe6`,
+[run 50074376089](https://github.com/gpmerola/deterministic-todo/actions/runs/50074376089)):
+tutti gli otto job superati, incluso il confronto fra Web e Android;
+`release-info.json` riporta 2.176.0, build 394, commit `097bbe6`. Dopo la
+release è stata unita la PR 22 (azioni GitHub aggiornate), non ancora
+esercitata da una release. PR 53 (Dependabot pub) non unita: `verify` fallisce
+nella risoluzione delle dipendenze (`sqlite3` 3.9.3 incompatibile con
+`flutter_test`). Todo Test 2.176.0 (2394) pubblicata dal Mac sul manifest
+rolling; Galaxy non raggiungibile via ADB, non ancora provata sul telefono.
 
 ## Release 2.172.0 (build 390), 15 dicembre 2026
 
@@ -36,8 +51,8 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.172.0, build 390 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/49536038747) del 15 dicembre 2026 da `main` (merge `a46ed65`, PR 51 e 52); la precedente 2.170.0 (388) da `6b01376` |
-| Todo Test (`.dev`) | 2.172.0, 2390 | pubblicata il 15 dicembre 2026 dal branch `agent/calendar-autosync` (commit della PR 52) |
+| Stabile (Web e APK diretti) | 2.176.0, build 394 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50074376089) del 17 dicembre 2026 da `main` (merge `097bbe6`, PR 55 e 56); la precedente 2.172.0 (390) da `a46ed65` |
+| Todo Test (`.dev`) | 2.176.0, 2394 | pubblicata il 17 dicembre 2026 dal Mac con `make todo-test` da `main` (merge `292398e`) |
 | Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
