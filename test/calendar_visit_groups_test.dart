@@ -1,6 +1,7 @@
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/calendar_visit_groups.dart';
 import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/ui/views/agenda_colors.dart';
 import 'package:deterministic_todo/ui/views/agenda_day_view.dart';
 import 'package:deterministic_todo/ui/views/agenda_weeks_view.dart';
 import 'package:deterministic_todo/ui/views/calendar_visit_group.dart';
@@ -210,5 +211,54 @@ void main() {
     expect(find.text(entries[1].title), findsOneWidget);
     await render(true, 45);
     expect(find.text('+3'), findsOneWidget);
+  });
+
+  testWidgets('a group has the same green as a single visit, not darker', (
+    tester,
+  ) async {
+    // User request (build 394): no dark green edge or text on groups.
+    const green = Color(0xff0b8043);
+    for (final brightness in Brightness.values) {
+      final theme = ThemeData(brightness: brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 60,
+                height: 130,
+                child: AgendaDayCell(
+                  date: day,
+                  today: day,
+                  entries: [visit(0), visit(15), visit(30)],
+                  colors: const {'clinic': green},
+                  groupVisits: true,
+                  onDay: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final scheme = Theme.of(
+        tester.element(find.byType(CalendarVisitGroup)),
+      ).colorScheme;
+      final box = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(CalendarVisitGroup),
+          matching: find.byType(Container),
+        ),
+      );
+      final decoration = box.decoration! as BoxDecoration;
+      final fill = agendaEventFill(green, scheme);
+      expect(decoration.color, fill);
+      final border = decoration.border! as Border;
+      expect(border.left.color, agendaAccentText(green, scheme));
+      expect(border.left.width, 0.8);
+      expect(border.top, border.left);
+      final label = tester.widget<Text>(find.text('3 visite'));
+      expect(label.style?.color, agendaOnFill(fill));
+    }
   });
 }

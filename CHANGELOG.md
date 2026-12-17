@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.176.0 (build 394) · Visite raggruppate nel verde normale
+
+Nel Calendario i blocchi che raggruppano più visite usano lo stesso verde
+delle visite singole (fondo, bordo sottile e testo), in tema chiaro e scuro,
+invece del filo verde scuro a sinistra e degli orari in verde scuro.
+Nessun cambio di schema.
+
 ## 2.175.0 (build 393) · Todo Test
 
 Le viste a tre giorni, settimana e più settimane condividono la navigazione

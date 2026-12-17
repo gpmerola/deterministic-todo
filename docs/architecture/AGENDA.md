@@ -91,7 +91,10 @@ volta sola. Il cambio vista conserva la data selezionata.
   consecutivi e copie dello stesso evento); il dettaglio le elenca.
 - **Visite raggruppate**: tre o più visite consecutive (pause fino a
   15 minuti) degli stessi calendari diventano un blocco con il numero; il
-  tocco apre gli originali. Solo presentazione.
+  tocco apre gli originali. Solo presentazione. Dalla build 394 il blocco
+  ha fondo, bordo e testo identici a una visita singola della stessa vista
+  (`agendaEventFill`, `agendaAccentText`, `agendaOnFill`), senza il filo
+  scuro a sinistra.
 - **Barre di più giorni** (`AgendaChip(day:)`): lati aperti dove continuano,
   titolo il primo giorno e il lunedì.
 - **Colori**: palette dedicata (`AgendaPalette`), colore degli eventi miscelato
