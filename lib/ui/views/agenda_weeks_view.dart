@@ -367,9 +367,16 @@ class AgendaDayCell extends StatelessWidget {
                       if (item.grouped)
                         CalendarVisitGroup(
                           item: item,
-                          color:
-                              colors[item.first.calendarIds.first] ??
-                              theme.colorScheme.primary,
+                          fill: agendaEventFill(
+                            colors[item.first.calendarIds.first] ??
+                                theme.colorScheme.primary,
+                            theme.colorScheme,
+                          ),
+                          edge: agendaAccentText(
+                            colors[item.first.calendarIds.first] ??
+                                theme.colorScheme.primary,
+                            theme.colorScheme,
+                          ),
                           onOpen:
                               onOpenEntry ??
                               (_) async {

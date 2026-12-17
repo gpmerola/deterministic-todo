@@ -668,9 +668,16 @@ class _AgendaWeekPageState extends State<AgendaWeekPage> {
                   groups[block.entry.instanceId] != null
                       ? CalendarVisitGroup(
                           item: groups[block.entry.instanceId]!,
-                          color:
-                              widget.colors[block.entry.calendarIds.first] ??
-                              theme.colorScheme.primary,
+                          fill: agendaEventFill(
+                            widget.colors[block.entry.calendarIds.first] ??
+                                theme.colorScheme.primary,
+                            theme.colorScheme,
+                          ),
+                          edge: agendaAccentText(
+                            widget.colors[block.entry.calendarIds.first] ??
+                                theme.colorScheme.primary,
+                            theme.colorScheme,
+                          ),
                           onOpen: widget.onOpen,
                         )
                       : _block(

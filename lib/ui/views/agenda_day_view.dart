@@ -561,7 +561,12 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
       width,
       key: ValueKey('agenda-block-${block.entry.instanceId}'),
       child: group != null
-          ? CalendarVisitGroup(item: group, color: color, onOpen: _open)
+          ? CalendarVisitGroup(
+              item: group,
+              fill: color,
+              edge: agendaAccentText(color, scheme),
+              onOpen: _open,
+            )
           : _Block(
               entry: block.entry,
               color: color,

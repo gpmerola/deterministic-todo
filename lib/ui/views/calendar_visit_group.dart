@@ -9,7 +9,8 @@ import 'agenda_colors.dart';
 class CalendarVisitGroup extends StatelessWidget {
   const CalendarVisitGroup({
     required this.item,
-    required this.color,
+    required this.fill,
+    required this.edge,
     required this.onOpen,
     this.onTap,
     super.key,
@@ -20,7 +21,11 @@ class CalendarVisitGroup extends StatelessWidget {
   final VoidCallback? onTap;
   static const height = 39.0;
   final CalendarVisitItem item;
-  final Color color;
+
+  /// Fill and outline of a single visit block in the same view, so a group
+  /// looks exactly like the visits it replaces (user request, build 391).
+  final Color fill;
+  final Color edge;
   final Future<void> Function(AgendaEntry) onOpen;
 
   Future<void> _expand(BuildContext context) async {
@@ -66,7 +71,7 @@ class CalendarVisitGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final onFill = agendaOnFill(fill);
     return Semantics(
       button: true,
       label:
@@ -80,11 +85,8 @@ class CalendarVisitGroup extends StatelessWidget {
           height: height,
           margin: const EdgeInsets.only(bottom: 1),
           decoration: BoxDecoration(
-            color: Color.alphaBlend(
-              color.withValues(alpha: 0.16),
-              scheme.surface,
-            ),
-            border: Border(left: BorderSide(color: color, width: 2)),
+            color: fill,
+            border: Border.all(color: edge, width: 0.8),
             borderRadius: BorderRadius.circular(2),
           ),
           child: LayoutBuilder(
@@ -99,11 +101,13 @@ class CalendarVisitGroup extends StatelessWidget {
                           '${_time(item.first.start)}–${_time(item.end)} · ${item.entries.length} visite',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelMedium,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.labelMedium?.copyWith(color: onFill),
                         ),
                       ),
                       if (onTap == null)
-                        const Icon(Icons.expand_more, size: 18),
+                        Icon(Icons.expand_more, size: 18, color: onFill),
                     ],
                   ),
                 );
@@ -122,7 +126,7 @@ class CalendarVisitGroup extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           height: 1.2,
-                          color: agendaAccentText(color, scheme),
+                          color: onFill,
                         ),
                       ),
                       Text(
@@ -131,17 +135,18 @@ class CalendarVisitGroup extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           height: 1.2,
-                          color: agendaAccentText(color, scheme),
+                          color: onFill,
                         ),
                       ),
                       Text(
                         '${item.entries.length} visite',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
+                          color: onFill,
                         ),
                       ),
                     ],

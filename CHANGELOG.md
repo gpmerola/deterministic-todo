@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.173.0 (build 391) · Visite raggruppate nel verde normale
+
+Nel Calendario i blocchi che raggruppano più visite usano lo stesso verde
+delle visite singole (fondo, bordo sottile e testo), in tema chiaro e scuro,
+invece del filo verde scuro a sinistra e degli orari in verde scuro.
+Nessun cambio di schema.
+
 ## 2.172.0 (build 390) · Calendario sempre aggiornato, navigazione sul Web
 
 Col Calendario aperto l'app chiede a Google di sincronizzare ogni 3 minuti e
