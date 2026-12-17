@@ -220,3 +220,11 @@ richiesto, abort e limiti di pagina come quello reale.
 
 Le preferenze usano `SyncedSettings.forDatabase`. L'istanza condivisa viene
 riutilizzata solo quando il database richiesto è lo stesso.
+
+## Implementazione della build 393
+
+`VersionedSyncWriter` conserva gli ID originali per lo storico e applica
+il controllo su ID, versione e dispositivo per attività, progetti e sezioni.
+Restano distinti conflitti e conferme. Le attività decodificano una volta
+ogni operazione fino all’ultima sostituzione, anche se già confermata,
+e applicano le modifiche pendenti in ordine cronologico.

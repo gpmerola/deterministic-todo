@@ -2,12 +2,37 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## 2.173.0 (build 391) · Visite raggruppate nel verde normale
+## 2.176.0 (build 394) · Visite raggruppate nel verde normale
 
 Nel Calendario i blocchi che raggruppano più visite usano lo stesso verde
 delle visite singole (fondo, bordo sottile e testo), in tema chiaro e scuro,
 invece del filo verde scuro a sinistra e degli orari in verde scuro.
 Nessun cambio di schema.
+
+## 2.175.0 (build 393) · Todo Test
+
+Le viste a tre giorni, settimana e più settimane condividono la navigazione
+e i tentativi di lettura. Il dettaglio evento apre direttamente la scheda
+e riusa le righe di menu. Gli editor condividono la gestione della bozza
+quando il testo torna allo stato iniziale. Sincronizzazione, backup e fasce
+Semble riusano le regole comuni. Nessuna migrazione o nuova funzione.
+
+## 2.174.0 (build 392) · Semplificazioni interne
+
+Giorno e settimana condividono il disegno dei blocchi e del trascinamento.
+L’editor riusa i pulsanti degli orari e la pulizia della bozza dopo il
+salvataggio. Un solo elenco di notifiche Realtime per tabella conserva
+anche gli ID senza versione. Controlli condivisi per progetti e sezioni,
+navigazione delle Impostazioni, legenda e disegno delle fasce Semble.
+Nessun cambio di schema, comandi o frequenze di aggiornamento.
+
+## 2.173.0 (build 391) · Impostazioni e messaggi
+
+Cestino e Senza data condividono intestazione e stato vuoto. Nel Cestino
+un solo componente mostra le tre categorie, con ripristino distinto per
+attività, progetti e sezioni. Impostazioni e Avanzate usano la stessa
+impaginazione. I messaggi semplici con pulsante di chiusura sono definiti
+in un solo punto. Nessun cambio di schema o di azioni disponibili.
 
 ## 2.172.0 (build 390) · Calendario sempre aggiornato, navigazione sul Web
 

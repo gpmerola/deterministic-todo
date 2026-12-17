@@ -10,7 +10,6 @@ import '../data/local_settings.dart';
 import '../domain/clock.dart';
 import 'backup_schedule.dart';
 import 'diagnostic_log_service.dart';
-import 'export_service.dart';
 
 /// One encrypted automatic backup on this phone.
 final class AutoBackupEntry {
@@ -155,23 +154,21 @@ final class AutoBackupService {
 
   Future<bool> _runIfDue() async {
     final now = _now().toUtc();
-    final last = await _instant(lastAtKey);
-    final attempt = await _instant(attemptAtKey);
-    if (!BackupSchedule.due(
+    if (!await _settings.backupDue(
       now,
-      last,
-      attempt,
-      interval: interval,
-      retry: retry,
+      lastAtKey,
+      attemptAtKey,
+      interval,
+      retry,
     )) {
       return false;
     }
     try {
       if (!await store.configured()) return false;
-      await _set(attemptAtKey, now.toIso8601String());
+      await _settings.write(attemptAtKey, now.toIso8601String());
       return await backupNow(now: now);
     } on Object catch (error) {
-      await _recordFailure(now);
+      await _settings.recordFailure(failedAtKey, now);
       unawaited(
         DiagnosticLogService.instance.event(
           'auto_backup_failed',
@@ -188,32 +185,20 @@ final class AutoBackupService {
     try {
       return await _backupNow(at);
     } on Object {
-      await _recordFailure(at);
+      await _settings.recordFailure(failedAtKey, at);
       rethrow;
     }
   }
 
-  Future<void> _recordFailure(DateTime at) async {
-    try {
-      await _set(failedAtKey, at.toIso8601String());
-    } on Object {
-      // A failed database must not hide the original backup error.
-    }
-  }
-
   Future<bool> _backupNow(DateTime now) async {
-    // A damaged database must not replace or rotate the copies kept so far.
-    await BackupIntegrityGate.ensure(
-      db,
-      purpose: 'auto_backup',
-      check: integrity,
-      now: () => now,
+    final (:bytes, contentHash: hash) = await _settings.checkedExport(
+      'auto_backup',
+      integrity,
+      now,
     );
-    // `exported_at` changes every time; the content hash ignores it.
-    final (:bytes, contentHash: hash) = await ExportService(db).exportBackup();
-    final previous = await _value(hashKey);
+    final previous = await _settings.read(hashKey);
     final files = await store.list();
-    final expectedFile = await _value(fileKey);
+    final expectedFile = await _settings.read(fileKey);
     final changed =
         previous != hash ||
         !files.any((f) => f.size > 0 && f.name == expectedFile);
@@ -225,23 +210,15 @@ final class AutoBackupService {
       }
       await BackupIntegrityGate.recordVerifiedCopy(db, now);
     }
-    await db.batch(
-      (b) => b.insertAllOnConflictUpdate(db.appSettings, [
-        AppSettingsCompanion.insert(
-          key: lastAtKey,
-          value: now.toIso8601String(),
-        ),
-        AppSettingsCompanion.insert(key: hashKey, value: hash),
-        AppSettingsCompanion.insert(key: failedAtKey, value: ''),
-        if (changed) ...[
-          AppSettingsCompanion.insert(
-            key: createdAtKey,
-            value: now.toIso8601String(),
-          ),
-          AppSettingsCompanion.insert(key: fileKey, value: fileName(now)),
-        ],
-      ]),
-    );
+    await _settings.writeAll({
+      lastAtKey: now.toIso8601String(),
+      failedAtKey: '',
+      hashKey: hash,
+      if (changed) ...{
+        createdAtKey: now.toIso8601String(),
+        fileKey: fileName(now),
+      },
+    });
     unawaited(
       DiagnosticLogService.instance.event(
         'auto_backup_completed',
@@ -251,7 +228,7 @@ final class AutoBackupService {
     return changed;
   }
 
-  /// Decrypted JSON 2 text, to be previewed and imported by [ExportService].
+  /// Decrypted JSON 2 text, to be previewed and imported by the import service.
   Future<String> read(AutoBackupEntry entry) async =>
       utf8.decode(await store.read(entry.name));
 
@@ -281,10 +258,10 @@ final class AutoBackupService {
   }
 
   Future<AutoBackupStatus> status() async {
-    final checked = await _instant(lastAtKey);
-    final created = await _instant(createdAtKey);
-    final failed = await _instant(failedAtKey);
-    final expected = await _value(fileKey);
+    final checked = await _settings.readInstant(lastAtKey);
+    final created = await _settings.readInstant(createdAtKey);
+    final failed = await _settings.readInstant(failedAtKey);
+    final expected = await _settings.read(fileKey);
     try {
       final active = await configured();
       final files = active ? await list() : <AutoBackupEntry>[];
@@ -320,7 +297,4 @@ final class AutoBackupService {
   }
 
   LocalSettings get _settings => LocalSettings(db);
-  Future<String?> _value(String key) => _settings.read(key);
-  Future<DateTime?> _instant(String key) => _settings.readInstant(key);
-  Future<void> _set(String key, String value) => _settings.write(key, value);
 }

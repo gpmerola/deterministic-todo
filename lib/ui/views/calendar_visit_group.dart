@@ -23,7 +23,7 @@ class CalendarVisitGroup extends StatelessWidget {
   final CalendarVisitItem item;
 
   /// Fill and outline of a single visit block in the same view, so a group
-  /// looks exactly like the visits it replaces (user request, build 391).
+  /// looks exactly like the visits it replaces (user request, build 394).
   final Color fill;
   final Color edge;
   final Future<void> Function(AgendaEntry) onOpen;

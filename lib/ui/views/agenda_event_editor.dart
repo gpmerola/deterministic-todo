@@ -236,14 +236,10 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       return;
     }
     final value = _state();
-    final dirty = _dirty;
+    final changes = jsonEncode(value) == _baseline ? null : value;
     await _draftQueue
         .enqueue(() async {
-          if (dirty) {
-            await widget.drafts!.write(widget.draftId!, value);
-          } else {
-            await widget.drafts!.remove(widget.draftId!);
-          }
+          await widget.drafts!.persist(widget.draftId!, changes);
           _draftWriteFailed = false;
         })
         .catchError((Object _) {
@@ -381,29 +377,25 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       return;
     }
     if (!mounted) return;
-    _draftQueue.cancel();
-    await _draftQueue.pending;
-    try {
-      if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
-    } on Object catch (failure) {
-      reportCaughtError('calendar_draft_cleanup_block', failure);
-      // The draft stays recoverable; the block already exists.
-    }
-    if (!mounted) return;
-    setState(() => leaving = true);
-    Navigator.of(context).pop();
+    await _finishSave();
   }
+
+  String _time(TimeOfDay value) =>
+      "${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}";
+
+  Widget _timeButton({required bool end}) => TextButton(
+    key: ValueKey(end ? 'agenda-event-end' : 'agenda-event-start'),
+    onPressed: () => _pickTime(end: end),
+    child: Text(_time(end ? endTime : startTime)),
+  );
 
   /// Only times: everything else of an event is irrelevant to a
   /// Semble block.
   List<Widget> _blockFields(BuildContext context) {
     final theme = Theme.of(context);
-    String time(TimeOfDay value) =>
-        '${value.hour.toString().padLeft(2, '0')}:'
-        '${value.minute.toString().padLeft(2, '0')}';
     final (start, end) = _blockTimes();
     final block = sembleBlockFor(start, end);
-    final local = '${time(startTime)}–${time(endTime)}';
+    final local = '${_time(startTime)}–${_time(endTime)}';
     final london = block == null ? null : '${block.startTime}–${block.endTime}';
     return [
       Padding(
@@ -447,17 +439,9 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       Row(
         children: [
           const SizedBox(width: 40),
-          TextButton(
-            key: const ValueKey('agenda-event-start'),
-            onPressed: () => _pickTime(end: false),
-            child: Text(time(startTime)),
-          ),
+          _timeButton(end: false),
           const Text('–'),
-          TextButton(
-            key: const ValueKey('agenda-event-end'),
-            onPressed: () => _pickTime(end: true),
-            child: Text(time(endTime)),
-          ),
+          _timeButton(end: true),
         ],
       ),
       if (london != null && london != local)
@@ -517,14 +501,24 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
       }
       return;
     }
+    await _finishSave(draft);
+  }
+
+  // Semble blocks return no event and keep cleanup failures diagnostic only.
+  Future<void> _finishSave([AgendaEventDraft? draft]) async {
     // The write succeeded: never repeat it because draft cleanup failed.
     _draftQueue.cancel();
     await _draftQueue.pending;
     try {
       if (widget.draftId != null) await widget.drafts?.remove(widget.draftId!);
     } catch (failure) {
-      reportCaughtError('calendar_draft_cleanup', failure);
-      if (mounted) {
+      reportCaughtError(
+        draft == null
+            ? 'calendar_draft_cleanup_block'
+            : 'calendar_draft_cleanup',
+        failure,
+      );
+      if (mounted && draft != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -616,12 +610,11 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
 
   @override
   Widget build(BuildContext context) {
-    String time(TimeOfDay value) =>
-        '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
     final target = widget.calendars
         .where((c) => c.id == calendarId)
         .firstOrNull;
-    final duration = _draft().end.difference(_draft().start);
+    final draft = _draft();
+    final duration = draft.end.difference(draft.start);
     return PopScope(
       canPop: leaving || (ready && !saving && !_dirty),
       onPopInvokedWithResult: (didPop, result) {
@@ -745,26 +738,14 @@ class _AgendaEventEditorState extends State<AgendaEventEditor>
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.event_outlined),
                   title: Text(dayOfLabel(day)),
-                  trailing: allDay
-                      ? null
-                      : TextButton(
-                          key: const ValueKey('agenda-event-start'),
-                          onPressed: () => _pickTime(end: false),
-                          child: Text(time(startTime)),
-                        ),
+                  trailing: allDay ? null : _timeButton(end: false),
                   onTap: () => _pickDay(last: false),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.east),
                   title: Text('Fine · ${dayOfLabel(lastDay)}'),
-                  trailing: allDay
-                      ? null
-                      : TextButton(
-                          key: const ValueKey('agenda-event-end'),
-                          onPressed: () => _pickTime(end: true),
-                          child: Text(time(endTime)),
-                        ),
+                  trailing: allDay ? null : _timeButton(end: true),
                   onTap: () => _pickDay(last: true),
                 ),
                 if (!allDay)

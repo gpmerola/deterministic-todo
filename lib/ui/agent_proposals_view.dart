@@ -5,6 +5,7 @@ import '../domain/agent_proposal.dart';
 import '../domain/task.dart';
 import '../services/agent_proposals.dart';
 import 'display_dates.dart';
+import 'notice.dart';
 
 /// «Da approvare» (build 385): what external assistants propose, one card
 /// each, with who proposed it and why. Nothing changes until «Approva».
@@ -198,22 +199,12 @@ class _ProposalCardState extends State<_ProposalCard> {
         ),
       );
     } on AgentProposalConflict catch (conflict) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Non applicabile: ${conflict.message}. Puoi rifiutarla.',
-          ),
-          showCloseIcon: true,
-        ),
+      messenger?.notice(
+        'Non applicabile: ${conflict.message}. Puoi rifiutarla.',
       );
     } on Object {
-      messenger?.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Decisione non registrata: controlla la connessione e riprova.',
-          ),
-          showCloseIcon: true,
-        ),
+      messenger?.notice(
+        'Decisione non registrata: controlla la connessione e riprova.',
       );
     }
   }

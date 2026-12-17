@@ -6,6 +6,13 @@ ancora `agenda` (domini, canali, chiavi SQLite, tabelle Supabase): la
 rinomina della build 233 è solo visibile. Disponibilità, blocchi e avvisi
 Semble sono in [SEMBLE](SEMBLE.md#comportamento-nel-calendario).
 
+## Pagine
+
+`AgendaPager` gestisce la navigazione, la cache e i tentativi di lettura
+per tre giorni, settimana e settimane multiple. Le settimane partono dal
+lunedì, la vista a tre giorni da oggi. Solo la griglia oraria prepara le
+etichette vicine in memoria. Giorno mantiene la propria lettura puntuale.
+
 ## Fonte dei dati
 
 Il Calendario legge il **calendario di sistema Android** (`CalendarContract`):
@@ -84,7 +91,7 @@ volta sola. Il cambio vista conserva la data selezionata.
   consecutivi e copie dello stesso evento); il dettaglio le elenca.
 - **Visite raggruppate**: tre o più visite consecutive (pause fino a
   15 minuti) degli stessi calendari diventano un blocco con il numero; il
-  tocco apre gli originali. Solo presentazione. Dalla build 391 il blocco
+  tocco apre gli originali. Solo presentazione. Dalla build 394 il blocco
   ha fondo, bordo e testo identici a una visita singola della stessa vista
   (`agendaEventFill`, `agendaAccentText`, `agendaOnFill`), senza il filo
   scuro a sinistra.

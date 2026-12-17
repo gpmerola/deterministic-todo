@@ -10,6 +10,7 @@ import 'app_undo.dart';
 import 'confirm_dialog.dart';
 import 'linked_text.dart';
 import 'stable_stream.dart';
+import 'task_list_sheet.dart';
 
 class UndatedTasksView extends StatelessWidget {
   const UndatedTasksView({
@@ -53,74 +54,43 @@ class UndatedTasksView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.sizeOf(context).height * 0.82,
-    child: ScaffoldMessenger(
-      child: Scaffold(
-        body: StableStream<List<Task>>(
-          create: () => repository.watchUndatedActive(),
-          builder: (context, snapshot) {
-            final tasks = snapshot.data ?? const <Task>[];
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tasks.isEmpty
-                              ? 'Senza data'
-                              : 'Senza data (${tasks.length})',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      if (tasks.length > 1)
-                        TextButton(
-                          onPressed: () => _deleteAll(context, tasks),
-                          child: const Text('Rimuovi tutte'),
-                        ),
-                      IconButton(
-                        tooltip: 'Chiudi',
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: tasks.isEmpty
-                      ? const Center(child: Text('Nessuna attività senza data'))
-                      : ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 24),
-                          itemCount: tasks.length,
-                          itemBuilder: (context, index) {
-                            final task = tasks[index];
-                            return ListTile(
-                              leading: const Icon(Icons.inbox_outlined),
-                              title: LinkedText(
-                                task.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: task.status == TaskStatus.waiting.name
-                                  ? const Text('In attesa')
-                                  : null,
-                              trailing: IconButton(
-                                tooltip: 'Rimuovi attività senza data',
-                                onPressed: () => _delete(context, task),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => StableStream<List<Task>>(
+    create: () => repository.watchUndatedActive(),
+    builder: (context, snapshot) {
+      final tasks = snapshot.data ?? const <Task>[];
+      return taskListSheet(
+        context,
+        wrap: (child) => ScaffoldMessenger(child: Scaffold(body: child)),
+        title: tasks.isEmpty ? 'Senza data' : 'Senza data (${tasks.length})',
+        emptyLabel: 'Nessuna attività senza data',
+        actionLabel: 'Rimuovi tutte',
+        onAction: tasks.length > 1 ? () => _deleteAll(context, tasks) : null,
+        list: tasks.isEmpty
+            ? null
+            : ListView.builder(
+                padding: const EdgeInsets.only(bottom: 24),
+                itemCount: tasks.length,
+                itemBuilder: (context, index) {
+                  final task = tasks[index];
+                  return ListTile(
+                    leading: const Icon(Icons.inbox_outlined),
+                    title: LinkedText(
+                      task.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: task.status == TaskStatus.waiting.name
+                        ? const Text('In attesa')
+                        : null,
+                    trailing: IconButton(
+                      tooltip: 'Rimuovi attività senza data',
+                      onPressed: () => _delete(context, task),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  );
+                },
+              ),
+      );
+    },
   );
 }

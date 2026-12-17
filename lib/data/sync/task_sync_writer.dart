@@ -7,6 +7,9 @@ import '../../domain/clock.dart';
 import '../../domain/task_status.dart' show dailyRolloverGuard;
 import '../local/database.dart';
 import 'sync_request_scope.dart';
+import 'versioned_sync_writer.dart';
+
+typedef _PendingTask = ({OutboxEntry entry, Map<String, dynamic> op});
 
 bool _guardHolds(Task remote, Map<String, dynamic> op) {
   if (op['guard'] != dailyRolloverGuard) return true;
@@ -88,17 +91,32 @@ class TaskSyncWriter {
     // but only replay the latest replacement and edits made after that choice.
     // Include confirmed replacements in the boundary: a failed receipt must
     // never revive the intents they superseded.
-    final replacementIndex = entries.lastIndexWhere(
-      (e) => (jsonDecode(e.payload) as Map)['kind'] == 'replace',
+    final recent = <_PendingTask>[];
+    for (final entry in entries.reversed) {
+      final op = jsonDecode(entry.payload) as Map<String, dynamic>;
+      if (op['confirmed'] != true) recent.add((entry: entry, op: op));
+      if (op['kind'] == 'replace') break;
+    }
+    final pending = recent.reversed.toList();
+    final operations = pending.map((item) => item.op);
+    final writer = VersionedSyncWriter(
+      db,
+      scope,
+      client,
+      'tasks',
+      initial.id,
+      entries,
     );
-    final pending = entries
-        .skip(replacementIndex < 0 ? 0 : replacementIndex)
-        .where((e) => (jsonDecode(e.payload) as Map)['confirmed'] != true)
-        .toList();
-    final operations = pending
-        .map((e) => jsonDecode(e.payload) as Map<String, dynamic>)
-        .toList();
-    final operationIds = entries.map((e) => e.operationId).toList();
+    Future<Never> conflict(Map<String, dynamic>? remote) async {
+      scope.check();
+      await writer.record(
+        'sync_conflict',
+        remote,
+        taskToRemote(initial, client.auth.currentUser!.id),
+      );
+      throw const SyncIntentConflictException();
+    }
+
     final replacement = operations.any((op) => op['kind'] == 'replace');
     final legacy = !replacement && operations.any((op) => op['schema'] != 2);
     var bulkRead = operations.every((op) => op['attempt'] == null)
@@ -111,25 +129,22 @@ class TaskSyncWriter {
         remote = row == null ? null : Map<String, dynamic>.from(row);
         bulkRead = null;
       } else {
-        final rows = await scope.send(
-          client.from('tasks').select().eq('id', initial.id).limit(1),
-        );
+        final rows = await writer.read();
         remote = rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
       }
       if (pending.isEmpty) {
-        if (remote == null) await _conflict(initial, null, operationIds);
+        if (remote == null) await conflict(null);
         return (row: remote, retries: attempt);
       }
       // A lost response is not permission to replay an old edit over later changes.
-      for (var index = operations.length - 1; index >= 0; index--) {
-        final uncertain = operations[index]['attempt'] as Map?;
+      for (var index = pending.length - 1; index >= 0; index--) {
+        final uncertain = pending[index].op['attempt'] as Map?;
         if (uncertain == null) continue;
         if (_sameSnapshot(remote, uncertain['after'])) {
           await _mark([pending[index]], confirmed: true);
-          operations.removeAt(index);
           pending.removeAt(index);
         } else if (!_sameSnapshot(remote, uncertain['before'])) {
-          await _conflict(initial, remote, operationIds);
+          await conflict(remote);
         }
       }
       if (pending.isEmpty) return (row: remote!, retries: attempt);
@@ -137,7 +152,7 @@ class TaskSyncWriter {
           .where((op) => op['kind'] == 'create')
           .firstOrNull;
       if (remote == null && creation == null && !legacy && !replacement) {
-        await _conflict(initial, remote, operationIds);
+        await conflict(remote);
       }
       var base = remote == null
           ? (creation == null
@@ -154,7 +169,7 @@ class TaskSyncWriter {
           await _mark(pending, confirmed: true);
           return (row: remote, retries: attempt);
         }
-        await _conflict(initial, remote, operationIds);
+        await conflict(remote);
       }
       for (final op in operations) {
         if (op['kind'] == 'replace') {
@@ -167,7 +182,7 @@ class TaskSyncWriter {
         if (!_guardHolds(base, op)) continue;
         final patch = Map<String, dynamic>.from(op['changes'] as Map);
         if (base.deletedAt != null && !patch.containsKey('deletedAt')) {
-          await _conflict(initial, remote, operationIds);
+          await conflict(remote);
         }
         base = Task.fromJson({...base.toJson(), ...patch});
       }
@@ -178,14 +193,7 @@ class TaskSyncWriter {
             taskToRemote(taskFromRemote(remote), userId),
           )) {
         await _mark(pending, confirmed: true);
-        scope.check();
-        await db.recordSyncRevision(
-          entityId: initial.id,
-          source: 'sync_confirmed',
-          before: remote,
-          after: remote,
-          operationIds: operationIds,
-        );
+        await writer.record('sync_confirmed', remote, remote);
         return (row: remote, retries: attempt);
       }
       final remoteCounter = remote?['logical_version'] as int? ?? 0;
@@ -197,38 +205,18 @@ class TaskSyncWriter {
       candidate['device_id'] = initial.deviceId;
       candidate['updated_at'] = AppClock.nowUtc().microsecondsSinceEpoch;
       // Persist the remote preimage before sending; it survives a process/network failure.
-      scope.check();
-      await db.recordSyncRevision(
-        entityId: initial.id,
-        source: 'sync_attempt',
-        before: remote,
-        after: candidate,
-        operationIds: operationIds,
-      );
+      await writer.record('sync_attempt', remote, candidate);
       await _mark(pending, attempt: {'before': remote, 'after': candidate});
       List<Map<String, dynamic>> written;
-      if (remote == null) {
-        try {
-          written = await scope.send(
-            client.from('tasks').insert(candidate).select(),
-          );
-        } on PostgrestException catch (error) {
-          if (error.code == '23505' && !error.message.contains('series_id')) {
-            await _mark(pending);
-            continue;
-          }
+      try {
+        written = await writer.write(candidate, remote);
+      } on PostgrestException catch (error) {
+        if (remote != null ||
+            error.code != '23505' ||
+            error.message.contains('series_id')) {
           rethrow;
         }
-      } else {
-        written = await scope.send(
-          client
-              .from('tasks')
-              .update(candidate)
-              .eq('id', initial.id)
-              .eq('logical_version', remote['logical_version'])
-              .eq('device_id', remote['device_id'])
-              .select(),
-        );
+        written = [];
       }
       if (written.isEmpty) {
         await _mark(pending);
@@ -236,30 +224,22 @@ class TaskSyncWriter {
       } // Concurrent write: re-read, never blindly rebase.
       final accepted = Map<String, dynamic>.from(written.single);
       await _mark(pending, confirmed: true);
-      scope.check();
-      await db.recordSyncRevision(
-        entityId: initial.id,
-        source: 'sync_accepted',
-        before: remote,
-        after: accepted,
-        operationIds: operationIds,
-      );
+      await writer.record('sync_accepted', remote, accepted);
       return (row: accepted, retries: attempt);
     }
     throw const SyncConcurrentWriteException();
   }
 
   Future<void> _mark(
-    List<OutboxEntry> entries, {
+    List<_PendingTask> entries, {
     bool confirmed = false,
     Map<String, dynamic>? attempt,
   }) => db.transaction(() async {
     scope.check();
-    for (final entry in entries) {
-      final payload =
-          Map<String, dynamic>.from(jsonDecode(entry.payload) as Map)
-            ..remove('attempt')
-            ..remove('confirmed');
+    for (final (:entry, :op) in entries) {
+      final payload = Map<String, dynamic>.of(op)
+        ..remove('attempt')
+        ..remove('confirmed');
       if (confirmed) payload['confirmed'] = true;
       if (attempt != null) payload['attempt'] = attempt;
       await (db.update(db.outboxEntries)
@@ -267,22 +247,6 @@ class TaskSyncWriter {
           .write(OutboxEntriesCompanion(payload: Value(jsonEncode(payload))));
     }
   });
-
-  Future<Never> _conflict(
-    Task initial,
-    Map<String, dynamic>? remote,
-    List<String> ids,
-  ) async {
-    scope.check();
-    await db.recordSyncRevision(
-      entityId: initial.id,
-      source: 'sync_conflict',
-      before: remote,
-      after: taskToRemote(initial, client.auth.currentUser!.id),
-      operationIds: ids,
-    );
-    throw const SyncIntentConflictException();
-  }
 }
 
 bool _sameSnapshot(Map<String, dynamic>? row, dynamic other) {

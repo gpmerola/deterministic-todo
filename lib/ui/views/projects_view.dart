@@ -386,42 +386,39 @@ class _ProjectsViewState extends State<ProjectsView> {
             child: Text(section.name),
           ),
         );
-        if (!bySection.containsKey(section.id)) {
-          return _HoverActions(
-            key: sectionKey,
-            enabled: !reordering,
-            builder: (hovered) => ListTile(
-              dense: true,
-              minTileHeight: 40,
-              title: reordering
-                  ? Text(section.name)
-                  : _sectionActions(section, child: name),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [add, if (hovered) _sectionActions(section)],
-              ),
-            ),
-          );
-        }
+        final tasks = bySection[section.id];
         return _HoverActions(
           key: sectionKey,
           enabled: !reordering,
-          builder: (hovered) => ExpansionTile(
-            key: PageStorageKey('project-section-tile-${section.id}'),
-            initiallyExpanded: true,
-            dense: true,
-            minTileHeight: 40,
-            childrenPadding: EdgeInsets.zero,
-            title: reordering ? Text(section.name) : name,
-            trailing: Row(
+          builder: (hovered) {
+            final trailing = Row(
               mainAxisSize: MainAxisSize.min,
               children: [add, if (hovered) _sectionActions(section)],
-            ),
-            children: [
-              for (final task in bySection[section.id] ?? const <Task>[])
-                widget.tileBuilder(task),
-            ],
-          ),
+            );
+            final title = reordering
+                ? Text(section.name)
+                : tasks == null
+                ? _sectionActions(section, child: name)
+                : name;
+            if (tasks == null) {
+              return ListTile(
+                dense: true,
+                minTileHeight: 40,
+                title: title,
+                trailing: trailing,
+              );
+            }
+            return ExpansionTile(
+              key: PageStorageKey('project-section-tile-${section.id}'),
+              initiallyExpanded: true,
+              dense: true,
+              minTileHeight: 40,
+              childrenPadding: EdgeInsets.zero,
+              title: title,
+              trailing: trailing,
+              children: [for (final task in tasks) widget.tileBuilder(task)],
+            );
+          },
         );
       },
       footer: loose.isEmpty

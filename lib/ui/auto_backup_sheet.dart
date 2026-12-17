@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/auto_backup_service.dart';
 import 'display_dates.dart';
+import 'notice.dart';
 
 /// Lists the encrypted automatic backups. Returns an [AutoBackupEntry] or
 /// [AutoBackupSheet.fromFile]; the caller previews before any import.
@@ -27,12 +28,7 @@ class _AutoBackupSheetState extends State<AutoBackupSheet> {
       await action();
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Operazione non riuscita'),
-            showCloseIcon: true,
-          ),
-        );
+        ScaffoldMessenger.of(context).notice('Operazione non riuscita');
       }
     }
     if (!mounted) return;

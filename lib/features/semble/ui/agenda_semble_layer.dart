@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../../domain/agenda.dart';
@@ -144,16 +145,12 @@ class _BandsPainter extends CustomPainter {
       if (rect.height <= 0) continue;
       switch (band.kind) {
         case SembleBandKind.available:
-          canvas.drawRect(rect, Paint()..color = available);
-          canvas.drawRect(
-            Rect.fromLTWH(rect.left, rect.top, 3, rect.height),
-            Paint()..color = accent,
-          );
         case SembleBandKind.open:
-          canvas.drawRect(rect, Paint()..color = open);
+          final bookable = band.kind == SembleBandKind.available;
+          canvas.drawRect(rect, Paint()..color = bookable ? available : open);
           canvas.drawRect(
-            Rect.fromLTWH(rect.left, rect.top, 2, rect.height),
-            Paint()..color = openAccent,
+            Rect.fromLTWH(rect.left, rect.top, bookable ? 3 : 2, rect.height),
+            Paint()..color = bookable ? accent : openAccent,
           );
         case SembleBandKind.unavailable:
           canvas.save();
@@ -179,13 +176,5 @@ class _BandsPainter extends CustomPainter {
       old.available != available ||
       old.open != open ||
       old.unavailable != unavailable ||
-      !_same(old.bands, bands);
-
-  static bool _same(List<SembleBand> a, List<SembleBand> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+      !listEquals(old.bands, bands);
 }

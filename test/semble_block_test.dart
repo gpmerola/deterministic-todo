@@ -416,14 +416,13 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
-                  onPressed: () async => chosen = await showAgendaEventSheet(
-                    context,
+                  onPressed: () async => chosen = await AgendaEventSheet(
                     entry: entry,
                     calendarName: 'Personale',
                     editable: true,
                     zoneLabel: null,
                     canSembleBlock: offered,
-                  ),
+                  ).show(context),
                   child: const Text('apri'),
                 ),
               ),

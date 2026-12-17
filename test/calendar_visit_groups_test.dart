@@ -216,7 +216,7 @@ void main() {
   testWidgets('a group has the same green as a single visit, not darker', (
     tester,
   ) async {
-    // User request (build 391): no dark green edge or text on groups.
+    // User request (build 394): no dark green edge or text on groups.
     const green = Color(0xff0b8043);
     for (final brightness in Brightness.values) {
       final theme = ThemeData(brightness: brightness);

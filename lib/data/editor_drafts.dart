@@ -17,6 +17,10 @@ class EditorDrafts {
   Future<void> write(String id, Map<String, dynamic> value) =>
       LocalSettings(db).write('editor_draft:$id', jsonEncode(value));
 
+  /// Returning to the baseline clears any earlier autosave.
+  Future<void> persist(String id, Map<String, dynamic>? changes) =>
+      changes == null ? remove(id) : write(id, changes);
+
   Future<void> remove(String id) =>
       LocalSettings(db).remove('editor_draft:$id');
 }

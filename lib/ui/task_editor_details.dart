@@ -241,12 +241,7 @@ extension _TaskEditorDetails on _TaskEditorState {
     );
     if (value == null || !mounted) return;
     if (!controller.insertLink(value.url, label: value.label)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Inserisci un indirizzo valido.'),
-          showCloseIcon: true,
-        ),
-      );
+      ScaffoldMessenger.of(context).notice('Inserisci un indirizzo valido.');
     } else {
       _set(() {});
     }

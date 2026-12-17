@@ -359,10 +359,7 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
       blocks,
       hourHeight: AgendaDayPage.hourHeight,
     );
-    final clashing = agendaOverlaps(
-      entries.where((entry) => !entry.isSembleCancelled).toList(),
-    ).keys.toSet();
-    final inSemble = SembleLayer.shared.overlapsFor(widget.day, entries);
+    final (:clashing, :inSemble) = agendaWarnings(widget.day, entries);
     // The first layout fixes the initial position; reloads keep the scroll.
     scroll ??= data == null
         ? null
@@ -476,14 +473,12 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                             child: child,
                           ),
                         ),
-                      if (_drag.span case final span?)
-                        Positioned(
-                          key: const ValueKey('agenda-day-drag'),
-                          top: scale.y(span.start),
-                          height: scale.y(span.end) - scale.y(span.start),
+                      if (_drag.span != null)
+                        _drag.preview(
+                          const ValueKey('agenda-day-drag'),
+                          scale,
                           left: _gutter,
                           right: 4,
-                          child: AgendaDragGhost(span: span),
                         ),
                     ],
                   ),
@@ -608,97 +603,83 @@ class _Block extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Unanswered invitations: outlined, not filled, like Google Calendar;
-    // cancelled Semble bookings too, faded and struck through (build 303).
-    final cancelled = entry.isSembleCancelled;
-    final outlined = entry.unanswered || cancelled;
-    final onColor = cancelled
-        ? scheme.onSurfaceVariant
-        : outlined
-        ? scheme.onSurface
-        : agendaOnFill(color);
+    final style = agendaBlockStyle(entry, color, scheme);
+    final onColor = style.onColor;
     final meeting = entry.meeting;
-    return Material(
-      color: outlined ? scheme.surface : color,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.block,
-        side: clash
-            ? BorderSide(color: scheme.error, width: 2)
-            : inSemble
-            ? BorderSide(color: SemblePalette.overlap(scheme), width: 2)
-            : outlined
-            ? BorderSide(color: color, width: 1.5)
-            : BorderSide(color: agendaAccentText(color, scheme), width: 0.8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => unawaited(onTap(entry)),
-        onLongPress: onLongPress == null
-            ? null
-            : () => unawaited(onLongPress!(entry)),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final tall = constraints.maxHeight >= 40;
-            final roomy = constraints.maxHeight >= 56;
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(6, 3, 4, 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AgendaMarks.displayTitle(entry),
-                    // Heights budgeted so title, time and link never overflow.
-                    maxLines: constraints.maxHeight >= 80 ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: onColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      decoration: cancelled ? TextDecoration.lineThrough : null,
-                    ),
+    return agendaTimedEvent(
+      entry: entry,
+      scheme: scheme,
+      accent: color,
+      clash: clash,
+      inSemble: inSemble,
+      style: style,
+      compact: false,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tall = constraints.maxHeight >= 40;
+          final roomy = constraints.maxHeight >= 56;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(6, 3, 4, 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AgendaMarks.displayTitle(entry),
+                  // Heights budgeted so title, time and link never overflow.
+                  maxLines: constraints.maxHeight >= 80 ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: onColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    decoration: entry.isSembleCancelled
+                        ? TextDecoration.lineThrough
+                        : null,
                   ),
-                  if (tall)
-                    Text(
-                      '${clash ? '⚠ ' : ''}'
-                      '${clockLabel(entry.start)}–${clockLabel(entry.end)}'
-                      '${roomy && (entry.location?.trim().isNotEmpty ?? false) ? ' · ${entry.location!.trim()}' : ''}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: onColor, fontSize: 11),
-                    ),
-                  if (roomy && meeting != null) ...[
-                    const Spacer(),
-                    Align(
-                      alignment: Alignment.bottomRight,
-                      child: InkWell(
-                        onTap: () => unawaited(
-                          launchUrl(
-                            meeting.url,
-                            mode: LaunchMode.externalApplication,
-                          ),
+                ),
+                if (tall)
+                  Text(
+                    '${clash ? '⚠ ' : ''}'
+                    '${clockLabel(entry.start)}–${clockLabel(entry.end)}'
+                    '${roomy && (entry.location?.trim().isNotEmpty ?? false) ? ' · ${entry.location!.trim()}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: onColor, fontSize: 11),
+                  ),
+                if (roomy && meeting != null) ...[
+                  const Spacer(),
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: InkWell(
+                      onTap: () => unawaited(
+                        launchUrl(
+                          meeting.url,
+                          mode: LaunchMode.externalApplication,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: Text(
-                            'Partecipa · ${meeting.provider}',
-                            style: TextStyle(
-                              color: onColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              decoration: TextDecoration.underline,
-                              decorationColor: onColor,
-                            ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: Text(
+                          'Partecipa · ${meeting.provider}',
+                          style: TextStyle(
+                            color: onColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            decoration: TextDecoration.underline,
+                            decorationColor: onColor,
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
-            );
-          },
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
