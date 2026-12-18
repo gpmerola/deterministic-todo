@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.178.0 (build 396) · Giorno con le visite una per una
+
+Nel Giorno le visite consecutive non si raggruppano più: ognuna è un evento
+a sé, con il suo orario, e si apre direttamente. Il blocco di visite resta
+nelle viste a 2, 3 e 4 settimane, dove il tocco apre il giorno. Nessun
+cambio di schema.
+
 ## 2.177.0 (build 395) · Calendario: 2, 3 e 4 settimane, visite leggibili
 
 Tolte le viste 3 giorni e Settimana; torna la vista 3 settimane accanto a

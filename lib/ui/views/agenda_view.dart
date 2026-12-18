@@ -772,7 +772,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     final body = AgendaWeeksView(
       key: ValueKey(mode),
       weekCount: mode.gridWeeks,
-      onOpenEntry: _showEvent,
       today: widget.today,
       revision: revision,
       controller: weeksPage,

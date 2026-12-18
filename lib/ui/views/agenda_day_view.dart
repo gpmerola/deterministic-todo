@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
 import '../../domain/agenda_period.dart';
-import '../../domain/calendar_visit_groups.dart';
 import '../../domain/clock.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
@@ -16,7 +15,6 @@ import '../display_dates.dart';
 import 'agenda_colors.dart';
 import 'agenda_grid_parts.dart';
 import 'agenda_page_frame.dart';
-import 'calendar_visit_group.dart';
 
 export '../../domain/agenda_period.dart' hide mondayOf;
 
@@ -346,15 +344,12 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
       for (final entry in entries)
         if (entry.allDay) entry,
     ];
-    final items = calendarVisitItems(entries, widget.day);
-    final groups = {
-      for (final item in items)
-        if (item.grouped) item.first.instanceId: item,
-    };
-    final blocks = layoutDayTimeline(
-      items.map((item) => item.timelineEntry).toList(),
-      widget.day,
-    );
+    // Visits one by one: grouping them helped only in the multi-week
+    // grids (user request, build 396).
+    final blocks = layoutDayTimeline([
+      for (final entry in entries)
+        if (!entry.allDay && !entry.isTask) entry,
+    ], widget.day);
     scale = TimelineScale.forBlocks(
       blocks,
       hourHeight: AgendaDayPage.hourHeight,
@@ -456,7 +451,6 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
                           constraints.maxWidth,
                           clashing,
                           inSemble,
-                          groups[block.entry.instanceId],
                         ),
                       if (widget.day == widget.today)
                         agendaNowLayer(
@@ -544,7 +538,6 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
     double width,
     Set<String> clashing,
     Set<String> inSemble,
-    CalendarVisitItem? group,
   ) {
     final scheme = Theme.of(context).colorScheme;
     final color = agendaEventFill(
@@ -555,26 +548,19 @@ class _AgendaDayTimelineState extends State<AgendaDayTimeline> {
       block,
       width,
       key: ValueKey('agenda-block-${block.entry.instanceId}'),
-      child: group != null
-          ? CalendarVisitGroup(
-              item: group,
-              fill: color,
-              edge: agendaAccentText(color, scheme),
-              onOpen: _open,
-            )
-          : _Block(
-              entry: block.entry,
-              color: color,
-              onTap: _open,
-              onLongPress: widget.onLongPress == null
-                  ? null
-                  : (entry) async {
-                      await widget.onLongPress!(entry);
-                      await _load();
-                    },
-              clash: clashing.contains(block.entry.instanceId),
-              inSemble: inSemble.contains(block.entry.instanceId),
-            ),
+      child: _Block(
+        entry: block.entry,
+        color: color,
+        onTap: _open,
+        onLongPress: widget.onLongPress == null
+            ? null
+            : (entry) async {
+                await widget.onLongPress!(entry);
+                await _load();
+              },
+        clash: clashing.contains(block.entry.instanceId),
+        inSemble: inSemble.contains(block.entry.instanceId),
+      ),
     );
   }
 }

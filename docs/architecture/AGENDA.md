@@ -83,16 +83,12 @@ nuovo. Il cambio vista conserva la data selezionata.
 - **Sovrapposizioni** (`agendaOverlaps`): bordo rosso nei blocchi a orario
   che si sovrappongono (non contano giornata intera, attività, eventi
   consecutivi e copie dello stesso evento); il dettaglio le elenca.
-- **Visite raggruppate**: tre o più visite consecutive (pause fino a
-  15 minuti) degli stessi calendari diventano un blocco con il numero; il
-  tocco apre gli originali. Solo presentazione. Dalla build 394 il blocco
-  ha fondo, bordo e testo identici a una visita singola della stessa vista
-  (`agendaEventFill`, `agendaAccentText`, `agendaOnFill`), senza il filo
-  scuro a sinistra. Dalla build 395 nel Giorno il blocco ha una linea
-  sottile a ogni inizio e fine delle visite, in proporzione all'orario
-  (`VisitBoundariesPainter`); nelle griglie a più settimane è solo testo
-  (orari nel colore del calendario e numero di visite), senza riquadro,
-  come gli altri eventi con orario.
+- **Visite raggruppate** (solo nelle griglie a 2, 3 e 4 settimane): tre o
+  più visite consecutive (pause fino a 15 minuti) degli stessi calendari
+  diventano un blocco di solo testo (orari nel colore del calendario e numero
+  di visite, senza riquadro, build 395); il tocco apre il giorno. Solo
+  presentazione. Dalla build 396 il Giorno mostra le visite una per una, come
+  gli altri eventi: il blocco lì non serviva (richiesta dell'utente).
 - **Barre di più giorni** (`AgendaChip(day:)`): lati aperti dove continuano,
   titolo il primo giorno e il lunedì.
 - **Colori**: palette dedicata (`AgendaPalette`), colore degli eventi miscelato
