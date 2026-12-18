@@ -1,8 +1,22 @@
 # Stato corrente
 
-Aggiornato il 17 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 18 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Release 2.177.0 (build 395), 18 dicembre 2026
+
+Calendario con sole viste 2, 3 e 4 settimane più Giorno (tolte 3 giorni e
+Settimana, tornata 3 settimane), visite raggruppate solo testo nelle griglie
+e con una linea a ogni inizio e fine di visita nel Giorno (PR 59).
+Pubblicazione autorizzata con `PUBBLICA` dall'utente. Stabile da `main`
+(merge `c1cfb42`,
+[run 50305479963](https://github.com/gpmerola/deterministic-todo/actions/runs/50305479963)):
+tutti gli otto job superati, incluso il confronto fra Web e Android, prima
+release con le azioni GitHub della PR 22; `release-info.json` riporta
+2.177.0, build 395, commit `c1cfb42`. Todo Test 2.177.0 (2395) pubblicata
+dal Mac sul manifest rolling; Galaxy non raggiungibile via ADB, non ancora
+provata sul telefono.
 
 ## Release 2.176.0 (build 394), 17 dicembre 2026
 
@@ -51,8 +65,8 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.176.0, build 394 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50074376089) del 17 dicembre 2026 da `main` (merge `097bbe6`, PR 55 e 56); la precedente 2.172.0 (390) da `a46ed65` |
-| Todo Test (`.dev`) | 2.176.0, 2394 | pubblicata il 17 dicembre 2026 dal Mac con `make todo-test` da `main` (merge `292398e`) |
+| Stabile (Web e APK diretti) | 2.177.0, build 395 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50305479963) del 18 dicembre 2026 da `main` (merge `c1cfb42`, PR 59); la precedente 2.176.0 (394) da `097bbe6` |
+| Todo Test (`.dev`) | 2.177.0, 2395 | pubblicata il 18 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 59 |
 | Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
