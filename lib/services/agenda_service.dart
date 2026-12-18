@@ -23,22 +23,22 @@ enum AgendaAccess {
 }
 
 /// Four Monday-first weeks are the default (build 231); the choice is kept.
-/// [threeDays] (build 220): today and the next two days, to scale.
+/// Only Monday-first grids remain: 3 days and Week were removed and 3 weeks
+/// brought back at the user's request (build 395).
 enum AgendaViewMode {
-  threeDays,
-  week,
   twoWeeks,
+  threeWeeks,
   fourWeeks;
 
-  /// A saved or restored name; 3 weeks, Month and List were removed at the
-  /// user's request (build 299), so they and unknown names open 4 weeks.
+  /// A saved or restored name; removed views (Month and List in build 299,
+  /// 3 days and Week in build 395) and unknown names open 4 weeks.
   static AgendaViewMode parse(String? name) =>
       values.firstWhere((mode) => mode.name == name, orElse: () => fourWeeks);
 
   int get gridWeeks => switch (this) {
     twoWeeks => 2,
+    threeWeeks => 3,
     fourWeeks => 4,
-    _ => 0,
   };
 }
 
@@ -67,6 +67,7 @@ abstract class AgendaService {
   });
   Future<void> deleteEvent(String instanceId, {bool series = false});
   Future<List<AgendaEntry>> searchEvents(String text, DateTime now);
+
   /// [force]: the user's pull, not throttled natively (build 390).
   Future<void> requestCloudSync({bool force = false});
   Future<String?> providerRevision() async => null;

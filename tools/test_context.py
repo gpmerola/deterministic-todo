@@ -28,7 +28,7 @@ class ContextTest(unittest.TestCase):
         edges = graph(sources(ROOT, 'lib'))
         for source, forbidden in {
             'ui/task_editor': ['main', 'ui/settings_view', 'ui/views/agenda_view'],
-            'ui/views/agenda_week_view': ['ui/views/agenda_day_view', 'ui/views/agenda_weeks_view'],
+            'ui/views/agenda_weeks_view': ['ui/views/agenda_day_view'],
             'data/task_repository': ['domain/quick_add_parser', 'data/sync/task_sync_writer'],
             'data/sync/sync_upload': ['data/sync/sync_service', 'data/sync/sync_pull'],
             'data/sync/sync_pull': ['data/sync/sync_service', 'data/sync/sync_upload'],

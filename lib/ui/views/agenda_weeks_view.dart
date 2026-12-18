@@ -287,11 +287,8 @@ class AgendaDayCell extends StatelessWidget {
                       if (item.grouped)
                         CalendarVisitGroup(
                           item: item,
-                          fill: agendaEventFill(
-                            colors[item.first.calendarIds.first] ??
-                                theme.colorScheme.primary,
-                            theme.colorScheme,
-                          ),
+                          // No box: text like the other timed events
+                          // in the grids (user request, build 395).
                           edge: agendaAccentText(
                             colors[item.first.calendarIds.first] ??
                                 theme.colorScheme.primary,

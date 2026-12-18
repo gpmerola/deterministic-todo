@@ -59,12 +59,15 @@ class AgendaHeader extends StatelessWidget {
 
   static const _modes = {
     // One distinct shape per view (three looked alike, build 219).
-    AgendaViewMode.threeDays: (Icons.view_column_outlined, '3 giorni', '3 gg'),
-    AgendaViewMode.week: (Icons.calendar_view_week, 'Settimana', 'Sett.'),
     AgendaViewMode.twoWeeks: (
       Icons.date_range_outlined,
       '2 settimane',
       '2 sett.',
+    ),
+    AgendaViewMode.threeWeeks: (
+      Icons.calendar_view_week,
+      '3 settimane',
+      '3 sett.',
     ),
     AgendaViewMode.fourWeeks: (
       Icons.calendar_view_month,

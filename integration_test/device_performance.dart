@@ -11,7 +11,7 @@ import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/auto_backup_service.dart';
-import 'package:deterministic_todo/ui/views/agenda_week_view.dart';
+import 'package:deterministic_todo/ui/views/agenda_weeks_view.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -19,8 +19,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// `calendar`: only the week-view scroll (ten alternating samples, then five
-/// over fresh weeks with rests), no backup fixtures.
+/// `calendar`: only the four-week grid scroll (build 395, the week view was
+/// removed): ten alternating samples, then five over fresh weeks with
+/// rests; no backup fixtures.
 const scenario = String.fromEnvironment(
   'TODO_PERF_SCENARIO',
   defaultValue: 'all',
@@ -54,7 +55,7 @@ class _Benchmark extends StatefulWidget {
 }
 
 class _BenchmarkState extends State<_Benchmark> {
-  final pages = PageController(initialPage: AgendaWeekView.weeksBack);
+  final pages = PageController(initialPage: AgendaWeeksView.pagesBack);
   final date = CivilDate(2026, 10, 13);
   List<FrameTiming> frames = [];
   int? startUs;
@@ -289,16 +290,15 @@ class _BenchmarkState extends State<_Benchmark> {
     appBar: AppBar(
       title: Text(running ? 'Benchmark sintetico' : 'Benchmark terminato'),
     ),
-    body: AgendaWeekView(
+    body: AgendaWeeksView(
       today: date,
       revision: revision,
       controller: pages,
+      weekCount: 4,
       loadDays: (first, count) async => days(first, count),
       peekDays: (first, count) => fresh ? days(first, count) : null,
       colors: const {},
       onOpenDay: (_) {},
-      onOpen: (_) async {},
-      now: () => DateTime(2026, 10, 13, 12),
     ),
   );
 }

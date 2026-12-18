@@ -4,7 +4,6 @@ import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_chip.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
-import 'package:deterministic_todo/ui/views/agenda_week_view.dart';
 import 'package:deterministic_todo/ui/views/agenda_weeks_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -115,16 +114,12 @@ void main() {
         await tester.pumpAndSettle();
         await open();
         expect(await FakeAgendaService(db, const []).viewMode(), mode);
-        if (mode.gridWeeks > 0) {
-          expect(
-            tester
-                .widget<AgendaWeeksView>(find.byType(AgendaWeeksView))
-                .weekCount,
-            mode.gridWeeks,
-          );
-        } else {
-          expect(find.byType(AgendaWeekView), findsOneWidget);
-        }
+        expect(
+          tester
+              .widget<AgendaWeeksView>(find.byType(AgendaWeeksView))
+              .weekCount,
+          mode.gridWeeks,
+        );
       }
     },
   );

@@ -22,7 +22,7 @@ FEATURES = {
     'settings': ('TODO_UX_HARDENING', 'settings_.*|optional_settings|sync_account.*', 'maintenance.*|widget_trash'),
     'shell': ('STARTUP_AND_CALENDAR_LOADING', 'main|shell_.*|app_services.*|app_runtime|todo_app|bootstrap_app', 'startup.*|widget'),
     'calendar': ('AGENDA', 'agenda|agenda_view|agenda_load_controller|agenda_period', 'agenda|agenda_loading|agenda_navigation'),
-    'calendar-week': ('AGENDA', 'agenda_week_view|agenda_grid_parts|agenda_timeline|agenda_period|agenda_page_cache|agenda_pager', 'agenda_week.*|agenda_layout.*|agenda_page.*'),
+    'calendar-weeks': ('AGENDA', 'agenda_weeks_view|agenda_chip|calendar_visit_group|agenda_period|agenda_page_cache|agenda_pager', 'agenda_weeks.*|agenda_page.*|calendar_visit.*'),
     'calendar-day': ('AGENDA', 'agenda_day_view|agenda_grid_parts|agenda_timeline|agenda_period', 'agenda_day.*|agenda_layout.*'),
     'calendar-events': ('AGENDA', 'agenda_event_(editor|sheet|flows)', 'agenda_creation|agenda_editing'),
     'calendar-android': ('AGENDA', 'android_agenda_service|agenda_service|agenda_phone_sync', 'agenda_loading|agenda_occurrence.*|agenda_cloud.*'),

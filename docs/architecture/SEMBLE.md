@@ -136,7 +136,7 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
 
 ### Che cosa si vede
 
-- **Fasce** (Giorno, 3 giorni, Settimana; `AgendaSembleBands`): verde dove si
+- **Fasce** (Giorno; `AgendaSembleBands`; 3 giorni e Settimana tolte nella build 395): verde dove si
   è prenotabili e liberi (`sembleFreeBands`: disponibilità meno eventi a
   orario, scartati i pezzi sotto 30 minuti; nei giorni coperti dagli slot
   vale `sembleSlotBands`), righe grigie dove un'indisponibilità blocca.

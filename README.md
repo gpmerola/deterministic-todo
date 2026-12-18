@@ -12,7 +12,7 @@ sono in [STATUS](STATUS.md), la storia delle versioni in
 [mappa della documentazione](docs/README.md).
 
 Per orientarsi nei sorgenti usare `make context` o, per un solo flusso,
-`make context FEATURE=calendar-week`. Dettagli in [architettura](docs/ARCHITETTURA.md).
+`make context FEATURE=calendar-weeks`. Dettagli in [architettura](docs/ARCHITETTURA.md).
 
 ## Piattaforme
 
@@ -153,8 +153,8 @@ Su Android con sincronizzazione attiva, il backup del Calendario si apre da **Im
 
 La sezione **Calendario** riunisce i calendari già sincronizzati dal telefono:
 Google e gli account Microsoft 365 configurati nelle app di sistema. Todo non
-autentica nessun account. Viste: 4 settimane (predefinita), 2 settimane,
-settimana e 3 giorni; toccando un giorno si apre la sua giornata. L'ultima
+autentica nessun account. Viste: 4 settimane (predefinita), 3 settimane e
+2 settimane; toccando un giorno si apre la sua giornata. L'ultima
 vista scelta viene ricordata; i filtri («Altro → Calendari e filtri») sono
 raggruppati per account richiudibile. Puoi azzerarli quando sono attivi.
 Tocca il mese per scegliere la data e vedere il fuso. Tocca di nuovo
@@ -185,7 +185,7 @@ continuano a usare la propria sincronizzazione. Contratto e limiti:
 
 ### Semble
 
-Con **Impostazioni → Semble** le viste Giorno, 3 giorni e Settimana mostrano
+Con **Impostazioni → Semble** la vista Giorno mostra
 dietro agli eventi le disponibilità dello studio: verde dove si è prenotabili
 e liberi, righe grigie dove l'orario è bloccato. Un evento che non è una
 visita ma cade in orario prenotabile ha un bordo ambra e offre «Blocca in

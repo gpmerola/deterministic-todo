@@ -121,9 +121,12 @@ void main() {
     expect(chosen, 1);
     await tester.tap(find.byKey(const ValueKey('agenda-mode')));
     await tester.pumpAndSettle();
-    for (final removed in ['threeWeeks', 'month', 'list']) {
+    for (final removed in ['threeDays', 'week', 'month', 'list']) {
       expect(find.byKey(ValueKey('agenda-mode-$removed')), findsNothing);
     }
-    expect(find.byKey(const ValueKey('agenda-mode-fourWeeks')), findsWidgets);
+    // 2, 3 and 4 weeks only (build 395).
+    for (final kept in ['twoWeeks', 'threeWeeks', 'fourWeeks']) {
+      expect(find.byKey(ValueKey('agenda-mode-$kept')), findsWidgets);
+    }
   });
 }

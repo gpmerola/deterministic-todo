@@ -128,7 +128,11 @@ void main() {
       expect(created.priority, 4);
       expect(created.externalSource, 'agent:Claude');
       expect(created.externalId, 'p1');
-      expect(created.deviceId, 'synthetic', reason: 'applied as the user change');
+      expect(
+        created.deviceId,
+        'synthetic',
+        reason: 'applied as the user change',
+      );
       expect(remote.decisions, {'p1': 'approved'});
       expect(service.pending, isEmpty);
       // The creation travels with its origin through the normal outbox.

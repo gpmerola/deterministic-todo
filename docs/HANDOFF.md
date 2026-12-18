@@ -8,7 +8,7 @@ Una copia di lavoro può precedere la versione su GitHub. Conservare le modifich
 
 `make context` elenca aree, simboli, sorgenti, test e strumenti.
 `make context FEATURE=task-editor` mostra un percorso mirato.
-`python3 tools/context.py --feature calendar-week --source --titles`
+`python3 tools/context.py --feature calendar-weeks --source --titles`
 include sorgenti diretti e titoli dei test. L'indice è euristico.
 Per gli invarianti leggere il contratto indicato, poi le implementazioni
 coinvolte. [Architettura](ARCHITETTURA.md) e [indice](README.md).
