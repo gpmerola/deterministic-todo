@@ -5,7 +5,6 @@ import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/ui/search.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
-import 'package:deterministic_todo/ui/views/agenda_week_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,71 +15,6 @@ import 'agenda_fixture.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('it'));
   const first = CivilDate(2026, 10, 5);
-  testWidgets('la vista settimana mette le ore in scala per colonna', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    final created = <DateTime>[];
-    final days = buildAgenda(
-      events: [
-        event(
-          'a',
-          'kcl',
-          'A',
-          DateTime(2026, 10, 6, 9),
-          DateTime(2026, 10, 6, 10),
-        ),
-        event(
-          'b',
-          'kcl',
-          'B',
-          DateTime(2026, 10, 6, 11),
-          DateTime(2026, 10, 6, 12),
-        ),
-      ],
-      calendars: const [kcl],
-      hiddenCalendarIds: const {},
-      first: first,
-      days: 7,
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: AgendaWeekView(
-            today: first,
-            revision: 0,
-            loadDays: (_, _) async => days,
-            peekDays: (_, _) => days,
-            colors: const {},
-            onOpenDay: (_) {},
-            onOpen: (_) async {},
-            onCreate: (start, {end}) async => created.add(start),
-            now: () => DateTime(2026, 10, 5, 8),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('agenda-week-day-2026-10-05')),
-      findsOneWidget,
-    );
-    final a = tester.getTopLeft(
-      find.byKey(const ValueKey('agenda-week-block-a')),
-    );
-    final b = tester.getTopLeft(
-      find.byKey(const ValueKey('agenda-week-block-b')),
-    );
-    expect(b.dy - a.dy, closeTo(2 * AgendaWeekView.hourHeight, 0.5));
-    expect(b.dx, a.dx);
-    // Tuesday 10:15 is free: creates at 10:00 on that column.
-    await tester.tapAt(a.translate(10, AgendaWeekView.hourHeight * 1.25));
-    await tester.pumpAndSettle();
-    expect(created, [DateTime(2026, 10, 6, 10)]);
-  });
-
   test('la ricerca mette prima i prossimi, poi i passati più recenti', () {
     AgendaEntry at(String id, DateTime start) => AgendaEntry(
       instanceId: id,

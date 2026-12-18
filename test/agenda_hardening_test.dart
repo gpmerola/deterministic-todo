@@ -325,21 +325,21 @@ void main() {
       await forget();
       await legacy('agenda_view_mode_v2', 'list');
       expect(await _Service(db).viewMode(), AgendaViewMode.fourWeeks);
-      for (final removed in ['threeWeeks', 'month', 'list']) {
+      for (final removed in ['threeDays', 'week', 'month', 'list']) {
         await forget();
         await legacy(AgendaService.legacyViewModeKey, removed);
         expect(await _Service(db).viewMode(), AgendaViewMode.fourWeeks);
       }
       await forget();
-      await legacy(AgendaService.legacyViewModeKey, 'week');
-      expect(await _Service(db).viewMode(), AgendaViewMode.week);
+      // 3 weeks is offered again (build 395) and kept.
+      await legacy(AgendaService.legacyViewModeKey, 'threeWeeks');
+      expect(await _Service(db).viewMode(), AgendaViewMode.threeWeeks);
       // Migrated once: v4 now wins over v3.
       await legacy(AgendaService.legacyViewModeKey, 'twoWeeks');
-      expect(await _Service(db).viewMode(), AgendaViewMode.week);
+      expect(await _Service(db).viewMode(), AgendaViewMode.threeWeeks);
       expect(AgendaViewMode.values, [
-        AgendaViewMode.threeDays,
-        AgendaViewMode.week,
         AgendaViewMode.twoWeeks,
+        AgendaViewMode.threeWeeks,
         AgendaViewMode.fourWeeks,
       ]);
     },

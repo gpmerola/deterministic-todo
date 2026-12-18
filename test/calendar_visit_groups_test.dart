@@ -213,16 +213,15 @@ void main() {
     expect(find.text('+3'), findsOneWidget);
   });
 
-  testWidgets('a group has the same green as a single visit, not darker', (
+  testWidgets('in the grids a group is text only, without a green box', (
     tester,
   ) async {
-    // User request (build 394): no dark green edge or text on groups.
+    // User request (build 395): no green box in the 2 to 4 week grids.
     const green = Color(0xff0b8043);
     for (final brightness in Brightness.values) {
-      final theme = ThemeData(brightness: brightness);
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
+          theme: ThemeData(brightness: brightness),
           home: Scaffold(
             body: Center(
               child: SizedBox(
@@ -241,24 +240,71 @@ void main() {
           ),
         ),
       );
-      final scheme = Theme.of(
-        tester.element(find.byType(CalendarVisitGroup)),
-      ).colorScheme;
+      final group = find.byType(CalendarVisitGroup);
+      final scheme = Theme.of(tester.element(group)).colorScheme;
       final box = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(CalendarVisitGroup),
-          matching: find.byType(Container),
-        ),
+        find.descendant(of: group, matching: find.byType(Container)),
       );
-      final decoration = box.decoration! as BoxDecoration;
-      final fill = agendaEventFill(green, scheme);
-      expect(decoration.color, fill);
-      final border = decoration.border! as Border;
-      expect(border.left.color, agendaAccentText(green, scheme));
-      expect(border.left.width, 0.8);
-      expect(border.top, border.left);
+      expect(box.decoration, isNull);
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: group, matching: find.byType(CustomPaint)).first,
+      );
+      expect(paint.painter, isNull);
+      final time = tester.widget<Text>(find.text('09:00–'));
+      expect(time.style?.color, agendaAccentText(green, scheme));
       final label = tester.widget<Text>(find.text('3 visite'));
-      expect(label.style?.color, agendaOnFill(fill));
+      expect(label.style?.color, scheme.onSurface);
     }
+  });
+
+  testWidgets('in the day timeline a group is a single visit block with '
+      'a line at every start and end inside', (tester) async {
+    // User requests: same green as one visit (build 394), lines (build 395).
+    const green = Color(0xff0b8043);
+    final entries = [visit(0, duration: 20), visit(30), visit(45)];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AgendaDayTimeline(
+            day: day,
+            today: day,
+            loadDays: (_, _) async => [AgendaDay(day, entries)],
+            peekDays: (_, _) => [AgendaDay(day, entries)],
+            colors: const {'clinic': green},
+            onOpen: (_) async {},
+            onCreate: null,
+            now: () => DateTime(2026, 10, 6, 9),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final group = find.byType(CalendarVisitGroup);
+    final scheme = Theme.of(tester.element(group)).colorScheme;
+    final fill = agendaEventFill(green, scheme);
+    final box = tester.widget<Container>(
+      find.descendant(of: group, matching: find.byType(Container)),
+    );
+    final decoration = box.decoration! as BoxDecoration;
+    expect(decoration.color, fill);
+    final border = decoration.border! as Border;
+    expect(border.left.color, agendaAccentText(fill, scheme));
+    expect(border.left.width, 0.8);
+    expect(border.top, border.left);
+    final paint = tester.widget<CustomPaint>(
+      find.descendant(of: group, matching: find.byType(CustomPaint)).first,
+    );
+    expect(paint.painter, isA<VisitBoundariesPainter>());
+    expect(tester.takeException(), isNull);
+  });
+
+  test('boundary lines follow the visits in proportion, without repeats', () {
+    // 9:00-9:20, 9:30-9:45, 9:45-10:00: the shared 9:45 is one line.
+    final item = CalendarVisitItem([
+      visit(0, duration: 20),
+      visit(30),
+      visit(45),
+    ]);
+    expect(VisitBoundariesPainter.fractions(item), [20 / 60, 30 / 60, 45 / 60]);
   });
 }

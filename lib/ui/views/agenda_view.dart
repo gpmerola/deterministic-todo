@@ -25,7 +25,6 @@ import 'agenda_day_view.dart';
 import 'agenda_event_flows.dart';
 import 'agenda_header.dart';
 import 'agenda_load_controller.dart';
-import 'agenda_week_view.dart';
 import 'agenda_weeks_view.dart';
 
 export 'agenda_calendar_picker.dart'
@@ -128,14 +127,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
   int revision = 0;
   var weeksPage = PageController(
     initialPage: AgendaWeeksView.pagesBack,
-    keepPage: false,
-  );
-  var weekPage = PageController(
-    initialPage: AgendaWeekView.weeksBack,
-    keepPage: false,
-  );
-  var threeDaysPage = PageController(
-    initialPage: AgendaWeekView.weeksBack,
     keepPage: false,
   );
   bool loading = true;
@@ -270,8 +261,6 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     AgendaMarks.keys.removeListener(_marksChanged);
     loader.dispose();
     weeksPage.dispose();
-    weekPage.dispose();
-    threeDaysPage.dispose();
     super.dispose();
   }
 
@@ -537,59 +526,25 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       a.month,
       a.day,
     ).difference(DateTime.utc(b.year, b.month, b.day)).inDays;
-    final delta = daysBetween(selectedDay, today);
     PageController replacement(int page, int max) =>
         PageController(initialPage: page.clamp(0, max - 1), keepPage: false);
-    switch (next) {
-      case AgendaViewMode.week:
-        weekPage.dispose();
-        weekPage = replacement(
-          AgendaWeekView.weeksBack +
-              (daysBetween(selectedDay, mondayOf(today)) / 7).floor(),
-          AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-        );
-      case AgendaViewMode.threeDays:
-        threeDaysPage.dispose();
-        threeDaysPage = replacement(
-          AgendaWeekView.weeksBack + (delta / 3).floor(),
-          AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-        );
-      case AgendaViewMode.twoWeeks:
-      case AgendaViewMode.fourWeeks:
-        weeksPage.dispose();
-        weeksPage = replacement(
-          AgendaWeeksView.pagesBack +
-              (daysBetween(selectedDay, mondayOf(today)) / (next.gridWeeks * 7))
-                  .floor(),
-          AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
-        );
-    }
+    weeksPage.dispose();
+    weeksPage = replacement(
+      AgendaWeeksView.pagesBack +
+          (daysBetween(selectedDay, mondayOf(today)) / (next.gridWeeks * 7))
+              .floor(),
+      AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
+    );
     await _load();
   }
 
-  (PageController, int, CivilDate, int, int) get _grid => switch (mode) {
-    AgendaViewMode.week => (
-      weekPage,
-      AgendaWeekView.weeksBack,
-      mondayOf(widget.today),
-      7,
-      AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-    ),
-    AgendaViewMode.threeDays => (
-      threeDaysPage,
-      AgendaWeekView.weeksBack,
-      widget.today,
-      3,
-      AgendaWeekView.weeksBack + AgendaWeekView.weeksAhead,
-    ),
-    AgendaViewMode.twoWeeks || AgendaViewMode.fourWeeks => (
-      weeksPage,
-      AgendaWeeksView.pagesBack,
-      mondayOf(widget.today),
-      mode.gridWeeks * 7,
-      AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
-    ),
-  };
+  (PageController, int, CivilDate, int, int) get _grid => (
+    weeksPage,
+    AgendaWeeksView.pagesBack,
+    mondayOf(widget.today),
+    mode.gridWeeks * 7,
+    AgendaWeeksView.pagesBack + AgendaWeeksView.pagesAhead,
+  );
   CivilDate _firstDay() {
     final (controller, origin, base, length, _) = _grid;
     final page = controller.hasClients ? controller.page?.round() : null;
@@ -814,47 +769,26 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
       onNext: _pager ? () => _step(1) : null,
       onToday: _pager ? () => _goTo(widget.today) : null,
     );
-    final three = mode == AgendaViewMode.threeDays;
-    final body = three || mode == AgendaViewMode.week
-        ? AgendaWeekView(
-            key: three ? const ValueKey('agenda-three-days') : null,
-            dayCount: three ? 3 : 7,
-            today: widget.today,
-            revision: revision,
-            controller: three ? threeDaysPage : weekPage,
-            onPeriodChanged: (day) => _periodChanged(day, three ? 3 : 7),
-            colors: colors,
-            loadDays: (first, count) =>
-                _readDays(calendars, hidden, filter, first, count),
-            peekDays: _peekDays,
-            onOpenDay: _openDay,
-            onOpen: _showEvent,
-            onLongPress: _quickEvent,
-            onCreate: widget.service.canWrite
-                ? (start, {end}) => _createEvent(start: start, end: end)
-                : null,
-          )
-        // Two or four weeks.
-        : AgendaWeeksView(
-            key: ValueKey(mode),
-            weekCount: mode.gridWeeks,
-            onOpenEntry: _showEvent,
-            today: widget.today,
-            revision: revision,
-            controller: weeksPage,
-            onPeriodChanged: (day) => _periodChanged(day, mode.gridWeeks * 7),
-            colors: colors,
-            loadDays: (first, count) =>
-                _readDays(calendars, hidden, filter, first, count),
-            peekDays: _peekDays,
-            onOpenDay: _openDay,
-            onCreateOnDay: widget.service.canWrite
-                ? (day) => _createEvent(
-                    start: DateTime(day.year, day.month, day.day, 9),
-                    end: DateTime(day.year, day.month, day.day, 10),
-                  )
-                : null,
-          );
+    final body = AgendaWeeksView(
+      key: ValueKey(mode),
+      weekCount: mode.gridWeeks,
+      onOpenEntry: _showEvent,
+      today: widget.today,
+      revision: revision,
+      controller: weeksPage,
+      onPeriodChanged: (day) => _periodChanged(day, mode.gridWeeks * 7),
+      colors: colors,
+      loadDays: (first, count) =>
+          _readDays(calendars, hidden, filter, first, count),
+      peekDays: _peekDays,
+      onOpenDay: _openDay,
+      onCreateOnDay: widget.service.canWrite
+          ? (day) => _createEvent(
+              start: DateTime(day.year, day.month, day.day, 9),
+              end: DateTime(day.year, day.month, day.day, 10),
+            )
+          : null,
+    );
     // Keyboard (build 390): ← → and PagUp PagDown change period, T is
     // today. A click in the Calendar gives it the keys back.
     return CallbackShortcuts(

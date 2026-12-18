@@ -9,9 +9,8 @@ Semble sono in [SEMBLE](SEMBLE.md#comportamento-nel-calendario).
 ## Pagine
 
 `AgendaPager` gestisce la navigazione, la cache e i tentativi di lettura
-per tre giorni, settimana e settimane multiple. Le settimane partono dal
-lunedì, la vista a tre giorni da oggi. Solo la griglia oraria prepara le
-etichette vicine in memoria. Giorno mantiene la propria lettura puntuale.
+per le griglie di 2, 3 e 4 settimane, che partono dal lunedì. Giorno
+mantiene la propria lettura puntuale.
 
 ## Fonte dei dati
 
@@ -62,22 +61,17 @@ libero/occupato pubblicato e abbonato in Google; KCL non pubblica ICS.
 
 ## Viste
 
-Offerte: **4 settimane** (predefinita), **2 settimane**, **Settimana**,
-**3 giorni** e **Giorno**. La scelta è in `app_settings.agenda_view_mode_v4`;
-una vista non più offerta (3 settimane, Mese, Elenco) diventa 4 settimane una
-volta sola. Il cambio vista conserva la data selezionata.
+Offerte: **4 settimane** (predefinita), **3 settimane**, **2 settimane** e
+**Giorno**. La scelta è in `app_settings.agenda_view_mode_v4`; una vista non
+più offerta (Mese ed Elenco dalla build 299, 3 giorni e Settimana dalla build
+395, su richiesta dell'utente) diventa 4 settimane. 3 settimane, tolta nella
+build 299, è tornata nella build 395 e una scelta salvata allora vale di
+nuovo. Il cambio vista conserva la data selezionata.
 
-- **2 e 4 settimane** (`AgendaWeeksView`): dal lunedì, righe che si dividono
+- **2, 3 e 4 settimane** (`AgendaWeeksView`): dal lunedì, righe che si dividono
   l'altezza, ogni giorno mostra le voci che ci stanno e poi «+N». Giornata
   intera con sfondo del calendario; con orario: ora compatta («9», «16:30»)
   e titolo sotto. Sabato e domenica con tinta leggera; si scorre di lato.
-- **Settimana e 3 giorni** (`AgendaWeekView`): colonne con ore in scala,
-  giornata intera e attività in una fascia in alto (due righe, poi «+N»).
-  Aspetto bloccato dalle immagini di `test/agenda_week_golden_test.dart`
-  (verificate sul Mac, saltate nella CI Linux). Orario e titolo dei blocchi
-  li disegna `agenda_event_label.dart`, che riusa i paragrafi impaginati; a
-  pagina ferma la settimana prima e dopo vengono preparate un giorno per
-  passo dai dati già in memoria.
 - **Giorno** (`AgendaDayPage`): 24 ore in scala, si apre poco prima del
   primo impegno, frecce e scorrimento per il giorno vicino.
 - **Griglia oraria** (`layoutDayTimeline`, `TimelineScale`, puri): ore 7–21
@@ -94,7 +88,11 @@ volta sola. Il cambio vista conserva la data selezionata.
   tocco apre gli originali. Solo presentazione. Dalla build 394 il blocco
   ha fondo, bordo e testo identici a una visita singola della stessa vista
   (`agendaEventFill`, `agendaAccentText`, `agendaOnFill`), senza il filo
-  scuro a sinistra.
+  scuro a sinistra. Dalla build 395 nel Giorno il blocco ha una linea
+  sottile a ogni inizio e fine delle visite, in proporzione all'orario
+  (`VisitBoundariesPainter`); nelle griglie a più settimane è solo testo
+  (orari nel colore del calendario e numero di visite), senza riquadro,
+  come gli altri eventi con orario.
 - **Barre di più giorni** (`AgendaChip(day:)`): lati aperti dove continuano,
   titolo il primo giorno e il lunedì.
 - **Colori**: palette dedicata (`AgendaPalette`), colore degli eventi miscelato
@@ -285,7 +283,7 @@ Android usa il provider nativo.
   `agenda_marks.dart`, `agenda_reminders.dart`, `agenda_urgent_visits.dart`,
   `lib/background/agenda_background.dart`.
 - Interfaccia in `lib/ui/views/agenda_*`: `agenda_view.dart` (barra e
-  pagine), `agenda_weeks_view.dart`, `agenda_week_view.dart`,
+  pagine), `agenda_weeks_view.dart`,
   `agenda_day_view.dart`, `agenda_event_flows.dart`, `agenda_event_sheet.dart`,
   `agenda_event_editor.dart`, `today_agenda_strip.dart`.
 - Android: `AgendaChannel.java`, `AgendaBackground.java`,

@@ -83,7 +83,8 @@ solo il primo frame interattivo Flutter. Esiti e numeri sono in
 
 ## Pagine e operazioni foreground — build 261
 
-Le viste settimana/tre giorni, mese e due–quattro settimane usano
+Le viste a più settimane (due, tre e quattro; settimana e tre giorni fino alla
+build 394) usano
 `AgendaPageCache`: massimo sette pagine per vista, inclusi errori e richieste
 pendenti. Le letture recenti restano in memoria; la pagina visibile è protetta
 dall'espulsione. Una pagina espulsa viene riletta quando serve. Un risultato
@@ -113,7 +114,7 @@ Calendario. La preparazione dell'ottimizzazione backup è separata:
 
 ## Recupero delle pagine — build 262
 
-Tutte le viste paginabili (settimana, tre giorni, mese, più settimane) mostrano
+Tutte le viste paginabili (più settimane) mostrano
 «Calendario non aggiornato» con **Riprova** se la lettura fallisce. I dati già
 caricati restano visibili, ma non vengono presentati come appena aggiornati.
 Il retry riguarda solo quella pagina, conserva l'anteprima, accorpa tocchi
@@ -140,7 +141,8 @@ Nessun messaggio di eccezione contenente dati viene esposto nell'interfaccia.
 Verifiche: `test/agenda_day_retry_test.dart`, `test/search_state_test.dart`.
 Misure Android riproducibili: `tools/device_performance.py` (package di
 validazione separato, nessun accesso al database operativo); con
-`--scenario calendar` misura solo lo scorrimento della Settimana, fra due
+`--scenario calendar` misura solo lo scorrimento delle pagine (la Settimana
+fino alla build 394, dalla 395 le 4 settimane), fra due
 pagine e, dalla build 365, su settimane nuove con pause
 ([esiti](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-10-13-calendar-week-build.md),
 [build 365](https://github.com/gpmerola/deterministic-todo/blob/258e1a5/docs/diagnostics/2026-12-10-week-page-365.md)).

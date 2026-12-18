@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.177.0 (build 395) · Calendario: 2, 3 e 4 settimane, visite leggibili
+
+Tolte le viste 3 giorni e Settimana; torna la vista 3 settimane accanto a
+2 e 4. Chi aveva scelto 3 giorni o Settimana si ritrova in 4 settimane.
+Nelle griglie a più settimane le visite raggruppate sono solo testo (orari
+nel colore del calendario e numero di visite), senza il riquadro verde.
+Nel Giorno il blocco delle visite ha una linea sottile a ogni inizio e fine
+di visita, in proporzione all'orario. Nessun cambio di schema.
+
 ## 2.176.0 (build 394) · Visite raggruppate nel verde normale
 
 Nel Calendario i blocchi che raggruppano più visite usano lo stesso verde
