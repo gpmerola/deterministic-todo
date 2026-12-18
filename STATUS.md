@@ -4,6 +4,18 @@ Aggiornato il 18 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Release 2.178.0 (build 396), 18 dicembre 2026
+
+Nel Giorno le visite consecutive non si raggruppano più e si aprono una per
+una; il blocco resta nelle griglie a più settimane (PR 61). Pubblicazione
+autorizzata con `PUBBLICA` dall'utente. Stabile da `main` (merge `c053e33`,
+[run 50313787142](https://github.com/gpmerola/deterministic-todo/actions/runs/50313787142)):
+tutti gli otto job superati, incluso il confronto fra Web e Android;
+`release-info.json` riporta 2.178.0, build 396, commit `c053e33`. Todo Test
+2.178.0 (2396) pubblicata dal Mac; Galaxy non raggiungibile via ADB, non
+ancora provata sul telefono. Notato e non corretto: nel tema scuro il velo
+sugli eventi già finiti di oggi (`agendaNowLayer`) scurisce le visite.
+
 ## Release 2.177.0 (build 395), 18 dicembre 2026
 
 Calendario con sole viste 2, 3 e 4 settimane più Giorno (tolte 3 giorni e
@@ -65,8 +77,8 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.177.0, build 395 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50305479963) del 18 dicembre 2026 da `main` (merge `c1cfb42`, PR 59); la precedente 2.176.0 (394) da `097bbe6` |
-| Todo Test (`.dev`) | 2.177.0, 2395 | pubblicata il 18 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 59 |
+| Stabile (Web e APK diretti) | 2.178.0, build 396 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50313787142) del 18 dicembre 2026 da `main` (merge `c053e33`, PR 61); la precedente 2.177.0 (395) da `c1cfb42` |
+| Todo Test (`.dev`) | 2.178.0, 2396 | pubblicata il 18 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 61 |
 | Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
