@@ -23,13 +23,11 @@ class AgendaWeeksView extends AgendaPager {
     required super.onOpenDay,
     this.onCreateOnDay,
     this.weekCount = 2,
-    this.onOpenEntry,
     super.controller,
     super.onPeriodChanged,
     super.key,
   });
 
-  final Future<void> Function(AgendaEntry)? onOpenEntry;
   final int weekCount;
   @override
   int get pageDays => weekCount * 7;
@@ -55,7 +53,6 @@ class _AgendaWeeksViewState extends AgendaPagerState<AgendaWeeksView> {
   Widget wrapPage(Widget frame) => _PullableHeight(child: frame);
   @override
   Widget content(CivilDate first, List<AgendaDay> days) => AgendaWeeksPage(
-    onOpenEntry: widget.onOpenEntry,
     weekCount: widget.weekCount,
     first: first,
     today: widget.today,
@@ -86,7 +83,6 @@ class _PullableHeight extends StatelessWidget {
 class AgendaWeeksPage extends StatelessWidget {
   const AgendaWeeksPage({
     this.weekCount = 2,
-    this.onOpenEntry,
     required this.first,
     required this.today,
     required this.days,
@@ -97,7 +93,6 @@ class AgendaWeeksPage extends StatelessWidget {
     super.key,
   });
 
-  final Future<void> Function(AgendaEntry)? onOpenEntry;
   final int weekCount;
   final CivilDate first;
   final CivilDate today;
@@ -127,7 +122,6 @@ class AgendaWeeksPage extends StatelessWidget {
                       first.addDays(week * 7 + column).compareTo(today) < 0,
                       AgendaDayCell(
                         groupVisits: true,
-                        onOpenEntry: onOpenEntry,
                         date: first.addDays(week * 7 + column),
                         today: today,
                         entries:
@@ -160,7 +154,6 @@ class AgendaDayCell extends StatelessWidget {
     this.onCreateOnDay,
     this.outside = false,
     this.groupVisits = false,
-    this.onOpenEntry,
     this.semble,
     super.key,
   });
@@ -195,7 +188,6 @@ class AgendaDayCell extends StatelessWidget {
   final ValueChanged<CivilDate>? onCreateOnDay;
   final bool outside;
   final bool groupVisits;
-  final Future<void> Function(AgendaEntry)? onOpenEntry;
 
   @override
   Widget build(BuildContext context) {
@@ -294,13 +286,8 @@ class AgendaDayCell extends StatelessWidget {
                                 theme.colorScheme.primary,
                             theme.colorScheme,
                           ),
-                          onOpen:
-                              onOpenEntry ??
-                              (_) async {
-                                onDay(date);
-                              },
-                          // In the grids a group opens the day; the day
-                          // view expands it (user request, build 300).
+                          // A group opens the day (build 300), which
+                          // lists the visits one by one (build 396).
                           onTap: () => onDay(date),
                         )
                       else

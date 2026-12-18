@@ -16,7 +16,9 @@ void main() {
   setUpAll(() => initializeDateFormatting('it'));
   const first = CivilDate(2026, 10, 5);
   for (final mode in AgendaViewMode.values) {
-    testWidgets('visit groups expand in ${mode.name}', (tester) async {
+    testWidgets('a visit group in ${mode.name} opens the day with each visit', (
+      tester,
+    ) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final service = FakeAgendaService(db, [
@@ -43,18 +45,15 @@ void main() {
       await tester.ensureVisible(group);
       await tester.tap(group);
       await tester.pumpAndSettle();
-      if (mode.gridWeeks > 0) {
-        // The grids open the day first (build 300); there it expands.
-        expect(find.text('09:30 – 09:45'), findsNothing);
-        final inDay = find.byType(CalendarVisitGroup).last;
-        await tester.ensureVisible(inDay);
-        await tester.tap(inDay);
-        await tester.pumpAndSettle();
+      // The grids open the day (build 300), which lists the visits one by
+      // one (build 396).
+      expect(find.byType(CalendarVisitGroup), findsNothing);
+      for (var i = 0; i < 3; i++) {
+        expect(find.text('Visita sintetica $i'), findsOneWidget);
       }
-      expect(find.text('09:30 – 09:45'), findsOneWidget);
       await tester.tap(find.text('Visita sintetica 1'));
       await tester.pumpAndSettle();
-      expect(find.text('Visita sintetica 1'), findsOneWidget);
+      expect(find.text('Visita sintetica 1'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
