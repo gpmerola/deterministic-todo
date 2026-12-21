@@ -115,13 +115,26 @@ rilegge e adotta quelle del server, purché la riga locale non sia cambiata nel
 frattempo. Il contenuto sostituito resta nello storico e il contatore
 osservato non torna mai indietro.
 
+**Occorrenze della stessa serie.** Si inviano in ordine, la più nuova per
+prima, serie diverse in parallelo: l'intento `create` porta in `after` l'ID
+dell'occorrenza precedente. Se sul server la prossima data è già nel cestino,
+torna viva solo quando la precedente è di nuovo aperta (completamento annullato
+altrove); se la precedente è completata, l'utente ha chiuso la serie e resta
+chiusa.
+
+**Stessa occorrenza, ID diversi.** Serie e occorrenza sono uniche sia sul
+server sia in SQLite. Se una riga locale in conflitto occupa già la chiave, il
+merge salta quella remota e applica il resto della pagina; la scelta resta
+all'utente. Prima un solo rifiuto fermava ogni scaricamento successivo.
+
 **Realtime.** Gli eventi portano la versione annunciata: se non supera quella
 locale non si riscarica. Gli ID arrivati si leggono a lotti di 100; se il
 fetch fallisce parte un controllo completo.
 
 **Allineamento.** Dopo ogni controllo completo `SyncSnapshot.alignment`
 riporta i gruppi ancora diversi senza modifiche in coda; Impostazioni →
-Avanzate → Diagnostica → Salute dati mostra «Allineato» o «N gruppi diversi».
+Avanzate → Diagnostica → Salute dati mostra «N gruppi diversi» fra le voci da
+controllare, oppure «Allineato» in «Dettagli».
 «Riscarica tutto dal server» ignora le impronte per un ciclo; non cancella né
 invia nulla.
 

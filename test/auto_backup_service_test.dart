@@ -13,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'support/health_details.dart';
+
 /// In-memory stand-in for the Android channel (encryption is tested on the
 /// JVM in TodoBackupTest). Models rotation, the key and a wrong code.
 class _FakeStore implements EncryptedBackupStore {
@@ -342,6 +344,10 @@ void main() {
       find.text('Ultima copia non disponibile · usa Crea ora'),
       findsOneWidget,
     );
+    // Both ask for something: shown without opening the details.
+    expect(find.text('Tutto a posto'), findsNothing);
+    await openHealthDetails(tester);
+    await tester.scrollUntilVisible(find.text('Ultima copia creata'), 200);
     expect(find.text('Ultimo controllo dei contenuti'), findsOneWidget);
     expect(find.text('Ultima copia creata'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());

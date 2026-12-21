@@ -255,6 +255,30 @@ void main() {
       expect(await repo.interruptedSeries(), isEmpty);
     });
 
+    test(
+      'an occurrence withdrawn by an undo does not end the series',
+      () async {
+        final id = await repo.create(
+          'Synthetic',
+          showDate: '2026-12-21',
+          recurrence: 'calendar:week:1',
+        );
+        await repo.setCompleted(await get(id), true);
+        final done = (await get(id)).completedAt;
+        await repo.undoCompletion(await get(id));
+        // The other device's completion arrives without a next occurrence.
+        await (db.update(db.tasks)..where((t) => t.id.equals(id))).write(
+          TasksCompanion(
+            status: const Value('completed'),
+            completedAt: Value(done),
+          ),
+        );
+        expect((await repo.interruptedSeries()).single.seriesId, id);
+        expect('${await repo.resumeSeries(id)}', '2026-12-28');
+        expect(await openDates(), ['2026-12-28']);
+      },
+    );
+
     test('ended by removing the repetition: never listed', () async {
       final id = await repo.create(
         'Synthetic',

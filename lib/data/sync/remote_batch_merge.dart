@@ -23,6 +23,10 @@ import 'task_sync_writer.dart';
 /// stamp seen before the row was read again. [behind] collects the skipped
 /// ones, so the pull can ask again. Pending local edits win in every case,
 /// and the observed counter never goes back.
+/// A task whose occurrence is already held here by another id is skipped: the
+/// table allows one row per occurrence, and one refused row would undo the
+/// page and stop every later pull. The local one stays among the edits to
+/// decide, since the server refuses it for the same reason.
 /// [newer], when given, receives the written rows that were absent locally or
 /// carried a strictly higher version: genuine news, not equal re-applications.
 Future<Set<String>> mergeRemoteBatch(
@@ -69,6 +73,9 @@ Future<Set<String>> mergeRemoteBatch(
         )
         .get();
     final purged = markers.map((r) => r.read<String>('key')).toSet();
+    final taken = table == 'tasks'
+        ? await _occurrencesHeldByOthers(db, rows)
+        : const <String>{};
     final changed = <Map<String, dynamic>>[];
     final news = <Map<String, dynamic>>[];
     var highest = 0;
@@ -76,7 +83,9 @@ Future<Set<String>> mergeRemoteBatch(
       final id = raw['id'] as String;
       final counter = raw['logical_version'] as int;
       if (counter > highest) highest = counter;
-      if (blocked.contains(id) || purged.contains('purged:$table:$id')) {
+      if (blocked.contains(id) ||
+          taken.contains(id) ||
+          purged.contains('purged:$table:$id')) {
         continue;
       }
       final old = local[id];
@@ -140,6 +149,29 @@ Future<Set<String>> mergeRemoteBatch(
     newer?.addAll(news);
     return changed.map((r) => r['id'] as String).toSet();
   });
+}
+
+/// Ids among [rows] whose (series, occurrence) belongs here to another id.
+Future<Set<String>> _occurrencesHeldByOthers(
+  AppDatabase db,
+  List<Map<String, dynamic>> rows,
+) async {
+  final keyed = [
+    for (final row in rows)
+      if (row['series_id'] != null && row['occurrence_key'] != null)
+        [row['id'], row['series_id'], row['occurrence_key']],
+  ];
+  if (keyed.isEmpty) return const {};
+  final found = await db
+      .customSelect(
+        "SELECT json_extract(r.value, '\$[0]') AS id FROM json_each(?) r "
+        "JOIN tasks t ON t.series_id = json_extract(r.value, '\$[1]') "
+        "AND t.occurrence_key = json_extract(r.value, '\$[2]') "
+        "AND t.id <> json_extract(r.value, '\$[0]')",
+        variables: [Variable(jsonEncode(keyed))],
+      )
+      .get();
+  return {for (final row in found) row.read<String>('id')};
 }
 
 /// Set on a fresh database and after the first complete pull of build 246.

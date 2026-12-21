@@ -2,6 +2,24 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.183.0 (build 401)
+
+Salute dati è un riepilogo: «Tutto a posto» oppure solo ciò che richiede
+un'azione. Le altre voci sono in «Dettagli». Tolta la riga «Preferenze
+precedenti».
+
+Ricorrenze su due dispositivi. Se un completamento è annullato su un
+dispositivo e rifatto offline sull'altro, la serie conserva la prossima data;
+nei casi più intrecciati compare fra le «Ricorrenze interrotte» invece di
+sparire. Cestinare la prossima data continua a chiudere la serie.
+
+Sincronizzazione. Un'occorrenza in conflitto con una già sul server non ferma
+più lo scaricamento di tutte le altre modifiche.
+
+Archiviato lo sportello «Da approvare»: codice e test restano, ma la funzione
+è spenta e la sua migrazione, mai applicata, non è più segnalata come
+mancante. Nessuna migrazione server.
+
 ## 2.182.0 (build 400) · Todo Test
 
 Ricorrenze. Una serie non finisce più in silenzio: se la prossima data è già

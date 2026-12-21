@@ -15,9 +15,12 @@ try {
     grant usage on schema public to anon, authenticated, service_role;`);
   for (const name of ['202608040001_initial', '202608040002_todoist_import',
     '202608080001_references', '202610040001_agenda_mirror', '202612040001_agent_api',
-    '202612060002_schema_migrations', '202612130001_agent_proposals']) {
+    '202612060002_schema_migrations']) {
     await db.exec(await readFile(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'));
   }
+  // Archived, never applied: kept working for the day it comes back.
+  await db.exec(await readFile(new URL(
+    '../../supabase/archived_migrations/202612130001_agent_proposals.sql', import.meta.url), 'utf8'));
   const a = '00000000-0000-4000-8000-00000000000a';
   const b = '00000000-0000-4000-8000-00000000000b';
   const task = '00000000-0000-4000-8000-0000000000d1';

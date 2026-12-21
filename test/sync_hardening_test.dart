@@ -169,6 +169,33 @@ void main() {
     );
   });
 
+  test('an occurrence held by a conflict does not stop later pulls', () async {
+    final id = await phone.create(
+      'Synthetic',
+      showDate: '2026-09-11',
+      recurrence: 'calendar:day:1',
+    );
+    final mine = await a.select(a.tasks).getSingle();
+    // Another device already sent the same occurrence under its own id.
+    const theirs = '00000000-0000-4000-8000-000000000001';
+    server.tables['tasks']![theirs] = {
+      ...taskToRemote(mine, '00000000-0000-4000-8000-000000000009'),
+      'id': theirs,
+      'logical_version': 5,
+      'device_id': 'web',
+    };
+    await syncA.sync();
+    final waiting = await a.select(a.outboxEntries).get();
+    expect(waiting.map((e) => e.entityId).toSet(), {id});
+    expect(waiting.map((e) => e.lastError).toSet(), {'intent_conflict'});
+    final other = await web.create('Independent');
+    await syncB.sync();
+    await syncA.sync();
+    expect(syncA.latest.lastError, isNot('SqliteException'));
+    final ids = {for (final t in await a.select(a.tasks).get()) t.id};
+    expect(ids, {id, other});
+  });
+
   test(
     'explicit task restore supersedes an uncertain earlier upload',
     () async {

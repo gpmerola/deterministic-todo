@@ -291,6 +291,11 @@ class SyntheticSyncServer {
                   .where((r) => r['id'] == filter!.substring(3))
                   .toList();
             }
+            for (final column in ['series_id', 'occurrence_key']) {
+              final wanted = q[column];
+              if (wanted == null) continue;
+              rows = rows.where((r) => 'eq.${r[column]}' == wanted).toList();
+            }
             if (filter?.startsWith('gt.') == true) {
               rows = rows
                   .where(
@@ -369,6 +374,23 @@ class SyntheticSyncServer {
                 q['device_id'] != 'eq.${old['device_id']}') {
               return reply([]);
             }
+          }
+          // unique (user_id, series_id, occurrence_key) of the real table.
+          if (table == 'tasks' &&
+              candidate['series_id'] != null &&
+              candidate['occurrence_key'] != null &&
+              data.values.any(
+                (row) =>
+                    row['id'] != id &&
+                    row['series_id'] == candidate['series_id'] &&
+                    row['occurrence_key'] == candidate['occurrence_key'],
+              )) {
+            return reply({
+              'code': '23505',
+              'message':
+                  'duplicate key value violates unique constraint '
+                  '"tasks_user_id_series_id_occurrence_key_key"',
+            }, 409);
           }
           writes++;
           data[id] = candidate;

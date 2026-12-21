@@ -250,7 +250,19 @@ class TaskRepository with TaskQueries {
                 ])
                 ..limit(1))
               .getSingleOrNull();
-      if (generated != null) await softDelete(generated);
+      if (generated != null) {
+        // Deleted at the moment it was created: withdrawn, not trashed by
+        // the user. See [TaskRepositoryOccurrences.interruptedSeries]. Both
+        // stamps are written, so both travel: the other device may have
+        // created the same occurrence at another moment.
+        final now = AppClock.nowUtc().microsecondsSinceEpoch;
+        final at = now > generated.createdAt ? now : generated.createdAt + 1;
+        await _update(
+          generated,
+          TasksCompanion(createdAt: Value(at), deletedAt: Value(at)),
+          operation: 'delete',
+        );
+      }
     }
     await setCompleted(current, false);
   });
@@ -523,13 +535,15 @@ class TaskRepository with TaskQueries {
         ),
       );
 
-  Future<String> _creationPayload(String id) async {
+  /// [after]: the occurrence whose completion created this one.
+  Future<String> _creationPayload(String id, {String? after}) async {
     final task = await (db.select(
       db.tasks,
     )..where((row) => row.id.equals(id))).getSingle();
     return jsonEncode({
       'schema': 2,
       'kind': 'create',
+      'after': ?after,
       'id': id,
       'version': task.logicalVersion,
       'snapshot': task.toJson(),

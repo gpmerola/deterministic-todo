@@ -50,8 +50,14 @@ class _Device {
   final TaskRepository repo;
   final SyncService sync;
 
+  /// By creation, never by id: ids are random, a seed must repeat itself.
   Future<List<Task>> rows() =>
-      (db.select(db.tasks)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+      (db.select(db.tasks)..orderBy([
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.title),
+            (t) => OrderingTerm.asc(t.occurrenceKey),
+          ]))
+          .get();
 
   Future<void> close() async {
     await sync.dispose();
@@ -79,7 +85,12 @@ void main() {
       '${CivilDate.fromDateTime(now).addDays(random.nextInt(back + forward + 1) - back)}';
 
   /// One random user action; returns its name for the failure report.
-  Future<String> act(Random random, TaskRepository repo, List<Task> all) async {
+  Future<String> act(
+    Random random,
+    TaskRepository repo,
+    List<Task> all, {
+    Set<String?>? ended,
+  }) async {
     final open = [...all.where(_open)];
     final done = [...all.where(_done)];
     final trashed = [...all.where((t) => t.deletedAt != null)];
@@ -118,7 +129,9 @@ void main() {
       return 'edit ${task.showDate} ${task.recurrence} -> $date $rule';
     }
     if (roll < 90 && open.isNotEmpty) {
-      await repo.softDelete(pick(random, open));
+      final task = pick(random, open);
+      ended?.add(task.seriesId);
+      await repo.softDelete(task);
       return 'trash';
     }
     if (roll < 94 && trashed.isNotEmpty) {
@@ -176,10 +189,12 @@ void main() {
     () async {
       var conflicts = 0;
       var compared = 0;
+      var interrupted = 0;
       final closing = <Future<void>>[];
       for (var seed = 0; seed < _seeds; seed++) {
         now = DateTime(2026, 1, 29, 10);
         final random = Random(1000 + seed);
+        final ended = <String?>{};
         final server = SyntheticSyncServer()
           ..overview = true
           ..contentFingerprints = true
@@ -192,7 +207,12 @@ void main() {
         for (var step = 0; step < 50; step++) {
           final device = pick(random, devices);
           if (random.nextInt(4) > 0) {
-            final done = await act(random, device.repo, await device.rows());
+            final done = await act(
+              random,
+              device.repo,
+              await device.rows(),
+              ended: ended,
+            );
             steps.add('${device.name}: $done');
             continue;
           }
@@ -239,11 +259,44 @@ void main() {
           final undecided = {for (final entry in waiting) entry.entityId};
           conflicts += undecided.length;
           final local = {for (final t in await device.rows()) t.id: t};
+          // An occurrence held here by an undecided row cannot come in: the
+          // table allows one row for each, and the choice is the user's.
+          final held = {
+            for (final id in undecided)
+              if (local[id]?.occurrenceKey case final key?)
+                '${local[id]!.seriesId}/$key',
+          };
+          final outside = {
+            for (final row in shared.values)
+              if (!local.containsKey(row['id']) &&
+                  held.contains('${row['series_id']}/${row['occurrence_key']}'))
+                row['id'],
+          };
           expect(
             local.keys.toSet().difference(undecided),
-            shared.keys.toSet().difference(undecided),
+            shared.keys.toSet().difference(undecided).difference(outside),
             reason: '${device.name} $reason',
           );
+          // Whatever the two did to it, a series nobody trashed either goes
+          // on or is listed in Salute dati: never lost in silence.
+          final listed = {
+            for (final item in await device.repo.interruptedSeries())
+              item.seriesId,
+          };
+          interrupted += listed.length;
+          final waitingSeries = {
+            for (final id in undecided) local[id]?.seriesId,
+          };
+          for (final id in {for (final t in local.values) t.seriesId}) {
+            if (id == null || ended.contains(id)) continue;
+            if (waitingSeries.contains(id)) continue;
+            expect(
+              listed.contains(id) ||
+                  local.values.any((t) => t.seriesId == id && _open(t)),
+              isTrue,
+              reason: '${device.name} series $id $reason',
+            );
+          }
           for (final MapEntry(:key, :value) in local.entries) {
             if (undecided.contains(key)) continue;
             compared++;
@@ -271,6 +324,8 @@ void main() {
         closing.addAll([for (final device in devices) device.close()]);
       }
       await Future.wait(closing);
+      // Only tangled undos may end up there, not ordinary use.
+      expect(interrupted, lessThanOrEqualTo(_seeds ~/ 10));
       // The run must have compared real work, not a pile of conflicts.
       expect(compared, greaterThan(conflicts * 5));
     },

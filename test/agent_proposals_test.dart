@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/sync/expected_server_migrations.g.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/agent_proposal.dart';
 import 'package:deterministic_todo/domain/task.dart';
@@ -58,6 +59,14 @@ Map<String, dynamic> _row(
 const _newTask = '00000000-0000-4000-8000-0000000000e1';
 
 void main() {
+  test('the feature is archived: off unless a build asks for it', () {
+    expect(agentProposalsEnabled, isFalse);
+    expect(
+      expectedServerMigrations.keys.where((n) => n.contains('agent_proposals')),
+      isEmpty,
+    );
+  });
+
   setUpAll(() => initializeDateFormatting('it'));
 
   test('agent origin is read only from the agent: prefix', () {
@@ -128,7 +137,11 @@ void main() {
       expect(created.priority, 4);
       expect(created.externalSource, 'agent:Claude');
       expect(created.externalId, 'p1');
-      expect(created.deviceId, 'synthetic', reason: 'applied as the user change');
+      expect(
+        created.deviceId,
+        'synthetic',
+        reason: 'applied as the user change',
+      );
       expect(remote.decisions, {'p1': 'approved'});
       expect(service.pending, isEmpty);
       // The creation travels with its origin through the normal outbox.

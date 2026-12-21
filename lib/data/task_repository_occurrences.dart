@@ -113,7 +113,11 @@ extension TaskRepositoryOccurrences on TaskRepository {
             .getSingleOrNull();
     if (existing == null) {
       await db.into(db.tasks).insert(companion);
-      await _enqueue(id, 'upsert', await _creationPayload(id));
+      await _enqueue(
+        id,
+        'upsert',
+        await _creationPayload(id, after: source.id),
+      );
       return (outcome: _Placed.written, date: date);
     }
     final done = existing.status == TaskStatus.completed.name;
@@ -281,7 +285,16 @@ extension TaskRepositoryOccurrences on TaskRepository {
     final completedAt = last.completedAt ?? 0;
     final rule = RecurrenceRule.decode(last.recurrence);
     if (rule == null || last.showDate == null) return null;
-    if (rows.any((row) => !isDone(row) && row.deletedAt! >= completedAt)) {
+    // Trashed after the last completion: ended by the user. An occurrence
+    // withdrawn by an undo (deleted at its own creation) says nothing: when
+    // two devices undo and complete across each other it may be all that is
+    // left of the series.
+    if (rows.any(
+      (row) =>
+          !isDone(row) &&
+          row.deletedAt! >= completedAt &&
+          row.deletedAt! > row.createdAt,
+    )) {
       return null;
     }
     final known = await series.read(seriesId);

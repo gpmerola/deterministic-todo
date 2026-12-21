@@ -3,6 +3,12 @@
 /// approvare». See docs/architecture/AGENT_PROPOSALS.md.
 library;
 
+/// Archived on 21 December 2026 at the user's request: code and tests stay,
+/// nothing is built into the screens and nothing is read from the server.
+/// `--dart-define=AGENT_PROPOSALS=true` brings it back; the steps are in the
+/// document above.
+const bool agentProposalsEnabled = bool.fromEnvironment('AGENT_PROPOSALS');
+
 /// `tasks.external_source` of a task created by approving a proposal:
 /// `agent:<name of the token>`. `external_id` holds the proposal id.
 const agentSourcePrefix = 'agent:';

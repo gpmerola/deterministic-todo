@@ -150,8 +150,7 @@ const user = '00000000-0000-4000-8000-0000000000a1';
     const published = (await db.query(
       "select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).rows
       .map((r) => r.tablename);
-    // 202612130001: new agent proposals reach the open app.
-    for (const table of ['agenda_requests', 'agenda_snapshots', 'agent_proposals']) {
+    for (const table of ['agenda_requests', 'agenda_snapshots']) {
       assert.ok(published.includes(table), `${table} in supabase_realtime`);
     }
     assert.ok(!published.includes('agenda_events'), 'agenda_events stays out');

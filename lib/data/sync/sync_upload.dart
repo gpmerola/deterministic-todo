@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -48,6 +49,42 @@ final class SyncUpload {
     if (failure case (final error, final stack)) {
       Error.throwWithStackTrace(error, stack);
     }
+  }
+
+  /// The occurrence whose completion created the one in [group].
+  static String? _source(List<OutboxEntry> group) {
+    for (final entry in group) {
+      final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
+      if (payload['after'] case final String source) return source;
+    }
+    return null;
+  }
+
+  static bool _isOpen(Map<String, dynamic>? row) =>
+      row != null && row['deleted_at'] == null && row['status'] != 'completed';
+
+  /// Occurrences of one series go out in order, the newest first: if the
+  /// cycle stops halfway the server keeps an open occurrence, and the
+  /// completion before it is still seen as not sent.
+  static List<List<List<OutboxEntry>>> _series(
+    Iterable<List<OutboxEntry>> groups,
+  ) {
+    final byId = {for (final group in groups) group.first.entityId: group};
+    final following = <String, List<String>>{};
+    final roots = <String>[];
+    for (final MapEntry(key: id, value: group) in byId.entries) {
+      final source = _source(group);
+      if (source == null || !byId.containsKey(source)) {
+        roots.add(id);
+      } else {
+        (following[source] ??= []).add(id);
+      }
+    }
+    List<List<OutboxEntry>> chain(String id) => [
+      for (final next in following[id] ?? const <String>[]) ...chain(next),
+      byId[id]!,
+    ];
+    return [for (final id in roots) chain(id)];
   }
 
   /// Uploads the outbox, parents before tasks, with one acknowledgement per
@@ -111,6 +148,7 @@ final class SyncUpload {
                     prefetched: prefetched.containsKey(task.id)
                         ? (row: prefetched[task.id])
                         : null,
+                    continuesReopened: _isOpen(prefetched[_source(group)]),
                   );
               rebasedEntities += result.retries;
               row = result.row;
@@ -146,7 +184,11 @@ final class SyncUpload {
       for (final group in parents) {
         await send(group);
       }
-      await _inParallel(groups.skip(parents.length), send);
+      await _inParallel(_series(groups.skip(parents.length)), (chain) async {
+        for (final group in chain) {
+          await send(group);
+        }
+      });
     } on Object {
       // Server writes already accepted stay confirmed in the outbox either
       // way; acknowledging them now just avoids re-reading them later.
