@@ -4,15 +4,19 @@ Aggiornato il 22 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## In rilascio: 2.183.0 (build 401), 22 dicembre 2026
+## Release 2.183.0 (build 401), 22 dicembre 2026
 
-Pubblicazione autorizzata con `PUBBLICA` dall'utente. Comprende le build 397
-a 401 (PR 65, PR 66 e ramo `agent/archive-proposals-health-summary`): serie
-ricorrenti che non si interrompono, Salute dati come riepilogo, invio
-parallelo, schema SQLite 12, sportello «Da approvare» archiviato. Prestazioni
-misurate solo in simulazione sul Mac. Non ancora provata sul Galaxy né sul Web
-reale. Tornare a una build precedente sugli stessi dati non è previsto:
-esportare prima un backup.
+Comprende le build 397 a 401 (PR 65, 66 e 67): serie ricorrenti che non si
+interrompono, Salute dati come riepilogo, invio parallelo, schema SQLite 12,
+sportello «Da approvare» archiviato. Pubblicazione autorizzata con `PUBBLICA`
+dall'utente. Stabile da `main` (merge `3538b77`,
+[run 50924296634](https://github.com/gpmerola/deterministic-todo/actions/runs/50924296634)):
+tutti gli otto job superati, incluso il confronto fra Web e Android;
+`release-info.json` riporta 2.183.0, build 401, commit `3538b77`. Todo Test
+2.183.0 (2401) pubblicata dal Mac; Galaxy non raggiungibile via ADB, non
+ancora provata sul telefono né sul Web reale. Prestazioni misurate solo in
+simulazione sul Mac. Tornare a una build precedente sugli stessi dati non è
+previsto: esportare prima un backup.
 
 ## Release 2.178.0 (build 396), 18 dicembre 2026
 
@@ -87,8 +91,8 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.178.0, build 396 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50313787142) del 18 dicembre 2026 da `main` (merge `c053e33`, PR 61); la precedente 2.177.0 (395) da `c1cfb42` |
-| Todo Test (`.dev`) | 2.178.0, 2396 | pubblicata il 18 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 61 |
+| Stabile (Web e APK diretti) | 2.183.0, build 401 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50924296634) del 22 dicembre 2026 da `main` (merge `3538b77`, PR 67); la precedente 2.178.0 (396) da `c053e33` |
+| Todo Test (`.dev`) | 2.183.0, 2401 | pubblicata il 22 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 67 |
 | Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
