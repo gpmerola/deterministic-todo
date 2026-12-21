@@ -71,6 +71,7 @@ Tutto il resto è in **Avanzate**, una pagina a sé: Cronologia e link
 del telefono e del cloud, Esporta, Importa backup) e Sistema (Aggiungi alla
 schermata Home, Diagnostica con Salute dati, problemi di sincronizzazione,
 esportazione e cancellazione locale, Chiavi API AI su Android).
+In Oggi su Android, [Riorganizzazione suggerita](docs/architecture/AI_ASSISTANT.md) usa DeepSeek solo su richiesta per le attività senza progetto.
 Il comando Svuota compare solo se il Cestino contiene elementi.
 
 ## Da approvare (assistenti esterni)

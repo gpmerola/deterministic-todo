@@ -4,6 +4,9 @@ Cronologia delle modifiche distribuite, dalla più recente.
 
 ## 2.179.0 (build 397) · In preparazione
 
+Android aggiunge «Riorganizzazione suggerita» in Oggi con DeepSeek,
+anteprima dei dati e conferma separata di titolo, priorità e progetto.
+
 Corretto il calcolo dell'ultima domenica e degli eventi di più giorni al
 cambio dell'ora. Inserimento rapido accetta anche «ogni ultima domenica».
 Nel tema scuro il velo sugli eventi conclusi è più leggero. Oggi carica

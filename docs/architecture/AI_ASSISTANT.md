@@ -31,10 +31,24 @@ Resta, per un uso futuro, l'infrastruttura:
 Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
 `agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
-Oggi nessuna funzione dell'app chiama il fornitore: l'unica richiesta è la
-verifica della chiave descritta sotto. Regola per qualunque uso futuro:
-l'assistente propone, l'utente conferma ogni elemento; nessuna modifica
-automatica.
+## Riorganizzazione suggerita (build 397)
+
+Su Android, in Oggi, il pulsante appare per attività aperte senza progetto o
+sezione, escluse quelle in attesa. Selezionare al massimo 20 attività e,
+facoltativamente, 20 progetti attivi. La selezione è vuota all'apertura.
+Verificare l'anteprima ed escludere dati personali o clinici anche nei titoli.
+Solo «Invia a DeepSeek» avvia una chiamata a pagamento con istruzioni fisse,
+indici temporanei, titoli, priorità e nomi dei progetti selezionati (JSON fino
+a 8000 unità UTF-16). Nessun invio di note, UUID, date, calendario, Semble,
+Gmail o Drive. Richiede chiave DeepSeek, senza ripiego su altri fornitori.
+
+Le proposte sono in memoria. Ogni titolo, priorità e assegnazione a progetto
+è confrontabile e inizialmente deselezionata. Tornare indietro scarta la
+revisione. «Applica modifiche» scrive soltanto i campi spuntati, con la
+normale outbox, in una transazione locale. Un'attività senza data assegnata
+a progetto esce da Oggi. Se i dati selezionati sono cambiati localmente
+nel frattempo, chiudere e ricominciare. Le risposte malformate sono scartate.
+Nessuna dipendenza dall'API agenti o da migrazioni server.
 
 ## Conservazione della chiave
 

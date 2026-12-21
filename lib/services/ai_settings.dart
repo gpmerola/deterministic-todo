@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 /// LLM providers the user can configure. Used only by explicit actions
-/// (the assistant capture), never in the background.
+/// after preview, never in the background.
 enum AiProvider {
   deepseek(
     label: 'DeepSeek',
@@ -83,6 +83,9 @@ class AiSettings {
   }
 
   /// The stored key, for a future explicit request only.
+  Future<bool> _usesDeepSeek() async =>
+      await _storage.read(key: _providerKey) == AiProvider.deepseek.name;
+
   Future<String?> apiKey() => _storage.read(key: _apiKey);
 
   Future<void> save(AiProvider provider, String key) async {
@@ -162,10 +165,15 @@ class AiClient {
   Future<String> completeJson({
     required String system,
     required String user,
+    bool deepseekOnly = false,
   }) async {
     final key = await settings.apiKey();
     if (key == null || key.isEmpty) throw const AiException(AiFailure.noKey);
     final provider = (await settings.read()).provider;
+    if (deepseekOnly &&
+        (provider != AiProvider.deepseek || !await settings._usesDeepSeek())) {
+      throw const AiException(AiFailure.noKey);
+    }
     final client = _client ?? http.Client();
     try {
       final http.Response response;

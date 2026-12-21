@@ -275,3 +275,55 @@ extension TaskRepositoryProjects on TaskRepository {
     return true;
   });
 }
+
+/// Explicitly checked fields only. A stale review never partially commits.
+typedef ReviewedEdit = ({
+  Task task,
+  String? title,
+  int? priority,
+  Project? project,
+});
+
+extension ReviewedEdits on TaskRepository {
+  Future<void> applyReviewedEdits(
+    List<ReviewedEdit> edits,
+  ) => db.transaction(() async {
+    final ids = edits.map((e) => e.task.id).toSet();
+    final tasks = await (db.select(
+      db.tasks,
+    )..where((t) => t.id.isIn(ids))).get();
+    final destinations = edits.map((e) => e.project?.id).nonNulls.toSet();
+    final projects = destinations.isEmpty
+        ? <Project>[]
+        : await (db.select(
+            db.projects,
+          )..where((p) => p.id.isIn(destinations) & p.isArchived.not())).get();
+    if (ids.length != edits.length ||
+        edits.any(
+          (e) =>
+              !tasks.contains(e.task) ||
+              e.task.deletedAt != null ||
+              e.task.completedAt != null ||
+              (e.project != null &&
+                  (e.task.projectId != null ||
+                      e.task.sectionId != null ||
+                      !projects.contains(e.project))),
+        )) {
+      throw StateError('Stale review');
+    }
+    for (final edit in edits) {
+      await _update(
+        edit.task,
+        TasksCompanion(
+          title: edit.title == null ? const Value.absent() : Value(edit.title!),
+          priority: edit.priority == null
+              ? const Value.absent()
+              : Value(edit.priority!),
+          projectId: edit.project == null
+              ? const Value.absent()
+              : Value(edit.project!.id),
+        ),
+      );
+    }
+  });
+}
