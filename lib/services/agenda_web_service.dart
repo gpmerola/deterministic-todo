@@ -296,21 +296,19 @@ class WebAgendaService extends AgendaService {
     if (needle.length < 2 || await access() != AgendaAccess.granted) {
       return const [];
     }
-    final rows = await client
-        .from('agenda_events')
-        .select()
-        .ilike('title', '%${likePrefilter(needle)}%')
-        .order('starts_at', ascending: true)
-        .limit(400);
+    final pattern = '%${likePrefilter(needle)}%';
+    final matches = await searchMirroredEvents(needle, _overlay, (
+      after,
+      limit,
+    ) {
+      var query = client.from('agenda_events').select().ilike('title', pattern);
+      if (after != null) query = query.gt('instance_key', after);
+      return query.order('instance_key').limit(limit);
+    });
     final calendarList = lastCalendars ?? await calendars();
     return orderSearchResults(
       mergeAgendaEntries(
-        events: [
-          for (final event in applyAgendaRequests([
-            for (final row in rows) fromRow(row),
-          ], _overlay))
-            if (foldForSearch(event.title).contains(needle)) event,
-        ],
+        events: matches,
         calendars: calendarList,
         hiddenCalendarIds: hiddenAgendaCalendars(
           calendarList,
@@ -630,4 +628,30 @@ class MirroredEventCache<T> {
     }
     return loaded;
   }
+}
+
+/// The SQL prefilter may match many unrelated titles. Page by unique
+/// instance, never by date, and overlay pending edits only once.
+Future<List<AgendaSourceEvent>> searchMirroredEvents(
+  String needle,
+  List<AgendaRequest> requests,
+  Future<List<Map<String, dynamic>>> Function(String? after, int limit) read,
+) async {
+  const size = 400;
+  final candidates = <AgendaSourceEvent>[];
+  String? after;
+  bool matches(AgendaSourceEvent e) => foldForSearch(e.title).contains(needle);
+  while (true) {
+    final rows = await read(after, size);
+    for (final row in rows) {
+      final event = WebAgendaService.fromRow(row);
+      if (requests.isNotEmpty || matches(event)) candidates.add(event);
+    }
+    if (rows.length < size) break;
+    final next = rows.last['instance_key'] as String;
+    if (next == after) throw StateError('Agenda cursor did not advance');
+    after = next;
+  }
+  if (requests.isEmpty) return candidates;
+  return applyAgendaRequests(candidates, requests).where(matches).toList();
 }

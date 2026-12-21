@@ -158,7 +158,9 @@ impostazioni Semble e chiavi.
 `SyncedSettings` salva il valore e in `prefmeta:<chiave>` istante, rimozione e
 invio pendente. `PreferenceSync` legge con un cursore su `updated_at` dopo il
 primo controllo di ogni sessione (saltata se la panoramica dice che nulla è
-cambiato), poi apre il canale Realtime `prefs-<uid>`, e invia entro 300 ms con
+cambiato). Per una pagina piena legge prima tutte le altre chiavi con lo
+stesso timestamp in ordine di `key`. Solo allora salva il cursore temporale,
+così un’interruzione ripete il gruppo incompleto. Poi apre il canale Realtime `prefs-<uid>`, e invia entro 300 ms con
 `set_user_preference_v1`. Vince l'ultima modifica per chiave; una rimozione è
 una riga `deleted = true`. Le viste ricaricano su
 `SyncedSettings.remoteChanges`. Server: tabella `user_preferences` (RLS in

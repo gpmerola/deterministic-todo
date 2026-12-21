@@ -49,6 +49,32 @@ void main() {
     return (db, settings, sync);
   }
 
+  test(
+    'timestamp shared across pages drains before the next timestamp',
+    () async {
+      final (db, settings, sync) = await device('phone', now: () => 1000);
+      addTearDown(db.close);
+      for (var i = 1002; i >= 0; i--) {
+        final key = 'agenda_hidden:${i.toString().padLeft(4, '0')}';
+        server.preferenceRows[key] = {
+          'key': key,
+          'value': 'hidden',
+          'changed_at': 10,
+          'deleted': false,
+          'updated_at': i == 1002
+              ? '2026-03-02T00:00:00Z'
+              : '2026-03-01T00:00:00Z',
+        };
+      }
+      await sync.sync();
+      expect((await settings.readPrefix('agenda_hidden:')).length, 1003);
+      expect(
+        await settings.read(PreferenceSync.cursorKey),
+        '2026-03-02T00:00:00Z',
+      );
+    },
+  );
+
   test('a hidden event and its removal reach the other device', () async {
     var clock = 1000;
     final (dbA, a, syncA) = await device('phone', now: () => clock);

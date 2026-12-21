@@ -36,6 +36,14 @@ verifica della chiave descritta sotto. Regola per qualunque uso futuro:
 l'assistente propone, l'utente conferma ogni elemento; nessuna modifica
 automatica.
 
+## Riorganizzazione rimossa nella build 399
+
+La prova delle build 397 e 398 è conclusa. Rimossi pulsante, letture
+trimestrali, invio a DeepSeek, approvazioni e contatore. Le modifiche già
+approvate restano normali attività. Il vecchio storico locale dei costi
+resta inattivo, senza letture, nuove scritture o cancellazioni automatiche.
+La configurazione delle chiavi rimane disponibile.
+
 ## Conservazione della chiave
 
 - La chiave e il fornitore scelto stanno in `flutter_secure_storage`, cioè

@@ -10,6 +10,17 @@ from todo_test_fast import (
 
 
 class TodoTestFastTest(unittest.TestCase):
+    def test_gradle_releases_build_memory_and_keeps_disk_cache(self):
+        path = Path(__file__).resolve().parents[1] / "android" / "gradle.properties"
+        settings = dict(line.strip().split("=", 1)
+                        for line in path.read_text(encoding="utf-8").splitlines()
+                        if line.strip() and not line.lstrip().startswith("#"))
+        self.assertEqual(settings["org.gradle.daemon"], "false")
+        self.assertEqual(settings["org.gradle.caching"], "true")
+        self.assertEqual(settings["kotlin.compiler.execution.strategy"], "in-process")
+        self.assertLessEqual(int(settings["org.gradle.workers.max"]), 3)
+        self.assertIn("-Xmx3G", settings["org.gradle.jvmargs"].split())
+
     def test_reads_pubspec_version_and_dev_code_is_separate(self):
         self.assertEqual(read_version("name: x\nversion: 2.26.7+130\n"), ("2.26.7", 130))
 

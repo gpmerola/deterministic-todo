@@ -2,6 +2,31 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.181.0 (build 399) · In preparazione
+
+Rimossa Riorganizzazione suggerita da Oggi. Le attività salvate e le chiavi
+configurate restano intatte. Le build Android da terminale usano una JVM
+temporanea, al massimo tre worker Gradle e la cache su disco.
+
+## 2.180.0 (build 398) · Todo Test
+
+Riorganizzazione suggerita esamina insieme le attività selezionate nei
+prossimi tre mesi, inclusi i progetti. Si può approvare separatamente il
+giorno suggerito. Anteprima e storico delle ultime 100 stime di costo locali.
+
+## 2.179.0 (build 397) · Todo Test
+
+Android aggiunge «Riorganizzazione suggerita» in Oggi con DeepSeek,
+anteprima dei dati e conferma separata di titolo, priorità e progetto.
+
+Corretto il calcolo dell'ultima domenica e degli eventi di più giorni al
+cambio dell'ora. Inserimento rapido accetta anche «ogni ultima domenica».
+Nel tema scuro il velo sugli eventi conclusi è più leggero. Oggi carica
+attività ed eventi in parallelo. La ricerca Web scorre tutte le pagine
+prima di ordinare i 30 risultati. La sincronizzazione delle preferenze
+legge tutte le chiavi con la stessa data prima di avanzare il cursore.
+Nessun cambio di schema o ricalcolo automatico delle ricorrenze salvate.
+
 ## 2.178.0 (build 396) · Giorno con le visite una per una
 
 Nel Giorno le visite consecutive non si raggruppano più: ognuna è un evento

@@ -121,11 +121,24 @@ Il numero Android di Todo Test è sempre `2000 + build` (per esempio build 130
 → `versionCode 2130`). Non costruire né pubblicare il flavor dev senza questo
 offset: Android lo rifiuterebbe come downgrade rispetto ai Todo Test esistenti.
 
-La compilazione può lasciare un daemon Gradle residente per accelerare build
-successive. Sulla macchina di sviluppo, quando il ciclo di build/test è
-terminato e la RAM è più importante della cache calda, arrestarlo esplicitamente
-con `cd android && ./gradlew --stop`; non è necessario né utile mentre una build
-è ancora in corso.
+### Memoria delle build Android
+
+Da build 399, `android/gradle.properties` disattiva il riuso del daemon
+per le compilazioni da terminale di questo progetto. Gradle può creare
+una JVM temporanea che esce alla fine della build. Heap massimo 3 GiB,
+metaspace 1 GiB, code cache 256 MiB, tre worker e compilatore Kotlin nello
+stesso processo. Sono limiti dei singoli componenti, non della RAM totale.
+La cache degli output su disco resta attiva. Le build ripetute possono
+richiedere più tempo per l'avvio della JVM.
+
+Verificare con `cd android && ./gradlew --status` prima e dopo una build.
+Attendere qualche secondo per la chiusura. Nessun nuovo daemon deve restare
+IDLE. Se resta attivo, controllare gli override in ~/.gradle/gradle.properties,
+le opzioni da terminale e l'eventuale uso dell'IDE. Il comando
+`./gradlew --stop` coinvolge tutti i daemon della stessa versione, anche di
+altri progetti. Usarlo solo se si è verificato che siano tutti inattivi e
+che si possano arrestare. In caso di memoria insufficiente in build, provare
+prima meno worker e poi rivalutare l'heap, mantenendo il daemon disattivato.
 
 ## Build Play di riserva
 

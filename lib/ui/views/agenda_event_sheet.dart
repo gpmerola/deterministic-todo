@@ -98,7 +98,7 @@ class AgendaEventSheet extends StatelessWidget {
     // The year only outside the current one (build 380).
     String dayOf(DateTime value) =>
         formatInstant(value, 'EEEE d MMMM', yearSuffix: ' y');
-    final lastDay = entry.end.subtract(const Duration(days: 1));
+    final lastDay = entry.lastCivilDay.asLocalDate;
     final when = entry.allDay
         ? (lastDay.isAfter(entry.start)
               ? '${dayOf(entry.start)} – ${dayOf(lastDay)}'

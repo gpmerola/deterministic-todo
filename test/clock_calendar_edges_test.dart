@@ -5,6 +5,7 @@
 // again with TZ=Europe/London, America/New_York and Australia/Sydney, so
 // each list of transition days below is exercised where it really is a
 // 23-hour or a 25-hour day.
+import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/clock.dart';
 import 'package:deterministic_todo/domain/quick_add_parser.dart';
 import 'package:deterministic_todo/domain/recurrence.dart';
@@ -28,6 +29,30 @@ CivilDate _next(CivilDate date) =>
     CivilDate.fromDateTime(DateTime.utc(date.year, date.month, date.day + 1));
 
 void main() {
+  test('March DST keeps last Sunday and exclusive civil end', () {
+    const feb = CivilDate(2027, 2, 28);
+    const rule = RecurrenceRule(
+      type: RecurrenceType.calendar,
+      unit: RecurrenceUnit.monthLastWeekday,
+    );
+    expect(nextOccurrence(feb, feb, rule).toString(), '2027-03-28');
+    final draft = const QuickAddParser().parse(
+      'Prova ogni ultima domenica',
+      now: DateTime(2027, 3),
+    );
+    expect(draft.showDate.toString(), '2027-03-28');
+    expect(draft.recurrence, rule.encode());
+    final event = AgendaEntry(
+      instanceId: '1',
+      calendarIds: const [],
+      title: 'Test',
+      start: DateTime(2027, 3, 26),
+      end: DateTime(2027, 3, 29),
+      allDay: true,
+    );
+    expect(event.lastCivilDay.toString(), '2027-03-28');
+  });
+
   tearDown(AppClock.reset);
 
   test('AppClock can be pinned and restored', () {

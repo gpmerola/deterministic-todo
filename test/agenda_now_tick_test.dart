@@ -1,5 +1,7 @@
+import 'package:deterministic_todo/domain/agenda.dart';
+import 'package:deterministic_todo/ui/views/agenda_grid_parts.dart';
 import 'package:deterministic_todo/ui/views/agenda_now_tick.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _CountingGrid extends StatelessWidget {
@@ -13,6 +15,57 @@ class _CountingGrid extends StatelessWidget {
 }
 
 void main() {
+  testWidgets('ended events retain more contrast in dark mode', (tester) async {
+    final blocks = [
+      TimelineBlock(
+        entry: AgendaEntry(
+          instanceId: 'past',
+          calendarIds: const [],
+          title: 'Test',
+          start: DateTime(2027, 1, 1, 9),
+          end: DateTime(2027, 1, 1, 10),
+          allDay: false,
+        ),
+        startMinute: 540,
+        endMinute: 600,
+        column: 0,
+        columns: 1,
+      ),
+    ];
+    for (final dark in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(dark),
+          theme: dark ? ThemeData.dark() : ThemeData.light(),
+          home: Stack(
+            children: [
+              agendaNowLayer(
+                now: () => DateTime(2027, 1, 1, 11),
+                blocks: blocks,
+                scale: TimelineScale.forBlocks(blocks, hourHeight: 50),
+                keyPrefix: 'day',
+                place: (_, key, child) =>
+                    Positioned.fill(key: key, child: child),
+                radius: BorderRadius.zero,
+              ),
+            ],
+          ),
+        ),
+      );
+      final box =
+          tester
+                  .widget<Positioned>(
+                    find.byKey(const ValueKey('day-ended-past')),
+                  )
+                  .child
+              as DecoratedBox;
+      expect(
+        (box.decoration as BoxDecoration).color!.a,
+        closeTo(dark ? 0.18 : 0.45, 0.01),
+      );
+    }
+  });
+
   testWidgets('the now line follows the minute, pauses in background and '
       'jumps to the current time on resume', (tester) async {
     var clock = DateTime(2026, 10, 19, 10, 0, 30);
