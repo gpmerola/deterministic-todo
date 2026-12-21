@@ -166,6 +166,8 @@ class AiClient {
     required String system,
     required String user,
     bool deepseekOnly = false,
+    Future<void> Function()? beforeSend,
+    Future<void> Function(Map<String, dynamic>)? onUsage,
   }) async {
     final key = await settings.apiKey();
     if (key == null || key.isEmpty) throw const AiException(AiFailure.noKey);
@@ -179,6 +181,7 @@ class AiClient {
       final http.Response response;
       switch (provider) {
         case AiProvider.deepseek:
+          await beforeSend?.call();
           response = await client
               .post(
                 Uri.parse('https://api.deepseek.com/chat/completions'),
@@ -229,6 +232,8 @@ class AiClient {
       }
       final decoded =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, Object?>;
+      final usage = decoded['usage'];
+      if (usage is Map<String, dynamic>) await onUsage?.call(usage);
       final text = switch (provider) {
         AiProvider.deepseek => _deepseekText(decoded),
         AiProvider.anthropic when decoded['stop_reason'] == 'max_tokens' =>

@@ -2,7 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## 2.179.0 (build 397) · In preparazione
+## 2.180.0 (build 398) · In preparazione
+
+Riorganizzazione suggerita esamina insieme le attività selezionate nei
+prossimi tre mesi, inclusi i progetti. Si può approvare separatamente il
+giorno suggerito. Anteprima e storico delle ultime 100 stime di costo locali.
+
+## 2.179.0 (build 397) · Todo Test
 
 Android aggiunge «Riorganizzazione suggerita» in Oggi con DeepSeek,
 anteprima dei dati e conferma separata di titolo, priorità e progetto.

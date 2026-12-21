@@ -1,41 +1,50 @@
 import 'package:flutter/material.dart';
 
 import '../data/local/database.dart';
+import '../data/local_settings.dart';
 import '../data/task_repository.dart';
+import '../domain/clock.dart';
+import '../domain/task.dart';
 import '../services/ai_settings.dart';
 import '../services/reorganization.dart';
+import '../services/reorganization_cost.dart';
 import 'ai_settings_view.dart';
-
-export '../services/reorganization.dart' show canReorganize;
 
 class ReorganizationButton extends StatelessWidget {
   const ReorganizationButton({
     super.key,
     required this.repository,
-    required this.tasks,
+    this.tasks,
     this.client,
   });
   final TaskRepository repository;
-  final List<Task> tasks;
+  final List<Task>? tasks;
   final AiClient? client;
   @override
   Widget build(BuildContext context) => TextButton.icon(
     icon: const Icon(Icons.auto_awesome_outlined, size: 18),
     label: const Text('Riorganizzazione suggerita'),
-    onPressed: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => _Review(
-          repository,
-          tasks.where(canReorganize).toList(),
-          client ?? AiClient(AiSettings()),
+    onPressed: () async {
+      final first = CivilDate.fromDateTime(AppClock.now());
+      final rows = tasks ?? await repository.reviewWindow(first);
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _Review(
+            repository,
+            rows,
+            client ?? AiClient(AiSettings()),
+            first,
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
 class _Review extends StatefulWidget {
-  const _Review(this.repository, this.tasks, this.client);
+  const _Review(this.repository, this.tasks, this.client, this.first);
+  final CivilDate first;
   final TaskRepository repository;
   final List<Task> tasks;
   final AiClient client;
@@ -44,6 +53,18 @@ class _Review extends StatefulWidget {
 }
 
 class _ReviewState extends State<_Review> {
+  late final costs = ReorganizationCosts(LocalSettings(widget.repository.db));
+  late final history = costs.watch();
+  late final period = widget.tasks
+      .where(
+        (t) =>
+            t.showDate != null &&
+            t.showDate!.compareTo(widget.first.toString()) >= 0,
+      )
+      .toList();
+  Map<String, String> reasons = {};
+  String details(Task t) =>
+      '${t.showDate ?? "Senza data"} · ${priority(t.priority)}${fixedDay(t) ? " · Data fissa" : ""}${t.projectId == null ? "" : " · Con progetto"}';
   final selected = <Task>{};
   final destinations = <Project>{};
   final approved = <(String, String)>{};
@@ -59,7 +80,12 @@ class _ReviewState extends State<_Review> {
       error = null;
     });
     try {
-      final batch = Reorganization(selected.toList(), destinations.toList());
+      final batch = Reorganization(
+        selected.toList(),
+        destinations.toList(),
+        start: widget.first,
+        costs: costs,
+      );
       final send = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -71,11 +97,18 @@ class _ReviewState extends State<_Review> {
                 const Text(
                   'Controlla i dati. Escludi informazioni cliniche, personali o riservate. Una chiamata API a pagamento.',
                 ),
+                Text(
+                  'Stima: ${usd(batch.meter.estimate())} · ${batch.first} / ${batch.last}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Text(
+                  'Invio di titolo, priorità, giorno, data fissa, presenza di progetto e indici temporanei. Solo i progetti selezionati sono identificati per nome.',
+                ),
                 for (final t in batch.tasks)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(t.title),
-                    subtitle: Text('Priorità: ${priority(t.priority)}'),
+                    subtitle: Text(details(t)),
                   ),
                 if (batch.projects.isNotEmpty) const Text('Progetti inclusi'),
                 for (final p in batch.projects) Text(p.name),
@@ -97,7 +130,12 @@ class _ReviewState extends State<_Review> {
       if (!mounted || send != true) return;
       setState(() => busy = true);
       final suggestions = await batch.suggest(widget.client);
-      if (mounted) setState(() => edits = suggestions);
+      if (mounted) {
+        setState(() {
+          edits = suggestions;
+          reasons = batch.reasons;
+        });
+      }
     } on AiException catch (e) {
       error = e.failure == AiFailure.noKey
           ? 'Configura prima una chiave DeepSeek.'
@@ -115,11 +153,15 @@ class _ReviewState extends State<_Review> {
       final changes = <ReviewedEdit>[];
       for (final e in edits!) {
         bool checked(String field) => approved.contains((e.task.id, field));
-        if (!checked('title') && !checked('priority') && !checked('project')) {
+        if (!checked('date') &&
+            !checked('title') &&
+            !checked('priority') &&
+            !checked('project')) {
           continue;
         }
         changes.add((
           task: e.task,
+          date: checked('date') ? e.date : null,
           title: checked('title') ? e.title : null,
           priority: checked('priority') ? e.priority : null,
           project: checked('project') ? e.project : null,
@@ -148,7 +190,7 @@ class _ReviewState extends State<_Review> {
         title: Text(label),
         subtitle: subtitle == null ? null : Text(subtitle),
         value: set.contains(item),
-        onChanged: busy || set.length >= 20 && !set.contains(item)
+        onChanged: busy
             ? null
             : (on) => setState(() {
                 if (on == true) {
@@ -191,9 +233,60 @@ class _ReviewState extends State<_Review> {
               child: ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
+                  StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: history,
+                    builder: (context, snapshot) {
+                      final rows = snapshot.data ?? [];
+                      final total = rows.fold<double>(
+                        0,
+                        (sum, r) => sum + (r['usd'] as num).toDouble(),
+                      );
+                      return ExpansionTile(
+                        title: Text(
+                          rows.isEmpty
+                              ? 'Costi DeepSeek'
+                              : 'Ultima stima: ${usd((rows.first['usd'] as num).toDouble())}',
+                        ),
+                        subtitle: Text(
+                          '${rows.length} invii · Totale stimato ${usd(total)}',
+                        ),
+                        children: [
+                          const Text(
+                            'Ultimi 100 invii locali. Tariffe Flash del 21/12/2026, fascia UTC. Senza dati del fornitore resta la previsione, anche per invii falliti.',
+                          ),
+                          for (final r in rows)
+                            ListTile(
+                              title: Text(
+                                '${DateTime.parse(r['at'] as String).toLocal().toString().substring(0, 16)} · ${usd((r['usd'] as num).toDouble())}',
+                              ),
+                              subtitle: Text(
+                                "${r['count']} attività · ${r['measured'] == true ? 'Token API' : 'Previsione'}: ${r['input']} in, ${r['output']} out",
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                   if (review == null) ...[
+                    Text(
+                      '${widget.first} / ${widget.first.addMonths(3).addDays(-1)} · ${period.length} attività',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const Text(
-                      'Scegli fino a 20 attività senza progetto da Oggi. DeepSeek riceverà solo titoli, priorità e nomi dei progetti che selezioni. Escludi dati clinici e riservati.',
+                      'DeepSeek valuta insieme le attività selezionate e propone fino a 35 interventi. Arretrati e Inbox si aggiungono singolarmente. Escludi dati clinici e riservati.',
+                    ),
+                    CheckboxListTile(
+                      title: const Text('Seleziona il trimestre'),
+                      value: period.isNotEmpty && selected.containsAll(period),
+                      onChanged: busy || period.isEmpty
+                          ? null
+                          : (on) => setState(() {
+                              if (on == true) {
+                                selected.addAll(period);
+                              } else {
+                                selected.removeAll(period);
+                              }
+                            }),
                     ),
                     TextButton(
                       onPressed: busy
@@ -223,12 +316,7 @@ class _ReviewState extends State<_Review> {
                       ),
                     ),
                     for (final t in widget.tasks)
-                      choice(
-                        t,
-                        selected,
-                        t.title,
-                        subtitle: 'Priorità: ${priority(t.priority)}',
-                      ),
+                      choice(t, selected, t.title, subtitle: details(t)),
                   ] else ...[
                     Text(
                       review.isEmpty
@@ -245,6 +333,19 @@ class _ReviewState extends State<_Review> {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),
+                            if (reasons[e.task.id] != null)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text('DeepSeek: ${reasons[e.task.id]}'),
+                              ),
+                            if (e.date != null)
+                              field(
+                                e.task,
+                                'date',
+                                'Giorno',
+                                e.task.showDate ?? 'Senza data',
+                                e.date!,
+                              ),
                             if (e.title != null)
                               field(
                                 e.task,
@@ -269,7 +370,9 @@ class _ReviewState extends State<_Review> {
                                 'Nessuno',
                                 e.project!.name,
                               ),
-                            if (e.project != null && e.task.showDate == null)
+                            if (e.project != null &&
+                                e.task.showDate == null &&
+                                !approved.contains((e.task.id, 'date')))
                               const Padding(
                                 padding: EdgeInsets.all(12),
                                 child: Text(

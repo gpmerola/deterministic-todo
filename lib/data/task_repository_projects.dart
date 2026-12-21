@@ -279,6 +279,7 @@ extension TaskRepositoryProjects on TaskRepository {
 /// Explicitly checked fields only. A stale review never partially commits.
 typedef ReviewedEdit = ({
   Task task,
+  String? date,
   String? title,
   int? priority,
   Project? project,
@@ -288,6 +289,7 @@ extension ReviewedEdits on TaskRepository {
   Future<void> applyReviewedEdits(
     List<ReviewedEdit> edits,
   ) => db.transaction(() async {
+    final today = CivilDate.fromDateTime(AppClock.now());
     final ids = edits.map((e) => e.task.id).toSet();
     final tasks = await (db.select(
       db.tasks,
@@ -302,6 +304,17 @@ extension ReviewedEdits on TaskRepository {
         edits.any(
           (e) =>
               !tasks.contains(e.task) ||
+              !isOpenStatus(e.task.status) ||
+              (e.date != null &&
+                  (e.task.recurrence != null ||
+                      e.task.seriesId != null ||
+                      e.task.timeMinutes != null ||
+                      e.date!.compareTo(today.toString()) < 0 ||
+                      e.date!.compareTo(today.addMonths(3).toString()) >= 0 ||
+                      CivilDate.fromDateTime(
+                            CivilDate.parse(e.date!).asLocalDate,
+                          ).toString() !=
+                          e.date)) ||
               e.task.deletedAt != null ||
               e.task.completedAt != null ||
               (e.project != null &&
@@ -315,6 +328,10 @@ extension ReviewedEdits on TaskRepository {
       await _update(
         edit.task,
         TasksCompanion(
+          showDate: edit.date == null ? const Value.absent() : Value(edit.date),
+          status: edit.date == null
+              ? const Value.absent()
+              : Value(legacyOpenStatus(edit.date, today).name),
           title: edit.title == null ? const Value.absent() : Value(edit.title!),
           priority: edit.priority == null
               ? const Value.absent()

@@ -240,10 +240,8 @@ extension _ShellContent on _TaskShellState {
         ? services.agentProposals
         : null;
     final reorganize =
-        isAndroidPlatform &&
-            navigation.section == AppSection.today &&
-            visible.any(canReorganize)
-        ? ReorganizationButton(repository: services.repository, tasks: visible)
+        isAndroidPlatform && navigation.section == AppSection.today
+        ? ReorganizationButton(repository: services.repository)
         : null;
     if (navigation.section != AppSection.today || !services.agendaAvailable) {
       if (proposals == null && reorganize == null) return list;

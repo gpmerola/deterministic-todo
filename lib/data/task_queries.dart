@@ -9,6 +9,27 @@ import 'local/database.dart';
 /// Bounded reads. Implementations only need a local database.
 mixin TaskQueries {
   AppDatabase get db;
+
+  /// Read on demand only, including overdue and unassigned undated tasks.
+  Future<List<Task>> reviewWindow(CivilDate first) =>
+      (db.select(db.tasks)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.completedAt.isNull() &
+                  t.itemKind.equals('task') &
+                  t.status.isNotIn(['waiting', 'completed']) &
+                  (t.showDate.isSmallerThanValue(
+                        first.addMonths(3).toString(),
+                      ) |
+                      (t.showDate.isNull() & t.projectId.isNull())),
+            )
+            ..orderBy([
+              (t) => OrderingTerm(expression: t.showDate),
+              (t) => OrderingTerm(expression: t.id),
+            ]))
+          .get();
+
   Stream<Map<String, int>> watchProjectCounts() => db
       .customSelect(
         "SELECT project_id, COUNT(*) AS n FROM tasks WHERE project_id IS NOT NULL AND deleted_at IS NULL AND status != 'completed' GROUP BY project_id",

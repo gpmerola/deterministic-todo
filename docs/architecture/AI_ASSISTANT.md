@@ -31,24 +31,44 @@ Resta, per un uso futuro, l'infrastruttura:
 Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
 `agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
-## Riorganizzazione suggerita (build 397)
+## Riorganizzazione suggerita (build 398)
 
-Su Android, in Oggi, il pulsante appare per attività aperte senza progetto o
-sezione, escluse quelle in attesa. Selezionare al massimo 20 attività e,
-facoltativamente, 20 progetti attivi. La selezione è vuota all'apertura.
-Verificare l'anteprima ed escludere dati personali o clinici anche nei titoli.
-Solo «Invia a DeepSeek» avvia una chiamata a pagamento con istruzioni fisse,
-indici temporanei, titoli, priorità e nomi dei progetti selezionati (JSON fino
-a 8000 unità UTF-16). Nessun invio di note, UUID, date, calendario, Semble,
-Gmail o Drive. Richiede chiave DeepSeek, senza ripiego su altri fornitori.
+In Oggi su Android, «Seleziona il trimestre» include le attività aperte
+datate da oggi fino a tre mesi civili dopo (estremo finale escluso, giorno
+limitato a fine mese), anche con progetto. Inbox senza data e arretrati
+si aggiungono singolarmente. Escluse le attività in attesa, completate
+e nel cestino. Contano solo le righe già presenti in SQLite, senza generare
+occorrenze future. La selezione parte vuota. Verificare l'anteprima ed
+escludere dati personali o clinici anche nei titoli e nei nomi dei progetti.
 
-Le proposte sono in memoria. Ogni titolo, priorità e assegnazione a progetto
-è confrontabile e inizialmente deselezionata. Tornare indietro scarta la
-revisione. «Applica modifiche» scrive soltanto i campi spuntati, con la
-normale outbox, in una transazione locale. Un'attività senza data assegnata
-a progetto esce da Oggi. Se i dati selezionati sono cambiati localmente
-nel frattempo, chiudere e ricominciare. Le risposte malformate sono scartate.
-Nessuna dipendenza dall'API agenti o da migrazioni server.
+«Invia a DeepSeek» avvia una chiamata a pagamento con istruzioni fisse,
+intervallo, indici temporanei, titoli, priorità, giorni, indicatori data
+fissa e progetto assegnato, nomi e associazioni dei soli progetti scelti.
+Limite di 400000 byte UTF-8 per i dati JSON. Se superato, ridurre la
+selezione. Nessun invio di note, UUID, eventi, Semble, Gmail o Drive.
+Richiede chiave DeepSeek, senza ripiego su altri fornitori.
+
+Il modello esamina l'insieme e propone cambiamenti per al massimo 35 attività.
+Ogni titolo, priorità, giorno e assegnazione a progetto richiede una spunta.
+Le date restano nel periodo, protette per serie e attività con orario.
+Nessuna riassegnazione di progetti esistenti. Tornare indietro scarta le
+proposte. «Applica modifiche» scrive solo i campi approvati, con la normale
+outbox in una transazione locale. Se i dati coinvolti sono cambiati, chiudere
+e ricominciare. Risposte malformate o troncate vengono scartate.
+
+### Stime dei costi
+
+Prima dell'invio si stimano i token in ingresso dai byte UTF-8 divisi per
+tre più 20, in uscita 20 più 65 per attività fino a 35. Nessuno sconto cache
+in anteprima. Dopo la risposta si usano i contatori di input, cache e output
+[di DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/),
+anche se i suggerimenti sono scartati. Senza contatori resta una previsione
+che può includere tentativi falliti. Il totale locale copre gli ultimi 100
+invii, con orario, quantità e importi in USD, senza testi o identificatori
+delle attività. Chiave locale `local_reorganization_cost_v1`.
+Le [tariffe Flash](https://api-docs.deepseek.com/quick_start/pricing/) del
+21 dicembre 2026 sono in `reorganization_cost.dart`. Fascia calcolata
+all'invio in UTC, senza calendario delle festività cinesi. Non è una fattura.
 
 ## Conservazione della chiave
 
