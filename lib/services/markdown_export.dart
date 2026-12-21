@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show compute;
 
 import '../data/local/database.dart';
+import '../data/task_series_store.dart';
 import '../domain/link_syntax.dart';
 import '../domain/task.dart';
 import 'evening_routine.dart';
@@ -14,11 +15,14 @@ typedef _Snapshot = (
   List<ProjectSection>,
   List<Task>,
   Set<String>,
+  Map<String, String?>,
 );
 
 /// Read a consistent snapshot only on explicit request. Never include settings,
 /// drafts, deleted records, sync metadata or external calendar contents.
 Future<Uint8List> exportMarkdown(AppDatabase db) async {
+  final series = TaskSeriesStore(db);
+  await series.load();
   final snapshot = await db.transaction(() async {
     final projects =
         await (db.select(db.projects)
@@ -59,6 +63,7 @@ Future<Uint8List> exportMarkdown(AppDatabase db) async {
         for (final row in flags)
           row.key.substring(EveningRoutine.prefix.length),
       },
+      {for (final task in tasks) task.id: series.labelDate(task)},
     );
   });
   return compute(_encode, snapshot);
@@ -75,7 +80,7 @@ String _part(int index, String name) {
 }
 
 Uint8List _encode(_Snapshot snapshot) {
-  final (projects, sections, tasks, evening) = snapshot;
+  final (projects, sections, tasks, evening, seriesDates) = snapshot;
   final zip = Archive();
   void add(String path, String body) {
     final bytes = utf8.encode(body);
@@ -116,7 +121,7 @@ Uint8List _encode(_Snapshot snapshot) {
         ?t.timeZone,
         if (t.priority > 1) 'P${5 - t.priority}',
         if (t.recurrence != null)
-          recurrenceSmartLabel(t.recurrence, t.showDate),
+          recurrenceSmartLabel(t.recurrence, seriesDates[t.id]),
         if (evening.contains(EveningRoutine.identity(t))) 'Routine serale',
         if (t.status == 'waiting') 'In attesa',
       ];

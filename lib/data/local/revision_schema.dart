@@ -1,5 +1,9 @@
 part of 'database.dart';
 
+/// A row whose only news is who wrote it and when is not a change of content:
+/// the server's confirmation of a local edit used to add one more snapshot.
+const _stampColumns = {'user_id', 'updated_at', 'logical_version', 'device_id'};
+
 /// SQLite triggers cover local edits, imports, deletes and remote writes alike.
 /// This archive is private application data, never part of diagnostic log export.
 Future<void> _installRevisionTriggers(AppDatabase db) async {
@@ -17,13 +21,16 @@ Future<void> _installRevisionTriggers(AppDatabase db) async {
     db.projectSections,
   ]) {
     final name = table.actualTableName;
-    String snapshot(String alias) =>
-        'json_object(${table.$columns.map((column) => "'${column.$name}', $alias.\"${column.$name}\"").join(', ')})';
+    String snapshot(String alias, {bool content = false}) =>
+        'json_object(${table.$columns.where((column) => !content || !_stampColumns.contains(column.$name)).map((column) => "'${column.$name}', $alias.\"${column.$name}\"").join(', ')})';
     for (final operation in ['INSERT', 'UPDATE', 'DELETE']) {
       final before = operation == 'INSERT' ? 'NULL' : snapshot('OLD');
       final after = operation == 'DELETE' ? 'NULL' : snapshot('NEW');
       final alias = operation == 'DELETE' ? 'OLD' : 'NEW';
-      final condition = operation == 'UPDATE' ? 'WHEN $before != $after' : '';
+      final condition = operation == 'UPDATE'
+          ? 'WHEN ${snapshot('OLD', content: true)} != '
+                '${snapshot('NEW', content: true)}'
+          : '';
       await db.customStatement('''
         CREATE TRIGGER IF NOT EXISTS ${name}_history_${operation.toLowerCase()}
         AFTER $operation ON "$name" $condition
@@ -31,7 +38,7 @@ Future<void> _installRevisionTriggers(AppDatabase db) async {
           INSERT INTO activity_revisions
             (entity_type, entity_id, operation, source, recorded_at, before_json, after_json)
           VALUES ('$name', $alias.id, '${operation.toLowerCase()}',
-            COALESCE((SELECT value FROM app_settings WHERE key = '_revision_source'), 'local_write'),
+            COALESCE((SELECT value FROM local_state WHERE key = '_revision_source'), 'local_write'),
             CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER),
             $before, $after);
         END
@@ -43,22 +50,15 @@ Future<void> _installRevisionTriggers(AppDatabase db) async {
 extension RevisionAccess on AppDatabase {
   Future<T> withRevisionSource<T>(String source, Future<T> Function() body) =>
       transaction(() async {
-        final prior =
-            await (select(appSettings)
-                  ..where((row) => row.key.equals('_revision_source')))
-                .getSingleOrNull();
-        await into(appSettings).insertOnConflictUpdate(
-          AppSettingsCompanion.insert(key: '_revision_source', value: source),
-        );
+        final prior = await readState('_revision_source');
+        await writeState('_revision_source', source);
         try {
           return await body();
         } finally {
           if (prior == null) {
-            await (delete(
-              appSettings,
-            )..where((row) => row.key.equals('_revision_source'))).go();
+            await removeState('_revision_source');
           } else {
-            await into(appSettings).insertOnConflictUpdate(prior);
+            await writeState('_revision_source', prior);
           }
         }
       });
@@ -94,5 +94,16 @@ extension RevisionAccess on AppDatabase {
       ),
       mode: InsertMode.insertOrIgnore,
     );
+    // The attempt only had to survive until its outcome was known: the
+    // accepted entry holds the same two snapshots.
+    if (source == 'sync_accepted') {
+      await (delete(activityRevisions)..where(
+            (row) =>
+                row.entityId.equals(entityId) &
+                row.source.equals('sync_attempt') &
+                row.operationIds.equals(jsonEncode(operationIds)),
+          ))
+          .go();
+    }
   }
 }

@@ -30,18 +30,40 @@ class RecurrenceRule {
 
   String encode() => '${type.name}:${unit.name}:$interval';
 
+  /// Null for a missing rule and for one this build does not know: a newer
+  /// client on the same server may write values added after this release.
   static RecurrenceRule? decode(String? value) {
     if (value == null) return null;
     final parts = value.split(':');
     if (parts.length != 3) return null;
+    final type = RecurrenceType.values.asNameMap()[parts[0]];
+    final unit = RecurrenceUnit.values.asNameMap()[parts[1]];
     final interval = int.tryParse(parts[2]);
-    if (interval == null || interval < 1) return null;
-    return RecurrenceRule(
-      type: RecurrenceType.values.byName(parts[0]),
-      unit: RecurrenceUnit.values.byName(parts[1]),
-      interval: interval,
-    );
+    if (type == null || unit == null || interval == null || interval < 1) {
+      return null;
+    }
+    return RecurrenceRule(type: type, unit: unit, interval: interval);
   }
+
+  /// The day of the month, weekday or day of the year comes from the first
+  /// date of the series; the other units only count from the current one.
+  bool get usesAnchor =>
+      type == RecurrenceType.calendar &&
+      const {
+        RecurrenceUnit.month,
+        RecurrenceUnit.monthWeekday,
+        RecurrenceUnit.monthLastWeekday,
+        RecurrenceUnit.year,
+      }.contains(unit);
+}
+
+/// A rule written by a newer version of the app: completing the task here
+/// would end its series, so the change is refused instead.
+final class UnknownRecurrenceException implements Exception {
+  const UnknownRecurrenceException();
+  @override
+  String toString() =>
+      'Questa ricorrenza richiede una versione più recente dell’app.';
 }
 
 String recurrenceSmartLabel(String? encoded, String? showDate) {
@@ -147,6 +169,14 @@ class CivilDate implements Comparable<CivilDate> {
   final int year;
   final int month;
   final int day;
+
+  /// Civil days from this date to [other]. Counted in UTC: local midnights
+  /// are 23 or 25 hours apart when the clock changes.
+  int daysUntil(CivilDate other) => DateTime.utc(
+    other.year,
+    other.month,
+    other.day,
+  ).difference(DateTime.utc(year, month, day)).inDays;
 
   DateTime get asLocalDate => DateTime(year, month, day);
 

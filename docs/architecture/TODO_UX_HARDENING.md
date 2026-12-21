@@ -15,7 +15,7 @@ facoltativo, i link incollati sono riconosciuti, etichette uguali tengono URL
 distinti; un link sopravvive quando la tastiera riscrive in un passo la parola
 che lo contiene, e nel campo le parole collegate sono sottolineate.
 
-Bozze dell'editor e della creazione rapida: locali in `app_settings`, escluse
+Bozze dell'editor e della creazione rapida: locali in `local_state`, escluse
 da export e cloud, rimosse al salvataggio. Salvataggio dopo 300 ms di
 inattività e prima della chiusura; un errore di storage impedisce la chiusura.
 La baseline della bozza conserva gli intenti: un campo non toccato non annulla

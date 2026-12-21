@@ -3,6 +3,14 @@ part of 'task_editor.dart';
 /// Date, recurrence, priority, project and agenda controls of the task
 /// editor (build 380: split out of task_editor.dart).
 extension _TaskEditorPlanning on _TaskEditorState {
+  /// The day a rule repeats from: the series' own for the rule it already
+  /// has, the date being edited for a new one.
+  String? _labelDate(String rule) => widget.repository.series.labelDate(
+    baseline,
+    recurrence: rule,
+    showDate: showDate.text,
+  );
+
   Widget _compactActions() {
     const basic = <String>[
       'none',
@@ -74,7 +82,10 @@ extension _TaskEditorPlanning on _TaskEditorState {
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 110),
                       child: Text(
-                        recurrenceSmartLabel(recurrence, showDate.text),
+                        recurrenceSmartLabel(
+                          recurrence,
+                          _labelDate(recurrence),
+                        ),
                         key: const ValueKey('task-editor-recurrence-label'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -119,7 +130,7 @@ extension _TaskEditorPlanning on _TaskEditorState {
                   child: Text(
                     value == 'none'
                         ? 'Mai'
-                        : recurrenceSmartLabel(value, showDate.text),
+                        : recurrenceSmartLabel(value, _labelDate(value)),
                   ),
                 ),
               const PopupMenuItem(

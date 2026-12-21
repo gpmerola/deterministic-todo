@@ -7,10 +7,12 @@ import '../domain/clock.dart';
 import '../domain/link_inventory.dart';
 import '../domain/recurrence.dart';
 import '../domain/task.dart';
+import '../domain/task_series.dart';
 import '../domain/task_status.dart';
 import 'local/database.dart';
 import 'sync/synced_settings.dart';
 import 'task_queries.dart';
+import 'task_series_store.dart';
 
 export 'task_queries.dart' show searchLikePattern;
 
@@ -27,6 +29,9 @@ class TaskRepository with TaskQueries {
   final AppDatabase db;
   final String deviceId;
   final Uuid _uuid;
+
+  /// First date and rule of each recurring series.
+  late final series = TaskSeriesStore(db);
 
   /// Keep only overdue calendar-daily open tasks on the current civil day.
   /// The filtered subscription also handles late sync/import arrivals, without
@@ -64,6 +69,7 @@ class TaskRepository with TaskQueries {
   }
 
   Future<void> purgeLocalTrash() => db.transaction(() async {
+    final ended = await _seriesEndedInTrash();
     final deletedTaskIds =
         await (db.selectOnly(db.tasks)
               ..addColumns([db.tasks.id])
@@ -76,6 +82,7 @@ class TaskRepository with TaskQueries {
       )..where((row) => row.entityId.isIn(deletedTaskIds))).go();
     }
     await (db.delete(db.tasks)..where((row) => row.deletedAt.isNotNull())).go();
+    await _keepEnded(ended);
     await (db.delete(
       db.projectSections,
     )..where((row) => row.isArchived.equals(true))).go();
@@ -84,11 +91,12 @@ class TaskRepository with TaskQueries {
     )..where((row) => row.isArchived.equals(true))).go();
   });
 
-  /// Deletes preferences the app no longer reads (build 380): the last
-  /// quick-add project and the old per-project list/board view. Local only,
-  /// never synced; returns how many rows went.
+  /// Deletes preferences the app no longer reads: the last quick-add project
+  /// and the old per-project list/board view (build 380), the date of the
+  /// daily diagnostics notice (build 400). Local only, never synced;
+  /// returns how many rows went.
   Future<int> removeRetiredSettings() => db.customUpdate(
-    "DELETE FROM app_settings WHERE key = 'last_quick_project' OR key GLOB 'project_view:*'",
+    "DELETE FROM app_settings WHERE key IN ('last_quick_project', 'performance_reminder_date') OR key GLOB 'project_view:*'",
     updates: {db.appSettings},
     updateKind: UpdateKind.delete,
   );
@@ -119,6 +127,7 @@ class TaskRepository with TaskQueries {
     await (db.delete(
       db.appSettings,
     )..where((row) => row.key.equals('device_id').not())).go();
+    await db.delete(db.localState).go();
   });
 
   /// Without an explicit [status] the open value is projected from the date.
@@ -177,76 +186,74 @@ class TaskRepository with TaskQueries {
     return id;
   }
 
-  Future<CivilDate?> setCompleted(Task task, bool completed) async {
-    final now = AppClock.nowUtc().microsecondsSinceEpoch;
-    await _update(
-      task,
-      TasksCompanion(
-        status: Value(
-          completed
-              ? TaskStatus.completed.name
-              : legacyOpenStatus(
-                  task.showDate,
-                  CivilDate.fromDateTime(AppClock.now()),
-                ).name,
-        ),
-        completedAt: Value(completed ? now : null),
-      ),
-    );
-    final rule = RecurrenceRule.decode(task.recurrence);
-    if (completed && rule != null) {
-      final today = CivilDate.fromDateTime(AppClock.now());
-      if (rule.type == RecurrenceType.afterCompletion) {
-        final next = afterCompletionOccurrence(completedOn: today, rule: rule);
-        await _insertOccurrence(task, next);
-        return next;
-      } else if (task.showDate != null) {
-        final anchor = await _seriesAnchor(task);
-        var next = nextOccurrence(
-          anchor,
-          CivilDate.parse(task.showDate!),
-          rule,
-        );
-        while (next.compareTo(today) < 0) {
-          next = nextOccurrence(anchor, next, rule);
+  /// Completes or reopens [task] and returns the date of the occurrence that
+  /// continues its series, if any. One transaction, on the stored row: a
+  /// completion is never saved without its next occurrence, and a task
+  /// already completed or trashed elsewhere does not create another one.
+  Future<CivilDate?> setCompleted(Task task, bool completed) =>
+      db.transaction(() async {
+        final current = await (db.select(
+          db.tasks,
+        )..where((row) => row.id.equals(task.id))).getSingleOrNull();
+        if (current == null || current.deletedAt != null) return null;
+        if (completed == (current.status == TaskStatus.completed.name)) {
+          return null;
         }
-        await _insertOccurrence(task, next);
-        return next;
-      }
-    }
-    return null;
-  }
+        final today = CivilDate.fromDateTime(AppClock.now());
+        final rule = RecurrenceRule.decode(current.recurrence);
+        if (completed && current.recurrence != null && rule == null) {
+          throw const UnknownRecurrenceException();
+        }
+        await _update(
+          current,
+          TasksCompanion(
+            status: Value(
+              completed
+                  ? TaskStatus.completed.name
+                  : legacyOpenStatus(current.showDate, today).name,
+            ),
+            completedAt: Value(
+              completed ? AppClock.nowUtc().microsecondsSinceEpoch : null,
+            ),
+          ),
+        );
+        if (!completed || rule == null) return null;
+        if (rule.type == RecurrenceType.calendar && current.showDate == null) {
+          return null;
+        }
+        return _continueSeries(current, today);
+      });
 
-  Future<void> undoCompletion(Task task) async {
+  Future<void> undoCompletion(Task task) => db.transaction(() async {
     final current = await (db.select(
       db.tasks,
     )..where((row) => row.id.equals(task.id))).getSingleOrNull();
     if (current == null || current.status != TaskStatus.completed.name) return;
-    await db.transaction(() async {
-      final completedAt = current.completedAt;
-      final seriesId = current.seriesId;
-      if (completedAt != null && seriesId != null) {
-        final generated =
-            await (db.select(db.tasks)
-                  ..where(
-                    (row) =>
-                        row.id.equals(current.id).not() &
-                        row.seriesId.equals(seriesId) &
-                        row.createdAt.isBiggerOrEqualValue(completedAt),
-                  )
-                  ..orderBy([
-                    (row) => OrderingTerm(
-                      expression: row.createdAt,
-                      mode: OrderingMode.desc,
-                    ),
-                  ])
-                  ..limit(1))
-                .getSingleOrNull();
-        if (generated != null) await softDelete(generated);
-      }
-      await setCompleted(current, false);
-    });
-  }
+    final completedAt = current.completedAt;
+    final seriesId = current.seriesId;
+    if (completedAt != null && seriesId != null) {
+      final generated =
+          await (db.select(db.tasks)
+                ..where(
+                  (row) =>
+                      row.id.equals(current.id).not() &
+                      row.seriesId.equals(seriesId) &
+                      row.deletedAt.isNull() &
+                      row.status.equals(TaskStatus.completed.name).not() &
+                      row.createdAt.isBiggerOrEqualValue(completedAt),
+                )
+                ..orderBy([
+                  (row) => OrderingTerm(
+                    expression: row.createdAt,
+                    mode: OrderingMode.desc,
+                  ),
+                ])
+                ..limit(1))
+              .getSingleOrNull();
+      if (generated != null) await softDelete(generated);
+    }
+    await setCompleted(current, false);
+  });
 
   Future<void> softDelete(Task task) async {
     final now = AppClock.nowUtc().microsecondsSinceEpoch;
@@ -329,9 +336,20 @@ class TaskRepository with TaskQueries {
           sectionId: updateProject ? Value(sectionId) : const Value.absent(),
           seriesId: Value(seriesId),
           occurrenceKey: Value(
-            recurrence == null ? null : task.occurrenceKey ?? showDate,
+            await _editedOccurrenceKey(
+              task,
+              seriesId: seriesId,
+              recurrence: recurrence,
+              showDate: showDate,
+            ),
           ),
         ),
+      );
+      await _recordSeriesEdit(
+        task,
+        seriesId: seriesId,
+        recurrence: recurrence,
+        showDate: showDate,
       );
       // Keep the presentation choice when this task becomes a series; as a
       // synced change (build 352) so the other devices follow.
@@ -369,13 +387,9 @@ class TaskRepository with TaskQueries {
         if (proposed[key] != baseline[key]) key: proposed[key],
     };
     if (patch.isEmpty) return;
-    final observedSetting =
-        await (db.select(db.appSettings)
-              ..where((row) => row.key.equals('sync_lamport_counter')))
-            .getSingleOrNull();
     final nextVersion = nextLogicalCounter(
       current.logicalVersion,
-      int.tryParse(observedSetting?.value ?? '') ?? 0,
+      await db.observedLamport(),
     );
     final updated = Task.fromJson({
       ...current.toJson(),
@@ -400,10 +414,7 @@ class TaskRepository with TaskQueries {
   });
 
   Future<void> _ensureNotPurged(String table, String id) async {
-    final marker = await (db.select(
-      db.appSettings,
-    )..where((s) => s.key.equals('purged:$table:$id'))).getSingleOrNull();
-    if (marker != null) {
+    if (await db.isPurged(table, id)) {
       throw const FormatException(
         'Elemento eliminato definitivamente: puoi copiarne il contenuto dallo storico in un nuovo elemento.',
       );
@@ -475,13 +486,9 @@ class TaskRepository with TaskQueries {
         final current = await (db.select(
           db.tasks,
         )..where((row) => row.id.equals(snapshot.id))).getSingleOrNull();
-        final observed =
-            await (db.select(db.appSettings)
-                  ..where((row) => row.key.equals('sync_lamport_counter')))
-                .getSingleOrNull();
         final version = nextLogicalCounter(
           current?.logicalVersion ?? snapshot.logicalVersion,
-          int.tryParse(observed?.value ?? '') ?? 0,
+          await db.observedLamport(),
         );
         final restored = snapshot.copyWith(
           logicalVersion: version,

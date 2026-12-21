@@ -69,11 +69,19 @@ final class SyncPull {
       await deviceId(),
       openedAt: openedAt(),
     );
+    final behind = <String, String>{};
     Future<void> merge(List<Map<String, dynamic>> page) async {
       final arrivedAt = clock();
       enter(SyncStage.taskMerge, remoteCount);
       final newer = <Map<String, dynamic>>[];
-      await mergeRemoteBatch(db, 'tasks', page, _requests, newer: newer);
+      await mergeRemoteBatch(
+        db,
+        'tasks',
+        page,
+        _requests,
+        newer: newer,
+        behind: behind,
+      );
       latency.add(newer, arrivedAt);
       remoteCount += page.length;
       enter(SyncStage.taskPull, remoteCount);
@@ -107,6 +115,7 @@ final class SyncPull {
       }
     }
     report(latency);
+    await _adoptServerRows('tasks', behind);
     if (repair) await markRemoteNullRepaired(db);
     if (changed != null) {
       divergedBuckets = await unresolvedTaskBuckets(
@@ -153,9 +162,11 @@ final class SyncPull {
     for (final table in ['projects', 'project_sections']) {
       if (overview == null) {
         // Old server or repair: every row, as before build 363.
+        final behind = <String, String>{};
         await for (final page in remotePages(client, table, scope: _requests)) {
-          await mergeRemoteBatch(db, table, page, _requests);
+          await mergeRemoteBatch(db, table, page, _requests, behind: behind);
         }
+        await _adoptServerRows(table, behind);
         continue;
       }
       if (await overview.matches(db, table, _requests)) continue;
@@ -194,14 +205,37 @@ final class SyncPull {
         }
       }
     }
-    for (var start = 0; start < changed.length; start += syncIdBatchSize) {
-      final batch = changed.skip(start).take(syncIdBatchSize).toList();
+    final behind = <String, String>{};
+    await _fetchRows(
+      table,
+      changed,
+      (rows) => mergeRemoteBatch(db, table, rows, _requests, behind: behind),
+    );
+    await _adoptServerRows(table, behind);
+  }
+
+  /// Local rows ahead of the server with nothing left to send: the server
+  /// never saw that version and never will, so its row is the shared one.
+  /// Read again before adopting it: the first copy may predate an upload.
+  /// The replaced content stays in the local history.
+  Future<void> _adoptServerRows(String table, Map<String, String> behind) =>
+      _fetchRows(
+        table,
+        behind.keys.toList(),
+        (rows) => mergeRemoteBatch(db, table, rows, _requests, adopt: behind),
+      );
+
+  Future<void> _fetchRows(
+    String table,
+    List<String> ids,
+    Future<void> Function(List<Map<String, dynamic>> rows) merge,
+  ) async {
+    for (var start = 0; start < ids.length; start += syncIdBatchSize) {
+      final batch = ids.skip(start).take(syncIdBatchSize).toList();
       final rows = await _requests.send(
         client.from(table).select().inFilter('id', batch),
       );
-      await mergeRemoteBatch(db, table, [
-        for (final row in rows) Map<String, dynamic>.from(row),
-      ], _requests);
+      await merge([for (final row in rows) Map<String, dynamic>.from(row)]);
     }
   }
 
@@ -213,20 +247,12 @@ final class SyncPull {
       'projects': projectIds,
       'project_sections': sectionIds,
     }.entries) {
-      final ids = group.value.toList();
-      for (var start = 0; start < ids.length; start += syncIdBatchSize) {
-        final batch = ids.skip(start).take(syncIdBatchSize).toList();
-        for (final raw in await _requests.send(
-          client.from(group.key).select().inFilter('id', batch),
-        )) {
-          await _mergeProject(group.key, raw);
-        }
-      }
+      await _fetchRows(
+        group.key,
+        group.value.toList(),
+        (rows) => mergeRemoteBatch(db, group.key, rows, _requests),
+      );
     }
-  }
-
-  Future<void> _mergeProject(String table, Map<String, dynamic> raw) async {
-    await mergeRemoteBatch(db, table, [raw], _requests);
   }
 
   /// Older servers remain usable, but cannot perform the new safe purge.

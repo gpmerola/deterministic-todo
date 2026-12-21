@@ -124,6 +124,35 @@ void main() {
     await tester.runAsync(db.close);
   });
 
+  testWidgets('a local database that does not open can be tried again', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repo = TaskRepository(db, deviceId: 'synthetic');
+    await repo.create('Synthetic local task');
+    var attempts = 0;
+    final runtime = AppRuntime(
+      openLocal: () async {
+        if (++attempts == 1) throw StateError('synthetic lock');
+        return repo;
+      },
+      openRemote: () async => null,
+    );
+    await tester.pumpWidget(
+      BootstrapApp(runtime: runtime, enablePlatformServices: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('local-retry')));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text('Synthetic local task'), findsOneWidget);
+    // The daily «Diagnostica prestazioni» notice is gone (build 400).
+    expect(find.textContaining('Diagnostica prestazioni'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.runAsync(db.close);
+  });
+
   test('the remote client opens while the local database does', () async {
     final local = Completer<TaskRepository>();
     var remoteCalls = 0;

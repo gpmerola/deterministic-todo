@@ -69,7 +69,7 @@ void main() {
       await sync.sync();
       expect((await settings.readPrefix('agenda_hidden:')).length, 1003);
       expect(
-        await settings.read(PreferenceSync.cursorKey),
+        await db.readState(PreferenceSync.cursorKey),
         '2026-03-02T00:00:00Z',
       );
     },

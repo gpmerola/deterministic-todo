@@ -25,7 +25,9 @@ Calendario (copia per il Web, richieste, backup) sono in [AGENDA](AGENDA.md).
 alle fasi indipendenti `SyncUpload.run` e `SyncPull.run`. La prima gestisce
 anche prelettura, conflitti di ricorrenza e ricevute. La seconda scarica e
 unisce le righe, comunicando avanzamento, impronte, preferenze e latenza.
-Le due fasi non si importano. `SyncAccount` separa la UI dal client di accesso.
+Le due fasi non si importano. `RealtimeQueue` raggruppa gli ID annunciati;
+`sync_outbox_report.dart` conta la coda in SQL, senza leggere i payload.
+`SyncAccount` separa la UI dal client di accesso.
 
 ## Scrittura
 
@@ -45,7 +47,11 @@ che non ha toccato non sostituiscono modifiche arrivate nel frattempo. I
 condizionato a UUID, versione e dispositivo della riga letta: zero righe
 aggiornate significano rileggere e riprovare (massimo quattro tentativi). Usa
 le policy RLS dell'utente, nessuna RPC amministrativa. All'inizio dell'invio
-le righe remote in coda si leggono a lotti di 100 ID. Politica dei conflitti:
+le righe remote in coda si leggono a lotti di 100 ID. Progetti e sezioni
+partono per primi, uno alla volta; le attività fino a sei insieme
+(`SyncUpload.taskConcurrency`), ognuna con il proprio controllo di versione.
+Dopo un errore non parte altro, ma le scritture già inviate si attendono e si
+confermano. Politica dei conflitti:
 i campi degli intenti pendenti prevalgono, gli altri vengono dalla versione
 remota; le versioni contrapposte restano nello storico.
 
@@ -84,7 +90,7 @@ l'assenza è ricordata per il processo). Una sola richiesta restituisce:
 - SHA-256 di progetti, sezioni e registro delle eliminazioni;
 - `preferences_updated_at` per saltare la lettura delle preferenze.
 
-Le impronte locali sono in cache in `app_settings`
+Le impronte locali sono in cache in `local_state`
 (`sync_fp:v1:tasks:<bucket>`, valore `v2:<hex>`) e invalidate da trigger SQLite
 nella stessa transazione di ogni scrittura, rollback compreso. Cancellare
 quelle chiavi forza solo un ricalcolo.
@@ -99,6 +105,15 @@ strettamente crescenti e nel gruppo richiesto), altrimenti errore
 limite di pagine. Il merge confronta ogni pagina in una transazione, scrive
 solo righe nuove o più recenti (anche a pari versione, per riparare valori
 nulli), non sovrascrive righe con intenti pendenti.
+
+**Righe locali avanti al server.** Una modifica annullata prima dell'invio
+lascia sul dispositivo una versione più alta di quella del server, che non è
+mai cambiato: fino alla build 399 le modifiche altrui restavano nascoste.
+Ora la riga appena confermata dal server sostituisce quella locale, e un
+controllo completo che trova righe locali più avanti e senza nulla in coda le
+rilegge e adotta quelle del server, purché la riga locale non sia cambiata nel
+frattempo. Il contenuto sostituito resta nello storico e il contatore
+osservato non torna mai indietro.
 
 **Realtime.** Gli eventi portano la versione annunciata: se non supera quella
 locale non si riscarica. Gli ID arrivati si leggono a lotti di 100; se il
@@ -150,6 +165,7 @@ Scelte di presentazione condivise fra telefono e Web, in `app_settings`:
 | Bordo ambra tolto | `semble_ignored:<sembleOverlapKey>` | fine in ms |
 | Evento evidenziato | `agenda_marked:<sha256 40 car.>` | `{"title", "start"}` |
 | Attività nel Calendario | `agenda_task_link:task:<id>` o `:series:<id>` | `1` |
+| Serie ricorrente | `task_series:<seriesId>` | [record di serie](TODO_PLANNING_MODEL.md#serie-ricorrenti) |
 | Calendario visibile | `agenda_calendar_shown:<sha256 di account e nome>` | `1` o `0` |
 
 Restano per dispositivo colori dei calendari, vista, calendario predefinito,
@@ -162,7 +178,8 @@ cambiato). Per una pagina piena legge prima tutte le altre chiavi con lo
 stesso timestamp in ordine di `key`. Solo allora salva il cursore temporale,
 così un’interruzione ripete il gruppo incompleto. Poi apre il canale Realtime `prefs-<uid>`, e invia entro 300 ms con
 `set_user_preference_v1`. Vince l'ultima modifica per chiave; una rimozione è
-una riga `deleted = true`. Le viste ricaricano su
+una riga `deleted = true`. In primo piano un errore si ritenta dopo 5 s,
+raddoppiando fino a 5 minuti, e il canale si apre al primo successo. Le viste ricaricano su
 `SyncedSettings.remoteChanges`. Server: tabella `user_preferences` (RLS in
 sola lettura, scrittura solo via RPC, in pubblicazione Realtime). Senza la
 tabella tutto resta locale.
@@ -172,7 +189,10 @@ tabella tutto resta locale.
 `activity_revisions` (SQLite) registra con trigger transazionali insert,
 update e delete di attività, progetti e sezioni: tipo, UUID, operazione,
 fonte, istante UTC, snapshot prima e dopo, e le fasi di invio
-(`sync_attempt`, `sync_accepted`, `sync_confirmed`, `sync_conflict`).
+(`sync_attempt`, `sync_accepted`, `sync_confirmed`, `sync_conflict`). Dalla
+build 400 una modifica dei soli timbri (versione, dispositivo, istante) non
+aggiunge righe e l'esito accettato sostituisce il suo tentativo: due righe per
+modifica invece di quattro.
 Retention 90 giorni, pulizia all'apertura. Non entra in log, bundle
 diagnostici né export ordinario; **Esporta storico** (JSON schema 1) solo su
 richiesta, con avviso. «Cancella tutti i dati locali» elimina anche lo
@@ -215,10 +235,16 @@ pull completo. Non modificare attività, registro delle eliminazioni o RLS.
 ciclo di vita, macchina a stati, gruppi in parallelo, panoramica),
 `remote_pagination_test.dart`, `task_fingerprints_v2_test.dart`,
 `preference_sync_test.dart`, `activity_history_test.dart`,
-`web_transaction_flush_test.dart`, `database_migration_test.dart`;
+`web_transaction_flush_test.dart`, `database_migration_test.dart`,
+`sync_alignment_test.dart`;
 `tools/sql-tests/` (impronte, panoramica, preferenze, purge) e
 `tools/test_todo_sync_timeline.py`. Il server sintetico rispetta ordine
 richiesto, abort e limiti di pagina come quello reale.
+
+`generative_sync_test.dart` esegue sequenze casuali con semi fissi: una serie
+su un dispositivo e due dispositivi con invii interrotti e risposte perse. Un
+errore stampa seme e passi. `GENERATIVE_SEEDS=500 flutter test
+test/generative_sync_test.dart` allarga la ricerca.
 
 Le preferenze usano `SyncedSettings.forDatabase`. L'istanza condivisa viene
 riutilizzata solo quando il database richiesto è lo stesso.

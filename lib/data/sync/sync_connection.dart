@@ -4,7 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../services/diagnostic_log_service.dart';
+import '../../domain/event_log.dart';
 
 /// State of the Realtime channel shown as «Live» in the interface.
 enum RealtimeLink { connected, connecting, disconnected }
@@ -82,12 +82,10 @@ class SyncConnection {
   ) async {
     if (_disposed || !identical(channel, _channel)) return;
     final reconnect = status != RealtimeSubscribeStatus.subscribed;
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'realtime_status',
-        level: reconnect ? 'warning' : 'info',
-        fields: {'status': status.name},
-      ),
+    EventLog.write(
+      'realtime_status',
+      level: reconnect ? 'warning' : 'info',
+      fields: {'status': status.name},
     );
     if (!reconnect) {
       _retry?.cancel();

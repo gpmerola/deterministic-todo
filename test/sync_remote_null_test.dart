@@ -148,9 +148,7 @@ void main() {
       final local = await _recurringLocal(db);
       // A fresh database never needs the repair; an upgraded one has no marker.
       expect(await needsRemoteNullRepair(db), isFalse);
-      await (db.delete(
-        db.appSettings,
-      )..where((r) => r.key.equals(remoteNullRepairKey))).go();
+      await db.removeState(remoteNullRepairKey);
 
       final server = SyntheticSyncServer()..fingerprints = true;
       server.tables['tasks']![local.id] = _cleared(

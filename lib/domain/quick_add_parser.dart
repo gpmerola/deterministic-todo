@@ -42,6 +42,7 @@ class QuickAddParser {
     ).firstMatch(title);
     if (afterCompletion != null) {
       final interval = int.parse(afterCompletion.group(1) ?? '1');
+      if (interval < 1) throw const FormatException('Ricorrenza non valida');
       final word = afterCompletion.group(2)!.toLowerCase();
       final unit = word.startsWith('giorn')
           ? RecurrenceUnit.day
@@ -202,13 +203,7 @@ class QuickAddParser {
     if (recurringAnnualDate != null) {
       final day = int.parse(recurringAnnualDate.group(1)!);
       final month = _months[recurringAnnualDate.group(2)!.toLowerCase()]!;
-      var candidate = _validatedDate(reference.year, month, day);
-      if (candidate.asLocalDate.isBefore(
-        DateTime(reference.year, reference.month, reference.day),
-      )) {
-        candidate = _validatedDate(reference.year + 1, month, day);
-      }
-      date = candidate;
+      date = _nextAnnualDate(reference, month, day);
       recurrence = const RecurrenceRule(
         type: RecurrenceType.calendar,
         unit: RecurrenceUnit.year,
@@ -269,26 +264,14 @@ class QuickAddParser {
           .toLowerCase()
           .replaceAll('ì', 'i');
       final weekday = weekdayNames.indexOf(normalized) + 1;
-      var candidate = _nthWeekday(
-        reference.year,
-        reference.month,
-        weekday,
-        ordinal,
-      );
-      if (candidate.asLocalDate.isBefore(
-        DateTime(reference.year, reference.month, reference.day),
-      )) {
-        final nextMonth = CivilDate(
-          reference.year,
-          reference.month,
-          1,
-        ).addMonths(1);
-        candidate = _nthWeekday(
-          nextMonth.year,
-          nextMonth.month,
-          weekday,
-          ordinal,
-        );
+      // The day found here is the one the series repeats from: a month
+      // with only four Mondays must not turn «quinto» into «quarto».
+      final today = CivilDate.fromDateTime(reference);
+      CivilDate? candidate;
+      for (var offset = 0; candidate == null; offset++) {
+        final month = CivilDate(today.year, today.month, 1).addMonths(offset);
+        final value = _nthWeekday(month.year, month.month, weekday, ordinal);
+        if (value != null && value.compareTo(today) >= 0) candidate = value;
       }
       date = candidate;
       recurrence = const RecurrenceRule(
@@ -364,13 +347,9 @@ class QuickAddParser {
             ? reference.year
             : int.parse(numeric.group(3)!);
         if (year < 100) year += 2000;
-        date = _validatedDate(year, month, day);
-        if (numeric.group(3) == null &&
-            date.asLocalDate.isBefore(
-              DateTime(reference.year, reference.month, reference.day),
-            )) {
-          date = _validatedDate(year + 1, month, day);
-        }
+        date = numeric.group(3) == null
+            ? _nextAnnualDate(reference, month, day)
+            : _validatedDate(year, month, day);
         title = _removeMatch(title, numeric);
       }
     }
@@ -383,17 +362,9 @@ class QuickAddParser {
       if (named != null) {
         final day = int.parse(named.group(1)!);
         final month = _months[named.group(2)!.toLowerCase()]!;
-        var year = named.group(3) == null
-            ? reference.year
-            : int.parse(named.group(3)!);
-        date = _validatedDate(year, month, day);
-        if (named.group(3) == null &&
-            date.asLocalDate.isBefore(
-              DateTime(reference.year, reference.month, reference.day),
-            )) {
-          year++;
-          date = _validatedDate(year, month, day);
-        }
+        date = named.group(3) == null
+            ? _nextAnnualDate(reference, month, day)
+            : _validatedDate(int.parse(named.group(3)!), month, day);
         title = _removeMatch(title, named);
       }
     }
@@ -431,12 +402,25 @@ class QuickAddParser {
     return CivilDate(year, month, day);
   }
 
-  CivilDate _nthWeekday(int year, int month, int weekday, int ordinal) {
+  /// The first [day] [month] from today on. 29 February waits for the next
+  /// leap year, at most eight years away (2096 to 2104).
+  CivilDate _nextAnnualDate(DateTime reference, int month, int day) {
+    final today = CivilDate.fromDateTime(reference);
+    for (var year = reference.year; year <= reference.year + 8; year++) {
+      final value = DateTime(year, month, day);
+      if (value.month != month || value.day != day) continue;
+      final date = CivilDate(year, month, day);
+      if (date.compareTo(today) >= 0) return date;
+    }
+    throw const FormatException('Data non valida');
+  }
+
+  /// Null when the month has no such weekday (a fifth Monday).
+  CivilDate? _nthWeekday(int year, int month, int weekday, int ordinal) {
     final first = DateTime(year, month);
-    var day = 1 + (weekday - first.weekday) % 7 + (ordinal - 1) * 7;
+    final day = 1 + (weekday - first.weekday) % 7 + (ordinal - 1) * 7;
     final lastDay = DateTime(year, month + 1, 0).day;
-    if (day > lastDay) day -= 7;
-    return CivilDate(year, month, day);
+    return day > lastDay ? null : CivilDate(year, month, day);
   }
 
   static const _numberWords = {

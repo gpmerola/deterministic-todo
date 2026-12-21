@@ -1,6 +1,7 @@
 package app.deterministic.todo.deterministic_todo;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -49,6 +50,12 @@ public final class AgendaBackgroundTest {
         org.junit.Assert.assertTrue(AgendaCloudSync.due(Long.MIN_VALUE, 0L));
         org.junit.Assert.assertFalse(AgendaCloudSync.due(1_000L, 120_999L));
         org.junit.Assert.assertTrue(AgendaCloudSync.due(1_000L, 121_000L));
+    }
+
+    @Test public void aChangedMeetingLinkIsAChange() {
+        java.util.List<String> columns = java.util.Arrays.asList(AgendaBackground.FINGERPRINT_COLUMNS);
+        assertTrue(columns.contains(android.provider.CalendarContract.Instances.DESCRIPTION));
+        assertTrue(columns.contains(android.provider.CalendarContract.Instances.ORGANIZER));
     }
 
     @Test public void fingerprintsAreLowerHex() {

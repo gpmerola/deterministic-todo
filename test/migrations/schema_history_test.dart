@@ -21,7 +21,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import '../generated_migrations/schema.dart';
 
-const _current = 11;
+const _current = 12;
 
 Map<String, Object?> _dump(int version) =>
     jsonDecode(

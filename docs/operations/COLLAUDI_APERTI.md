@@ -24,6 +24,11 @@ in Oggi, Approva la crea con «da <nome>», Rifiuta non tocca nulla.
 
 ## Collaudi fisici ancora da confermare
 
+Build 400 con Todo Test: aprire Salute dati e controllare che le voci sotto
+«Ricorrenze interrotte» siano davvero serie finite per errore; completare una
+ricorrente spostata a oggi; cambiare sul Web un'attività completata e
+riaperta offline sul telefono.
+
 Sul Galaxy, quando capita: spunta Routine serale nell'editor e gruppo in Oggi;
 Telecomando TV (ricerca, abbinamento, tasti, testo accentato, riconnessione).
 Dettagli in CHANGELOG alle rispettive build.

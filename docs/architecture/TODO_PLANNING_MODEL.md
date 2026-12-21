@@ -94,8 +94,8 @@ massimo `searchLimit` (100) righe: prima le attive, poi le completate, poi per
 data. Ogni input distinto apre una sola query; la ricerca non carica più
 l'intero archivio in memoria. `%` e `_` digitati sono caratteri letterali.
 
-Limite: `LIKE` di SQLite ignora maiuscole e minuscole solo per ASCII, quindi
-"È" non trova "è". Prima il confronto avveniva in Dart su tutte le righe.
+Maiuscole e accenti non contano: `lib/domain/text_fold.dart` normalizza testo
+e colonne allo stesso modo (`test/search_fold_test.dart`).
 
 ## Cambio di giorno
 
@@ -121,6 +121,39 @@ Solo in Oggi, le quotidiane sono presentate in fondo, separate da una linea
 quando ci sono anche attività correnti ordinarie. Arretrate resta separato;
 l'ordine relativo di ciascun gruppo e le posizioni salvate sono preservati.
 Test: `test/daily_reschedule_test.dart` e `test/task_views_test.dart`.
+
+## Serie ricorrenti
+
+`setCompleted` è una sola transazione sulla riga salvata: un'attività già
+completata o nel cestino non genera nulla, e un completamento non esiste mai
+senza la sua occorrenza successiva. Una ricorrenza non riconosciuta (scritta
+da una versione più recente) resta intatta e il completamento è rifiutato con
+`UnknownRecurrenceException`.
+
+**Prossima data** (`TaskRepositoryOccurrences`). La chiave può essere già
+occupata, per esempio quando l'occorrenza di domani è stata spostata e
+completata oggi. Se è libera si crea; se è di un'occorrenza aperta la serie
+prosegue da quella; se è nel cestino dopo un Annulla si riattiva; se è di
+un'occorrenza completata, `calendar` passa alla data seguente mentre
+`afterCompletion` mantiene la data con chiave `AAAA-MM-GG#2`, `#3` e così via.
+Lo stesso suffisso evita un ID eliminato definitivamente.
+
+**Record di serie** (`TaskSeries`, `TaskSeriesStore`). Preferenza condivisa
+`task_series:<seriesId>`: `anchor` (prima data), `rule` (regola a cui
+appartiene) e `ended_after` (serie dichiarata conclusa). Esiste solo quando
+serve: regole mensili e annuali dal primo completamento, oppure serie concluse.
+Cambiare regola fa partire l'ancora dalla data scelta; spostare una sola
+occorrenza generata non cambia la serie. Se la regola dell'attività non
+coincide con quella del record, il record è ignorato e l'ancora è la prima
+data fra le righe con la stessa regola. I client precedenti ignorano la chiave.
+
+**Ricorrenze interrotte**, in Salute dati: ultima occorrenza completata,
+nessuna aperta. Non compaiono le serie chiuse di proposito (occorrenza aperta
+cestinata, ricorrenza tolta, «È conclusa»). «Riprendi» ricontrolla in
+transazione e crea una sola occorrenza da oggi in avanti; nulla è automatico.
+
+Test: `test/recurrence_series_test.dart`, `test/generative_sync_test.dart`,
+`test/data_health_actions_test.dart`.
 
 ## Routine serale (build 327)
 

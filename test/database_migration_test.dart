@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/local/database_connection_native.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
@@ -59,6 +60,54 @@ void main() {
       expect(await upgraded.select(upgraded.outboxEntries).get(), hasLength(2));
       await upgraded.close();
       await directory.delete(recursive: true);
+    },
+  );
+
+  test('schema 12 separa lo stato locale dalle preferenze', () async {
+    final directory = await Directory.systemTemp.createTemp('todo-db-state-');
+    final file = File('${directory.path}/todo.sqlite');
+    addTearDown(() => directory.delete(recursive: true));
+    final before = AppDatabase.forTesting(NativeDatabase(file));
+    await before.select(before.appSettings).get();
+    await before.close();
+    // Back to what build 399 stored.
+    sqlite.sqlite3.open(file.path)
+      ..execute('DROP TABLE local_state')
+      ..execute(
+        "INSERT OR REPLACE INTO app_settings VALUES ('device_id', 'd'), "
+        "('agenda_hidden:k', 'x'), ('sync_lamport_counter', '41'), "
+        "('purged:tasks:t1', '1'), ('editor_draft:t2', '{}'), "
+        "('prefsync_cursor', '2026-12-01T00:00:00Z')",
+      )
+      ..execute('PRAGMA user_version = 11')
+      ..close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(db.close);
+    expect(
+      [for (final row in await db.select(db.appSettings).get()) row.key]
+        ..sort(),
+      containsAll(['agenda_hidden:k', 'device_id']),
+    );
+    expect([
+      for (final row in await db.select(db.appSettings).get()) row.key,
+    ], isNot(contains('sync_lamport_counter')));
+    expect(await db.observedLamport(), 41);
+    expect(await db.isPurged('tasks', 't1'), isTrue);
+    expect(await db.readState('editor_draft:t2'), '{}');
+    expect(await db.readState('prefsync_cursor'), isNull);
+  });
+
+  test(
+    'un blocco breve di un altro processo non impedisce di aprire',
+    () async {
+      final raw = sqlite.sqlite3.openInMemory();
+      addTearDown(raw.close);
+      configureNativeConnection(raw);
+      expect(
+        raw.select('PRAGMA busy_timeout').single.values.single,
+        databaseBusyTimeout.inMilliseconds,
+      );
     },
   );
 
@@ -129,7 +178,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .map((row) => row.read<int>('user_version'))
         .getSingle();
-    expect(version, 11);
+    expect(version, 12);
     final columns = await database
         .customSelect('PRAGMA table_info(tasks)')
         .get();

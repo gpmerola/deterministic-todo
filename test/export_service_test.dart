@@ -208,14 +208,7 @@ void main() {
       (await target.select(target.tasks).getSingle()).title,
       'Newer synthetic',
     );
-    await target
-        .into(target.appSettings)
-        .insert(
-          AppSettingsCompanion.insert(
-            key: 'purged:tasks:${task.id}',
-            value: '1',
-          ),
-        );
+    await target.writeState('purged:tasks:${task.id}', '1');
     await target.delete(target.tasks).go();
     expect((await importer.importValidated(backup)).skippedPurged, 1);
     expect(await target.select(target.tasks).get(), isEmpty);

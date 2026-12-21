@@ -55,6 +55,9 @@ class SyntheticSyncServer {
   bool preferences = false;
   int preferenceRequests = 0;
 
+  /// Next reads of `user_preferences` answered with a server error.
+  int preferenceFailures = 0;
+
   /// The overview carries `preferences_updated_at` (build 366, migration
   /// 202612100001).
   bool overviewPreferences = false;
@@ -179,6 +182,10 @@ class SyntheticSyncServer {
           if (table == 'user_preferences' ||
               table == 'set_user_preference_v1') {
             preferenceRequests++;
+            if (preferenceFailures > 0) {
+              preferenceFailures--;
+              return reply({'code': '57014', 'message': 'synthetic'}, 500);
+            }
             if (!preferences) {
               return reply({
                 'code': 'PGRST205',

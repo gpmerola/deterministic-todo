@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'local/database.dart';
-import 'local_settings.dart';
 
 /// Private local drafts. Never included in the sync outbox or backup exports.
 class EditorDrafts {
@@ -10,19 +9,18 @@ class EditorDrafts {
   final AppDatabase db;
 
   Future<Map<String, dynamic>?> read(String id) async {
-    final raw = await LocalSettings(db).read('editor_draft:$id');
+    final raw = await db.readState('editor_draft:$id');
     return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
   }
 
   Future<void> write(String id, Map<String, dynamic> value) =>
-      LocalSettings(db).write('editor_draft:$id', jsonEncode(value));
+      db.writeState('editor_draft:$id', jsonEncode(value));
 
   /// Returning to the baseline clears any earlier autosave.
   Future<void> persist(String id, Map<String, dynamic>? changes) =>
       changes == null ? remove(id) : write(id, changes);
 
-  Future<void> remove(String id) =>
-      LocalSettings(db).remove('editor_draft:$id');
+  Future<void> remove(String id) => db.removeState('editor_draft:$id');
 }
 
 /// One queue per open editor. A failed write is reported to its caller

@@ -4,8 +4,6 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/clock.dart';
-import '../../services/platform_runtime_native.dart'
-    if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
 import 'database_connection_native.dart'
     if (dart.library.js_interop) 'database_connection_web.dart';
 
@@ -13,6 +11,7 @@ part 'database.g.dart';
 part 'revision_schema.dart';
 part 'project_intents.dart';
 part 'fingerprint_cache_schema.dart';
+part 'local_state.dart';
 
 class Tasks extends Table {
   TextColumn get id => text()();
@@ -117,6 +116,17 @@ class AppSettings extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// See `local_state.dart`: what the device needs to work, not what the user
+/// chose (`app_settings`).
+@DataClassName('LocalStateEntry')
+class LocalState extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 @DriftDatabase(
   tables: [
     Tasks,
@@ -124,6 +134,7 @@ class AppSettings extends Table {
     ProjectSections,
     OutboxEntries,
     AppSettings,
+    LocalState,
     ActivityRevisions,
   ],
 )
@@ -133,7 +144,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,14 +157,16 @@ class AppDatabase extends _$AppDatabase {
       await _installRevisionTriggers(this);
       await _installProjectIntents(this);
       // Nothing merged by older builds: no equal-version repair pull needed.
-      await into(appSettings).insert(
-        AppSettingsCompanion.insert(
-          key: 'sync_repair:remote_nulls_v1',
-          value: '1',
-        ),
-      );
+      await writeState('sync_repair:remote_nulls_v1', '1');
     },
     onUpgrade: (migrator, from, to) async {
+      // First: the steps below read and write the moved keys.
+      if (from < 12) {
+        if (!await _tableExists('local_state')) {
+          await migrator.createTable(localState);
+        }
+        await _moveLocalState(this);
+      }
       if (from < 10) await _installFingerprintCache(this);
       if (from < 2) await _createPerformanceIndexes();
       if (from < 4) await _ensureImportSchema(migrator);
@@ -180,10 +193,13 @@ class AppDatabase extends _$AppDatabase {
         await _installProjectIntents(this);
       }
       if (from < 11) await _dropDueDate();
+      if (from < 12) await _reinstallTriggers(this);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      if (!isWebPlatform) await customStatement('PRAGMA journal_mode = WAL');
+      if (!databaseInBrowser) {
+        await customStatement('PRAGMA journal_mode = WAL');
+      }
       // Obsolete since AI capture was retired. Never touch provider keys.
       await (delete(
         appSettings,

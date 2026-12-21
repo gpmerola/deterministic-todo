@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:uuid/uuid.dart';
 
 import '../data/local/database.dart';
+import '../data/sync/synced_settings.dart';
 import '../domain/clock.dart';
+import '../domain/task_series.dart';
 
 class ImportPreview {
   const ImportPreview({
@@ -35,7 +37,9 @@ class ImportPreview {
 /// (builds 356 and 361): since build 380 they are neither exported nor
 /// imported, and `TaskRepository.removeRetiredSettings` removes them from the device.
 bool isPortableTodoSetting(String key) =>
-    key == 'evening_start_minutes' || key.startsWith('evening_routine:');
+    key == 'evening_start_minutes' ||
+    key.startsWith('evening_routine:') ||
+    key.startsWith(TaskSeries.settingPrefix);
 
 class _Backup {
   _Backup(this.tasks, this.projects, this.sections, this.settings, this.legacy);
@@ -219,11 +223,7 @@ class ExportService {
     }
   }
 
-  Future<bool> _purged(String table, String id) async =>
-      await (db.select(
-        db.appSettings,
-      )..where((r) => r.key.equals('purged:$table:$id'))).getSingleOrNull() !=
-      null;
+  Future<bool> _purged(String table, String id) => db.isPurged(table, id);
 
   Future<ImportPreview> preview(String source) =>
       db.transaction(() => _preview(_parse(source)));
@@ -335,8 +335,21 @@ class ExportService {
               ),
             );
       }
+      final synced = SyncedSettings.forDatabase(db);
       for (final setting in backup.settings) {
-        await db.into(db.appSettings).insertOnConflictUpdate(setting);
+        if (!SyncedSettings.isSynced(setting.key)) {
+          await db.into(db.appSettings).insertOnConflictUpdate(setting);
+          continue;
+        }
+        final current = await synced.read(setting.key);
+        // A series already known here is newer than its backup.
+        if (current == setting.value ||
+            (current != null &&
+                setting.key.startsWith(TaskSeries.settingPrefix))) {
+          continue;
+        }
+        // Recorded as a change, so the other devices follow the restore.
+        await synced.write(setting.key, setting.value);
       }
       return result;
     });

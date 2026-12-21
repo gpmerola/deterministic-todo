@@ -20,6 +20,36 @@ final class SyncUpload {
 
   static const receiptBatchSize = 200;
 
+  /// Tasks written at the same time (build 400). Each keeps its own version
+  /// check on the server; one after another, sixty edits took sixty round
+  /// trips.
+  static const taskConcurrency = 6;
+
+  /// Runs [action] on every item, [taskConcurrency] at a time. After a
+  /// failure nothing new starts, but writes already sent are awaited, so
+  /// their acceptance is recorded before the error is reported.
+  static Future<void> _inParallel<T>(
+    Iterable<T> items,
+    Future<void> Function(T item) action,
+  ) async {
+    final queue = items.iterator;
+    (Object, StackTrace)? failure;
+    Future<void> worker() async {
+      while (failure == null && queue.moveNext()) {
+        try {
+          await action(queue.current);
+        } on Object catch (error, stack) {
+          failure ??= (error, stack);
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < taskConcurrency; i++) worker()]);
+    if (failure case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
+  }
+
   /// Uploads the outbox, parents before tasks, with one acknowledgement per
   /// entity. Rejected or conflicting entities are added to [isolated] and do
   /// not stop the others.
@@ -55,7 +85,7 @@ final class SyncUpload {
             .where((group) => !isProjectOperation(group.first))
             .map((group) => group.first.entityId),
       );
-      for (final group in groups) {
+      Future<void> send(List<OutboxEntry> group) async {
         _requests.check();
         final entry = group.first;
         try {
@@ -110,6 +140,13 @@ final class SyncUpload {
           await _markGroup(group, 'intent_conflict', isolated);
         }
       }
+
+      // Projects and sections first, one at a time: tasks refer to them.
+      final parents = groups.takeWhile((group) => rank(group) < 2).toList();
+      for (final group in parents) {
+        await send(group);
+      }
+      await _inParallel(groups.skip(parents.length), send);
     } on Object {
       // Server writes already accepted stay confirmed in the outbox either
       // way; acknowledging them now just avoids re-reading them later.
@@ -177,7 +214,15 @@ final class SyncUpload {
                 table)
               item.row,
         ];
-        if (rows.isNotEmpty) await mergeRemoteBatch(db, table, rows, _requests);
+        if (rows.isNotEmpty) {
+          await mergeRemoteBatch(
+            db,
+            table,
+            rows,
+            _requests,
+            acknowledged: true,
+          );
+        }
       }
     });
   }

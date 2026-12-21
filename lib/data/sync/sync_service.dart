@@ -6,16 +6,16 @@ import 'package:flutter/foundation.dart'
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/clock.dart';
-import '../../domain/task.dart' show LogicalVersion;
-import '../../services/diagnostic_log_service.dart';
+import '../../domain/event_log.dart';
 import '../local/database.dart';
 import '../local_settings.dart';
 import 'preference_sync.dart';
-import 'realtime_versions.dart';
+import 'realtime_queue.dart';
 import 'remote_batch_merge.dart';
 import 'remote_latency.dart';
 import 'sync_connection.dart';
 import 'sync_machine.dart';
+import 'sync_outbox_report.dart';
 import 'sync_policy.dart';
 import 'sync_pull.dart';
 import 'sync_request_scope.dart';
@@ -144,7 +144,6 @@ class SyncService {
   StreamSubscription<Set<String>>? _outbox;
   Timer? _timer;
   Timer? _outboxTimer;
-  Timer? _realtimeTimer;
   Timer? _retryTimer;
   Future<void>? _realtimeRemoval;
   Future<void>? _inFlight;
@@ -199,15 +198,10 @@ class SyncService {
   DateTime? _lastRecoveryAt;
   Set<String> _observedOutboxOperations = const {};
 
-  /// Highest version announced per queued ID; null when an event had none
-  /// (for example a delete), which always requires a fetch.
-  var _announcedVersions = _emptyAnnouncements();
-
-  static Map<String, Map<String, LogicalVersion?>> _emptyAnnouncements() => {
-    'tasks': {},
-    'projects': {},
-    'project_sections': {},
-  };
+  late final _realtime = RealtimeQueue(
+    debounce: eventDebounce,
+    onDue: () => unawaited(_pullQueuedRealtimeChanges()),
+  );
   SyncSnapshot _latest = const SyncSnapshot(SyncPhase.disabled);
   String? _authenticatedUserId;
 
@@ -277,7 +271,7 @@ class SyncService {
     final nextUserId = state.session?.user.id;
     if (nextUserId != _authenticatedUserId) {
       _cancelRequests();
-      _announcedVersions = _emptyAnnouncements();
+      _realtime.clear();
       unawaited(_connection.disconnect());
     }
     final shouldSync = shouldSyncForAuthChange(
@@ -322,8 +316,7 @@ class SyncService {
     _timer = null;
     _outboxTimer?.cancel();
     _outboxTimer = null;
-    _realtimeTimer?.cancel();
-    _realtimeTimer = null;
+    _realtime.cancelTimer();
     _retryTimer?.cancel();
     _retryTimer = null;
   }
@@ -441,22 +434,7 @@ class SyncService {
     Map<String, dynamic> oldRecord,
   ) {
     if (_disposed || _paused) return;
-    final id = (newRecord['id'] ?? oldRecord['id']) as String?;
-    if (id == null) return;
-    final versions = _announcedVersions[table]!;
-    final next = announcedVersion(newRecord);
-    final previous = versions[id];
-    if (!versions.containsKey(id)) {
-      versions[id] = next;
-    } else if (previous != null &&
-        (next == null || next.compareTo(previous) > 0)) {
-      versions[id] = next;
-    }
-    _realtimeTimer?.cancel();
-    _realtimeTimer = Timer(
-      eventDebounce,
-      () => unawaited(_pullQueuedRealtimeChanges()),
-    );
+    _realtime.add(table, newRecord, oldRecord);
   }
 
   /// Delivers synthetic Realtime notifications without a live channel.
@@ -473,7 +451,7 @@ class SyncService {
     for (final record in records) {
       _queueRealtimeRecord(table, record, const {});
     }
-    _realtimeTimer?.cancel();
+    _realtime.cancelTimer();
     return _pullQueuedRealtimeChanges();
   }
 
@@ -482,57 +460,20 @@ class SyncService {
 
   Future<void> _pullQueuedRealtimeChangesScoped() async {
     if (_disposed || _paused || client.auth.currentUser == null) return;
-    // Detach the whole batch before the first await. New notifications,
-    // even for these same IDs, belong to the next batch.
-    final announced = _announcedVersions;
-    _announcedVersions = _emptyAnnouncements();
     try {
-      final queued = <String, Set<String>>{};
-      for (final entry in announced.entries) {
-        queued[entry.key] = await realtimeIdsToFetch(
-          db,
-          entry.key,
-          entry.value.keys.toSet(),
-          entry.value,
-        );
-      }
-      final changedTasks = <String>{};
-      final taskIds = queued['tasks']!.toList();
       final latency = RemoteLatencySamples(
-        taskIds.isEmpty ? null : await _deviceId(),
+        await _deviceId(),
         openedAt: _openedAt,
       );
-      for (var start = 0; start < taskIds.length; start += idBatchSize) {
-        final remoteRows = await _requests.send(
-          client
-              .from('tasks')
-              .select()
-              .inFilter('id', taskIds.skip(start).take(idBatchSize).toList()),
-        );
-        final arrivedAt = clock();
-        final newer = <Map<String, dynamic>>[];
-        changedTasks.addAll(
-          await mergeRemoteBatch(
-            db,
-            'tasks',
-            remoteRows,
-            _requests,
-            newer: newer,
-          ),
-        );
-        latency.add(newer, arrivedAt);
-      }
+      final changed = await _realtime.pull(
+        db,
+        client,
+        _requests,
+        clock: () => clock(),
+        onTasks: latency.add,
+      );
       _reportLatency(latency, RemoteChangePath.realtime);
-      if (!_disposed && changedTasks.isNotEmpty) {
-        _remoteTaskChanges.add(changedTasks);
-      }
-      if (queued['projects']!.isNotEmpty ||
-          queued['project_sections']!.isNotEmpty) {
-        await _pull.projects(
-          projectIds: queued['projects']!,
-          sectionIds: queued['project_sections']!,
-        );
-      }
+      if (!_disposed && changed.isNotEmpty) _remoteTaskChanges.add(changed);
     } on Object {
       // Gli ID sono già stati tolti dalla coda: senza un controllo completo
       // l'evento resterebbe perso fino al timer periodico. Il controllo a
@@ -565,9 +506,7 @@ class SyncService {
   /// local changes still win; nothing is deleted or uploaded implicitly.
   Future<void> repairAlignment() async {
     if (_disposed) return;
-    await (db.delete(
-      db.appSettings,
-    )..where((r) => r.key.equals(remoteNullRepairKey))).go();
+    await db.removeState(remoteNullRepairKey);
     await sync(freshSnapshot: true);
   }
 
@@ -577,7 +516,7 @@ class SyncService {
   Future<void> _purgeRemoteTrashScoped() async {
     await sync();
     if (_latest.phase != SyncPhase.current ||
-        (await db.select(db.outboxEntries).get()).isNotEmpty) {
+        (await outboxSummary(db)).pending > 0) {
       throw const SyncWriteVerificationException();
     }
     await _requests.send(client.rpc('purge_trash_v2'));
@@ -599,9 +538,7 @@ class SyncService {
     String event,
     Map<String, Object?> fields, {
     String level = 'info',
-  }) => unawaited(
-    DiagnosticLogService.instance.event(event, fields: fields, level: level),
-  );
+  }) => EventLog.write(event, fields: fields, level: level);
 
   void _reportProgress(
     int cycle,
@@ -702,22 +639,8 @@ class SyncService {
         remoteCount = pulled.remoteRows;
         divergedBuckets = pulled.divergedBuckets;
       }
-      final remaining = await db.select(db.outboxEntries).get();
+      final (:pending, :conflicts, :rejected) = await outboxSummary(db);
       _requests.check();
-      final conflicts = remaining
-          .where(
-            (e) =>
-                e.lastError == 'intent_conflict' ||
-                e.lastError == 'purged_entity',
-          )
-          .map((e) => e.entityId)
-          .toSet()
-          .length;
-      final rejected = remaining
-          .where((e) => e.lastError == 'server_rejected')
-          .map((e) => e.entityId)
-          .toSet()
-          .length;
       final now = AppClock.nowUtc();
       timer.stop();
       final recoveredFailures = _machine.succeeded();
@@ -727,7 +650,7 @@ class SyncService {
       _emit(
         SyncSnapshot(
           conflicts + rejected > 0 ? SyncPhase.error : SyncPhase.current,
-          pending: remaining.length,
+          pending: pending,
           error: conflicts > 0
               ? 'Serve una scelta per $conflicts elementi'
               : rejected > 0
@@ -749,18 +672,7 @@ class SyncService {
       // cursor already there the read is skipped.
       if (pullAll && !_paused && _preferencesDue) {
         _preferencesDue = false;
-        final latest = _overviewPreferences;
-        unawaited(
-          (latest == null
-                  ? preferences.sync()
-                  : preferences.syncKnowing(latest))
-              .then((_) {
-                if (!_disposed && !_paused && preferences.available) {
-                  preferences.subscribe();
-                }
-              })
-              .catchError((Object _) {}),
-        );
+        preferences.goLive(_overviewPreferences);
       }
       // First full check after a return to the foreground: the moment the
       // remote changes are on screen (build 344).
@@ -774,7 +686,7 @@ class SyncService {
         'count': entries.length,
         'cycle_id': cycle,
         'sync_stage': SyncStage.idle.name,
-        'pending': remaining.length,
+        'pending': pending,
         'auth_state': syncAuthState(client.auth.currentSession),
         'request_count': _requests.requestCount,
         'network_ms': _requests.networkMs,
@@ -836,32 +748,7 @@ class SyncService {
           errorClass: safeSyncErrorClass(error),
         ),
       );
-      final unmarked = entries
-          .where((entry) => !isolated.contains(entry.operationId))
-          .toList();
-      if (unmarked.isNotEmpty) {
-        try {
-          var nextAttempt = 1;
-          for (final entry in entries) {
-            if (entry.attempts >= nextAttempt) {
-              nextAttempt = entry.attempts + 1;
-            }
-          }
-          await (db.update(db.outboxEntries)..where(
-                (row) => row.operationId.isIn(
-                  unmarked.map((entry) => entry.operationId),
-                ),
-              ))
-              .write(
-                OutboxEntriesCompanion(
-                  attempts: Value(nextAttempt),
-                  lastError: Value(errorCode),
-                ),
-              );
-        } on Object {
-          // La diagnostica dell'outbox non deve mascherare l'errore originale.
-        }
-      }
+      await markFailedAttempt(db, entries, isolated, errorCode);
       _log('sync_failed', {
         'pending': entries.length,
         'cycle_id': cycle,

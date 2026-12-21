@@ -1,6 +1,4 @@
-import 'dart:async';
-
-import '../../services/diagnostic_log_service.dart';
+import '../../domain/event_log.dart';
 
 /// How a remote change reached this device.
 enum RemoteChangePath { realtime, full }
@@ -131,9 +129,5 @@ class RemoteLatencySamples {
   }
 }
 
-void logRemoteLatency(RemoteChangeLatency latency) => unawaited(
-  DiagnosticLogService.instance.event(
-    'remote_change_latency',
-    fields: latency.diagnosticFields,
-  ),
-);
+void logRemoteLatency(RemoteChangeLatency latency) =>
+    EventLog.write('remote_change_latency', fields: latency.diagnosticFields);

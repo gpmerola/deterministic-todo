@@ -52,6 +52,8 @@ class SyncedSettings {
     'agenda_task_link:',
     // Calendars shown, by account and name (build 367).
     'agenda_calendar_shown:',
+    // First date and rule of a recurring series (build 400).
+    'task_series:',
   ];
   static const exactKeys = {'agenda_filter_flags'};
 

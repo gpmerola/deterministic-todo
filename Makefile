@@ -102,6 +102,7 @@ check-sql:
 	node tools/sql-tests/todo_cloud_backups.mjs
 	node tools/sql-tests/todo_cloud_backup_tiers.mjs
 	node tools/sql-tests/schema_migrations.mjs
+	node tools/sql-tests/migration_rehearsal.mjs
 	node tools/sql-tests/user_preferences.mjs
 	node tools/sql-tests/agent_api.mjs
 	node tools/sql-tests/agent_proposals.mjs

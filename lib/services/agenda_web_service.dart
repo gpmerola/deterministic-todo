@@ -135,9 +135,11 @@ class WebAgendaService extends AgendaService {
       final rows = await client
           .from('agenda_requests')
           .select()
-          .order('created_at', ascending: true)
+          // The newest ones: past the limit, the edits just made must stay
+          // visible, not the oldest already applied.
+          .order('created_at', ascending: false)
           .limit(200);
-      _requests = [for (final row in rows) AgendaRequest.fromRow(row)];
+      _requests = [for (final row in rows.reversed) AgendaRequest.fromRow(row)];
     } catch (_) {
       // Queue not migrated or offline: the mirror alone is still shown.
     }
