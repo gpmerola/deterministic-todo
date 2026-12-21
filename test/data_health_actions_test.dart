@@ -1,4 +1,5 @@
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/local_settings.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/main.dart';
@@ -7,6 +8,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+import 'support/health_details.dart';
 
 void main() {
   setUpAll(() => initializeDateFormatting('it'));
@@ -40,6 +43,31 @@ void main() {
       await db.close();
     },
   );
+
+  testWidgets('nothing to do: one line, the rest under Dettagli', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repository = TaskRepository(db, deviceId: 'test-device');
+    await LocalSettings(
+      db,
+    ).write('last_backup_at', DateTime.utc(2026, 12, 20).toIso8601String());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: DataHealthView(repository: repository)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Tutto a posto'), findsOneWidget);
+    expect(find.text('Dati locali'), findsNothing);
+    expect(find.byIcon(Icons.error_outline), findsNothing);
+    await openHealthDetails(tester);
+    expect(find.text('Dati locali'), findsOneWidget);
+    expect(find.text('Preferenze precedenti'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    await db.close();
+  });
 
   testWidgets('interrupted series are reviewed one by one (build 400)', (
     tester,

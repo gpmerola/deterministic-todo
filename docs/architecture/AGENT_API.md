@@ -1,5 +1,9 @@
 # API per agenti esterni
 
+> La versione 2.0 è archiviata con lo [sportello](AGENT_PROPOSALS.md) dal 22
+> dicembre 2026 e non è mai stata pubblicata: non ripubblicare la funzione da
+> questo codice, sul server resta la 1.0.
+
 > Dalla versione 2.0 (build 385) gli agenti non scrivono più: ogni scrittura
 > sulle attività è una proposta che l'utente approva nell'app, Calendario e
 > Semble sono in sola lettura. Vedi [AGENT_PROPOSALS](AGENT_PROPOSALS.md); le

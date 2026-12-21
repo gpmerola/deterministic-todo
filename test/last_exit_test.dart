@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'support/health_details.dart';
+
 void main() {
   setUpAll(() => initializeDateFormatting('it'));
   setUp(LastExitMonitor.reset);
@@ -96,6 +98,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
+    await openHealthDetails(tester);
     const key = ValueKey('health-last-exit');
     expect(find.byKey(key, skipOffstage: false), findsNothing);
     LastExitMonitor.latest.value = LastExit(

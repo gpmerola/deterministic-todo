@@ -153,6 +153,64 @@ void main() {
     });
   }
 
+  for (final phoneFirst in [true, false]) {
+    test('completion undone on the phone, made offline on the web '
+        '(phone first: $phoneFirst): the series goes on', () async {
+      final phone = await device('phone');
+      final web = await device('web');
+      final id = await phone.repo.create(
+        'Synthetic',
+        showDate: '2026-12-21',
+        recurrence: 'calendar:week:1',
+      );
+      await phone.sync.sync();
+      await web.sync.sync();
+      await phone.repo.setCompleted(await task(phone, id), true);
+      await phone.sync.sync();
+      // The web has not seen it, and completes the same occurrence.
+      final next = await web.repo.setCompleted(await task(web, id), true);
+      await phone.repo.undoCompletion(await task(phone, id));
+      final order = phoneFirst ? [phone, web] : [web, phone];
+      for (var i = 0; i < 3; i++) {
+        for (final side in order) {
+          await side.sync.sync();
+        }
+      }
+      for (final side in order) {
+        expect(await side.db.select(side.db.outboxEntries).get(), isEmpty);
+        final open = [
+          for (final t in await side.db.select(side.db.tasks).get())
+            if (t.deletedAt == null && t.status != 'completed') t.showDate,
+        ];
+        expect(open, phoneFirst ? ['$next'] : ['2026-12-21']);
+      }
+    });
+  }
+
+  test('a series ended on the phone stays ended', () async {
+    final phone = await device('phone');
+    final web = await device('web');
+    final id = await phone.repo.create(
+      'Synthetic',
+      showDate: '2026-12-21',
+      recurrence: 'calendar:week:1',
+    );
+    await phone.sync.sync();
+    await web.sync.sync();
+    await phone.repo.setCompleted(await task(phone, id), true);
+    final next = (await phone.db.select(phone.db.tasks).get()).singleWhere(
+      (t) => t.id != id,
+    );
+    await phone.repo.softDelete(next);
+    await web.repo.setCompleted(await task(web, id), true);
+    for (final side in [phone, web, phone, web]) {
+      await side.sync.sync();
+    }
+    for (final side in [phone, web]) {
+      expect((await task(side, next.id)).deletedAt, isNotNull);
+    }
+  });
+
   test('sixty edits go out in parallel and all are confirmed', () async {
     final phone = await device('phone');
     final project = await phone.repo.createProject('Synthetic');

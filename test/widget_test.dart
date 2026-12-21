@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'support/health_details.dart';
+
 void main() {
   test('la descrizione accessibile non dipende solo dal colore', () {
     final task = Task(
@@ -411,8 +413,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Modifiche in attesa'), findsNothing);
-    expect(find.text('Dati locali'), findsOneWidget);
+    // Never backed up: the only line that asks for something.
     expect(find.text('Ultimo backup'), findsOneWidget);
+    expect(find.text('Dati locali'), findsNothing);
+    await openHealthDetails(tester);
+    expect(find.text('Dati locali'), findsOneWidget);
     expect(find.text('Allineamento con il server'), findsOneWidget);
     expect(find.text('Non ancora verificato'), findsOneWidget);
     expect(find.text('Riscarica tutto dal server'), findsNothing);

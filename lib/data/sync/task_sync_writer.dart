@@ -79,10 +79,14 @@ class TaskSyncWriter {
   /// [prefetched] is the server row read in bulk at the start of the cycle
   /// (`row: null` when absent). It replaces only the first read, and only
   /// without uncertain attempts; CAS still rejects any concurrent change.
+  /// [continuesReopened]: this new occurrence follows one that the server
+  /// has open again, because another device undid its completion and trashed
+  /// the same occurrence. Completed here as well, it must go on.
   Future<({Map<String, dynamic> row, int retries})> upload(
     Task initial,
     List<OutboxEntry> entries, {
     ({Map<String, dynamic>? row})? prefetched,
+    bool continuesReopened = false,
   }) async {
     scope.check();
     final userId = scope.userId!;
@@ -170,6 +174,16 @@ class TaskSyncWriter {
           return (row: remote, retries: attempt);
         }
         await conflict(remote);
+      }
+      if (continuesReopened &&
+          remote != null &&
+          creation != null &&
+          initial.deletedAt == null &&
+          base.deletedAt != null &&
+          base.status != 'completed') {
+        base = Task.fromJson(
+          Map<String, dynamic>.from(creation['snapshot'] as Map),
+        );
       }
       for (final op in operations) {
         if (op['kind'] == 'replace') {

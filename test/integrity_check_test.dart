@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'support/health_details.dart';
+
 void main() {
   setUpAll(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -124,6 +126,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
+      await openHealthDetails(tester);
     }
 
     const failed = ValueKey('health-integrity-failed');
@@ -156,7 +159,7 @@ void main() {
       }
     });
     await show();
-    await tester.scrollUntilVisible(find.byKey(failed), 200);
+    await tester.scrollUntilVisible(find.byKey(failed), -200);
     expect(find.byKey(ok, skipOffstage: false), findsNothing);
     expect(find.textContaining('nessuna nuova copia'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -224,6 +227,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
+    await openHealthDetails(tester);
     const verify = ValueKey('health-integrity-verify');
     const ok = ValueKey('health-integrity-ok');
     const failed = ValueKey('health-integrity-failed');

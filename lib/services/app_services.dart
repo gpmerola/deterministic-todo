@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/sync/sync_service.dart';
 import '../data/task_repository.dart';
+import '../domain/agent_proposal.dart' show agentProposalsEnabled;
 import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
@@ -93,7 +94,7 @@ final class AppServices {
   CloudBackupService? _cloudBackup;
 
   /// «Da approvare»: proposals of external assistants (build 385); null
-  /// without an account.
+  /// without an account, and while the feature is archived.
   AgentProposalsService? get agentProposals => _agentProposals;
   AgentProposalsService? _agentProposals;
 
@@ -113,7 +114,8 @@ final class AppServices {
             deviceId: repository.deviceId,
           )
         : null;
-    _agentProposals = enablePlatformServices && client != null
+    _agentProposals =
+        agentProposalsEnabled && enablePlatformServices && client != null
         ? AgentProposalsService(repository, SupabaseAgentProposalRemote(client))
         : null;
     _cloudBackup = remote

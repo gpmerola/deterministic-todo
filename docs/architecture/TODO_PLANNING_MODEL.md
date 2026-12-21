@@ -152,6 +152,12 @@ nessuna aperta. Non compaiono le serie chiuse di proposito (occorrenza aperta
 cestinata, ricorrenza tolta, «È conclusa»). «Riprendi» ricontrolla in
 transazione e crea una sola occorrenza da oggi in avanti; nulla è automatico.
 
+**Annullare un completamento** ritira l'occorrenza generata: finisce nel
+cestino con `createdAt` e `deletedAt` uguali, scritti insieme. Così si
+distingue da quella cestinata dall'utente (`deletedAt` successivo), che chiude
+la serie. Una serie rimasta solo con occorrenze completate e ritirate è
+interrotta e compare in Salute dati.
+
 Test: `test/recurrence_series_test.dart`, `test/generative_sync_test.dart`,
 `test/data_health_actions_test.dart`.
 

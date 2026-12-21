@@ -1,18 +1,18 @@
 # Stato corrente
 
-Aggiornato il 21 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 22 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
-## In prova: 2.182.0 (build 400), 21 dicembre 2026
+## In rilascio: 2.183.0 (build 401), 22 dicembre 2026
 
-La stabile resta 2.178.0. Le build 397, 398 e 399 sono nella PR 65, non unita.
-La 400 parte da lì (ramo `agent/series-sync-hardening`): serie ricorrenti che
-non si interrompono, «Ricorrenze interrotte» in Salute dati, riallineamento
-delle versioni, invio parallelo e schema SQLite 12. Prestazioni misurate solo
-in simulazione sul Mac. Non ancora provata sul Galaxy né sul Web reale. Tornare
-a una build precedente sugli stessi dati non è previsto: esportare prima un
-backup.
+Pubblicazione autorizzata con `PUBBLICA` dall'utente. Comprende le build 397
+a 401 (PR 65, PR 66 e ramo `agent/archive-proposals-health-summary`): serie
+ricorrenti che non si interrompono, Salute dati come riepilogo, invio
+parallelo, schema SQLite 12, sportello «Da approvare» archiviato. Prestazioni
+misurate solo in simulazione sul Mac. Non ancora provata sul Galaxy né sul Web
+reale. Tornare a una build precedente sugli stessi dati non è previsto:
+esportare prima un backup.
 
 ## Release 2.178.0 (build 396), 18 dicembre 2026
 
@@ -111,9 +111,9 @@ l'impronta attesa), applicate a mano su approvazione dell'utente con la
 procedura di [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md);
 date e verifiche di ciascuna sono nella cronologia git di questo file. Le
 copie nel cloud usano gli scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
-Non ancora applicate: `202612130001_agent_proposals.sql` e la nuova API per
-agenti 2.0 (sportello «Da approvare»), in attesa dell'accesso dell'utente
-([TODO_NEXT](TODO_NEXT.md)).
+Nessuna migrazione in attesa. Sportello «Da approvare» e API agenti 2.0 sono
+archiviati, mai attivati sul server
+([AGENT_PROPOSALS](docs/architecture/AGENT_PROPOSALS.md)).
 
 ## Scelte in vigore
 

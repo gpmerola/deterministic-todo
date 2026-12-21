@@ -14,18 +14,16 @@ telefono). Verificato da Claude: OpenAPI 200, token assente o falso 401
 dal database. Restano: ripubblicare la funzione con l'URL OpenAPI
 corretto, prova con il token vero (attività, calendario, Semble) e il GPT.
 
-## Sportello «Da approvare» (build 385)
+## Sportello «Da approvare»: archiviato
 
-Codice, test e documentazione pronti ([AGENT_PROPOSALS](../architecture/AGENT_PROPOSALS.md)).
-Con il consenso esplicito dell'utente e insieme: applicare
-`supabase/migrations/202612130001_agent_proposals.sql` e ripubblicare
-`todo-agent-api` (API 2.0). Poi prova con un token: una proposta compare
-in Oggi, Approva la crea con «da <nome>», Rifiuta non tocca nulla.
+Scelta dell'utente del 22 dicembre 2026, da non riproporre. Nulla da applicare
+o ripubblicare; per riattivarlo un giorno vedere
+[AGENT_PROPOSALS](../architecture/AGENT_PROPOSALS.md).
 
 ## Collaudi fisici ancora da confermare
 
-Build 400 con Todo Test: aprire Salute dati e controllare che le voci sotto
-«Ricorrenze interrotte» siano davvero serie finite per errore; completare una
+Build 401: aprire Salute dati, controllare il riepilogo e i «Dettagli» e che le
+eventuali «Ricorrenze interrotte» siano davvero serie finite per errore; completare una
 ricorrente spostata a oggi; cambiare sul Web un'attività completata e
 riaperta offline sul telefono.
 

@@ -6,9 +6,9 @@ Le osservazioni passive non richiedono azioni.
 
 ## Richiedono l'utente
 
-API agenti e sportello Da approvare richiedono conferma esplicita per
-migrazione e pubblicazione congiunta. Verificare la versione server prima
-delle prove con token.
+Lo sportello Da approvare è archiviato per scelta dell'utente (22 dicembre
+2026): non riproporlo. L'API agenti 2.0 dipende da quello e non va
+ripubblicata.
 
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e

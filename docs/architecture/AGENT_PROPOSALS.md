@@ -1,5 +1,21 @@
 # Sportello «Da approvare»
 
+> **Archiviato il 22 dicembre 2026 (build 401)** per scelta dell'utente: potrebbe
+> tornare utile, quindi codice e test restano. È spento con
+> `agentProposalsEnabled` (`lib/domain/agent_proposal.dart`), la migrazione non
+> è mai stata applicata e sta in `supabase/archived_migrations/`, l'API agenti
+> 2.0 non va ripubblicata. Il resto della pagina descrive la funzione accesa.
+>
+> Per riattivarlo, con il consenso esplicito dell'utente: riportare il file in
+> `supabase/migrations/`; se nel frattempo esistono migrazioni più recenti,
+> rinominarlo con una data successiva e rifare `python3
+> tools/supabase_migrations.py stamp <file>` e `write`; ripristinare
+> `agent_proposals` nella verifica Realtime di
+> `tools/sql-tests/schema_migrations.mjs` e il percorso in
+> `tools/sql-tests/agent_proposals.mjs`; compilare con
+> `--dart-define=AGENT_PROPOSALS=true` o cambiare il valore predefinito;
+> applicare la migrazione e ripubblicare `todo-agent-api` insieme.
+
 Richiesta dell'utente del 13 dicembre 2026: Claude, ChatGPT o gli script non
 scrivono mai direttamente in Todo; lasciano proposte che l'utente approva o
 rifiuta con un tocco. Ciò che viene da fuori deve restare ben distinto da ciò
@@ -58,7 +74,7 @@ che l'utente ha inserito a mano. Build 385, API agenti 2.0.
 
 ## Server
 
-Migrazione `supabase/migrations/202612130001_agent_proposals.sql`
+Migrazione `supabase/archived_migrations/202612130001_agent_proposals.sql`
 (idempotente):
 
 - tabella `agent_proposals` (RLS: il proprietario legge le proprie; nessun
