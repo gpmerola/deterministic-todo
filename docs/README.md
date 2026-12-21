@@ -46,8 +46,8 @@ Calendario:
 Moduli accessori:
 
 - [Telecomando TV e luce WiZ](architecture/H96_REMOTE.md)
-- [Assistente AI](architecture/AI_ASSISTANT.md): riorganizzazione con DeepSeek,
-  chiave nel Keystore e approvazione per campo.
+- [Assistente AI](architecture/AI_ASSISTANT.md): chiave nel Keystore, nessuna
+  funzione che la usi oggi.
 - [Sportello Da approvare](architecture/AGENT_PROPOSALS.md): gli agenti
   propongono, l'utente approva; contrassegno delle attività venute da fuori.
 - [API per agenti esterni](architecture/AGENT_API.md): REST e MCP con token

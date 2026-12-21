@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../services/ai_settings.dart';
 import 'confirm_dialog.dart';
 
-/// Where the user stores an LLM API key. Reorganization uses only DeepSeek after preview.
+/// Where the user stores an LLM API key. Nothing in the app sends data to the
+/// provider yet; future features must ask explicitly each time.
 class AiSettingsView extends StatefulWidget {
   const AiSettingsView({required this.settings, super.key});
 

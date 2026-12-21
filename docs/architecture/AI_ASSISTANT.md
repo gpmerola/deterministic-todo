@@ -31,44 +31,18 @@ Resta, per un uso futuro, l'infrastruttura:
 Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
 `agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
-## Riorganizzazione suggerita (build 398)
+Oggi nessuna funzione dell'app chiama il fornitore: l'unica richiesta è la
+verifica della chiave descritta sotto. Regola per qualunque uso futuro:
+l'assistente propone, l'utente conferma ogni elemento; nessuna modifica
+automatica.
 
-In Oggi su Android, «Seleziona il trimestre» include le attività aperte
-datate da oggi fino a tre mesi civili dopo (estremo finale escluso, giorno
-limitato a fine mese), anche con progetto. Inbox senza data e arretrati
-si aggiungono singolarmente. Escluse le attività in attesa, completate
-e nel cestino. Contano solo le righe già presenti in SQLite, senza generare
-occorrenze future. La selezione parte vuota. Verificare l'anteprima ed
-escludere dati personali o clinici anche nei titoli e nei nomi dei progetti.
+## Riorganizzazione rimossa nella build 399
 
-«Invia a DeepSeek» avvia una chiamata a pagamento con istruzioni fisse,
-intervallo, indici temporanei, titoli, priorità, giorni, indicatori data
-fissa e progetto assegnato, nomi e associazioni dei soli progetti scelti.
-Limite di 400000 byte UTF-8 per i dati JSON. Se superato, ridurre la
-selezione. Nessun invio di note, UUID, eventi, Semble, Gmail o Drive.
-Richiede chiave DeepSeek, senza ripiego su altri fornitori.
-
-Il modello esamina l'insieme e propone cambiamenti per al massimo 35 attività.
-Ogni titolo, priorità, giorno e assegnazione a progetto richiede una spunta.
-Le date restano nel periodo, protette per serie e attività con orario.
-Nessuna riassegnazione di progetti esistenti. Tornare indietro scarta le
-proposte. «Applica modifiche» scrive solo i campi approvati, con la normale
-outbox in una transazione locale. Se i dati coinvolti sono cambiati, chiudere
-e ricominciare. Risposte malformate o troncate vengono scartate.
-
-### Stime dei costi
-
-Prima dell'invio si stimano i token in ingresso dai byte UTF-8 divisi per
-tre più 20, in uscita 20 più 65 per attività fino a 35. Nessuno sconto cache
-in anteprima. Dopo la risposta si usano i contatori di input, cache e output
-[di DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/),
-anche se i suggerimenti sono scartati. Senza contatori resta una previsione
-che può includere tentativi falliti. Il totale locale copre gli ultimi 100
-invii, con orario, quantità e importi in USD, senza testi o identificatori
-delle attività. Chiave locale `local_reorganization_cost_v1`.
-Le [tariffe Flash](https://api-docs.deepseek.com/quick_start/pricing/) del
-21 dicembre 2026 sono in `reorganization_cost.dart`. Fascia calcolata
-all'invio in UTC, senza calendario delle festività cinesi. Non è una fattura.
+La prova delle build 397 e 398 è conclusa. Rimossi pulsante, letture
+trimestrali, invio a DeepSeek, approvazioni e contatore. Le modifiche già
+approvate restano normali attività. Il vecchio storico locale dei costi
+resta inattivo, senza letture, nuove scritture o cancellazioni automatiche.
+La configurazione delle chiavi rimane disponibile.
 
 ## Conservazione della chiave
 

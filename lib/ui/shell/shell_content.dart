@@ -239,16 +239,11 @@ extension _ShellContent on _TaskShellState {
     final proposals = navigation.section == AppSection.today
         ? services.agentProposals
         : null;
-    final reorganize =
-        isAndroidPlatform && navigation.section == AppSection.today
-        ? ReorganizationButton(repository: services.repository)
-        : null;
     if (navigation.section != AppSection.today || !services.agendaAvailable) {
-      if (proposals == null && reorganize == null) return list;
+      if (proposals == null) return list;
       return Column(
         children: [
-          if (proposals != null) AgentProposalsBanner(service: proposals),
-          ?reorganize,
+          AgentProposalsBanner(service: proposals),
           Expanded(child: list),
         ],
       );
@@ -271,7 +266,6 @@ extension _ShellContent on _TaskShellState {
                 ?.colorHex,
           ),
         ),
-        ?reorganize,
         Expanded(child: list),
       ],
     );

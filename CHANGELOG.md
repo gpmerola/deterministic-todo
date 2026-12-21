@@ -2,7 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## 2.180.0 (build 398) · In preparazione
+## 2.181.0 (build 399) · In preparazione
+
+Rimossa Riorganizzazione suggerita da Oggi. Le attività salvate e le chiavi
+configurate restano intatte. Le build Android da terminale usano una JVM
+temporanea, al massimo tre worker Gradle e la cache su disco.
+
+## 2.180.0 (build 398) · Todo Test
 
 Riorganizzazione suggerita esamina insieme le attività selezionate nei
 prossimi tre mesi, inclusi i progetti. Si può approvare separatamente il
