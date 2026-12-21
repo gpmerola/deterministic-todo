@@ -411,6 +411,10 @@ final class AgendaFilter {
 
 /// An entry shown once even when the same meeting is in several calendars.
 final class AgendaEntry {
+  /// All-day ends are exclusive local midnights, even across DST.
+  CivilDate get lastCivilDay =>
+      CivilDate.fromDateTime(end).addDays(allDay ? -1 : 0);
+
   const AgendaEntry({
     required this.instanceId,
     required this.calendarIds,
@@ -796,10 +800,7 @@ CivilDate nextWorkingDay(CivilDate date) {
   required String eventLabel,
 }) {
   final first = CivilDate.fromDateTime(event.start);
-  // All-day ends are exclusive midnights: the last day is the one before.
-  final last = CivilDate.fromDateTime(
-    event.allDay ? event.end.subtract(const Duration(days: 1)) : event.end,
-  );
+  final last = event.lastCivilDay;
   final title = event.title.trim().isEmpty ? 'evento' : event.title.trim();
   return (
     title: followUp ? 'Follow-up: $title' : 'Preparare: $title',

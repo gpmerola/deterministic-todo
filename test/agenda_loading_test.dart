@@ -19,6 +19,8 @@ class _Service extends AndroidAgendaService {
     List<String> ids,
   ) => const [];
   int calls = 0;
+  Completer<void>? eventGate;
+  bool tasksStarted = false;
   Completer<void>? gate;
   AgendaAccess permission = AgendaAccess.granted;
   @override
@@ -43,9 +45,16 @@ class _Service extends AndroidAgendaService {
     DateTime a,
     DateTime b,
     List<String> ids,
-  ) async => [];
+  ) async {
+    await eventGate?.future;
+    return [];
+  }
+
   @override
-  Future<List<AgendaTaskItem>> tasks(CivilDate first, int days) async => [];
+  Future<List<AgendaTaskItem>> tasks(CivilDate first, int days) async {
+    tasksStarted = true;
+    return [];
+  }
 }
 
 void main() {
@@ -60,6 +69,19 @@ void main() {
         .setMockMethodCallHandler(channel, null);
     await db.close();
   });
+
+  test(
+    'Today loads SQLite tasks while calendar events are still pending',
+    () async {
+      final service = _Service(db)..eventGate = Completer<void>();
+      final days = service.agendaDays(const CivilDate(2027, 3, 1), 1);
+      await Future<void>.delayed(Duration.zero);
+      final concurrent = service.tasksStarted;
+      service.eventGate!.complete();
+      await days;
+      expect(concurrent, isTrue);
+    },
+  );
 
   test(
     'cached and fresh days use the same visibility and adjustment',

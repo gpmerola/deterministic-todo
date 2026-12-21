@@ -3,6 +3,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Build 368: the web reads the copy's events again only when they changed.
 void main() {
+  test(
+    'search reaches exact matches beyond 400 candidates with equal dates',
+    () async {
+      final cursors = <String?>[];
+      final result = await searchMirroredEvents('casa', const [], (
+        after,
+        limit,
+      ) async {
+        cursors.add(after);
+        expect(limit, 400);
+        return List.generate(
+          after == null ? limit : 1,
+          (i) => {
+            'instance_key': after == null
+                ? 'id-${i.toString().padLeft(3, '0')}'
+                : 'id-400',
+            'title': after == null ? 'cosa' : 'Casa',
+            'starts_at': '2027-01-01T11:00:00Z',
+            'ends_at': '2027-01-01T12:00:00Z',
+          },
+        );
+      });
+      expect(cursors, [null, 'id-399']);
+      expect(result.single.instanceId, 'id-400');
+    },
+  );
+
   final week = (DateTime.utc(2026, 12, 7), DateTime.utc(2026, 12, 14));
   final next = (DateTime.utc(2026, 12, 14), DateTime.utc(2026, 12, 21));
 

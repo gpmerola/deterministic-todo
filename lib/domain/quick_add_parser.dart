@@ -13,7 +13,7 @@ class QuickAddParser {
   const QuickAddParser();
 
   static final RegExp _recognizedSyntax = RegExp(
-    r'\b(?:ogni\s+(?:(?:\d+\s+)?(?:giorno|giorni|settimana|settimane|mese|mesi|anno|anni)(?:\s+dopo\s+il\s+completamento)?|giorno\s+feriale|weekend|ultimo\s+giorno\s+del\s+mese|ultimo\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|[0-3]?\d\s+del\s+mese|(?:primo|secondo|terzo|quarto|quinto)\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre))|stasera|questo\s+weekend|inizio\s+settimana\s+prossima|fine\s+mese|(?:tra|fra)\s+(?:\d+|un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti)\s+(?:giorn[oi]|settiman[ae]|mes[ei]|ann[oi])|dopodomani|domani|oggi|(?:prossimo\s+)?(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|(?:il\s+)?[0-3]?\d[\/-][01]?\d(?:[\/-](?:\d{2}|\d{4}))?|(?:il\s+)?[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+\d{4})?)(?=\s|$)',
+    r'\b(?:ogni\s+(?:(?:\d+\s+)?(?:giorno|giorni|settimana|settimane|mese|mesi|anno|anni)(?:\s+dopo\s+il\s+completamento)?|giorno\s+feriale|weekend|ultimo\s+giorno\s+del\s+mese|ultim[oa]\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|[0-3]?\d\s+del\s+mese|(?:primo|secondo|terzo|quarto|quinto)\s+(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?|(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre))|stasera|questo\s+weekend|inizio\s+settimana\s+prossima|fine\s+mese|(?:tra|fra)\s+(?:\d+|un|uno|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|quindici|venti)\s+(?:giorn[oi]|settiman[ae]|mes[ei]|ann[oi])|dopodomani|domani|oggi|(?:prossimo\s+)?(?:lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)|(?:il\s+)?[0-3]?\d[\/-][01]?\d(?:[\/-](?:\d{2}|\d{4}))?|(?:il\s+)?[0-3]?\d\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+\d{4})?)(?=\s|$)',
     caseSensitive: false,
   );
 
@@ -108,7 +108,7 @@ class QuickAddParser {
     }
 
     final everyLastWeekday = RegExp(
-      r'\bogni\s+ultimo\s+(lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?(?=\s|$)',
+      r'\bogni\s+ultim[oa]\s+(lunedi|lunedì|martedi|martedì|mercoledi|mercoledì|giovedi|giovedì|venerdi|venerdì|sabato|domenica)(?:\s+del\s+mese)?(?=\s|$)',
       caseSensitive: false,
     ).firstMatch(title);
     if (everyLastWeekday != null) {
@@ -117,12 +117,16 @@ class QuickAddParser {
           .toLowerCase()
           .replaceAll('ì', 'i');
       final weekday = weekdayNames.indexOf(normalized) + 1;
-      var candidate = _lastWeekday(reference.year, reference.month, weekday);
+      var candidate = CivilDate.lastWeekday(
+        reference.year,
+        reference.month,
+        weekday,
+      );
       if (candidate.asLocalDate.isBefore(
         DateTime(reference.year, reference.month, reference.day),
       )) {
         final next = CivilDate(reference.year, reference.month, 1).addMonths(1);
-        candidate = _lastWeekday(next.year, next.month, weekday);
+        candidate = CivilDate.lastWeekday(next.year, next.month, weekday);
       }
       date = candidate;
       recurrence = const RecurrenceRule(
@@ -433,14 +437,6 @@ class QuickAddParser {
     final lastDay = DateTime(year, month + 1, 0).day;
     if (day > lastDay) day -= 7;
     return CivilDate(year, month, day);
-  }
-
-  CivilDate _lastWeekday(int year, int month, int weekday) {
-    var value = DateTime(year, month + 1, 0);
-    while (value.weekday != weekday) {
-      value = value.subtract(const Duration(days: 1));
-    }
-    return CivilDate.fromDateTime(value);
   }
 
   static const _numberWords = {

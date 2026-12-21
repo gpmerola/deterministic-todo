@@ -103,13 +103,20 @@ class PreferenceSync {
 
   Future<int> _pull() async {
     var cursor = await settings.read(cursorKey);
+    // A full page may split a timestamp. Drain its remaining keys before
+    // committing the timestamp, so a crash replays an incomplete group.
+    String? afterKey;
     final changed = <String>{};
     while (true) {
       var query = client
           .from(table)
           .select('key,value,deleted,changed_at,updated_at');
-      if (cursor != null) query = query.gt('updated_at', cursor);
-      final rows = await query.order('updated_at').limit(pageSize);
+      if (afterKey != null) {
+        query = query.eq('updated_at', cursor!).gt('key', afterKey);
+      } else if (cursor != null) {
+        query = query.gt('updated_at', cursor);
+      }
+      final rows = await query.order('updated_at').order('key').limit(pageSize);
       for (final row in rows) {
         final key = row['key'] as String;
         final value = row['value'];
@@ -123,6 +130,10 @@ class PreferenceSync {
         }
         cursor = row['updated_at'] as String;
       }
+      if (rows.length == pageSize) {
+        afterKey = rows.last['key'] as String;
+        continue;
+      }
       if (cursor != null) {
         await db
             .into(db.appSettings)
@@ -130,7 +141,8 @@ class PreferenceSync {
               AppSettingsCompanion.insert(key: cursorKey, value: cursor),
             );
       }
-      if (rows.length < pageSize) break;
+      if (afterKey == null) break;
+      afterKey = null;
     }
     if (changed.isNotEmpty) SyncedSettings.remoteChanges.value = changed;
     return changed.length;

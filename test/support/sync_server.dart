@@ -205,23 +205,26 @@ class SyntheticSyncServer {
               return reply(true);
             }
             final since = request.url.queryParameters['updated_at'];
+            final after = request.url.queryParameters['key']?.substring(3);
+            final limit = int.parse(request.url.queryParameters['limit']!);
             final rows =
-                preferenceRows.values
-                    .where(
-                      (r) =>
-                          since == null ||
-                          (r['updated_at'] as String).compareTo(
-                                since.substring(3),
-                              ) >
-                              0,
-                    )
-                    .toList()
-                  ..sort(
-                    (a, b) => (a['updated_at'] as String).compareTo(
-                      b['updated_at'] as String,
-                    ),
+                preferenceRows.values.where((r) {
+                  if (since == null) return true;
+                  final cmp = (r['updated_at'] as String).compareTo(
+                    since.substring(3),
                   );
-            return reply(rows);
+                  return since.startsWith('eq.')
+                      ? cmp == 0 && (r['key'] as String).compareTo(after!) > 0
+                      : cmp > 0;
+                }).toList()..sort((a, b) {
+                  final cmp = (a['updated_at'] as String).compareTo(
+                    b['updated_at'] as String,
+                  );
+                  return cmp == 0
+                      ? (a['key'] as String).compareTo(b['key'] as String)
+                      : cmp;
+                });
+            return reply(rows.take(limit).toList());
           }
           if (table == 'todo_task_fingerprints_v1' ||
               table == 'todo_task_fingerprints_v2') {

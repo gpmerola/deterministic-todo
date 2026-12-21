@@ -542,13 +542,17 @@ abstract class AgendaService {
       ];
     }
     final seen = await visibility();
-    return buildAgenda(
-      events: await events(
+    final (entries, linked) = await (
+      events(
         first.asLocalDate,
         first.addDays(count).asLocalDate,
         seen.shownIds,
       ),
-      tasks: await tasks(first, count),
+      tasks(first, count),
+    ).wait;
+    return buildAgenda(
+      events: entries,
+      tasks: linked,
       calendars: seen.calendars,
       hiddenCalendarIds: seen.hidden,
       filter: filter == null ? seen.filter : filter(seen.filter),

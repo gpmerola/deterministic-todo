@@ -139,6 +139,11 @@ class CivilDate implements Comparable<CivilDate> {
     );
   }
 
+  static CivilDate lastWeekday(int year, int month, int weekday) {
+    final last = DateTime.utc(year, month + 1, 0);
+    return CivilDate(year, month, last.day - (last.weekday - weekday) % 7);
+  }
+
   final int year;
   final int month;
   final int day;
@@ -229,11 +234,7 @@ CivilDate _nextMonthlyLastWeekday(
 ) {
   final month = CivilDate(current.year, current.month, 1).addMonths(interval);
   final weekday = anchor.asLocalDate.weekday;
-  var date = DateTime(month.year, month.month + 1, 0);
-  while (date.weekday != weekday) {
-    date = date.subtract(const Duration(days: 1));
-  }
-  return CivilDate.fromDateTime(date);
+  return CivilDate.lastWeekday(month.year, month.month, weekday);
 }
 
 CivilDate _nextMonthlyWeekday(

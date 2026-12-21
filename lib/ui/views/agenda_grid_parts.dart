@@ -163,7 +163,11 @@ Widget agendaNowLayer({
                     DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: radius,
-                        color: scheme.surface.withValues(alpha: 0.45),
+                        color: scheme.surface.withValues(
+                          alpha: scheme.brightness == Brightness.dark
+                              ? 0.18
+                              : 0.45,
+                        ),
                       ),
                     ),
                   ),
