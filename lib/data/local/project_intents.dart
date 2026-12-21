@@ -25,12 +25,12 @@ Future<void> _installProjectIntents(
       await db.customStatement('''
         CREATE TRIGGER IF NOT EXISTS ${name}_intent_${operation.toLowerCase()}
         AFTER $operation ON "$name"
-        WHEN COALESCE((SELECT value FROM app_settings WHERE key = '_revision_source'), '') NOT LIKE 'sync_%'
+        WHEN COALESCE((SELECT value FROM local_state WHERE key = '_revision_source'), '') NOT LIKE 'sync_%'
         ${operation == 'UPDATE' ? "AND $changes != '{}'" : ''}
         BEGIN
           INSERT INTO outbox_entries(operation_id, entity_id, operation, payload, created_at)
           VALUES(lower(hex(randomblob(16))), NEW.id, '$name',
-            json_object('schema', 3, 'table', '$name', 'kind', CASE WHEN (SELECT value FROM app_settings WHERE key = '_revision_source') = 'backup_import'
+            json_object('schema', 3, 'table', '$name', 'kind', CASE WHEN (SELECT value FROM local_state WHERE key = '_revision_source') = 'backup_import'
                 THEN 'replace' ELSE '${operation == 'INSERT' ? 'create' : 'patch'}' END,
               'snapshot', json($after), 'changes', json($changes)),
             CAST((julianday('now') - 2440587.5) * 86400000000 AS INTEGER));
@@ -43,11 +43,8 @@ Future<void> _installProjectIntents(
       for (final row in rows) {
         final data = row.data;
         final id = data['id'] as String;
-        final synced = await (db.select(
-          db.appSettings,
-        )..where((r) => r.key.equals('$prefix$id'))).getSingleOrNull();
-        if (synced?.value ==
-            '${data['logical_version']}:${data['device_id']}') {
+        final synced = await db.readState('$prefix$id');
+        if (synced == '${data['logical_version']}:${data['device_id']}') {
           continue;
         }
         await db

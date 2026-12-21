@@ -2,6 +2,39 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.182.0 (build 400) · Todo Test
+
+Ricorrenze. Una serie non finisce più in silenzio: se la prossima data è già
+stata usata si passa alla successiva, e «dopo il completamento» si può
+ripetere più volte nello stesso giorno. Completamento e prossima data sono
+salvati insieme. Completare e annullare più volte lascia una sola attività
+aperta. Il giorno della serie (per esempio il 31) è registrato e condiviso
+fra i dispositivi: resta lo stesso dopo lo svuotamento del cestino, e
+l'etichetta dice sempre la regola applicata. Una ricorrenza creata da una
+versione più recente è rifiutata con un avviso, non persa.
+
+Salute dati mostra «Ricorrenze interrotte» quando una serie completata non ha
+una prossima data: per ognuna si sceglie «Riprendi» o «È conclusa».
+
+Sincronizzazione. Una modifica fatta sul Web dopo completamenti annullati
+offline sul telefono arriva sempre. Le attività si inviano a sei per volta
+(60 modifiche a 100 ms di latenza: da 7,1 a 1,7 secondi in simulazione). Le
+preferenze condivise si rileggono da sole dopo un errore. Lo storico locale
+scrive due righe per modifica invece di quattro.
+
+Calendario. Sul Web, oltre 200 richieste restano visibili le più recenti; un
+cambio del solo link di una riunione aggiorna la copia Web. Le regole Semble
+ogni N giorni o settimane restano corrette dopo il cambio dell'ora.
+
+Inserimento rapido. «29 febbraio» aspetta l'anno bisestile, «ogni quinto
+lunedì» parte da un mese che ne ha cinque, «ogni 0 giorni» non crea una
+regola non valida.
+
+Avvio. Un database occupato si attende fino a cinque secondi; se non si apre
+compare «Riprova». Tolto l'avviso quotidiano «Diagnostica prestazioni
+disponibile». Schema SQLite 12: stato interno separato dalle preferenze.
+Nessuna migrazione server.
+
 ## 2.181.0 (build 399) · In preparazione
 
 Rimossa Riorganizzazione suggerita da Oggi. Le attività salvate e le chiavi

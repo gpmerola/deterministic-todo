@@ -16,6 +16,7 @@ import 'app_undo.dart';
 import 'completion_hold.dart';
 import 'display_dates.dart';
 import 'linked_text.dart';
+import 'notice.dart';
 import 'priority_color.dart';
 import 'task_editor.dart';
 import 'views/projects_view.dart';
@@ -82,6 +83,8 @@ class _TaskTileState extends State<TaskTile> {
     super.dispose();
   }
 
+  String? get _seriesDate => widget.repository.series.labelDate(widget.task);
+
   Future<void> _setCompleted(bool completed) async {
     if (confirmingCompletion || leavingAfterCompletion) return;
     final elapsed = Stopwatch()..start();
@@ -97,13 +100,27 @@ class _TaskTileState extends State<TaskTile> {
     final hold = CompletionHold.of(widget.repository)..hold(widget.task);
     final CivilDate? nextDate;
     try {
-      final write = widget.repository.setCompleted(widget.task, true);
+      final write = widget.repository.setCompleted(widget.task, true)..ignore();
       // Keep the check visible without moving the row. Only after the user
       // has perceived the confirmation do the surrounding rows close the gap.
       await Future<void>.delayed(_completionConfirmationDuration);
       if (mounted) setState(() => leavingAfterCompletion = true);
       await Future<void>.delayed(_completionCollapseDuration);
       nextDate = await write;
+    } on Object catch (error) {
+      // Not saved: the row comes back as it was, and can be tried again.
+      if (mounted) {
+        setState(() {
+          confirmingCompletion = false;
+          leavingAfterCompletion = false;
+        });
+        ScaffoldMessenger.of(context).notice(
+          error is UnknownRecurrenceException
+              ? '$error'
+              : 'Completamento non salvato. Riprova.',
+        );
+      }
+      return;
     } finally {
       hold.release(widget.task.id);
     }
@@ -133,7 +150,7 @@ class _TaskTileState extends State<TaskTile> {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: taskAccessibilityLabel(widget.task),
+    label: taskAccessibilityLabel(widget.task, seriesDate: _seriesDate),
     child: ClipRect(
       child: AnimatedAlign(
         key: ValueKey('completion-collapse-${widget.task.id}'),
@@ -317,7 +334,7 @@ class _TaskTileState extends State<TaskTile> {
       if (overdue == null && widget.showDateMetadata && task.showDate != null)
         shortDayLabel(CivilDate.parse(task.showDate!)),
       if (task.recurrence != null)
-        '↻ ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
+        '↻ ${recurrenceSmartLabel(task.recurrence, _seriesDate)}',
     ];
     final project = widget.project;
     if (project != null) {
@@ -496,13 +513,15 @@ class _TaskTileState extends State<TaskTile> {
   }
 }
 
-String taskAccessibilityLabel(Task task) {
+/// [seriesDate]: the day the repetition is worded from, when it differs from
+/// the date of this occurrence.
+String taskAccessibilityLabel(Task task, {String? seriesDate}) {
   final details = <String>[
     markdownToPlainText(task.title),
     task.priority == 1 ? 'Nessuna priorità' : 'Priorità P${5 - task.priority}',
     if (task.showDate != null) 'Data ${task.showDate}',
     if (task.recurrence != null)
-      'Ripetizione ${recurrenceSmartLabel(task.recurrence, task.showDate)}',
+      'Ripetizione ${recurrenceSmartLabel(task.recurrence, seriesDate ?? task.showDate)}',
   ];
   return details.join(', ');
 }

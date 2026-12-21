@@ -11,7 +11,8 @@ Android usa `NativeDatabase`, il browser `WasmDatabase` con OPFS o IndexedDB;
 se il browser offre solo memoria volatile l'avvio fallisce in modo esplicito.
 
 `make check` controlla i livelli (`tools/check_layers.py`): `domain` è Dart
-puro; `data` e `services` non importano `ui`; Supabase si raggiunge solo da
+puro; `data` e `services` non importano `ui`; `data` non importa `services` e
+registra gli eventi tecnici con `EventLog` (`domain/event_log.dart`); Supabase si raggiunge solo da
 `data/sync`, `services`, `background`, `main.dart` e dallo scope dei servizi;
 le schermate Todo non importano il Calendario, tranne
 `optional_settings.dart`. Le feature isolate (Semble, telecomando) si
@@ -19,7 +20,10 @@ raggiungono solo dal loro file pubblico. `tools/check_unused.py` rifiuta
 simboli mai usati.
 
 Preferenze: solo locali con `LocalSettings` (`data/local_settings.dart`),
-condivise solo con `SyncedSettings`. Date nell'interfaccia da
+condivise solo con `SyncedSettings`, entrambe in `app_settings`. Contatore
+Lamport, impronte, cursori, marker di eliminazione e bozze stanno invece in
+`local_state` (schema 12, `data/local/local_state.dart`), che non si esporta e
+non si sincronizza. Date nell'interfaccia da
 `ui/display_dates.dart`, colori, raggi e larghezze da `ui/app_style.dart`, ora
 corrente solo da `AppClock`.
 
@@ -68,11 +72,13 @@ I completamenti oltre 365 giorni diventano tombstone con la normale outbox.
 
 Una serie ha UUID e tipo. `calendar` avanza per giorni, settimane, mesi o anni
 su date civili, con il giorno del mese limitato all'ultimo giorno disponibile
-e sempre calcolato dall'ancora; `afterCompletion` parte dalla data del
+e sempre calcolato dall'ancora, registrata nella serie; `afterCompletion` parte dalla data del
 completamento. Ogni occorrenza ha chiave `(series_id, occurrence_key)` e ID
 UUID v5 derivato da essa: Android e browser generano lo stesso record anche
 offline e il completamento è idempotente. Una chiave rimasta solo come
 tombstone dopo un Annulla viene ripristinata dal completamento successivo.
+Regole complete, record di serie e serie interrotte in
+[TODO_PLANNING_MODEL](architecture/TODO_PLANNING_MODEL.md#serie-ricorrenti).
 
 ## Sincronizzazione
 
@@ -103,7 +109,9 @@ riassume il giornale senza aprire SQLite. Backup: [TODO_BACKUP_AND_LIFECYCLE](ar
 ## Avvio e servizi
 
 `BootstrapApp` apre i dati locali con `AppRuntime` e, dopo il primo frame, i
-servizi remoti. `AppServices` (`services/app_services.dart`) costruisce una
+servizi remoti. Un database locale occupato si attende 5 secondi
+(`busy_timeout`); se l'apertura fallisce la schermata offre «Riprova».
+`AppServices` (`services/app_services.dart`) costruisce una
 volta i servizi, ognuno al primo uso, e `AppServicesScope` li espone ai
 widget; `bindRemote` ricrea solo quelli legati all'account. Nei test
 `TodoApp(repository: …)` basta da solo. Il controllo degli aggiornamenti

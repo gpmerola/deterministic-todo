@@ -8,7 +8,11 @@ nuova migrazione.
 ## Procedura generale
 
 1. Sul Mac, nella copia aggiornata del repository, eseguire `make check-sql`:
-   deve terminare senza errori.
+   deve terminare senza errori. Include `migration_rehearsal.mjs`: due account
+   sintetici con dati, poi la migrazione più recente, poi ciò che l'app chiede
+   al server (righe conservate, RLS, versione, ricevute, preferenze). Per
+   provarne più d'una, dopo `make check-sql`:
+   `node tools/sql-tests/migration_rehearsal.mjs <primo-file>.sql`.
 2. Calcolare l'impronta del file e confrontarla con quella riportata in
    [STATUS](../../STATUS.md) o nella pull request:
 

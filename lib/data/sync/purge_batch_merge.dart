@@ -23,10 +23,10 @@ Future<void> mergePurgeBatch(
         groups.putIfAbsent(table, () => {}).add(row['entity_id'] as String);
       }
       await db.batch(
-        (b) => b.insertAll(db.appSettings, [
+        (b) => b.insertAll(db.localState, [
           for (final group in groups.entries)
             for (final id in group.value)
-              AppSettingsCompanion.insert(
+              LocalStateCompanion.insert(
                 key: 'purged:${group.key}:$id',
                 value: '1',
               ),

@@ -17,7 +17,7 @@ class CheckLayersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "lib/domain/a.dart", "import 'package:flutter/material.dart';\nimport '../data/x.dart';\nimport 'b.dart';\n")
-            write(root, "lib/data/x.dart", "import '../ui/y.dart';\n")
+            write(root, "lib/data/x.dart", "import '../ui/y.dart';\nimport '../services/s.dart';\n")
             write(root, "lib/ui/y.dart", "import 'package:supabase_flutter/supabase_flutter.dart';\nimport 'views/agenda_view.dart';\n")
             write(root, "lib/ui/optional_settings.dart", "import '../services/agenda_service.dart';\n")
             write(root, "lib/services/s.dart", "import 'package:supabase/supabase.dart';\n")
@@ -26,6 +26,7 @@ class CheckLayersTest(unittest.TestCase):
                 [item.split(":")[0] + ":" + item.split(":")[1] for item in found],
                 [
                     "lib/data/x.dart:1",
+                    "lib/data/x.dart:2",
                     "lib/domain/a.dart:1",
                     "lib/domain/a.dart:2",
                     "lib/ui/y.dart:1",

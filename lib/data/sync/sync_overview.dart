@@ -80,7 +80,7 @@ class SyncOverview {
               table == 'purged_entities'
                   ? '''
         SELECT group_concat(key || ';', '') AS signature
-        FROM (SELECT key FROM app_settings WHERE key LIKE 'purged:%' ORDER BY key)
+        FROM (SELECT key FROM local_state WHERE key LIKE 'purged:%' ORDER BY key)
       '''
                   : '''
         SELECT group_concat(id || ':' || logical_version || ':' || device_id || ';', '') AS signature

@@ -1,4 +1,5 @@
 import 'package:deterministic_todo/domain/quick_add_parser.dart';
+import 'package:deterministic_todo/domain/task_planning.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -66,6 +67,38 @@ void main() {
     expect(draft.title, 'Rinnovo');
     expect(draft.showDate.toString(), '2027-07-03');
     expect(draft.recurrence, 'calendar:year:1');
+  });
+
+  test('29 febbraio aspetta il prossimo anno bisestile', () {
+    for (final text in ['Festa 29 febbraio', 'Festa 29/2']) {
+      expect('${parser.parse(text, now: monday).showDate}', '2028-02-29');
+    }
+    final yearly = parser.parse('Festa ogni 29 febbraio', now: monday);
+    expect('${yearly.showDate}', '2028-02-29');
+    expect(yearly.recurrence, 'calendar:year:1');
+    expect(
+      '${parser.parse('Festa 29 febbraio', now: DateTime(2096, 3)).showDate}',
+      '2104-02-29',
+    );
+  });
+
+  test('un intervallo di zero giorni non crea una regola invalida', () {
+    final draft = parsePlannedQuickTask(
+      'Prova ogni 0 giorni dopo il completamento',
+      now: monday,
+    );
+    expect(draft.recurrence, isNull);
+  });
+
+  test('ogni quinto lunedì parte da un mese che ne ha cinque', () {
+    // Agosto 2026 ha cinque lunedì, settembre soltanto quattro.
+    for (final (now, first) in [
+      (monday, '2026-08-31'),
+      (DateTime(2026, 9), '2026-11-30'),
+    ]) {
+      final draft = parser.parse('Report ogni quinto lunedì', now: now);
+      expect('${draft.showDate}', first);
+    }
   });
 
   test('riconosce giorni feriali e ultimo venerdì', () {

@@ -16,6 +16,7 @@ import '../services/last_exit.dart';
 import '../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../services/platform_runtime_web.dart';
 import 'display_dates.dart';
+import 'interrupted_series_sheet.dart';
 import 'notice.dart';
 import 'sync_live_status.dart';
 
@@ -64,6 +65,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       int tasks,
       int projects,
       int pending,
+      int interrupted,
       String? backup,
       AutoBackupStatus? auto,
       ({DateTime? okAt, DateTime? failedAt}) integrity,
@@ -88,6 +90,7 @@ class _DataHealthViewState extends State<DataHealthView> {
       tasks: counts.tasks,
       projects: counts.projects,
       pending: counts.pending,
+      interrupted: (await repository.interruptedSeries()).length,
       backup: backup,
     );
   }
@@ -278,6 +281,23 @@ class _DataHealthViewState extends State<DataHealthView> {
                           if (data.projects > 0) '${data.projects} progetti',
                         ].join(' · '),
                 ),
+                if (data.interrupted > 0)
+                  _HealthRow(
+                    key: const ValueKey('health-interrupted-series'),
+                    ok: false,
+                    icon: Icons.repeat,
+                    title: 'Ricorrenze interrotte',
+                    value: data.interrupted == 1
+                        ? '1 senza una prossima data'
+                        : '${data.interrupted} senza una prossima data',
+                    action: TextButton(
+                      onPressed: () async {
+                        await InterruptedSeriesSheet.show(context, repository);
+                        if (mounted) await _refresh();
+                      },
+                      child: const Text('Rivedi'),
+                    ),
+                  ),
                 if (data.legacyPreferences > 0)
                   _HealthRow(
                     ok: true,

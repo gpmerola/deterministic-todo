@@ -32,11 +32,7 @@ void main() {
 
   test('una modifica usa il massimo Lamport remoto osservato', () async {
     final id = await repository.create('Versione protetta');
-    await db
-        .into(db.appSettings)
-        .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(key: 'sync_lamport_counter', value: '20'),
-        );
+    await db.observeLamport(20);
     final task = await (db.select(
       db.tasks,
     )..where((row) => row.id.equals(id))).getSingle();

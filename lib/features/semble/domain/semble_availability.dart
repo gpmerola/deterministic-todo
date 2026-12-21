@@ -157,7 +157,7 @@ final class SembleRecurrence {
   final Set<int> daysOfTheWeek;
 
   bool appliesOn(CivilDate day, CivilDate start) {
-    final days = day.asLocalDate.difference(start.asLocalDate).inDays;
+    final days = start.daysUntil(day);
     switch (frequency) {
       case SembleFrequency.daily:
         return days % interval == 0;
@@ -169,8 +169,7 @@ final class SembleRecurrence {
         if (!allowed.contains(weekday)) return false;
         // Weeks counted from the Monday of the start date.
         final firstMonday = start.addDays(-(start.asLocalDate.weekday - 1));
-        final weeks =
-            day.asLocalDate.difference(firstMonday.asLocalDate).inDays ~/ 7;
+        final weeks = firstMonday.daysUntil(day) ~/ 7;
         return weeks % interval == 0;
     }
   }

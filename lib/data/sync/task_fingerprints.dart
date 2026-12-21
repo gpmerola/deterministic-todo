@@ -223,7 +223,7 @@ Future<Map<String, String>> cachedTaskFingerprints(
   final tag = version == taskFingerprintV1 ? '' : 'v$version:';
   final cached = await db
       .customSelect(
-        'SELECT key, value FROM app_settings WHERE key IN (SELECT value FROM json_each(?))',
+        'SELECT key, value FROM local_state WHERE key IN (SELECT value FROM json_each(?))',
         variables: [
           Variable(jsonEncode(buckets.map((b) => '$prefix$b').toList())),
         ],
@@ -263,9 +263,9 @@ Future<Map<String, String>> cachedTaskFingerprints(
           .toString();
     }
     await db.batch(
-      (b) => b.insertAllOnConflictUpdate(db.appSettings, [
+      (b) => b.insertAllOnConflictUpdate(db.localState, [
         for (final bucket in missing)
-          AppSettingsCompanion.insert(
+          LocalStateCompanion.insert(
             key: '$prefix$bucket',
             value: '$tag${result[bucket]!}',
           ),

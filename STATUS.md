@@ -1,8 +1,18 @@
 # Stato corrente
 
-Aggiornato il 18 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 21 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## In prova: 2.182.0 (build 400), 21 dicembre 2026
+
+La stabile resta 2.178.0. Le build 397, 398 e 399 sono nella PR 65, non unita.
+La 400 parte da lì (ramo `agent/series-sync-hardening`): serie ricorrenti che
+non si interrompono, «Ricorrenze interrotte» in Salute dati, riallineamento
+delle versioni, invio parallelo e schema SQLite 12. Prestazioni misurate solo
+in simulazione sul Mac. Non ancora provata sul Galaxy né sul Web reale. Tornare
+a una build precedente sugli stessi dati non è previsto: esportare prima un
+backup.
 
 ## Release 2.178.0 (build 396), 18 dicembre 2026
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:uuid/uuid.dart';
 
 import '../domain/clock.dart';
+import '../domain/event_log.dart';
 import 'app_package_info.dart';
 import 'diagnostic_store.dart';
 import 'diagnostic_store_native.dart'
@@ -37,6 +38,8 @@ class DiagnosticLogService {
 
   Future<void> initialize() async {
     if (_initialized) return;
+    EventLog.sink = (name, fields, level) =>
+        unawaited(event(name, fields: fields, level: level));
     _store = await createDiagnosticStore(maxBytes: _maxBytes);
     try {
       final package = await appPackageInfo();

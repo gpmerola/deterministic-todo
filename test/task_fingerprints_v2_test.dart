@@ -85,10 +85,8 @@ void main() {
     final v2 = await cachedTaskFingerprints(db, ['f2'], scope, version: 2);
     expect(v2['f2'], _expected['f2']);
     expect(v1['f2'], isNot(v2['f2']));
-    final slot = await (db.select(
-      db.appSettings,
-    )..where((r) => r.key.equals('sync_fp:v1:tasks:f2'))).getSingle();
-    expect(slot.value, 'v2:${_expected['f2']}');
+    final slot = await db.readState('sync_fp:v1:tasks:f2');
+    expect(slot, 'v2:${_expected['f2']}');
     expect(await cachedTaskFingerprints(db, ['f2'], scope), v1);
     await db.close();
   });

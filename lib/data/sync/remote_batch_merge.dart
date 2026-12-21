@@ -16,6 +16,13 @@ import 'task_sync_writer.dart';
 /// recurrence or completion would never reach an existing local row. An equal
 /// version is re-applied too: the same stamp must mean the same content, and
 /// this repairs rows diverged by that omission (unchanged rows record nothing).
+/// A lower remote version is normally old news. It is adopted when the server
+/// is known to be the truth: with [acknowledged], for rows whose upload just
+/// ended there (an edit undone before sending leaves the local version ahead
+/// of a server that never changed), or when [adopt] still names the local
+/// stamp seen before the row was read again. [behind] collects the skipped
+/// ones, so the pull can ask again. Pending local edits win in every case,
+/// and the observed counter never goes back.
 /// [newer], when given, receives the written rows that were absent locally or
 /// carried a strictly higher version: genuine news, not equal re-applications.
 Future<Set<String>> mergeRemoteBatch(
@@ -24,6 +31,9 @@ Future<Set<String>> mergeRemoteBatch(
   List<Map<String, dynamic>> rows,
   SyncRequestScope scope, {
   List<Map<String, dynamic>>? newer,
+  bool acknowledged = false,
+  Map<String, String> adopt = const {},
+  Map<String, String>? behind,
 }) async {
   if (rows.isEmpty) return {};
   if (!const {'tasks', 'projects', 'project_sections'}.contains(table)) {
@@ -52,7 +62,7 @@ Future<Set<String>> mergeRemoteBatch(
     final blocked = pending.map((r) => r.read<String>('entity_id')).toSet();
     final markers = await db
         .customSelect(
-          'SELECT key FROM app_settings WHERE key IN (SELECT value FROM json_each(?))',
+          'SELECT key FROM local_state WHERE key IN (SELECT value FROM json_each(?))',
           variables: [
             Variable(jsonEncode(ids.map((id) => 'purged:$table:$id').toList())),
           ],
@@ -81,23 +91,19 @@ Future<Set<String>> mergeRemoteBatch(
                 old.read<String>('device_id'),
               ),
             );
-      if (order < 0) continue;
+      if (order < 0) {
+        final version = old!.read<int>('logical_version');
+        final stamp = '$version:${old.read<String>('device_id')}';
+        if (!acknowledged && adopt[id] != stamp) {
+          behind?[id] = stamp;
+          continue;
+        }
+        if (version > highest) highest = version;
+      }
       changed.add(raw);
       if (order > 0) news.add(raw);
     }
-    final counter = await (db.select(
-      db.appSettings,
-    )..where((r) => r.key.equals('sync_lamport_counter'))).getSingleOrNull();
-    if (highest > (int.tryParse(counter?.value ?? '') ?? 0)) {
-      await db
-          .into(db.appSettings)
-          .insertOnConflictUpdate(
-            AppSettingsCompanion.insert(
-              key: 'sync_lamport_counter',
-              value: '$highest',
-            ),
-          );
-    }
+    await db.observeLamport(highest);
     scope.check();
     if (changed.isNotEmpty) {
       Map<String, dynamic> projectJson(Map<String, dynamic> raw) => {
@@ -142,13 +148,7 @@ Future<Set<String>> mergeRemoteBatch(
 const remoteNullRepairKey = 'sync_repair:remote_nulls_v1';
 
 Future<bool> needsRemoteNullRepair(AppDatabase db) async =>
-    await (db.select(
-      db.appSettings,
-    )..where((r) => r.key.equals(remoteNullRepairKey))).getSingleOrNull() ==
-    null;
+    await db.readState(remoteNullRepairKey) == null;
 
-Future<void> markRemoteNullRepaired(AppDatabase db) => db
-    .into(db.appSettings)
-    .insertOnConflictUpdate(
-      AppSettingsCompanion.insert(key: remoteNullRepairKey, value: '1'),
-    );
+Future<void> markRemoteNullRepaired(AppDatabase db) =>
+    db.writeState(remoteNullRepairKey, '1');

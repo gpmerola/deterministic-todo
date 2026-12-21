@@ -53,7 +53,7 @@ void main() {
       expect(
         (await db
                 .customSelect(
-                  "SELECT count(*) AS n FROM app_settings WHERE key LIKE 'purged:%'",
+                  "SELECT count(*) AS n FROM local_state WHERE key LIKE 'purged:%'",
                 )
                 .getSingle())
             .read<int>('n'),

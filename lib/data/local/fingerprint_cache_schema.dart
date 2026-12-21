@@ -11,7 +11,7 @@ Future<void> _installFingerprintCache(AppDatabase db) async {
     await db.customStatement('''
       CREATE TRIGGER IF NOT EXISTS tasks_fingerprint_$operation AFTER $operation ON tasks
       BEGIN
-        DELETE FROM app_settings WHERE key IN (${keys.join(',')});
+        DELETE FROM local_state WHERE key IN (${keys.join(',')});
       END
     ''');
   }

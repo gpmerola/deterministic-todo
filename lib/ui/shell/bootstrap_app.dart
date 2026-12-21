@@ -65,8 +65,23 @@ class _BootstrapAppState extends State<BootstrapApp> {
           body: Center(
             child: runtime.localError == null
                 ? const CircularProgressIndicator()
-                : const Text(
-                    'Impossibile aprire i dati locali. Riavvia l’app.',
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Impossibile aprire i dati locali. I dati restano '
+                          'sul dispositivo.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      FilledButton(
+                        key: const ValueKey('local-retry'),
+                        onPressed: runtime.retryLocal,
+                        child: const Text('Riprova'),
+                      ),
+                    ],
                   ),
           ),
         ),

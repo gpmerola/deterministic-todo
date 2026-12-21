@@ -6,6 +6,8 @@ Rules, checked on the import directives of `lib/`:
 * `lib/domain/` is pure Dart: no Flutter, no Supabase, and no import of
   `data/`, `services/` or `ui/`.
 * `lib/data/` and `lib/services/` never import `lib/ui/`.
+* `lib/data/` never imports `lib/services/` (build 400): it reports events
+  through `lib/domain/event_log.dart`.
 * Supabase is reached only from `lib/data/sync/`, `lib/services/`,
   `lib/background/`, `lib/main.dart` and the shell's services scope.
 * Todo screens (`lib/ui/*.dart`) do not import the Calendar
@@ -58,6 +60,8 @@ def rule(source: str, target: str) -> str | None:
         and target.startswith("lib/ui/")
     ):
         return "data and services never import the UI"
+    if source.startswith("lib/data/") and target.startswith("lib/services/"):
+        return "data does not depend on services"
     if target.startswith(("package:supabase", "package:supabase_flutter")) and not (
         source.startswith(SUPABASE_ALLOWED)
     ):

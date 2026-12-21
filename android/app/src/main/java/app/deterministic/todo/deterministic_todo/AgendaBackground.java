@@ -159,28 +159,33 @@ public final class AgendaBackground {
         return fingerprint(context, now, 31, 92);
     }
 
+    /** What the Web copy shows: a change in any of these is uploaded. */
+    static final String[] FINGERPRINT_COLUMNS = {
+        CalendarContract.Instances.EVENT_ID,
+        CalendarContract.Instances.CALENDAR_ID,
+        CalendarContract.Instances.BEGIN,
+        CalendarContract.Instances.END,
+        CalendarContract.Instances.TITLE,
+        CalendarContract.Instances.EVENT_LOCATION,
+        CalendarContract.Instances.ALL_DAY,
+        CalendarContract.Instances.STATUS,
+        CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+        CalendarContract.Instances.EVENT_TIMEZONE,
+        // Meeting links live here: a changed link alone must be uploaded.
+        CalendarContract.Instances.DESCRIPTION,
+        CalendarContract.Instances.ORGANIZER,
+    };
+
     static String fingerprint(Context context, long now, int pastDays, int futureDays) {
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
         ContentUris.appendId(uri, now - pastDays * DAY_MS);
         ContentUris.appendId(uri, now + futureDays * DAY_MS);
-        String[] projection = {
-            CalendarContract.Instances.EVENT_ID,
-            CalendarContract.Instances.CALENDAR_ID,
-            CalendarContract.Instances.BEGIN,
-            CalendarContract.Instances.END,
-            CalendarContract.Instances.TITLE,
-            CalendarContract.Instances.EVENT_LOCATION,
-            CalendarContract.Instances.ALL_DAY,
-            CalendarContract.Instances.STATUS,
-            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
-            CalendarContract.Instances.EVENT_TIMEZONE,
-        };
-        try (Cursor cursor = context.getContentResolver().query(uri.build(), projection, null, null,
+        try (Cursor cursor = context.getContentResolver().query(uri.build(), FINGERPRINT_COLUMNS, null, null,
                 CalendarContract.Instances.BEGIN + " ASC, " + CalendarContract.Instances.EVENT_ID + " ASC")) {
             if (cursor == null) return null;
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             while (cursor.moveToNext()) {
-                for (int i = 0; i < projection.length; i++) {
+                for (int i = 0; i < FINGERPRINT_COLUMNS.length; i++) {
                     String value = cursor.isNull(i) ? "\u0000" : cursor.getString(i);
                     digest.update(value.getBytes(StandardCharsets.UTF_8));
                     digest.update((byte) 0x1f);

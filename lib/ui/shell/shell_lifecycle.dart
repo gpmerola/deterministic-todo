@@ -31,12 +31,6 @@ extension _ShellLifecycle on _TaskShellState {
       unawaited(
         services.foregroundJobs.run('maintenance', _runDailyMaintenance),
       );
-      unawaited(
-        services.foregroundJobs.run(
-          'diagnostic_reminder',
-          _showDailyPerformanceReminder,
-        ),
-      );
     } else {
       unawaited(
         services.foregroundJobs.run(

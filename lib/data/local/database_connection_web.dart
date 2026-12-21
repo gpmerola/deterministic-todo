@@ -3,6 +3,8 @@ import 'package:drift/wasm.dart';
 
 import 'web_transaction_flush.dart';
 
+const databaseInBrowser = true;
+
 QueryExecutor openDatabaseConnection() => DatabaseConnection.delayed(
   Future(() async {
     final result = await WasmDatabase.open(

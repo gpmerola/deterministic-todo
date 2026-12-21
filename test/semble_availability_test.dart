@@ -64,6 +64,31 @@ const fri23 = CivilDate(2026, 10, 23);
 const mon26 = CivilDate(2026, 10, 26);
 
 void main() {
+  test('rules every N days or weeks hold across daylight saving', () {
+    const start = CivilDate(2027, 1, 4); // Monday.
+    SembleRule rule(SembleFrequency frequency, int interval, Set<int> days) =>
+        SembleRule(
+          id: 'synthetic',
+          unavailability: false,
+          startDate: start,
+          startMinute: 600,
+          endMinute: 660,
+          recurrence: SembleRecurrence(
+            frequency: frequency,
+            interval: interval,
+            daysOfTheWeek: days,
+          ),
+        );
+    final weekly = rule(SembleFrequency.weekly, 2, {1});
+    final daily = rule(SembleFrequency.daily, 3, {});
+    for (var offset = 0; offset < 365; offset++) {
+      final day = start.addDays(offset);
+      expect(start.daysUntil(day), offset);
+      expect(weekly.appliesOn(day), offset % 14 == 0, reason: '$day');
+      expect(daily.appliesOn(day), offset % 3 == 0, reason: '$day');
+    }
+  });
+
   setUpAll(() => initializeDateFormatting('it'));
 
   group('regole', () {

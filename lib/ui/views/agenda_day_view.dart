@@ -93,9 +93,7 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
   );
 
   void _goToToday() {
-    final delta = widget.today.asLocalDate
-        .difference(widget.initialDay.asLocalDate)
-        .inDays;
+    final delta = widget.initialDay.daysUntil(widget.today);
     unawaited(
       pages.animateToPage(
         _origin + delta,

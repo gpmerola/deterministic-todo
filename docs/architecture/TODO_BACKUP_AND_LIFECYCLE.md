@@ -8,7 +8,7 @@ storia per build è nel [CHANGELOG](../../CHANGELOG.md) e nella cronologia git.
 
 `ExportService` esporta in una sola transazione SQLite attività (completate e
 cestino comprese), progetti, sezioni e preferenze trasferibili (orario e voci
-della Routine serale), ordinati per ID e chiave. Il formato 1 resta
+della Routine serale, record delle serie ricorrenti), ordinati per ID e chiave. Il formato 1 resta
 importabile, con avviso. Non sono inclusi identità del dispositivo, sessioni,
 contatori Lamport, ricevute, associazioni al calendario, bozze, storico
 locale, outbox e registro delle eliminazioni. Il file manuale contiene titoli
@@ -19,7 +19,8 @@ duplicati) e mostra un'anteprima: nuove, aggiornate, progetti, sezioni,
 preferenze ed elementi esclusi perché già eliminati definitivamente. Il
 ripristino è una sola transazione; le righe locali con versione uguale o
 superiore restano, le altre diventano intenti `replace` (provenienza
-`backup_import`). Reimportare lo stesso file non duplica nulla. I marker di
+`backup_import`). Reimportare lo stesso file non duplica nulla. Le preferenze condivise ripristinate raggiungono gli altri
+dispositivi; un record di serie già presente non è sostituito. I marker di
 eliminazione definitiva prevalgono sul backup; ripristinare non ricollega
 account o calendari.
 

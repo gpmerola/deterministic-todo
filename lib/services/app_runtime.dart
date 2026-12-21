@@ -44,6 +44,16 @@ class AppRuntime extends ChangeNotifier {
   bool _remoteOpened = false;
 
   Future<void> open() => _localOpening ??= _open();
+
+  /// «Riprova» after the local database could not be opened.
+  Future<void> retryLocal() {
+    if (_disposed || localError == null) return open();
+    localError = null;
+    _localOpening = null;
+    notifyListeners();
+    return open();
+  }
+
   Future<void> _open() async {
     final timer = Stopwatch()..start();
     // Telemetry must never hold local startup hostage.
@@ -52,7 +62,7 @@ class AppRuntime extends ChangeNotifier {
     );
     // Build 367: the client (session from secure storage) opens while the
     // local database does; errors surface in [openRemote].
-    final client = _clientOpening = _openRemote();
+    final client = _clientOpening ??= _openRemote();
     client.ignore();
     try {
       final local = await _openLocal();
@@ -131,6 +141,16 @@ class AppRuntime extends ChangeNotifier {
 
 Future<TaskRepository> openLocalRepository() async {
   final db = AppDatabase();
+  try {
+    return await _openRepository(db);
+  } on Object {
+    // A second attempt opens a new connection: never leave this one behind.
+    unawaited(db.close().catchError((Object _) {}));
+    rethrow;
+  }
+}
+
+Future<TaskRepository> _openRepository(AppDatabase db) async {
   // Preferences shared by the user's devices (build 352).
   final synced = SyncedSettings.shared = SyncedSettings(db);
   // Highlighted Calendar events (build 353), shown by every view.
@@ -154,7 +174,10 @@ Future<TaskRepository> openLocalRepository() async {
           AppSettingsCompanion.insert(key: 'device_id', value: deviceId),
         );
   }
-  return TaskRepository(db, deviceId: deviceId);
+  final repository = TaskRepository(db, deviceId: deviceId);
+  unawaited(repository.series.load());
+  repository.series.follow();
+  return repository;
 }
 
 Future<SupabaseClient?> openSupabase() async {

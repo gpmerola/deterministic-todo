@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import '../../domain/clock.dart';
-import '../../services/diagnostic_log_service.dart';
-import '../../services/platform_runtime_native.dart'
-    if (dart.library.js_interop) '../../services/platform_runtime_web.dart';
+import '../../domain/event_log.dart';
 import 'database.dart';
+import 'database_connection_native.dart'
+    if (dart.library.js_interop) 'database_connection_web.dart';
 
 enum DatabaseIntegrity {
   ok,
@@ -28,7 +26,7 @@ typedef IntegrityCheck = Future<DatabaseIntegrity> Function(AppDatabase db);
 /// `PRAGMA quick_check` on native platforms; explicitly skipped on the Web.
 /// The rows returned by SQLite are only counted, never stored or logged.
 Future<DatabaseIntegrity> quickCheck(AppDatabase db) async {
-  if (isWebPlatform) return DatabaseIntegrity.skipped;
+  if (databaseInBrowser) return DatabaseIntegrity.skipped;
   try {
     final rows = await db.customSelect('PRAGMA quick_check').get();
     final ok =
@@ -105,12 +103,10 @@ abstract final class BackupIntegrityGate {
       // A damaged file may refuse the write: the outcome below still holds.
     }
     if (ok) return;
-    unawaited(
-      DiagnosticLogService.instance.event(
-        'db_integrity_failed',
-        level: 'error',
-        fields: {'phase': purpose, 'duration_ms': timer.elapsedMilliseconds},
-      ),
+    EventLog.write(
+      'db_integrity_failed',
+      level: 'error',
+      fields: {'phase': purpose, 'duration_ms': timer.elapsedMilliseconds},
     );
     throw const DatabaseIntegrityException();
   }
