@@ -12,6 +12,10 @@ const emailTaskSource = '${agentSourcePrefix}AI';
 
 /// Left by the assistant where it lacks a fact: such a reply is not sent.
 const emailPlaceholder = '[DA COMPLETARE]';
+final _placeholder = RegExp(r'\[\s*da completare', caseSensitive: false);
+
+/// Also «[DA COMPLETARE: la data]», the form the model really writes.
+bool isIncompleteReply(String text) => _placeholder.hasMatch(text);
 
 enum EmailDraftStatus { ready, sending, sent }
 

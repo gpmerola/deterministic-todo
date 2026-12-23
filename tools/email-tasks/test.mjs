@@ -138,7 +138,19 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   s.context.provaBozze();
   assert.equal(s.ai.length, 2); assert.equal(JSON.stringify(s.ai).includes('RISPOSTA VERA'), false);
   assert.match(s.logs[0], /BOZZA AI\nCara Anna[\s\S]*RISPOSTA VERA/);
-  assert.match(s.logs.at(-1), /confrontate: 1/); assert.equal(s.created.length, 0);
+  assert.match(s.logs.at(-1), /confrontate: 1\. Scheda di stile: no/); assert.equal(s.created.length, 0);
+}
+// Il testo citato non parte: né a capo nell'attribuzione, né in stile Outlook.
+{
+  const quotes = ['On Tue, 22 Dec 2026, Desk <\ndesk@example.test> wrote:\nVECCHIO', 'From: Desk\nDate: ieri\nVECCHIO'];
+  const s = world(quotes.map((q, i) => mail('o' + i, {text: 'Porto le chiavi.\n\n' + q})), {ai: () => ({esito: 'ignorare'})});
+  s.context.controllaEmail();
+  assert.equal(s.ai.length, 2); assert.equal(JSON.stringify(s.ai).includes('VECCHIO'), false);
+}
+// Bozza vietata dalle istruzioni: resta l'attività.
+{
+  const s = world([mail('v1')], {ai: b => isReply(b) ? {bozza: null} : ok(b)});
+  s.context.controllaEmail(); assert.equal(s.created.length, 1); assert.equal(s.created[0].draft, undefined);
 }
 // Da fare, ignorata, no-reply, già risposto, JSON inutilizzabile.
 {

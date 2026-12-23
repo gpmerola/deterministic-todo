@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.184.1 (build 403) · Todo Test
+
+Una bozza con «[DA COMPLETARE: ...]» non si può inviare: prima era bloccata solo
+la forma senza spiegazione. Il controllo vale anche nel servizio di invio.
+
 ## 2.184.0 (build 402) · Todo Test
 
 Email e attività, non ancora attivo. Uno script Google in sola lettura può

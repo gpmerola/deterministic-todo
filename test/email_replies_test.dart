@@ -227,6 +227,21 @@ void main() {
     expect(remote.calls, isEmpty);
   });
 
+  test('an incomplete reply is refused before being reserved', () async {
+    final remote = _Remote(_draft());
+    final gmail = _Gmail();
+    final service = _service(remote, gmail);
+    final check = await service.check(remote.draft!);
+    for (final text in ['[DA COMPLETARE] data', 'Il [Da completare: data]']) {
+      await expectLater(
+        service.send(remote.draft!, text, check),
+        _fails(EmailReplyFailure.incomplete),
+      );
+    }
+    expect(remote.calls, isEmpty);
+    expect(gmail.on('/send'), isEmpty);
+  });
+
   test('sending is reachable only from the card', () {
     final users = Directory('lib')
         .listSync(recursive: true)
@@ -314,7 +329,7 @@ void main() {
     });
 
     testWidgets('an incomplete reply cannot leave', (tester) async {
-      final remote = _Remote(_draft(body: 'Il $emailPlaceholder giorno'));
+      final remote = _Remote(_draft(body: 'Il [DA COMPLETARE: data] va bene'));
       await pump(tester, _service(remote, _Gmail()));
       final button = tester.widget<FilledButton>(
         find.byKey(const ValueKey('email-send')),

@@ -54,6 +54,7 @@ enum EmailReplyFailure {
   noAccess('Accesso a Gmail non concesso.'),
   notFound('Conversazione non trovata: controlla di aver scelto il tuo Gmail.'),
   alreadySent('Questa risposta è già stata inviata o è in corso di invio.'),
+  incomplete('Completa i punti $emailPlaceholder prima di inviare.'),
   notSent('Non inviata. Controlla la rete e riprova.'),
   uncertain(
     'Google non ha confermato. Controlla la posta inviata prima di riprovare.',
@@ -170,6 +171,9 @@ final class EmailReplies {
     String body,
     EmailReplyCheck check,
   ) async {
+    if (isIncompleteReply(body)) {
+      throw const EmailReplyException(EmailReplyFailure.incomplete);
+    }
     final bool claimed;
     try {
       claimed = await remote.claim(draft.taskId);

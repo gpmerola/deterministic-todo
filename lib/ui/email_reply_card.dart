@@ -168,7 +168,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
               valueListenable: body,
               builder: (context, value, _) {
                 final text = value.text.trim();
-                final incomplete = text.contains(emailPlaceholder);
+                final incomplete = isIncompleteReply(text);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
