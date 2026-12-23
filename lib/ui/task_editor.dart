@@ -9,6 +9,7 @@ import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/agent_proposal.dart';
 import '../domain/clock.dart';
+import '../domain/email_draft.dart';
 import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
 import '../domain/task_planning.dart';
@@ -19,10 +20,12 @@ import '../services/task_editor_session.dart';
 import 'activity_history_view.dart';
 import 'agent_proposals_view.dart';
 import 'app_undo.dart';
+import 'email_reply_card.dart';
 import 'evening_routine_toggle.dart';
 import 'link_text_editing_controller.dart';
 import 'linked_text.dart';
 import 'notice.dart';
+import 'shell/app_services_scope.dart';
 import 'task_controls.dart';
 import 'task_link_dialog.dart';
 
@@ -102,6 +105,13 @@ class _TaskEditorState extends TaskEditorHandle {
   late final Stream<List<OutboxEntry>> pendingChanges = session.pending(
     widget.task.id,
   );
+  late final fromEmail = widget.task.externalSource == emailTaskSource;
+  late final emailReplies = fromEmail
+      ? context
+            .getInheritedWidgetOfExactType<AppServicesScope>()
+            ?.services
+            .emailReplies
+      : null;
   bool draftRestored = false;
   bool restoringDraft = false;
   final draftQueue = DraftQueue();
@@ -358,12 +368,15 @@ class _TaskEditorState extends TaskEditorHandle {
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 4),
                               child: Tooltip(
-                                message:
-                                    'Proposta da $agent e approvata da te in '
-                                    '«Da approvare»',
+                                message: fromEmail
+                                    ? 'Creata dall\'AI da un\'email ricevuta'
+                                    : 'Proposta da $agent e approvata da te in '
+                                          '«Da approvare»',
                                 child: AgentOriginBadge(
                                   agent,
-                                  prefix: 'Proposta da ',
+                                  prefix: fromEmail
+                                      ? 'Creata da '
+                                      : 'Proposta da ',
                                   key: const ValueKey('task-editor-agent'),
                                 ),
                               ),
@@ -400,6 +413,12 @@ class _TaskEditorState extends TaskEditorHandle {
                         ),
                         const SizedBox(height: 8),
                         _notesField(),
+                        if (emailReplies case final replies?)
+                          EmailReplyCard(
+                            replies: replies,
+                            taskId: widget.task.id,
+                            repository: widget.repository,
+                          ),
                         if (draftRestored)
                           const Text(
                             'Bozza ripresa · non ancora salvata nell’attività',

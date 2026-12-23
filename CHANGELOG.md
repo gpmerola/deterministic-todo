@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.184.0 (build 402) · Todo Test
+
+Email e attività, non ancora attivo. Uno script Google in sola lettura può
+creare attività dalle email importanti, contrassegnate «da AI» con una banda
+turchese. L'editor mostra la bozza di risposta: si corregge e parte solo con
+«Invia» e conferma, dal telefono. Dopo l'invio, e solo allora, la conversazione
+risulta letta in Gmail. Nuova migrazione server `202612240001`.
+
 ## 2.183.0 (build 401)
 
 Salute dati è un riepilogo: «Tutto a posto» oppure solo ciò che richiede

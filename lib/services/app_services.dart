@@ -15,6 +15,7 @@ import 'calendar_shortcut_service.dart';
 import 'civil_day_clock.dart';
 import 'cloud_backup_service.dart';
 import 'diagnostic_log_service.dart';
+import 'email_replies.dart';
 import 'foreground_jobs.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
@@ -98,6 +99,11 @@ final class AppServices {
   AgentProposalsService? get agentProposals => _agentProposals;
   AgentProposalsService? _agentProposals;
 
+  /// Reply drafts of tasks born from an email: read when such a task is
+  /// opened, sent only from a tap. Null without an account.
+  EmailReplies? get emailReplies => _emailReplies;
+  EmailReplies? _emailReplies;
+
   /// Remote startup finished, failed or was retried: the services that need
   /// the account are rebuilt for the new client. The caller attaches them.
   void bindRemote(SupabaseClient? client, SyncService? service) {
@@ -117,6 +123,14 @@ final class AppServices {
     _agentProposals =
         agentProposalsEnabled && enablePlatformServices && client != null
         ? AgentProposalsService(repository, SupabaseAgentProposalRemote(client))
+        : null;
+    _emailReplies = enablePlatformServices && client != null
+        ? EmailReplies(
+            SupabaseEmailDraftRemote(client),
+            accessToken: isAndroidPlatform
+                ? EmailReplies.androidAccessToken
+                : null,
+          )
         : null;
     _cloudBackup = remote
         ? CloudBackupService(

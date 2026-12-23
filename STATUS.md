@@ -115,7 +115,8 @@ l'impronta attesa), applicate a mano su approvazione dell'utente con la
 procedura di [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md);
 date e verifiche di ciascuna sono nella cronologia git di questo file. Le
 copie nel cloud usano gli scaglioni 7 giornaliere, 4 settimanali, 6 mensili.
-Nessuna migrazione in attesa. Sportello «Da approvare» e API agenti 2.0 sono
+In attesa: `202612240001_email_tasks.sql`
+([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md)). Sportello «Da approvare» e API agenti 2.0 sono
 archiviati, mai attivati sul server
 ([AGENT_PROPOSALS](docs/architecture/AGENT_PROPOSALS.md)).
 

@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import {readdir, readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+// Synthetic data only.
+const db = new PGlite();
+try {
+  await db.exec(`create role anon; create role authenticated; create role service_role;
+    create schema auth; create table auth.users(id uuid primary key, email text);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;
+    grant usage on schema auth to anon, authenticated;
+    grant usage on schema public to anon, authenticated;
+    create publication supabase_realtime;`);
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  for (const name of (await readdir(dir)).filter(n => n.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(name, dir), 'utf8'));
+  }
+  const a = '00000000-0000-4000-8000-00000000000a', b = '00000000-0000-4000-8000-00000000000b';
+  const token = 'a'.repeat(64);
+  await db.query('insert into auth.users(id) values ($1),($2)', [a, b]);
+  await db.query(`insert into public.tasks(id,user_id,title,status,position,created_at,updated_at,
+    logical_version,device_id) values ($1,$1,'Mine','inbox',5,1,1,41,$1)`, [a]);
+  await db.query(`insert into public.email_task_grants(user_id,token_hash,expires_at)
+    values ($1,sha256(convert_to($2,'UTF8')),now()+interval '1 day')`, [a, token]);
+
+  const as = async (role, sub, work) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [sub ?? '']);
+    await db.exec(`set role ${role}`);
+    try { return await work(); } finally { await db.exec('reset role'); }
+  };
+  const header = value => db.query("select set_config('request.headers',$1,false)",
+    [JSON.stringify({'x-email-task-token': value})]);
+  const create = payload => as('anon', null, async () =>
+    (await db.query('select public.email_task_create_v1($1) r', [payload])).rows[0].r);
+  const draft = {to: 'anna@example.test', subject: 'Re: Synthetic', body: 'Dear Anna',
+    rfc_message_id: '<x@example.test>'};
+  const mail = (thread, message, extra = {}) =>
+    ({thread_id: thread, message_id: message, title: 'Rispondere ad Anna', ...extra});
+
+  await header('b'.repeat(64));
+  await assert.rejects(create(mail('aaaaaa1', 'bbbbbb1')), /not authorized/);
+  await header(token);
+  const first = await create(mail('aaaaaa1', 'bbbbbb1', {notes: 'Contesto', draft}));
+  assert.equal(first.status, 'created');
+  const row = (await db.query('select * from public.tasks where id=$1', [first.id])).rows[0];
+  assert.equal(row.external_source, 'agent:AI', 'the server sets the mark');
+  assert.equal(row.user_id, a); assert.equal(row.status, 'inbox'); assert.equal(row.show_date, null);
+  assert.equal(Number(row.logical_version), 42);
+  assert.equal((await create(mail('aaaaaa1', 'bbbbbb1'))).status, 'duplicate');
+  assert.equal((await create(mail('aaaaaa1', 'bbbbbb2'))).status, 'open');
+  await db.query('update public.tasks set status=$2, completed_at=9 where id=$1', [first.id, 'completed']);
+  assert.equal((await create(mail('aaaaaa1', 'bbbbbb1'))).status, 'duplicate', 'completed is not recreated');
+  const second = await create(mail('aaaaaa1', 'bbbbbb3', {source: 'mine', user_id: b}));
+  assert.equal(second.status, 'created', 'a new message after completion');
+  assert.equal((await db.query('select external_source s, user_id u from public.tasks where id=$1',
+    [second.id])).rows[0].s, 'agent:AI', 'the caller cannot hide the origin or choose the owner');
+  assert.equal((await db.query('select title from public.tasks where id=$1', [a])).rows[0].title, 'Mine');
+  // A bad draft refuses the whole call: no task without its draft.
+  for (const bad of [{...draft, to: 'a@x.test, b@y.test'}, {...draft, subject: 'x\r\nBcc: b@y.test'},
+    {...draft, body: ''}]) {
+    await assert.rejects(create(mail('aaaaaa2', 'bbbbbb4', {draft: bad})));
+  }
+  await assert.rejects(create(mail('NOT-HEX', 'bbbbbb4')), /identifiers/);
+  await assert.rejects(create(mail('aaaaaa2', 'bbbbbb4', {title: ' '})), /title/);
+  assert.equal((await db.query("select count(*)::int n from public.tasks where external_id like 'aaaaaa2%'")).rows[0].n, 0);
+
+  // The key opens nothing else.
+  for (const sql of ['select * from public.tasks', 'delete from public.tasks']) {
+    const rows = await as('anon', null, () => db.query(sql).then(r => r.rows, () => []));
+    assert.deepEqual(rows, []);
+  }
+  for (const role of ['anon', 'authenticated']) {
+    await assert.rejects(as(role, a, () => db.query('select * from public.email_task_grants')));
+  }
+  await assert.rejects(as('anon', null, () => db.query('select * from public.email_drafts')));
+  await assert.rejects(as('authenticated', a, () => db.query('select public.email_task_create_v1($1)', [mail('a1a1a1', 'b1b1b1')])));
+
+  // Drafts: owner only, no direct change, sent at most once.
+  const drafts = sub => as('authenticated', sub, async () =>
+    (await db.query('select * from public.email_drafts')).rows);
+  assert.equal((await drafts(a)).length, 1); assert.equal((await drafts(b)).length, 0);
+  await assert.rejects(as('authenticated', a, () => db.query("update public.email_drafts set status='ready'")));
+  const claim = sub => as('authenticated', sub, async () =>
+    (await db.query('select public.email_draft_claim_v1($1) r', [first.id])).rows[0].r);
+  const finish = (sub, s) => as('authenticated', sub, async () =>
+    (await db.query('select public.email_draft_finish_v1($1,$2) r', [first.id, s])).rows[0].r);
+  await assert.rejects(as('anon', null, () => db.query('select public.email_draft_claim_v1($1)', [first.id])));
+  assert.equal(await claim(b), false);
+  assert.equal(await claim(a), true); assert.equal(await claim(a), false, 'no double send');
+  assert.equal(await finish(b, 'ready'), false);
+  assert.equal(await finish(a, 'ready'), true); assert.equal(await claim(a), true);
+  assert.equal(await finish(a, 'sent'), true);
+  assert.equal(await claim(a), false); assert.equal(await finish(a, 'ready'), false, 'sent is final');
+  await db.query('delete from public.tasks where id=$1', [first.id]);
+  assert.equal((await drafts(a)).length, 0, 'the draft goes with its task');
+
+  // Daily limit, expiry and revocation.
+  const today = (await db.query("select count(*)::int n from public.tasks where external_source='agent:AI'")).rows[0].n;
+  for (let i = today; i < 30; i++) {
+    assert.equal((await create(mail(`c0000${i + 10}`, `d0000${i + 10}`))).status, 'created');
+  }
+  await assert.rejects(create(mail('eeeeee1', 'ffffff1')), /daily limit/);
+  await db.exec("update public.email_task_grants set expires_at=now()-interval '1 second'");
+  await assert.rejects(create(mail('eeeeee1', 'ffffff1')), /not authorized/);
+  await db.exec('delete from public.email_task_grants');
+  await assert.rejects(create(mail('eeeeee1', 'ffffff1')), /not authorized/);
+  console.log('Email tasks SQL: create only, mark, one per thread, drafts sent once, revocation OK');
+} finally { await db.close(); }

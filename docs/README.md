@@ -52,8 +52,8 @@ Moduli accessori:
   propongono, l'utente approva; contrassegno delle attività venute da fuori.
 - [API per agenti esterni](architecture/AGENT_API.md): REST e MCP con token
   revocabili.
-- [Email e attività](architecture/EMAIL_TASKS.md): progetto non realizzato, da
-  Gmail ad attività contrassegnate, con bozza inviata solo dall'utente.
+- [Email e attività](architecture/EMAIL_TASKS.md): da Gmail ad attività
+  contrassegnate, con bozza inviata solo dall'utente; non ancora attivo.
 
 Dalla build 382 `lib/data/sync/sync_service.dart` (circa 970 righe) delega
 invio dell'outbox a `sync_upload.dart` e lettura completa a `sync_pull.dart`;

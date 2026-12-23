@@ -1,9 +1,9 @@
 # Email e attività
 
-> **Progetto del 24 dicembre 2026, non realizzato.** Nessun codice, permesso
-> Gmail o migrazione esiste ancora. Deriva dalla SOP privata dell'utente e
-> dalle sue scelte del 23 e 24 dicembre 2026. Il repository è pubblico: qui non
-> vanno contatti, regole personali di scrittura o testi di email.
+> **Codice della build 402, non ancora attivo.** Migrazione, script Google e
+> accesso Gmail dell'app si attivano solo con l'utente ([attivazione](#attivazione)).
+> Il repository è pubblico: qui e nello script non vanno contatti, regole
+> personali di scrittura, identificativi di documenti o testi di email.
 
 ## Risultato
 
@@ -29,7 +29,7 @@ programmi separati, con permessi Google diversi:
 | Componente | Permesso Gmail | Può inviare |
 |---|---|---|
 | Script con DeepSeek, attivo da solo | `gmail.readonly` | No, lo blocca Google |
-| App sul telefono, senza AI | `gmail.send` | Solo dal pulsante «Invia» |
+| App sul telefono, senza AI | `gmail.modify` | Solo dal pulsante «Invia» |
 
 Lo script non può inviare neppure in caso di errore o di email ostile. L'app ha
 il permesso, ma nessun lavoro in background, sincronizzazione o ripetizione
@@ -42,8 +42,13 @@ Un permesso per le sole bozze non esiste. Scartato anche l'invio da un server
 dopo l'approvazione: metterebbe la capacità di inviare in un processo
 automatico.
 
-**Le email restano non lette.** Togliere `UNREAD` richiede `gmail.modify`, che
-lo script non ha. La lettura usa l'API REST di Gmail e non `GmailApp`, che
+**Le email restano non lette fino all'invio.** Togliere `UNREAD` richiede
+`gmail.modify`, che lo script non ha. Solo dopo che Google ha accettato la
+risposta l'app segna come letti i messaggi della conversazione fino a quello a
+cui si risponde; uno arrivato dopo resta non letto. Per questo l'app chiede
+`gmail.modify` e non `gmail.send`: è un permesso più ampio, e che l'app lo usi
+solo per inviare e segnare come letto dipende dal codice
+(`lib/services/email_replies.dart`). La lettura usa l'API REST di Gmail e non `GmailApp`, che
 chiederebbe l'accesso completo. La prova a vuoto confronta comunque lo stato
 di lettura prima e dopo.
 
@@ -69,13 +74,14 @@ separato da quelli esistenti.
 
 ## Flusso
 
-1. Un trigger ogni 15 minuti. Gli account personali hanno 90 minuti al giorno
-   di esecuzione totale: con 96 esecuzioni restano circa 56 secondi ciascuna.
+1. Un trigger ogni 5 minuti. Gli account personali hanno 90 minuti al giorno
+   di esecuzione totale; un controllo senza email nuove dura pochi secondi.
 2. Lettura dei messaggi in arrivo non ancora elaborati. Gli identificativi già
    visti stanno nelle proprietà dello script, perché Gmail non si può marcare.
-3. Filtro senza modello per spam, promozioni, mittenti automatici e messaggi
-   inviati dall'utente.
-4. Prima chiamata a DeepSeek con mittente, oggetto e prime righe. Risposta JSON
+3. Filtro senza modello per spam, promozioni, social, messaggi inviati
+   dall'utente e codici di accesso, che non lasciano mai Google.
+4. Prima chiamata a DeepSeek con mittente, oggetto e primi
+   2500 caratteri. Risposta JSON
    con esito, titolo ed eventuale scadenza, validata dal codice.
 5. Solo per «da rispondere», seconda chiamata con la conversazione, la scheda
    email privata e al massimo un blocco di progetto. Il codice sceglie i
@@ -90,7 +96,7 @@ restituire campi. Se la risposta del modello non è valida, l'attività nasce se
 | Campo | Contenuto |
 |---|---|
 | Titolo | Verbo, persona, oggetto; massimo 80 caratteri |
-| Nota | Una frase, link alla conversazione, scadenza scritta nell'email |
+| Nota | Una frase, scadenza scritta nell'email, link alla conversazione, mittente |
 | Data | Nessuna: l'attività entra in Inbox |
 | Priorità | Predefinita |
 | `external_source` | `agent:AI` |
@@ -120,8 +126,12 @@ richiesta; se la risposta di Google si perde, l'app lo dice e chiede di
 controllare la posta inviata, senza riprovare. Dopo l'invio l'attività resta
 aperta: la completa l'utente.
 
-L'accesso Google per l'invio si concede e si revoca dalle Impostazioni e resta
-sul telefono. Sul Web la bozza si legge e si copia, senza invio.
+Le correzioni restano sul telefono fino all'invio. Il consenso Google compare al
+primo «Invia» e si revoca da
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions). Il
+token è di breve durata e l'app non lo conserva. Sul Web la bozza si legge e si
+copia, senza invio. La bozza si legge dal server: senza rete resta visibile
+l'attività, non il testo.
 
 ## Server
 
@@ -154,43 +164,63 @@ secondo la fascia oraria): fra 1 e 2 dollari al mese. Lo script si ferma a 3.
 
 ## Errori e interruttore
 
-Dopo tre errori consecutivi lo script si sospende e lascia fallire
-l'esecuzione, così l'avviso arriva dalle notifiche di errore di Apps Script
-anche se il guasto è in Supabase. Il registro contiene identificativi, esito,
-token e costo, mai mittenti, oggetti o testi. Una funzione rimuove il trigger;
+Un'email non elaborata resta in coda. Dopo tre errori consecutivi lo script
+riprova ogni ora e lascia fallire l'esecuzione, così l'avviso arriva dalle
+notifiche di Apps Script anche se il guasto è in Supabase. Il registro contiene identificativi, esito,
+token e costo, mai mittenti, oggetti o testi. `sospendi` rimuove il trigger;
 la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
 
-## Fasi
+## Attivazione
 
-| Fase | Contenuto | Si passa oltre se |
-|---|---|---|
-| 0 | Prova su 100 email passate, senza creare nulla | L'utente non trova email importanti ignorate; al massimo 5 attività inutili; stato di lettura invariato |
-| 1 | Contrassegno nell'app e attività senza risposta, una settimana | Nessun doppione, sincronizzazione corretta anche offline |
-| 2 | Bozze nell'app, da copiare in Gmail, una settimana | Almeno 7 su 10 usabili con poche modifiche |
-| 3 | Pulsante «Invia» | Prove riuscite verso un indirizzo dell'utente |
+1. Applicare `202612240001_email_tasks.sql` ([procedura](../operations/SUPABASE_MIGRATIONS.md)).
+2. Creare un progetto Apps Script separato con
+   [Code.js](../../tools/email-tasks/Code.js) e
+   [appsscript.json](../../tools/email-tasks/appsscript.json).
+3. L'utente inserisce `DEEPSEEK_API_KEY` in Impostazioni progetto → Proprietà
+   script. Mai in chat, nel codice o nei log. Le altre proprietà sono in testa a
+   `Code.js`.
+4. Eseguire `provaSenzaCreare`: classifica 100 email passate, mostra gli esiti
+   nel registro privato dell'esecuzione e confronta le non lette prima e dopo.
+   Si prosegue se l'utente non trova email importanti ignorate.
+5. Eseguire `preparaChiave`, che mostra solo l'impronta SHA-256, e registrarla
+   nel SQL Editor:
 
-La fase 0 richiede solo lo script, `gmail.readonly` e la chiave DeepSeek. Il
-flusso inverso della SOP, da attività a bozza, è rimandato.
+   ```sql
+   insert into public.email_task_grants (user_id, token_hash, expires_at)
+   select id, decode('<impronta>', 'hex'), now() + interval '1 year'
+   from auth.users where email = '<account Todo>';
+   ```
 
-## Test previsti
+6. Eseguire `attiva`: parte dalle email che arrivano da quel momento.
+7. Per l'invio dall'app: in un progetto Google Cloud dell'utente, Gmail API
+   attiva, schermata di consenso e un client OAuth **Android** per ogni
+   pacchetto (`.dev` e stabile) con l'impronta SHA-1 della firma. Nessun segreto
+   va nell'app.
 
-SQL: creazione, ripetizione, attività aperta, completata e cestinata, tetto
-giornaliero, chiave scaduta, isolamento fra account. Script, con rete finta e
-fixture sintetiche: email con istruzioni ostili, JSON non valido, errore del
-modello, più messaggi nella stessa conversazione. Un controllo sul manifest
-rifiuta qualunque permesso Gmail diverso da `gmail.readonly`. App: etichetta e
-colore in tema chiaro e scuro; nessun invio senza tocco e conferma, nessun
-doppio invio, esito incerto non ripetuto, invio richiamato da un solo punto.
+Revoca: `sospendi` nello script, poi
+`delete from public.email_task_grants;`. Le attività create si riconoscono da
+`external_source = 'agent:AI'` e si possono cestinare in blocco.
+
+## Test
+
+`tools/sql-tests/email_tasks.mjs`: sola creazione, origine imposta, una attività
+aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
+scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
+scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
+errori, tetto di spesa, blocchi di contesto vecchi. `test/email_replies_test.dart`:
+nessun invio senza conferma, nessun doppio invio, esito incerto non ripetuto,
+letta solo dopo l'invio, messaggio più recente segnalato, colore della riga.
+Nulla è ancora stato provato contro Gmail, DeepSeek o Supabase reali.
 
 ## Da verificare
 
-L'accesso con `gmail.send` da un'app personale non verificata da Google, per
+L'accesso con `gmail.modify` da un'app personale non verificata da Google, per
 Todo Test e per la stabile: in stato «Testing» il consenso potrebbe scadere ogni
-7 giorni. Se risultasse scomodo, resta la fase 2 con copia in Gmail. Va
+7 giorni. Se risultasse scomodo, resta «Copia» e l'invio da Gmail. Va
 controllato anche che la risposta inviata non segni come letta l'originale.
 
 Il link alla conversazione su Android deve aprire l'app Gmail nel punto giusto;
-se non lo fa, l'attività riporta anche mittente e oggetto da cercare.
+la nota riporta comunque il mittente da cercare.
 
 Fonti: [permessi Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes),
 [etichette](https://developers.google.com/workspace/gmail/api/guides/labels),

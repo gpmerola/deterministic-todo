@@ -10,5 +10,6 @@ class MainActivity : CalendarShortcutActivity() {
         TodoBackupChannel.register(this, flutterEngine)
         AgendaChannel.register(this, flutterEngine)
         H96RemoteChannel.register(this, flutterEngine)
+        GmailAccessChannel.register(this, flutterEngine)
     }
 }

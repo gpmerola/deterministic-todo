@@ -15,8 +15,8 @@ Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
 svuotamento del cestino richiedono la procedura concordata. Non eseguire
 da soli operazioni su dati reali.
 
-[Email e attività](docs/architecture/EMAIL_TASKS.md): progetto scritto, codice
-da avviare solo dopo il consenso dell'utente.
+[Email e attività](docs/architecture/EMAIL_TASKS.md): codice nella build 402,
+attivazione da completare con l'utente.
 
 ## Osservare solo in caso di problemi
 

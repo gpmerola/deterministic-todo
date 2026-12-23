@@ -73,6 +73,9 @@ Gli errori non vengono registrati, perché la chiave è negli header.
 
 ## Regole per le funzioni
 
+- Eccezione scelta dall'utente, fuori dall'app: lo script di
+  [Email e attività](EMAIL_TASKS.md) legge le email da solo e crea attività
+  contrassegnate. Non può inviare; l'invio resta un tocco confermato.
 - Nessuna richiesta automatica o in background: ogni invio parte da
   un'azione esplicita, e la pagina dice cosa verrà inviato.
 - Nulla si crea senza la conferma della revisione.

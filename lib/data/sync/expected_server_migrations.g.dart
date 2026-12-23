@@ -47,4 +47,6 @@ const expectedServerMigrations = <String, String>{
       '97383862dc794010afd839aef690a0b8d98240d79e1deeafe7720c534e39f444',
   '202612100002_agenda_snapshot_delta.sql':
       '73082d42fe9f9dfe02cdf83fdca218a2f655e9ebbf21e0b24f0b1d5a6d4d49ef',
+  '202612240001_email_tasks.sql':
+      '93560d64fc15a114ffa6c8614ab26b1a08740a54bd3b2c9de4f37c4fa3f89425',
 };
