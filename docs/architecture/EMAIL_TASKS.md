@@ -13,7 +13,7 @@ Ogni email nuova riceve uno di tre esiti:
 
 | Esito | Effetto nell'app |
 |---|---|
-| Da rispondere | Un'attività con la risposta proposta |
+| Da rispondere | Un'attività con la bozza di risposta |
 | Da fare (pagare, prenotare, inviare un documento) | Un'attività senza risposta |
 | Da ignorare (spam, newsletter, ricevute, notifiche) | Nulla |
 
@@ -22,18 +22,25 @@ non si vede. Sono escluse le caselle di lavoro.
 
 ## Garanzie richieste dall'utente
 
-**Nessun invio possibile.** Lo script chiede per Gmail il solo permesso
-`gmail.readonly`, che non consente di inviare, creare bozze o modificare nulla.
-L'impossibilità è quindi imposta da Google e non dipende dal nostro codice.
-La conseguenza è che la risposta proposta sta nella nota dell'attività e non
-fra le bozze di Gmail: l'utente la copia nella conversazione e la invia.
+**Nessun invio automatico.** La bozza vive nell'app e parte solo quando
+l'utente tocca «Invia» e conferma. Chi scrive la bozza e chi la invia sono due
+programmi separati, con permessi Google diversi:
 
-Una bozza vera in Gmail richiede almeno `gmail.compose`, descritto da Google
-come «Manage drafts and send emails»: chi può creare bozze può anche inviarle.
-Un permesso per le sole bozze non esiste, e l'etichetta `DRAFT` non si può
-applicare a mano a un messaggio inserito. Con `gmail.compose` l'assenza di
-invio sarebbe garantita solo dal codice e dai test. Questa variante richiede
-una scelta esplicita dell'utente.
+| Componente | Permesso Gmail | Può inviare |
+|---|---|---|
+| Script con DeepSeek, attivo da solo | `gmail.readonly` | No, lo blocca Google |
+| App sul telefono, senza AI | `gmail.send` | Solo dal pulsante «Invia» |
+
+Lo script non può inviare neppure in caso di errore o di email ostile. L'app ha
+il permesso, ma nessun lavoro in background, sincronizzazione o ripetizione
+automatica può usarlo: questa seconda garanzia dipende dal nostro codice e ha
+test dedicati.
+
+Scartate le bozze vere in Gmail: richiedono almeno `gmail.compose`, descritto da
+Google come «Manage drafts and send emails», quindi lo script potrebbe inviare.
+Un permesso per le sole bozze non esiste. Scartato anche l'invio da un server
+dopo l'approvazione: metterebbe la capacità di inviare in un processo
+automatico.
 
 **Le email restano non lette.** Togliere `UNREAD` richiede `gmail.modify`, che
 lo script non ha. La lettura usa l'API REST di Gmail e non `GmailApp`, che
@@ -52,12 +59,12 @@ testo resta sempre insieme al colore.
 
 Lo script gira anche a telefono spento, è già il modello della
 [copia del Second Brain](../operations/SECOND_BRAIN.md) e usa l'accesso Google
-dell'utente senza conservare credenziali Gmail altrove. Nell'app servirebbero
-un accesso Gmail dedicato e un lavoro in background che Android può ritardare.
+dell'utente senza conservare credenziali Gmail altrove. Leggere la
+posta dall'app richiederebbe un lavoro in background che Android può ritardare.
 In una Edge Function servirebbe un token Gmail di lunga durata, che per un
 progetto Google in stato «Testing» scade dopo 7 giorni.
 
-Nell'app resta solo il contrassegno. Il progetto Apps Script è nuovo e
+Nell'app restano il contrassegno, la bozza e il pulsante «Invia». Il progetto Apps Script è nuovo e
 separato da quelli esistenti.
 
 ## Flusso
@@ -76,14 +83,14 @@ separato da quelli esistenti.
 6. Una chiamata alla RPC crea l'attività.
 
 Il testo delle email è un dato: il modello non ha strumenti e può solo
-restituire campi. Una risposta non valida non crea la risposta proposta.
+restituire campi. Se la risposta del modello non è valida, l'attività nasce senza bozza.
 
 ## Attività creata
 
 | Campo | Contenuto |
 |---|---|
 | Titolo | Verbo, persona, oggetto; massimo 80 caratteri |
-| Nota | Una frase, link alla conversazione, scadenza scritta nell'email, risposta proposta |
+| Nota | Una frase, link alla conversazione, scadenza scritta nell'email |
 | Data | Nessuna: l'attività entra in Inbox |
 | Priorità | Predefinita |
 | `external_source` | `agent:AI` |
@@ -96,12 +103,32 @@ Una sola attività aperta per conversazione. Un nuovo messaggio non crea nulla
 se quella attività è ancora aperta; se è completata o nel cestino, ne crea una
 nuova solo quando contiene una nuova richiesta.
 
+## Bozza e invio
+
+La bozza sta in una tabella Supabase separata, collegata all'attività e leggibile
+solo dal proprietario: testo, destinatario, oggetto e identificativi della
+conversazione. Destinatario e oggetto vengono dalle intestazioni dell'email
+originale, mai dal modello. Le note dell'utente restano sue.
+
+Nell'editor dell'attività l'utente vede destinatario, oggetto e testo, può
+correggerlo e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
+dal telefono come risposta nella stessa conversazione. «Invia» è disattivato
+senza rete, se il destinatario manca o se il testo contiene `[DA COMPLETARE]`.
+
+Ogni bozza si invia una volta sola. Lo stato passa a «in invio» prima della
+richiesta; se la risposta di Google si perde, l'app lo dice e chiede di
+controllare la posta inviata, senza riprovare. Dopo l'invio l'attività resta
+aperta: la completa l'utente.
+
+L'accesso Google per l'invio si concede e si revoca dalle Impostazioni e resta
+sul telefono. Sul Web la bozza si legge e si copia, senza invio.
+
 ## Server
 
 Una migrazione aggiunge `email_task_create_v1` e una tabella di autorizzazioni,
 sul modello di `second_brain_export_v1`: chiave casuale nell'header, sul server
-solo SHA-256, scadenza e revoca. La funzione accetta identificativi, titolo e
-nota, verifica le lunghezze, applica un tetto di 30 creazioni al giorno e
+solo SHA-256, scadenza e revoca. La funzione accetta identificativi, titolo,
+nota e bozza, verifica le lunghezze, applica un tetto di 30 creazioni al giorno e
 assegna la versione Lamport come `agent_api_task_write_v1`. Non legge,
 modifica o elimina attività per conto del chiamante.
 
@@ -139,7 +166,8 @@ la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
 |---|---|---|
 | 0 | Prova su 100 email passate, senza creare nulla | L'utente non trova email importanti ignorate; al massimo 5 attività inutili; stato di lettura invariato |
 | 1 | Contrassegno nell'app e attività senza risposta, una settimana | Nessun doppione, sincronizzazione corretta anche offline |
-| 2 | Risposte proposte, una settimana | Almeno 7 su 10 usabili con poche modifiche |
+| 2 | Bozze nell'app, da copiare in Gmail, una settimana | Almeno 7 su 10 usabili con poche modifiche |
+| 3 | Pulsante «Invia» | Prove riuscite verso un indirizzo dell'utente |
 
 La fase 0 richiede solo lo script, `gmail.readonly` e la chiave DeepSeek. Il
 flusso inverso della SOP, da attività a bozza, è rimandato.
@@ -151,9 +179,15 @@ giornaliero, chiave scaduta, isolamento fra account. Script, con rete finta e
 fixture sintetiche: email con istruzioni ostili, JSON non valido, errore del
 modello, più messaggi nella stessa conversazione. Un controllo sul manifest
 rifiuta qualunque permesso Gmail diverso da `gmail.readonly`. App: etichetta e
-colore in tema chiaro e scuro.
+colore in tema chiaro e scuro; nessun invio senza tocco e conferma, nessun
+doppio invio, esito incerto non ripetuto, invio richiamato da un solo punto.
 
 ## Da verificare
+
+L'accesso con `gmail.send` da un'app personale non verificata da Google, per
+Todo Test e per la stabile: in stato «Testing» il consenso potrebbe scadere ogni
+7 giorni. Se risultasse scomodo, resta la fase 2 con copia in Gmail. Va
+controllato anche che la risposta inviata non segni come letta l'originale.
 
 Il link alla conversazione su Android deve aprire l'app Gmail nel punto giusto;
 se non lo fa, l'attività riporta anche mittente e oggetto da cercare.
