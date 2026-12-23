@@ -79,11 +79,13 @@ separato da quelli esistenti.
 2. Lettura dei messaggi in arrivo non ancora elaborati. Gli identificativi già
    visti stanno nelle proprietà dello script, perché Gmail non si può marcare.
 3. Filtro senza modello per spam, promozioni, social, messaggi inviati
-   dall'utente e codici di accesso, che non lasciano mai Google.
+   dall'utente e codici di accesso, che non lasciano mai Google. Anche una PEC
+   resta fuori dal modello, perché può contenere dati clinici: nasce
+   un'attività con il solo oggetto.
 4. Prima chiamata a DeepSeek con mittente, oggetto e primi
    2500 caratteri. Risposta JSON
    con esito, titolo ed eventuale scadenza, validata dal codice.
-5. Solo per «da rispondere», seconda chiamata con la conversazione, la scheda
+5. Solo per «da rispondere», mai per mittenti automatici, seconda chiamata con la conversazione, la scheda
    email privata e al massimo un blocco di progetto. Il codice sceglie i
    documenti da un elenco chiuso; il resto del Second Brain non parte mai.
 6. Una chiamata alla RPC crea l'attività.

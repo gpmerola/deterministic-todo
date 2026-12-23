@@ -132,6 +132,30 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
     ['c1', 'Pagare', false], ['c3', 'Rispondere', false], ['c4', 'Controllare email: rotta', false]]);
   assert.match(s.created[0].notes, /Scadenza indicata: 30 dicembre/);
 }
+// PEC: attività senza che il testo arrivi al modello.
+{
+  const s = world([mail('p1', {subject: 'Nuovo messaggio di PEC da ente@pec.example.test', text: 'RISERVATO'})],
+    {ai: () => assert.fail('no call')});
+  s.context.controllaEmail();
+  assert.equal(s.created[0].title, 'Controllare: Nuovo messaggio di PEC da ente@pec.example.test');
+  assert.equal(JSON.stringify(s.created).includes('RISERVATO'), false);
+}
+// Mittente automatico: nessuna bozza, anche con un indirizzo di risposta valido.
+{
+  const reply = [{name: 'Reply-To', value: 'desk@example.test'}];
+  const s = world([mail('n1', {from: 'Desk <noreply@example.test>', headers: reply}),
+    mail('n2', {from: 'Rivista <onbehalfof@example.test>', headers: reply})], {ai: ok});
+  s.context.controllaEmail();
+  assert.deepEqual(s.created.map(p => !!p.draft), [false, false]); assert.equal(s.ai.length, 2);
+}
+// La prova conta come l'uso reale: già risposte e conversazioni doppie a parte.
+{
+  const s = world([mail('q1', {threadId: 'x'}), mail('q2', {threadId: 'x'}), mail('q3', {threadId: 'y'}),
+    mail('q4', {threadId: 'y', labels: ['SENT']})], {ai: ok});
+  s.context.provaSenzaCreare();
+  assert.match(s.logs.at(-1), /"rispondere":1,"fare":0,"ignorare":1,"gia_risposto":1,"doppia":1/);
+  assert.equal(s.created.length, 0);
+}
 // Bozza rifiutata dal server: l'attività resta.
 {
   const s = world([mail('d1')], {ai: ok, rpc: p => p.draft ? 400 : 200});
