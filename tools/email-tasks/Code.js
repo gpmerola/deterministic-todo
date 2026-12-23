@@ -20,7 +20,10 @@ const EMAIL = {
 };
 const SECRET_MAIL = new RegExp('\\b(otp|one[- ]time (pass|code)|passcode|' +
   '(verification|security|login|sign-?in|access|confirmation) code|' +
-  'codice (di )?(verifica|accesso|sicurezza|conferma)|codice otp|' +
+  'codice (di |d[\'’])?(verifica|accesso|sicurezza|conferma|autenticazione)|' +
+  'codice (otp|monouso|temporaneo|usa e getta)|two[- ]factor code|' +
+  // "code 123456", "codice: 123456"; non sort code o numeri di pratica.
+  '(?<!(sort|reference|booking|post|product) )(code|codice)( is| è)?\\s*:?\\s*\\d{4,8}|' +
   'reset (your )?password|password reset|reimposta\\w* (la )?(tua )?password)\\b', 'i');
 
 // ---------------------------------------------------------------- comandi
@@ -96,6 +99,34 @@ function controllaEmail() {
   } finally { lock.releaseLock(); }
 }
 
+/**
+ * Prova le bozze su conversazioni a cui l'utente ha già risposto: mostra lo
+ * smistamento, la bozza e la risposta vera. Non crea e non invia nulla.
+ */
+function provaBozze() {
+  const started = Date.now();
+  const seen = {};
+  let shown = 0;
+  for (const id of listIds_('in:sent newer_than:60d', 80)) {
+    if (shown >= 6 || Date.now() - started > EMAIL.maxRunMs) break;
+    const sent = readMail_(id);
+    if (seen[sent.threadId]) continue;
+    seen[sent.threadId] = true;
+    const mails = threadMails_(sent.threadId);
+    const at = mails.map(m => m.id).indexOf(id);
+    const mail = mails[at - 1];
+    if (!mail || localSkip_(mail) || isPec_(mail)) continue;
+    const result = triage_(mail);
+    const draft = result.esito === 'rispondere'
+      ? reply_(mail, {text: transcript_(mails.slice(0, at))}, result.tema) : null;
+    shown++;
+    console.log('=== ' + mail.subject + '\nEsito: ' + result.esito + ' | ' + result.titolo +
+      '\n--- BOZZA AI\n' + (draft ? draft.body : '(nessuna)') +
+      '\n--- RISPOSTA VERA\n' + unquoted_(sent.text).slice(0, 1500));
+  }
+  console.log('Conversazioni confrontate: ' + shown + '. Costo del mese, stima: $' + spent_().toFixed(3));
+}
+
 // ------------------------------------------------------------------ flusso
 
 function run_() {
@@ -141,13 +172,15 @@ function handle_(id) {
 function localSkip_(mail) {
   return mail.labels.indexOf('SENT') >= 0 || mail.labels.indexOf('SPAM') >= 0 ||
     mail.labels.indexOf('CATEGORY_PROMOTIONS') >= 0 || mail.labels.indexOf('CATEGORY_SOCIAL') >= 0 ||
-    // I codici di accesso non lasciano mai Google.
+    // Codici di accesso, nei formati noti: restano dentro Google.
     SECRET_MAIL.test(mail.subject + ' ' + mail.text.slice(0, 600));
 }
 
+function isPec_(mail) { return /\bPEC\b/.test(mail.subject); }
+
 /** Una PEC può contenere dati clinici: attività senza passare dal modello. */
 function triage_(mail) {
-  if (!/\bPEC\b/.test(mail.subject)) return classify_(mail);
+  if (!isPec_(mail)) return classify_(mail);
   return {esito: 'fare', titolo: line_('Controllare: ' + mail.subject, 80),
     contesto: 'Testo non letto dall\'AI.', scadenza: '', tema: null};
 }
@@ -188,7 +221,8 @@ function classify_(mail) {
     '"ignorare" per spam, newsletter, promozioni, ricevute, notifiche automatiche e informazioni che non chiedono nulla.',
     'Se si risponde da un link o da un portale (per esempio inviti a revisionare un articolo) usa "fare".',
     'Usa "ignorare" per le conferme automatiche di ricezione (numero di pratica, "la contatteremo"),',
-    'anche se invitano a rispondere con allegati, e per estratti conto o riepiloghi disponibili senza nulla da pagare.',
+    'anche se invitano a rispondere con allegati, per estratti conto o riepiloghi disponibili senza nulla da pagare,',
+    'per avvisi automatici di errore di script o build e per inviti generali a molti destinatari (candidature, elezioni, eventi).',
     'In ogni altro dubbio usa "fare", mai "ignorare".',
     'Se sembra phishing o chiede denaro o credenziali in modo insolito usa "fare" e inizia il titolo con "Verificare:".',
     'Per un avviso di nuovo accesso o autorizzazione usa "fare" e il titolo "Controllare se è tuo: ...", senza dire che è sospetto.',
@@ -202,8 +236,11 @@ function classify_(mail) {
     const out = ask_(system, user, 500);
     if (out && ['rispondere', 'fare', 'ignorare'].indexOf(out.esito) >= 0) {
       const noReply = /\b(no-?reply|do-?not-?reply|onbehalfof)/i.test(mail.replyTo + ' ' + address_(mail.from));
+      // Un titolo «Rispondere a ...» vale come risposta anche se l'esito dice «fare».
+      const reply = out.esito === 'rispondere' ||
+        (out.esito === 'fare' && /^rispondere\b/i.test(line_(out.titolo, 80)));
       return {
-        esito: out.esito === 'rispondere' && (noReply || !mail.replyTo) ? 'fare' : out.esito,
+        esito: reply ? (noReply || !mail.replyTo ? 'fare' : 'rispondere') : out.esito,
         titolo: line_(out.titolo, 80) || fallbackTitle_(mail),
         contesto: line_(out.contesto, 300), scadenza: line_(out.scadenza, 60),
         tema: themes.indexOf(out.tema) >= 0 ? out.tema : null,
@@ -277,14 +314,19 @@ function unread_() { return Gmail.Users.Labels.get('me', 'INBOX').messagesUnread
 function readMail_(id) { return mail_(Gmail.Users.Messages.get('me', id, {format: 'full'})); }
 
 function readThread_(threadId) {
-  const mails = Gmail.Users.Threads.get('me', threadId, {format: 'full'}).messages
-    .map(mail_).filter(m => m.labels.indexOf('DRAFT') < 0);
+  const mails = threadMails_(threadId);
   const last = mails[mails.length - 1];
-  return {
-    answered: last.labels.indexOf('SENT') >= 0,
-    text: mails.slice(-6).map(m => 'Da: ' + m.from + '\nData: ' + m.date + '\n' +
-      unquoted_(m.text).slice(0, 4000)).join('\n\n---\n\n'),
-  };
+  return {answered: last.labels.indexOf('SENT') >= 0, text: transcript_(mails)};
+}
+
+function threadMails_(threadId) {
+  return Gmail.Users.Threads.get('me', threadId, {format: 'full'}).messages
+    .map(mail_).filter(m => m.labels.indexOf('DRAFT') < 0);
+}
+
+function transcript_(mails) {
+  return mails.slice(-6).map(m => 'Da: ' + m.from + '\nData: ' + m.date + '\n' +
+    unquoted_(m.text).slice(0, 4000)).join('\n\n---\n\n');
 }
 
 function mail_(m) {

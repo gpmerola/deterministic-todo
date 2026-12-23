@@ -79,7 +79,8 @@ separato da quelli esistenti.
 2. Lettura dei messaggi in arrivo non ancora elaborati. Gli identificativi già
    visti stanno nelle proprietà dello script, perché Gmail non si può marcare.
 3. Filtro senza modello per spam, promozioni, social, messaggi inviati
-   dall'utente e codici di accesso, che non lasciano mai Google. Anche una PEC
+   dall'utente e codici di accesso nei formati noti: uno in un formato nuovo
+   arriverebbe al modello. Anche una PEC
    resta fuori dal modello, perché può contenere dati clinici: nasce
    un'attività con il solo oggetto.
 4. Prima chiamata a DeepSeek con mittente, oggetto e primi
@@ -183,7 +184,8 @@ la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
    `Code.js`.
 4. Eseguire `provaSenzaCreare`: classifica 100 email passate, mostra gli esiti
    nel registro privato dell'esecuzione e confronta le non lette prima e dopo.
-   Si prosegue se l'utente non trova email importanti ignorate.
+   Si prosegue se l'utente non trova email importanti ignorate. Poi
+   `provaBozze`: su conversazioni già risposte mostra bozza e risposta vera.
 5. Eseguire `preparaChiave`, che mostra solo l'impronta SHA-256, e registrarla
    nel SQL Editor:
 

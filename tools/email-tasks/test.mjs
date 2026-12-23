@@ -116,6 +116,30 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   assert.equal(s.created.length, 0);
   assert.equal(JSON.parse(s.props.SEEN).length, 5);
 }
+// Formati reali dei codici; i numeri che non sono codici passano.
+{
+  const secret = ['Il tuo codice d\'accesso a due fattori', 'Il tuo codice d’accesso', 'Il tuo codice monouso',
+    'Use code 763195 to log in', 'Your code is: 988773', 'Ecco il tuo codice di sicurezza: HHFF8R'];
+  const s = world(secret.map((subject, i) => mail('k' + i, {subject})), {ai: () => assert.fail('no call')});
+  s.context.controllaEmail(); assert.equal(s.created.length, 0);
+  const plain = ['Sort code 123456', 'Thank you (reference 03132828)', 'Codice della strada 2027', 'QR code e biglietto'];
+  const t = world(plain.map((subject, i) => mail('l' + i, {subject})), {ai: () => ({esito: 'fare', titolo: 'Controllare'})});
+  t.context.controllaEmail(); assert.equal(t.created.length, plain.length);
+}
+// Titolo «Rispondere» con esito «fare»: vale come risposta.
+{
+  const s = world([mail('r1')], {ai: b => isReply(b) ? {bozza: 'x'} : {esito: 'fare', titolo: 'Rispondere ad Anna'}});
+  s.context.controllaEmail(); assert.equal(!!s.created[0].draft, true);
+}
+// Prova delle bozze: usa solo ciò che precede la risposta vera, non crea nulla.
+{
+  const s = world([mail('m1', {threadId: 'z', text: 'Domanda'}), mail('m2', {threadId: 'z', labels: ['SENT'], text: 'RISPOSTA VERA'}),
+    mail('m3', {threadId: 'w', subject: 'PEC riservata'}), mail('m4', {threadId: 'w', labels: ['SENT']})], {ai: ok});
+  s.context.provaBozze();
+  assert.equal(s.ai.length, 2); assert.equal(JSON.stringify(s.ai).includes('RISPOSTA VERA'), false);
+  assert.match(s.logs[0], /BOZZA AI\nCara Anna[\s\S]*RISPOSTA VERA/);
+  assert.match(s.logs.at(-1), /confrontate: 1/); assert.equal(s.created.length, 0);
+}
 // Da fare, ignorata, no-reply, già risposto, JSON inutilizzabile.
 {
   const s = world([mail('c1', {subject: 'fattura'}), mail('c2', {subject: 'news'}),
