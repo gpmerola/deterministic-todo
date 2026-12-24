@@ -105,9 +105,9 @@ Rimuovere del tutto:
 1. cancellare `lib/features/h96_remote/`, `android/h96remote/`,
    `test/h96_remote_test.dart` e
    `android/app/src/main/java/app/deterministic/todo/deterministic_todo/H96RemoteChannel.java`;
-2. (il menu di Oggi include luce, telecomando e Impostazioni: rimettere l'icona Impostazioni) togliere da `lib/main.dart` l'import `features/h96_remote/h96_remote.dart`,
+2. togliere da `lib/main.dart` l'import `features/h96_remote/h96_remote.dart`,
    da
-   `lib/ui/shell/shell_layout.dart` il blocco `H96RemoteAction` (icona in
+   `lib/ui/shell/shell_layout.dart` la riga `h96MenuEntries` (menu di
    Oggi);
 3. togliere `H96RemoteChannel.register(...)` dai tre `MainActivity.kt`
    (`direct`, `dev`);

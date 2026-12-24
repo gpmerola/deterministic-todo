@@ -43,12 +43,19 @@ extension _ShellLayout on _TaskShellState {
               AppSection.today,
               AppSection.upcoming,
               AppSection.proposals,
-              AppSection.projects,
               if (services.agendaAvailable) AppSection.agenda,
             ];
             return LayoutBuilder(
               builder: (context, constraints) {
                 final desktop = constraints.maxWidth >= 900;
+                // Four icons at the bottom of the phone; the wide rail has
+                // room for the projects too (build 410).
+                final railSections = [...primarySections]
+                  ..insert(3, AppSection.projects);
+                final secondary =
+                    navigation.section == AppSection.settings ||
+                    navigation.section == AppSection.completed ||
+                    (!desktop && navigation.section == AppSection.projects);
                 final inProject =
                     navigation.section == AppSection.projects &&
                     navigation.selectedProjectId != null;
@@ -135,8 +142,7 @@ extension _ShellLayout on _TaskShellState {
                                   navigation.section != AppSection.settings &&
                                   navigation.section != AppSection.completed
                               ? const SizedBox.shrink()
-                              : navigation.section == AppSection.settings ||
-                                    navigation.section == AppSection.completed
+                              : secondary
                               ? IconButton(
                                   tooltip: 'Indietro',
                                   onPressed: _handleBack,
@@ -223,20 +229,31 @@ extension _ShellLayout on _TaskShellState {
                                 onPressed: _showSearch,
                                 icon: const Icon(Icons.search_rounded),
                               ),
-                              // Isolated feature (docs/architecture/H96_REMOTE.md).
-                              if (services.enablePlatformServices &&
-                                  navigation.section == AppSection.today)
-                                H96RemoteAction(
-                                  onSettings: () =>
-                                      _navigateTo(AppSection.settings),
-                                )
-                              else
-                                IconButton(
-                                  tooltip: 'Impostazioni',
-                                  onPressed: () =>
-                                      _navigateTo(AppSection.settings),
-                                  icon: const Icon(Icons.settings_outlined),
-                                ),
+                              BarMenu(
+                                entries: [
+                                  if (!desktop &&
+                                      navigation.section != AppSection.projects)
+                                    (
+                                      key: 'menu-projects',
+                                      icon: AppSection.projects.icon,
+                                      label: AppSection.projects.label,
+                                      open: () =>
+                                          _navigateTo(AppSection.projects),
+                                    ),
+                                  // Isolated feature
+                                  // (docs/architecture/H96_REMOTE.md).
+                                  if (services.enablePlatformServices &&
+                                      navigation.section == AppSection.today)
+                                    ...h96MenuEntries(context),
+                                  (
+                                    key: 'menu-settings',
+                                    icon: AppSection.settings.icon,
+                                    label: AppSection.settings.label,
+                                    open: () =>
+                                        _navigateTo(AppSection.settings),
+                                  ),
+                                ],
+                              ),
                             ],
                           ],
                         ),
@@ -245,11 +262,11 @@ extension _ShellLayout on _TaskShellState {
                           children: [
                             NavigationRail(
                               selectedIndex:
-                                  primarySections.contains(navigation.section)
-                                  ? primarySections.indexOf(navigation.section)
+                                  railSections.contains(navigation.section)
+                                  ? railSections.indexOf(navigation.section)
                                   : null,
                               onDestinationSelected: (index) =>
-                                  _navigateTo(primarySections[index]),
+                                  _navigateTo(railSections[index]),
                               labelType: NavigationRailLabelType.all,
                               leading: inProject
                                   ? null
@@ -264,7 +281,7 @@ extension _ShellLayout on _TaskShellState {
                                       ),
                                     ),
                               destinations: [
-                                for (final item in primarySections)
+                                for (final item in railSections)
                                   NavigationRailDestination(
                                     icon: _sectionIcon(item),
                                     label: Text(item.label),
@@ -289,10 +306,7 @@ extension _ShellLayout on _TaskShellState {
                           child: const Icon(Icons.add),
                         )
                       : null,
-                  bottomNavigationBar:
-                      desktop ||
-                          navigation.section == AppSection.settings ||
-                          navigation.section == AppSection.completed
+                  bottomNavigationBar: desktop || secondary
                       ? null
                       : Center(
                           heightFactor: 1,

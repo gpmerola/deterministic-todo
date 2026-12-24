@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 /// «Elimina» on a project with open tasks used to archive it and leave the
 /// tasks bound to it, invisible in every project view (build 265).
 void main() {
@@ -80,7 +82,7 @@ void main() {
       TodoApp(repository: repository, enablePlatformServices: false),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
     // Build 380: the project menu opens with a long press.
     await tester.longPress(find.byKey(ValueKey('project-row-$project')));
@@ -120,7 +122,7 @@ void main() {
       TodoApp(repository: repository, enablePlatformServices: false),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
     expect(find.text('“Collaudo sintetico” è stato eliminato'), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('orphaned-to-inbox-$project')));

@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 /// Counts the statements SQLite receives.
 class _Counter extends QueryInterceptor {
   int selects = 0;
@@ -89,7 +91,11 @@ void main() {
       ('Progetti', _tabSelectBudget),
     ]) {
       counter.selects = 0;
-      await tester.tap(find.text(tab).last);
+      if (tab == 'Progetti') {
+        await openProjects(tester);
+      } else {
+        await tester.tap(find.text(tab).last);
+      }
       await tester.pumpAndSettle();
       expect(counter.selects, lessThanOrEqualTo(budget), reason: tab);
       counter.selects = 0;

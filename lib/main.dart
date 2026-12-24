@@ -36,6 +36,7 @@ import 'services/run_tracker_service.dart';
 import 'ui/agent_proposals_view.dart';
 import 'ui/app_section.dart';
 import 'ui/app_style.dart';
+import 'ui/bar_menu.dart';
 import 'ui/completion_hold.dart';
 import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';

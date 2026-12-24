@@ -2,6 +2,24 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.191.0 (build 411)
+
+- **Scheda prima di una riunione**: la sera prima, in Proposte, tema, cose in
+  sospeso e domande utili. Si legge con un tocco e si toglie con un altro. Solo
+  incontri di lavoro del calendario principale, mai visite.
+- **Documenti per il REGISTRO PROVE**: un allegato da conservare diventa una riga
+  pronta, da incollare con «Copia e apri».
+
+## 2.190.0 (build 410) · Todo Test
+
+- **Quattro icone in basso**: Oggi, Prossime, Proposte e Calendario. Progetti è
+  nel menu in alto a destra, con la freccia per tornare indietro. Sullo schermo
+  largo resta nella barra laterale.
+- **Scadenze in Proposte**: ogni mattina lo script legge il foglio DASHBOARD
+  AZIONI e propone al massimo tre mosse: ciò che scade, le attese da sollecitare
+  e le date passate senza esito. Non scrive mai nel foglio.
+- Un'email che chiude una riga del foglio propone il testo da copiare.
+
 ## 2.189.0 (build 409)
 
 - **Una bozza per chiunque scriva di persona**, anche quando chiede di fare

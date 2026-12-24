@@ -9,6 +9,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 void main() {
   test('data nulla e stato persistono riaprendo SQLite nativo', () async {
     final directory = await Directory.systemTemp.createTemp('todo-date-test-');
@@ -80,7 +82,7 @@ void main() {
           );
           await tester.pumpWidget(TodoApp(repository: repository));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Progetti'));
+          await openProjects(tester);
           await tester.pumpAndSettle();
           await tester.tap(find.text('Progetto sintetico'));
           await tester.pumpAndSettle();
@@ -138,7 +140,7 @@ void main() {
             isTrue,
           );
 
-          await tester.tap(find.text('Oggi').first);
+          await leaveProjects(tester);
           await tester.pumpAndSettle();
           expect(find.text('Attività sintetica modificata'), findsNothing);
           expect(tester.takeException(), isNull);

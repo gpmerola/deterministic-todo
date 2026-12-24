@@ -13,6 +13,7 @@ import '../app_style.dart';
 import '../app_undo.dart';
 import '../completion_hold.dart';
 import '../display_dates.dart';
+import '../meeting_brief_sheet.dart';
 
 /// «Proposte»: everything the assistant suggests, apart from the user's own
 /// tasks. Nothing here counts as a task until it is accepted.
@@ -307,10 +308,25 @@ class _ProposalCardState extends State<_ProposalCard> {
     );
   });
 
+  Future<void> _read(MeetingBrief brief) => _run(() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final (item, store) = (task, repository);
+    if (!await showMeetingBrief(context, title: item.title, brief: brief)) {
+      return;
+    }
+    await store.setCompleted(item, true);
+    AppUndo.showOn(
+      messenger,
+      message: 'Scheda tolta',
+      label: 'Riapri proposta',
+      undo: () => store.proposeAgain(item),
+    );
+  });
+
   Future<void> _useMemory(MemoryUpdate update) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
     final (item, store) = (task, repository);
-    await Clipboard.setData(ClipboardData(text: update.text));
+    await Clipboard.setData(ClipboardData(text: update.row ?? update.text));
     if (update.document case final link?) {
       final open =
           widget.view.openLink ??
@@ -327,7 +343,9 @@ class _ProposalCardState extends State<_ProposalCard> {
     await store.setCompleted(item, true);
     AppUndo.showOn(
       messenger,
-      message: 'Testo copiato: incollalo nel documento',
+      message: update.row == null
+          ? 'Testo copiato: incollalo nel documento'
+          : 'Riga copiata: incollala nel foglio',
       label: 'Riapri proposta',
       undo: () => store.proposeAgain(item),
       duration: const Duration(seconds: 10),
@@ -349,6 +367,7 @@ class _ProposalCardState extends State<_ProposalCard> {
       deadline: proposalDeadline(task.notes) == null,
     );
     final memory = MemoryUpdate.of(task.notes);
+    final brief = MeetingBrief.of(task.notes);
     final found = event;
     final reply = (task.notes ?? '').contains(emailDraftReadyNote);
     final addEvent = found != null && widget.view.onAddEvent != null;
@@ -381,7 +400,11 @@ class _ProposalCardState extends State<_ProposalCard> {
         clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.row),
         child: InkWell(
-          onTap: working ? null : () => widget.view.onOpen(task),
+          onTap: working
+              ? null
+              : brief != null
+              ? () => unawaited(_read(brief))
+              : () => widget.view.onOpen(task),
           onLongPress: working ? null : _menu,
           onSecondaryTap: working ? null : _menu,
           child: Padding(
@@ -390,7 +413,11 @@ class _ProposalCardState extends State<_ProposalCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  memory != null
+                  brief != null
+                      ? Icons.groups_outlined
+                      : memory?.row != null
+                      ? Icons.description_outlined
+                      : memory != null
                       ? Icons.menu_book_outlined
                       : isReminder(task.notes)
                       ? Icons.hourglass_empty
@@ -461,7 +488,13 @@ class _ProposalCardState extends State<_ProposalCard> {
                       // One button: the rest is a swipe or a long press.
                       Align(
                         alignment: Alignment.centerRight,
-                        child: memory != null
+                        child: brief != null
+                            ? _button(
+                                'brief',
+                                'Leggi scheda',
+                                () => unawaited(_read(brief)),
+                              )
+                            : memory != null
                             ? _button(
                                 'accept',
                                 'Copia e apri',

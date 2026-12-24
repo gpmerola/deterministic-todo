@@ -103,6 +103,43 @@ confronta con i documenti pertinenti e propone il testo nuovo e la frase da
 sostituire, che deve esistere davvero nel documento. Né lo script né l'app
 possono scrivere nei documenti: un errore lì finirebbe nelle bozze successive.
 
+**DASHBOARD AZIONI** (build 410). Dalle 7, una volta al giorno, lo script legge la
+scheda «Aperte» del foglio, trovato per nome fra quelli dell'utente. Il foglio
+resta l'unico elenco ufficiale: nessuna scrittura, permesso
+`spreadsheets.readonly`.
+
+| Riga | Proposta |
+|---|---|
+| Scadenza entro 14 giorni, altra azione entro 7 | L'azione, con la data |
+| Attesa con data di controllo raggiunta | «Sollecitare ...» («Controllare: ...» se il responsabile è l'utente), con la bozza se esiste un'email inviata sul tema rimasta senza risposta |
+| Data passata senza esito | «È stato fatto? ...» |
+| Email che dimostra la conclusione di una riga | Testo da copiare nel foglio |
+
+Al massimo 3 proposte al giorno, una sola volta per riga, data e motivo: un
+rifiuto vale finché la data non cambia. Un'azione già scritta a mano in Todo può
+comparire due volte, perché lo script non legge le attività. Date e titoli li
+calcola il codice; al modello vanno solo l'attesa da sollecitare, o le righe
+(azione e responsabile) che hanno parole in comune con l'email appena arrivata.
+`provaScadenze` mostra le proposte senza crearle.
+
+**Scheda prima di una riunione** (build 411). Dalle 18 lo script legge gli impegni
+di domani, solo del calendario principale (`calendar.events.readonly`): Semble e
+gli altri calendari di visite non si aprono, e gli impegni con parole di cura
+sono scartati prima del modello, come i promemoria («Controllare ...»,
+«Scadenza ...»). Serve una persona nominata nell'impegno; le
+fonti sono le email con quel nome (180 giorni), le righe di DASHBOARD AZIONI e
+il Second Brain. Senza email né righe non c'è scheda. Al massimo 3 per sera.
+Limite: le email di lavoro su altri account non sono visibili.
+`provaRiunioni` mostra due schede dei prossimi 14 giorni senza crearle.
+
+**Documenti per il REGISTRO PROVE** (build 411). Per un'email con un allegato
+PDF, Word o p7m il modello, che vede testo e nomi dei file ma non il contenuto,
+dice se è una prova da conservare. La proposta contiene la riga delle sette
+colonne; l'app la copia con le tabulazioni e apre il foglio. Se una riga
+aspettava il documento la riusa, se è già PRESENTE non propone nulla. Lo stato è
+«MANCANTE IN DRIVE» finché l'utente non salva l'allegato. Lo script non scrive
+nel foglio e non salva file.
+
 Le app precedenti alla 406 mostrano le proposte in Oggi come attività aperte. La
 copia oraria nel Second Brain le include con stato `proposed`.
 

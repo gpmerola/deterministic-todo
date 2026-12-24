@@ -7,6 +7,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 void main() {
   testWidgets('il composer mobile crea dal foglio inferiore', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
@@ -119,7 +121,7 @@ void main() {
       await repository.createProject('Secondo');
       await tester.pumpWidget(TodoApp(repository: repository));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Progetti'));
+      await openProjects(tester);
       await tester.pumpAndSettle();
 
       // Build 380: no permanent ⋮; a long press opens the actions.
