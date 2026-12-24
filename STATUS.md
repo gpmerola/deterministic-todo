@@ -4,6 +4,19 @@ Aggiornato il 24 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Release 2.191.0 (build 411), 24 dicembre 2026
+
+Comprende le build 410 e 411 (PR 77): quattro icone in basso, scadenze di
+DASHBOARD AZIONI, schede delle riunioni e righe per il REGISTRO PROVE in
+[Proposte](docs/architecture/EMAIL_TASKS.md). Pubblicazione autorizzata con
+`PUBBLICA` dall'utente. Stabile da `main` (merge `eadd8ca`,
+[run 51678830019](https://github.com/gpmerola/deterministic-todo/actions/runs/51678830019)):
+tutti gli otto job superati. Nessuna migrazione. Lo script Google è quello del
+merge; l'utente ha concesso i permessi di sola lettura per fogli e calendario ed
+eseguito `provaScadenze` e `provaRiunioni`. Da verificare: le prime proposte
+vere, le righe del registro, l'esclusione dei promemoria con il modello vero e
+la nuova barra sul telefono.
+
 ## Release 2.189.0 (build 409), 24 dicembre 2026
 
 Bozza per ogni email scritta da una persona, di norma favorevole; «Scrivi una
