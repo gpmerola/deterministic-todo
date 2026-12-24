@@ -12,18 +12,20 @@ assert.deepEqual(manifest.oauthScopes.filter(s => /mail/i.test(s)),
   ['https://www.googleapis.com/auth/gmail.readonly']);
 assert.deepEqual([...manifest.oauthScopes].sort(), [
   'https://www.googleapis.com/auth/documents.readonly',
+  'https://www.googleapis.com/auth/drive.metadata.readonly',
   'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/script.external_request',
   'https://www.googleapis.com/auth/script.scriptapp']);
 assert.doesNotMatch(source, /GmailApp|MailApp|\.send\b|sendEmail|Drafts|\.modify|batchModify|\.insert\(|\.trash\(|getOAuthToken|gmail\.googleapis/);
 assert.deepEqual([...source.matchAll(/Gmail\.Users\.(\w+)\.(\w+)/g)].map(m => m[2]).filter(n => n !== 'get' && n !== 'list'), []);
+assert.deepEqual([...new Set([...source.matchAll(/(?:Drive|Docs)\.\w+\.\w+/g)].map(m => m[0]))].sort(), ['Docs.Documents.get', 'Drive.Files.list']);
 assert.doesNotMatch(source, /docs\.google\.com|\bsk-[a-z0-9]/i, 'no document ids or keys in a public repository');
 
-function world(messages, {ai, rpc, props = {}, docs = {}} = {}) {
+function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}} = {}) {
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
-    ai: [], created: [], logs: [], triggers: [], queries: [],
+    ai: [], created: [], logs: [], triggers: [], queries: [], cache: {}, read: [],
   };
   const response = (code, value) => ({getResponseCode: () => code, getContentText: () => JSON.stringify(value)});
   state.context = vm.createContext({
@@ -42,7 +44,14 @@ function world(messages, {ai, rpc, props = {}, docs = {}} = {}) {
       newTrigger: n => ({timeBased: () => ({everyMinutes: m => ({create: () => {
         assert.equal(m, 5); state.triggers.push({getHandlerFunction: () => n}); }})})}),
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x !== t); }},
-    Docs: {Documents: {get: id => ({body: {content: docs[id]}})}},
+    CacheService: {getScriptCache: () => ({get: k => state.cache[k] ?? null, put: (k, v) => { state.cache[k] = v; }})},
+    Drive: {Files: {list: o => {
+      const files = drive[/^'(\w+)' in parents/.exec(o.q)[1]];
+      if (!files) throw new Error('no access');
+      const at = Number(o.pageToken ?? 0); // Una voce per pagina.
+      return {files: files.slice(at, at + 1), nextPageToken: at + 1 < files.length ? String(at + 1) : undefined};
+    }}},
+    Docs: {Documents: {get: id => { state.read.push(id); if (!docs[id]) throw new Error('gone'); return {body: {content: docs[id]}}; }}},
     Gmail: {Users: {
       getProfile: () => ({emailAddress: 'me@example.test'}),
       Labels: {get: () => ({messagesUnread: 7})},
@@ -80,7 +89,7 @@ const mail = (id, over = {}) => ({
 });
 const isReply = body => body.messages[0].content.includes('"bozza"');
 const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
-  : {esito: 'rispondere', titolo: 'Rispondere ad Anna sul testo', contesto: 'Chiede conferma.', scadenza: null, tema: 'paper'};
+  : {esito: 'rispondere', titolo: 'Rispondere ad Anna sul testo', contesto: 'Chiede conferma.', scadenza: null};
 
 // Da rispondere: una attività con bozza; destinatario dalle intestazioni.
 {
@@ -233,20 +242,39 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   const t = world([], {ai: ok, props: {DEEPSEEK_API_KEY: ''}});
   assert.throws(() => t.context.attiva(), /DEEPSEEK_API_KEY/); assert.equal(t.triggers.length, 0);
 }
-// Second Brain: solo il blocco PER EMAIL del tema scelto, e solo se recente.
+// Second Brain: indice dei titoli, scelta del modello, lettura dei soli scelti.
 {
-  const para = (text, style) => ({paragraph: {paragraphStyle: {namedStyleType: style ?? 'NORMAL_TEXT'}, elements: [{textRun: {content: text + '\n'}}]}});
-  const doc = date => [para('PROGETTO', 'HEADING_1'), para('PER EMAIL', 'HEADING_2'), para(`Al ${date}. Fatto utile.`),
-    para('Stato corrente', 'HEADING_2'), para('RISERVATO')];
-  const day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-  for (const [age, used] of [[2, true], [40, false]]) {
-    const s = world([mail('g1')], {ai: ok, docs: {D: doc(day(age)), S: [para('Stile breve')]},
-      props: {CONTEXT_DOCS: '{"paper":"D"}', SCHEDA_ID: 'S'}});
+  const para = text => [{paragraph: {elements: [{textRun: {content: text + '\n'}}]}}];
+  const folder = (id, name) => ({id, name, mimeType: 'application/vnd.google-apps.folder'});
+  const doc = (id, name) => ({id, name, mimeType: 'application/vnd.google-apps.document'});
+  const drive = {ROOT: [doc('Q', 'START QUI: guida'), folder('P', 'PROGETTI'), {id: 'X', name: 'foto', mimeType: 'image/png'}],
+    P: [doc('D', 'PROGETTO paper'), doc('E', 'AREA altro'), doc('S', 'SCHEDA EMAIL'), doc('Z', 'Sparito')]};
+  const docs = {Q: para('Leggi solo il pertinente'), D: para('Fatto utile'), E: para('ALTRO'), S: para('Stile breve')};
+  const isPick = b => b.messages[0].content.includes('"documenti"');
+  const run = (documenti, over = {}) => {
+    const s = world([mail('g1')], {ai: b => isPick(b) ? {documenti} : ok(b), docs, drive,
+      props: {SECOND_BRAIN_ID: 'ROOT', SCHEDA_ID: 'S', ...over}});
     s.context.controllaEmail();
-    const system = s.ai[1].messages[0].content;
-    assert.equal(system.includes('Fatto utile'), used); assert.match(system, /Stile breve/);
-    assert.equal(JSON.stringify(s.ai).includes('RISERVATO'), false);
-    assert.equal(s.ai[0].messages[0].content.includes('Fatto utile'), false);
+    assert.equal(!!s.created[0].draft, true);
+    assert.equal('sources' in s.created[0].draft, false);
+    return s;
+  };
+  const s = run([1, 1, 99, 'D', -1]);
+  const [triage, pick, reply] = s.ai.map(b => b.messages);
+  assert.equal(JSON.stringify(triage).includes('PROGETTO'), false, 'triage sees no document');
+  assert.match(pick[0].content, /Leggi solo il pertinente[\s\S]*1\. PROGETTI\/PROGETTO paper\n2\. PROGETTI\/AREA altro\n3\. PROGETTI\/Sparito$/);
+  assert.equal(pick[0].content.includes('Fatto utile'), false);
+  assert.match(reply[1].content, /=== PROGETTO paper\nFatto utile/);
+  assert.match(reply[0].content, /Stile breve/);
+  assert.equal(JSON.stringify(s.ai).includes('ALTRO'), false, 'a document not chosen never leaves');
+  assert.equal(s.read.includes('E'), false);
+  assert.match(s.created[0].notes, /Second Brain: PROGETTO paper\n/);
+  assert.equal(JSON.stringify(s.logs).includes('paper'), false);
+  // Nessuna scelta, scelta inutilizzabile, documento sparito, cartella illeggibile: bozza comunque.
+  for (const [choice, over] of [[[], {}], ['tutti', {}], [[3], {}], [[1], {SECOND_BRAIN_ID: 'NO'}], [[1], {SECOND_BRAIN_ID: ''}]]) {
+    const t = run(choice, over);
+    assert.equal(t.ai.at(-1).messages[1].content.includes('Documenti dell'), false);
+    assert.doesNotMatch(t.created[0].notes, /Second Brain/);
   }
 }
 // Prova a vuoto, attivazione ripetuta, interruttore, chiave mai mostrata.
