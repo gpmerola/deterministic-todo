@@ -24,30 +24,59 @@ bool get h96RemoteAvailable =>
     !kIsWeb &&
     defaultTargetPlatform == TargetPlatform.android;
 
-/// Quick entries in the Today app bar, next to the step counter: the light
-/// sheet and the remote.
+/// The Today bar menu: light sheet, remote and Settings (build 407; two
+/// icons of their own before). Where the feature is missing it is only the
+/// Settings icon, as in the other sections.
 class H96RemoteAction extends StatelessWidget {
-  const H96RemoteAction({super.key});
+  const H96RemoteAction({required this.onSettings, super.key});
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
-    if (!h96RemoteAvailable) return const SizedBox.shrink();
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          key: const ValueKey('h96-light-open'),
-          tooltip: 'Luce',
-          icon: const Icon(Icons.lightbulb_outline),
-          onPressed: () => H96LightSheet.show(context),
+    if (!h96RemoteAvailable) {
+      return IconButton(
+        tooltip: 'Impostazioni',
+        onPressed: onSettings,
+        icon: const Icon(Icons.settings_outlined),
+      );
+    }
+    PopupMenuItem<VoidCallback> item(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback open,
+    ) => PopupMenuItem(
+      key: ValueKey(key),
+      value: open,
+      child: Row(
+        children: [Icon(icon), const SizedBox(width: 12), Text(label)],
+      ),
+    );
+    return PopupMenuButton<VoidCallback>(
+      key: const ValueKey('today-menu'),
+      tooltip: 'Altro',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (open) => open(),
+      itemBuilder: (_) => [
+        item(
+          'h96-light-open',
+          Icons.lightbulb_outline,
+          'Luce',
+          () => H96LightSheet.show(context),
         ),
-        IconButton(
-          key: const ValueKey('h96-remote-open'),
-          tooltip: 'Telecomando TV',
-          icon: const Icon(Icons.settings_remote_outlined),
-          onPressed: () => Navigator.of(context).push(
+        item(
+          'h96-remote-open',
+          Icons.settings_remote_outlined,
+          'Telecomando TV',
+          () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const H96RemotePage()),
           ),
+        ),
+        item(
+          'today-settings',
+          Icons.settings_outlined,
+          'Impostazioni',
+          onSettings,
         ),
       ],
     );

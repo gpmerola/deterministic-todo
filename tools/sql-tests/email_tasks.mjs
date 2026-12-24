@@ -47,7 +47,7 @@ try {
   assert.equal(first.status, 'created');
   const row = (await db.query('select * from public.tasks where id=$1', [first.id])).rows[0];
   assert.equal(row.external_source, 'agent:AI', 'the server sets the mark');
-  assert.equal(row.user_id, a); assert.equal(row.status, 'inbox'); assert.equal(row.show_date, null);
+  assert.equal(row.user_id, a); assert.equal(row.status, 'proposed'); assert.equal(row.show_date, null);
   assert.equal(Number(row.logical_version), 42);
   assert.equal((await create(mail('aaaaaa1', 'bbbbbb1'))).status, 'duplicate');
   assert.equal((await create(mail('aaaaaa1', 'bbbbbb2'))).status, 'open');
@@ -58,6 +58,12 @@ try {
   assert.equal((await db.query('select external_source s, user_id u from public.tasks where id=$1',
     [second.id])).rows[0].s, 'agent:AI', 'the caller cannot hide the origin or choose the owner');
   assert.equal((await db.query('select title from public.tasks where id=$1', [a])).rows[0].title, 'Mine');
+  // An update of the Second Brain: beside the open task, once, never with a draft.
+  const memory = await create(mail('aaaaaa1', 'bbbbbb3', {kind: 'memory', draft}));
+  assert.equal(memory.status, 'created');
+  assert.equal((await create(mail('aaaaaa1', 'bbbbbb3', {kind: 'memory'}))).status, 'duplicate');
+  assert.equal((await db.query('select count(*)::int n from public.email_drafts where task_id=$1', [memory.id])).rows[0].n, 0);
+  await assert.rejects(create(mail('aaaaaa1', 'bbbbbb3', {kind: 'other'})), /kind/);
   // A bad draft refuses the whole call: no task without its draft.
   for (const bad of [{...draft, to: 'a@x.test, b@y.test'}, {...draft, subject: 'x\r\nBcc: b@y.test'},
     {...draft, cc: 'b@y.test\r\nBcc: c@y.test'},

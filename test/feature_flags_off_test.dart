@@ -40,11 +40,14 @@ void main() {
     ).check();
   }, skip: skip);
 
-  testWidgets('the remote entry draws nothing', (tester) async {
+  testWidgets('without the remote only Settings is left', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: H96RemoteAction())),
+      MaterialApp(
+        home: Scaffold(body: H96RemoteAction(onSettings: () {})),
+      ),
     );
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byTooltip('Altro'), findsNothing);
+    expect(find.byTooltip('Impostazioni'), findsOneWidget);
   }, skip: !off);
 
   testWidgets('the app starts and Settings has no Semble entry', (

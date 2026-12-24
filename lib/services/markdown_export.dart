@@ -124,6 +124,7 @@ Uint8List _encode(_Snapshot snapshot) {
           recurrenceSmartLabel(t.recurrence, seriesDates[t.id]),
         if (evening.contains(EveningRoutine.identity(t))) 'Routine serale',
         if (t.status == 'waiting') 'In attesa',
+        if (t.status == 'proposed') 'Proposta AI, da accettare',
       ];
       if (meta.isNotEmpty) body.writeln('  - ${meta.join(" · ")}');
       if (t.notes?.isNotEmpty ?? false) {

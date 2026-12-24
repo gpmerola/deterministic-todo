@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 void main() {
   Future<void> close(WidgetTester tester, AppDatabase db) async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -26,7 +28,7 @@ void main() {
   Future<void> settings(WidgetTester tester, TaskRepository repository) async {
     await tester.pumpWidget(TodoApp(repository: repository));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Impostazioni'));
+    await openSettingsFromToday(tester);
     await tester.pumpAndSettle();
   }
 

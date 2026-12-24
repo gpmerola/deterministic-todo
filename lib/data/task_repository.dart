@@ -309,7 +309,38 @@ class TaskRepository with TaskQueries {
   Future<void> move(Task task, TaskStatus status) async =>
       _update(task, TasksCompanion(status: Value(status.name)));
 
-  /// A completed or waiting item keeps its status. For an open item the
+  /// The user takes a proposal, on [day] when chosen: from here on it is a
+  /// normal task.
+  Future<void> acceptProposal(Task task, {CivilDate? day}) {
+    final date = day?.toString() ?? task.showDate;
+    return _update(
+      task,
+      TasksCompanion(
+        showDate: Value(date),
+        status: Value(
+          legacyOpenStatus(date, CivilDate.fromDateTime(AppClock.now())).name,
+        ),
+      ),
+    );
+  }
+
+  /// Undo of an accepted proposal, back to [before].
+  Future<void> proposeAgain(Task before) => db.transaction(() async {
+    Future<Task> current() => (db.select(
+      db.tasks,
+    )..where((row) => row.id.equals(before.id))).getSingle();
+    await undoCompletion(await current());
+    await _update(
+      await current(),
+      TasksCompanion(
+        showDate: Value(before.showDate),
+        status: Value(TaskStatus.proposed.name),
+      ),
+    );
+  });
+
+  /// A completed or waiting item keeps its status; saving a proposal
+  /// accepts it. For an open item the
   /// legacy value is projected again only when the date actually changes, so
   /// saving other fields never produces a status intent.
   Future<void> updateDetails(
@@ -329,7 +360,9 @@ class TaskRepository with TaskQueries {
     final seriesId = recurrence != null && task.seriesId == null
         ? _uuid.v4()
         : task.seriesId;
-    final status = isOpenStatus(task.status) && showDate != task.showDate
+    final status =
+        task.status == TaskStatus.proposed.name ||
+            (isOpenStatus(task.status) && showDate != task.showDate)
         ? legacyOpenStatus(showDate, CivilDate.fromDateTime(AppClock.now()))
         : null;
     await db.transaction(() async {

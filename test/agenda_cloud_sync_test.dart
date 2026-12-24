@@ -298,10 +298,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: AgendaView(
-            service: phone,
-            today: const CivilDate(2026, 12, 9),
-          ),
+          body: AgendaView(service: phone, today: const CivilDate(2026, 12, 9)),
         ),
       ),
     );

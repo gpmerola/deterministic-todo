@@ -68,12 +68,15 @@ void main() {
     expect(H96RemoteClient.parseFailure('NOT_PAIRED'), H96Failure.notPaired);
   });
 
-  testWidgets('Today icons are hidden off Android', (tester) async {
+  testWidgets('off Android only Settings is left', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: H96RemoteAction())),
+      MaterialApp(
+        home: Scaffold(body: H96RemoteAction(onSettings: () {})),
+      ),
     );
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byTooltip('Altro'), findsNothing);
+    expect(find.byTooltip('Impostazioni'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -225,8 +228,14 @@ void main() {
     light = {'known': true, 'reachable': false};
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(appBar: null, body: H96RemoteAction())),
+      MaterialApp(
+        home: Scaffold(body: H96RemoteAction(onSettings: () {})),
+      ),
     );
+    await tester.tap(find.byKey(const ValueKey('today-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Telecomando TV'), findsOneWidget);
+    expect(find.text('Impostazioni'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('h96-light-open')));
     await tester.pumpAndSettle();
     expect(find.text('Fuori dalla Wi-Fi di casa'), findsOneWidget);

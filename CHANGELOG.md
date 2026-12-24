@@ -2,6 +2,43 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.188.0 (build 408)
+
+Stabile con le build 406 e 407: sezione Proposte, solleciti, appuntamenti e
+aggiornamenti del Second Brain.
+
+- In Oggi la scadenza delle attività nate dall'AI apre la riga: prima poteva
+  finire tagliata.
+- In Proposte una riga spiega i gesti, finché non la si chiude.
+
+## 2.187.0 (build 407) · Todo Test
+
+- **Proposte più snelle**: si scorre a destra per accettare e a sinistra per
+  rifiutare, sempre con «Annulla». Resta un solo pulsante per scheda.
+- Tenendo premuta una proposta si sceglie il giorno: domani, lunedì, il giorno
+  della scadenza o un altro. Lì ci sono anche «Modifica» e «Rifiuta».
+- La scadenza è accanto al titolo e le proposte più urgenti stanno in cima. Vale
+  per le email lette dallo script aggiornato. I solleciti hanno una clessidra.
+- In Oggi luce, telecomando e Impostazioni sono nel menu in alto a destra.
+- Il testo delle attività è allineato anche con la banda colorata.
+
+## 2.186.0 (build 406) · Todo Test
+
+Nuova sezione **Proposte**, accanto a Oggi e Prossime, con il numero di quelle in
+attesa. Tutto ciò che crea l'AI dalle email nasce lì e non compare in Oggi finché
+non lo si accetta. Ogni proposta si accetta, si modifica o si rifiuta; ogni
+scelta si può annullare.
+
+- **Solleciti**: per un'email inviata e rimasta senza risposta, un promemoria già
+  scritto. Parte solo con «Invia» e conferma.
+- **Appuntamenti**: giorno e ora letti dall'email, con «Libero» o «Occupato»
+  secondo il calendario del telefono; l'evento si apre già compilato.
+- **Second Brain**: il testo da aggiornare, prima e dopo. «Copia e apri» copia il
+  testo e apre il documento; l'app non lo modifica.
+- In Oggi le attività nate dall'AI occupano una riga in meno.
+
+Richiede la migrazione `202612250001_ai_proposals.sql` e lo script aggiornato.
+
 ## 2.185.0 (build 405)
 
 Le email importanti diventano attività con una bozza di risposta, che si invia

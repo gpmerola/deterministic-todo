@@ -1,4 +1,5 @@
-enum TaskStatus { inbox, available, scheduled, waiting, completed }
+/// [proposed]: suggested by the assistant, not yet accepted by the user.
+enum TaskStatus { inbox, available, scheduled, waiting, completed, proposed }
 
 enum RecurrenceType { calendar, afterCompletion }
 
