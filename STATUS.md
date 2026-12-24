@@ -4,6 +4,16 @@ Aggiornato il 24 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Release 2.189.0 (build 409), 24 dicembre 2026
+
+Bozza per ogni email scritta da una persona, di norma favorevole; «Scrivi una
+risposta» e «Aggiungi a Oggi» (PR 75). Pubblicazione chiesta dall'utente
+(«pubblica tutto alla fine»). Stabile da `main` (merge `26deefd`,
+[run 51661388376](https://github.com/gpmerola/deterministic-todo/actions/runs/51661388376)):
+tutti gli otto job superati; `release-info.json` riporta 2.189.0, build 409.
+Nessuna migrazione. Le bozze favorevoli non sono ancora state provate con il
+modello vero né sul telefono.
+
 ## Release 2.188.0 (build 408), 24 dicembre 2026
 
 Comprende le build 406 a 408 (PR 72 e 73): sezione Proposte, solleciti,
