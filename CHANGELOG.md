@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.191.0 (build 411) · Todo Test
+
+- **Scheda prima di una riunione**: la sera prima, in Proposte, tema, cose in
+  sospeso e domande utili. Si legge con un tocco e si toglie con un altro. Solo
+  incontri di lavoro del calendario principale, mai visite.
+- **Documenti per il REGISTRO PROVE**: un allegato da conservare diventa una riga
+  pronta, da incollare con «Copia e apri».
+
 ## 2.190.0 (build 410) · Todo Test
 
 - **Quattro icone in basso**: Oggi, Prossime, Proposte e Calendario. Progetti è

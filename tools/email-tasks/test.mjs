@@ -11,6 +11,7 @@ const manifest = JSON.parse(await readFile(new URL('./appsscript.json', import.m
 assert.deepEqual(manifest.oauthScopes.filter(s => /mail/i.test(s)),
   ['https://www.googleapis.com/auth/gmail.readonly']);
 assert.deepEqual([...manifest.oauthScopes].sort(), [
+  'https://www.googleapis.com/auth/calendar.events.readonly',
   'https://www.googleapis.com/auth/documents.readonly',
   'https://www.googleapis.com/auth/drive.metadata.readonly',
   'https://www.googleapis.com/auth/gmail.readonly',
@@ -19,11 +20,11 @@ assert.deepEqual([...manifest.oauthScopes].sort(), [
   'https://www.googleapis.com/auth/spreadsheets.readonly']);
 assert.doesNotMatch(source, /GmailApp|MailApp|\.send\b|sendEmail|Drafts|\.modify|batchModify|\.insert\(|\.trash\(|getOAuthToken|gmail\.googleapis/);
 assert.deepEqual([...source.matchAll(/Gmail\.Users\.(\w+)\.(\w+)/g)].map(m => m[2]).filter(n => n !== 'get' && n !== 'list'), []);
-assert.deepEqual([...new Set([...source.matchAll(/(?:Drive|Docs|Sheets)\.[\w.]+/g)].map(m => m[0]))].sort(),
-  ['Docs.Documents.get', 'Drive.Files.list', 'Sheets.Spreadsheets.Values.get']);
+assert.deepEqual([...new Set([...source.matchAll(/(?:Calendar|Drive|Docs|Sheets)\.[A-Z][\w.]+/g)].map(m => m[0]))].sort(),
+  ['Calendar.Events.list', 'Docs.Documents.get', 'Drive.Files.list', 'Sheets.Spreadsheets.Values.get']);
 assert.doesNotMatch(source, /docs\.google\.com|\bsk-[a-z0-9]/i, 'no document ids or keys in a public repository');
 
-function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1} = {}) {
+function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = []} = {}) {
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
@@ -40,15 +41,20 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
       computeDigest: (a, v) => [...createHash(a).update(v).digest()],
       base64DecodeWebSafe: v => Buffer.from(v, 'base64url'),
       newBlob: b => ({getDataAsString: () => Buffer.from(b).toString('utf8')}),
-      formatDate: d => d.toISOString().slice(0, 10)},
+      formatDate: (d, zone, f) => { const t = d.toISOString(); return f === 'H' ? '20' : f === 'HH:mm' ? t.slice(11, 16) : f === 'dd/MM' ? t.slice(8, 10) + '/' + t.slice(5, 7) : t.slice(0, 10); }},
     console: {log: l => state.logs.push(l)},
     ScriptApp: {getProjectTriggers: () => state.triggers,
       newTrigger: n => ({timeBased: () => ({everyMinutes: m => ({create: () => {
         assert.equal(m, 5); state.triggers.push({getHandlerFunction: () => n}); }})})}),
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x !== t); }},
     CacheService: {getScriptCache: () => ({get: k => state.cache[k] ?? null, put: (k, v) => { state.cache[k] = v; }})},
-    Sheets: {Spreadsheets: {Values: {get: (id, range) => { assert.deepEqual([id, range], ['DASH0', 'Aperte!A1:I300']); return {values: sheet}; }}}},
+    Sheets: {Spreadsheets: {Values: {get: (id, range) => {
+      if (id === 'REG0') { assert.equal(range, 'A1:G300'); return {values: registry}; }
+      assert.deepEqual([id, range], ['DASH0', 'Aperte!A1:I300']); return {values: sheet};
+    }}}},
+    Calendar: {Events: {list: (id, o) => { assert.equal(id, 'primary', 'never the calendars of visits'); assert.equal(o.singleEvents, true); return {items: events}; }}},
     Drive: {Files: {list: o => {
+      if (o.q.startsWith("name contains 'REGISTRO")) return {files: registry ? [{id: 'REG0', name: 'REGISTRO PROVE: documenti'}] : []};
       if (o.q.startsWith('name contains')) return {files: [{id: 'B', name: 'BACKUP DASHBOARD AZIONI'},
         ...(sheet ? Array.from({length: sheets}, (_, i) => ({id: 'DASH' + i, name: 'DASHBOARD AZIONI: azioni'})) : [])]};
       const files = drive[/^'(\w+)' in parents/.exec(o.q)[1]];
@@ -64,7 +70,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
         list: (_, o) => {
           state.queries.push(o.q);
           const sent = o.q.startsWith('in:sent older_than');
-          return {messages: [...messages].reverse().filter(m => (!sent || m.old) && (!o.q.includes('{') || m.labelIds.includes('SENT'))).map(m => ({id: m.id}))};
+          return {messages: [...messages].reverse().filter(m => (!sent || m.old) && (!o.q.startsWith('in:sent newer_than:180d') || m.labelIds.includes('SENT'))).map(m => ({id: m.id}))};
         },
         get: (_, id) => { const m = messages.find(x => x.id === id); if (m.gone) throw new Error('Requested entity was not found.'); return m; }},
       Threads: {get: (_, id) => ({messages: messages.filter(m => m.threadId === id)})}}},
@@ -94,7 +100,8 @@ const mail = (id, over = {}) => ({
     {name: 'From', value: over.from ?? 'Anna Prova <anna@example.test>'}, {name: 'To', value: over.to ?? 'me@example.test'},
     {name: 'Subject', value: over.subject ?? 'Riunione'}, {name: 'Message-ID', value: `<${id}@example.test>`},
     ...(over.headers ?? [])],
-  parts: [{mimeType: 'text/plain', body: {data: [...Buffer.from(over.text ?? 'Mi confermi il testo?')]}}]},
+  parts: [{mimeType: 'text/plain', body: {data: [...Buffer.from(over.text ?? 'Mi confermi il testo?')]}},
+    ...(over.files ?? []).map(filename => ({filename, mimeType: 'application/pdf', body: {attachmentId: 'x'}}))]},
 });
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const isReply = body => body.messages[0].content.includes('"bozza"');
@@ -429,6 +436,46 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
   assert.match(s.created[0].notes, /^Riga: Rimborso quota pensione\nNuovo testo: Rimborso accolto\. \(email del [^)]+\)\n\[Apri documento\]/);
   assert.equal(run(null).created.length, 0); assert.equal(run(2).created.length, 0);
   assert.equal(run(1, {subject: 'Ciao'}).ai.length, 1, 'no words in common, no call');
+}
+// Riunione di domani: una scheda breve con le fonti; visite e cene mai.
+{
+  const at = (n, h) => ({dateTime: `${day(n)}T${h}:00Z`});
+  const event = (id, summary, over = {}) => ({id, summary, start: at(1, '12:30'), htmlLink: 'https://www.google.com/calendar/event?eid=abc', ...over});
+  const run = (events, ai, over = {}) => {
+    const s = world([mail('ee1', {from: 'Carlo Esempio <c@example.test>', text: 'Ti mando i dati.'})], {events, props: {SEEN: '["ee1"]'}, ...over,
+      ai: b => b.messages[0].content.includes('"persone"') ? {persone: ['Carlo Esempio', 'Nome Inventato']} : ai ?? {tema: 'Dati dello studio.', sospeso: ['Carlo manda i dati.'], chiedere: ['Quando?', 'Chi?', 'Come?', 'Quarta']}});
+    s.context.controllaEmail(); return s;
+  };
+  const s = run([event('e1', 'Carlo Esempio | Studio'), event('e2', 'Visita Mario SEGRETO'), event('e3', 'Oggi Carlo Esempio', {start: at(0, '23:00')}),
+    event('e4', 'Festa', {start: {date: day(1)}})]);
+  assert.equal(s.created.length, 1);
+  const p = s.created[0];
+  assert.match(p.title, /^Riunione \d\d\/\d\d alle 12:30: Carlo Esempio \| Studio$/);
+  assert.match(p.notes, /^Tema: Dati dello studio\.\nIn sospeso: Carlo manda i dati\.\nDa chiedere: Quando\?\nDa chiedere: Chi\?\nDa chiedere: Come\?\nFonti: 1 conversazione email\n\[Apri evento\]\(https:[^)]+\)\nDa: Calendario$/);
+  assert.equal(JSON.stringify(s.ai).includes('SEGRETO'), false);
+  assert.ok(s.queries.includes('newer_than:180d {"Carlo Esempio"}'), 'only names written in the event');
+  assert.equal(JSON.stringify(s.logs).includes('Carlo'), false);
+  s.context.controllaEmail(); assert.equal(s.created.length, 1, 'once');
+  assert.equal(run([event('e1', 'Carlo Esempio')], {tema: ''}).created.length, 0);
+  assert.equal(run([event('e1', 'Cena')]).created.length, 0, 'no person named');
+}
+// Allegato da conservare: riga pronta, riga già attesa riusata, niente formule.
+{
+  const registry = [['Procedura', 'Fatto da provare', 'Documento', 'Data documento', 'Stato', 'Link', 'Note'],
+    ['Casa', 'Council Tax conto nuovo', 'Ricevuta Council Tax', '', 'MANCANTE', '', 'Email'], ['Casa', 'Affitto pagato dicembre', 'Ricevuta affitto', '', 'PRESENTE']];
+  const run = (answer, over = {}, header) => {
+    const s = world([mail('ff1', {subject: 'Ricevuta Council Tax affitto pagato', files: ['ricevuta.pdf'], ...over})], {registry: header ? [header] : registry,
+      ai: b => b.messages[0].content.includes('"conservare"') ? {conservare: true, riga: null, procedura: 'Casa', fatto: '=HYPERLINK(1) | x', documento: 'Ricevuta', data: '2026-09-24', ...answer} : {esito: 'ignorare'}});
+    s.context.controllaEmail(); return s;
+  };
+  const row = s => /Riga di registro: (.*)/.exec(s.created[0].notes)[1].split(' | ');
+  const fresh = run({});
+  assert.equal(fresh.created[0].kind, 'memory'); assert.match(fresh.created[0].notes, /Riga nuova[^]*Apri documento[^]*Apri in Gmail/);
+  assert.deepEqual(row(fresh), ['Casa', 'HYPERLINK(1) / x', 'Ricevuta', '2026-09-24', 'MANCANTE IN DRIVE', 'https://mail.google.com/mail/u/0/#all/tff1', 'Allegato in Gmail, da salvare in Drive: ricevuta.pdf']);
+  const old = run({riga: 2});
+  assert.deepEqual(row(old).slice(0, 3), ['Casa', 'Council Tax conto nuovo', 'Ricevuta Council Tax']);
+  assert.match(row(old)[6], /^Email\. Allegato/);
+  for (const none of [run({conservare: false}), run({riga: 1}), run({}, {files: []}), run({}, {files: ['referto.pdf']}), run({}, {}, ['Altro'])]) assert.equal(none.created.length, 0);
 }
 // Prova a vuoto, attivazione ripetuta, interruttore, chiave mai mostrata.
 {

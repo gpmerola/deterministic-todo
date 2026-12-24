@@ -13,7 +13,20 @@ bool isProposal(String status) => status == TaskStatus.proposed.name;
 const proposedEventPrefix = 'Appuntamento: ';
 const memoryTextPrefix = 'Nuovo testo: ';
 const memoryOldPrefix = 'Al posto di: ';
+
+/// A row for the REGISTRO PROVE sheet, its cells split by « | » (`proof_`).
+const memoryRowPrefix = 'Riga di registro: ';
+
+/// The page written the evening before a meeting (`brief_`).
+const _themePrefix = 'Tema: ';
+const _pendingPrefix = 'In sospeso: ';
+const _askPrefix = 'Da chiedere: ';
+const _sourcesPrefix = 'Fonti: ';
 const _hidden = [
+  memoryRowPrefix,
+  _pendingPrefix,
+  _askPrefix,
+  _sourcesPrefix,
   'Da: ',
   'Second Brain: ',
   proposedEventPrefix,
@@ -65,14 +78,46 @@ String proposalSummary(String? notes, {bool deadline = true}) => (notes ?? '')
           !_hidden.any(line.startsWith) &&
           (deadline || !line.startsWith(_deadlinePrefix)),
     )
+    .map(
+      (line) => line.startsWith(_themePrefix)
+          ? line.substring(_themePrefix.length)
+          : line,
+    )
     .join(' ');
 
-String? _line(String? notes, String prefix) => (notes ?? '')
+String? _line(String? notes, String prefix) =>
+    _lines(notes, prefix).firstOrNull;
+
+Iterable<String> _lines(String? notes, String prefix) => (notes ?? '')
     .split('\n')
     .where((line) => line.startsWith(prefix))
     .map((line) => line.substring(prefix.length).trim())
-    .where((line) => line.isNotEmpty)
-    .firstOrNull;
+    .where((line) => line.isNotEmpty);
+
+/// What to know before a meeting, to read and put away.
+final class MeetingBrief {
+  const MeetingBrief({
+    required this.theme,
+    this.pending = const [],
+    this.questions = const [],
+    this.sources,
+  });
+
+  final String theme;
+  final List<String> pending, questions;
+  final String? sources;
+
+  static MeetingBrief? of(String? notes) {
+    final theme = _line(notes, _themePrefix);
+    if (theme == null || !notes!.startsWith(_themePrefix)) return null;
+    return MeetingBrief(
+      theme: theme,
+      pending: _lines(notes, _pendingPrefix).toList(),
+      questions: _lines(notes, _askPrefix).toList(),
+      sources: _line(notes, _sourcesPrefix),
+    );
+  }
+}
 
 /// An appointment named in an email, in the phone's local time.
 final class ProposedEvent {
@@ -115,9 +160,18 @@ final class ProposedEvent {
 /// A fact to write in a document of the Second Brain. The app never writes
 /// there: accepting copies the text and opens the document.
 final class MemoryUpdate {
-  const MemoryUpdate({required this.text, this.replaces, this.document});
+  const MemoryUpdate({
+    required this.text,
+    this.replaces,
+    this.document,
+    this.row,
+  });
 
+  /// The words shown on the card, and copied when there is no [row].
   final String text;
+
+  /// The cells of a sheet row, tab separated: pasted, each finds its column.
+  final String? row;
   final String? replaces;
   final Uri? document;
 
@@ -126,11 +180,14 @@ final class MemoryUpdate {
   );
 
   static MemoryUpdate? of(String? notes) {
-    final text = _line(notes, memoryTextPrefix);
+    final cells = _line(notes, memoryRowPrefix)?.split(' | ');
+    final row = cells != null && cells.length == 7 ? cells : null;
+    final text = row == null ? _line(notes, memoryTextPrefix) : row[1];
     if (text == null) return null;
     final link = _link.firstMatch(notes!)?[1];
     return MemoryUpdate(
       text: text,
+      row: row?.join('\t'),
       replaces: _line(notes, memoryOldPrefix),
       document: link == null ? null : Uri.parse(link),
     );

@@ -15,6 +15,10 @@ import 'package:intl/date_symbol_data_local.dart';
 
 const _event = 'Appuntamento: 2027-01-12 15:00-15:30 · Visita · Via Roma';
 
+const _brief =
+    'Tema: Dati dello studio.\nIn sospeso: Carlo manda i dati.\n'
+    'Da chiedere: Quando?\nFonti: 1 conversazione email\nDa: Calendario';
+
 void main() {
   late AppDatabase db;
   late TaskRepository repo;
@@ -341,6 +345,46 @@ void main() {
       expect((await row(task.id)).status, TaskStatus.completed.name);
       await close(tester);
     });
+  });
+
+  test('a registry row is copied cell by cell, a brief has its parts', () {
+    final update = MemoryUpdate.of(
+      'Riga nuova.\nRiga di registro: Casa | Tassa pagata | Ricevuta |  | '
+      'MANCANTE IN DRIVE | https://x.test/#all/1 | Nota',
+    )!;
+    expect(update.text, 'Tassa pagata');
+    expect(update.row!.split('\t'), hasLength(7));
+    expect(update.row!.split('\t')[3], '');
+    expect(MemoryUpdate.of('Riga di registro: a | b'), isNull);
+    expect(proposalSummary(_brief), 'Dati dello studio.');
+    expect(MeetingBrief.of(_brief)!.pending, ['Carlo manda i dati.']);
+    expect(MeetingBrief.of('Altro\nTema: x'), isNull);
+  });
+
+  testWidgets('a brief is read in place and put away', (tester) async {
+    final task = await propose('Riunione', notes: _brief);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProposalsView(
+            tasks: [task],
+            today: const CivilDate(2027, 1, 10),
+            repository: repo,
+            onOpen: (_) => fail('the editor stays closed'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Quando?'), findsNothing);
+    await tester.tap(find.text('Leggi scheda'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quando?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('brief-done')));
+    await tester.pumpAndSettle();
+    expect((await row(task.id)).status, TaskStatus.completed.name);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('the section sits beside Oggi and Prossime, with its count', (
