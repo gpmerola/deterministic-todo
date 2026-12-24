@@ -216,10 +216,24 @@ extension _ShellContent on _TaskShellState {
               EmptyViewLabel(
                 navigation.section == AppSection.completed
                     ? 'Nessuna attività completata'
+                    : navigation.section == AppSection.proposals
+                    ? 'Nessuna proposta. Quelle dell\'AI arrivano qui.'
                     : 'Nessuna attività',
                 key: ValueKey('empty-${navigation.section.name}'),
               ),
               key: ValueKey('empty-pull-${navigation.section.name}'),
+            )
+          : navigation.section == AppSection.proposals
+          ? ProposalsView(
+              tasks: all,
+              repository: services.repository,
+              onOpen: (task) => unawaited(_openTaskById(task.id)),
+              busyWith: services.agendaAvailable && isAndroidPlatform
+                  ? _busyWith
+                  : null,
+              onAddEvent: services.agendaAvailable && isAndroidPlatform
+                  ? _addProposedEvent
+                  : null,
             )
           : navigation.section == AppSection.today
           ? TodayTaskList(
@@ -269,6 +283,46 @@ extension _ShellContent on _TaskShellState {
         Expanded(child: list),
       ],
     );
+  }
+
+  /// Appointments of the shown calendars at the time of a proposal; null
+  /// without access, so that an unread calendar never looks free.
+  Future<List<String>?> _busyWith(ProposedEvent event) async {
+    final agenda = services.agendaService;
+    if (await agenda.access() != AgendaAccess.granted) return null;
+    final days = await agenda.agendaDays(
+      CivilDate.fromDateTime(event.start),
+      1,
+    );
+    return [
+      for (final entry in days.single.entries)
+        if (!entry.allDay &&
+            !entry.cancelled &&
+            entry.taskId == null &&
+            entry.start.isBefore(event.end) &&
+            entry.end.isAfter(event.start))
+          entry.title,
+    ];
+  }
+
+  Future<bool> _addProposedEvent(ProposedEvent event) async {
+    var access = await services.agendaService.access();
+    if (access != AgendaAccess.granted) {
+      access = await services.agendaService.requestAccess();
+    }
+    if (access != AgendaAccess.granted || !mounted) return false;
+    await services.agendaService.shownCalendars();
+    await services.agendaService.deviceZoneLabel();
+    if (!mounted) return false;
+    final saved = await _agendaFlows().create(
+      context,
+      start: event.start,
+      end: event.end,
+      title: event.title,
+      location: event.location,
+    );
+    if (saved) _agendaChanged();
+    return saved;
   }
 
   /// Day view of the Agenda opened from elsewhere (Today strip).

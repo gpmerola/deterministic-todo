@@ -35,11 +35,15 @@ mixin TaskQueries {
     String? throughDate,
   }) {
     if (view == 'completed') return watchCompleted();
+    if (view == 'proposals') return watchProposals();
     final query = db.select(db.tasks)
       ..where(
         (t) =>
             t.deletedAt.isNull() &
-            t.status.equals(TaskStatus.completed.name).not(),
+            t.status.isNotIn([
+              TaskStatus.completed.name,
+              TaskStatus.proposed.name,
+            ]),
       );
     Expression<bool> open($TasksTable t) =>
         t.status.equals(TaskStatus.waiting.name).not();
@@ -165,7 +169,7 @@ mixin TaskQueries {
       .customSelect(
         '''
  SELECT (SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND show_date IS NULL
- AND project_id IS NULL AND status <> 'completed') AS undated,
+ AND project_id IS NULL AND status NOT IN ('completed', 'proposed')) AS undated,
  (SELECT COUNT(*) FROM projects WHERE is_archived = 1)
  + (SELECT COUNT(*) FROM project_sections WHERE is_archived = 1)
  + (SELECT COUNT(*) FROM tasks t WHERE t.deleted_at IS NOT NULL AND
@@ -188,7 +192,10 @@ mixin TaskQueries {
                   task.deletedAt.isNull() &
                   task.showDate.isNull() &
                   task.projectId.isNull() &
-                  task.status.equals(TaskStatus.completed.name).not(),
+                  task.status.isNotIn([
+                    TaskStatus.completed.name,
+                    TaskStatus.proposed.name,
+                  ]),
             )
             ..orderBy([
               (task) => OrderingTerm(expression: task.position),
@@ -196,6 +203,32 @@ mixin TaskQueries {
               (task) => OrderingTerm(expression: task.id),
             ]))
           .watch();
+
+  /// What the assistant suggests, newest first: only in «Proposte».
+  Stream<List<Task>> watchProposals() =>
+      (db.select(db.tasks)
+            ..where(
+              (task) =>
+                  task.deletedAt.isNull() &
+                  task.status.equals(TaskStatus.proposed.name),
+            )
+            ..orderBy([
+              (task) => OrderingTerm(
+                expression: task.createdAt,
+                mode: OrderingMode.desc,
+              ),
+              (task) => OrderingTerm(expression: task.id),
+            ]))
+          .watch();
+
+  Stream<int> watchProposalCount() => db
+      .customSelect(
+        "SELECT COUNT(*) AS n FROM tasks WHERE deleted_at IS NULL AND status = 'proposed'",
+        readsFrom: {db.tasks},
+      )
+      .watchSingle()
+      .map((row) => row.read<int>('n'))
+      .distinct();
 
   Stream<List<Task>> watchCompleted({int limit = 200}) =>
       (db.select(db.tasks)

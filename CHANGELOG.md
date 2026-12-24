@@ -2,6 +2,23 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.186.0 (build 406) · Todo Test
+
+Nuova sezione **Proposte**, accanto a Oggi e Prossime, con il numero di quelle in
+attesa. Tutto ciò che crea l'AI dalle email nasce lì e non compare in Oggi finché
+non lo si accetta. Ogni proposta si accetta, si modifica o si rifiuta; ogni
+scelta si può annullare.
+
+- **Solleciti**: per un'email inviata e rimasta senza risposta, un promemoria già
+  scritto. Parte solo con «Invia» e conferma.
+- **Appuntamenti**: giorno e ora letti dall'email, con «Libero» o «Occupato»
+  secondo il calendario del telefono; l'evento si apre già compilato.
+- **Second Brain**: il testo da aggiornare, prima e dopo. «Copia e apri» copia il
+  testo e apre il documento; l'app non lo modifica.
+- In Oggi le attività nate dall'AI occupano una riga in meno.
+
+Richiede la migrazione `202612250001_ai_proposals.sql` e lo script aggiornato.
+
 ## 2.185.0 (build 405)
 
 Le email importanti diventano attività con una bozza di risposta, che si invia

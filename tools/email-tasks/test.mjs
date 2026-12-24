@@ -56,7 +56,11 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}} = {}) {
       getProfile: () => ({emailAddress: 'me@example.test'}),
       Labels: {get: () => ({messagesUnread: 7})},
       Messages: {
-        list: (_, o) => { state.queries.push(o.q); return {messages: [...messages].reverse().map(m => ({id: m.id}))}; },
+        list: (_, o) => {
+          state.queries.push(o.q);
+          const sent = o.q.startsWith('in:sent older_than');
+          return {messages: [...messages].reverse().filter(m => !sent || m.old).map(m => ({id: m.id}))};
+        },
         get: (_, id) => { const m = messages.find(x => x.id === id); if (m.gone) throw new Error('Requested entity was not found.'); return m; }},
       Threads: {get: (_, id) => ({messages: messages.filter(m => m.threadId === id)})}}},
     UrlFetchApp: {fetch: (url, o) => {
@@ -80,13 +84,14 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}} = {}) {
   return state;
 }
 const mail = (id, over = {}) => ({
-  id, threadId: over.threadId ?? 't' + id, labelIds: over.labels ?? ['INBOX', 'UNREAD'], gone: over.gone,
+  id, threadId: over.threadId ?? 't' + id, labelIds: over.labels ?? ['INBOX', 'UNREAD'], gone: over.gone, old: over.old,
   payload: {mimeType: 'multipart/alternative', headers: [
-    {name: 'From', value: over.from ?? 'Anna Prova <anna@example.test>'}, {name: 'To', value: 'me@example.test'},
+    {name: 'From', value: over.from ?? 'Anna Prova <anna@example.test>'}, {name: 'To', value: over.to ?? 'me@example.test'},
     {name: 'Subject', value: over.subject ?? 'Riunione'}, {name: 'Message-ID', value: `<${id}@example.test>`},
     ...(over.headers ?? [])],
   parts: [{mimeType: 'text/plain', body: {data: [...Buffer.from(over.text ?? 'Mi confermi il testo?')]}}]},
 });
+const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const isReply = body => body.messages[0].content.includes('"bozza"');
 const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   : {esito: 'rispondere', titolo: 'Rispondere ad Anna sul testo', contesto: 'Chiede conferma.', scadenza: null};
@@ -285,6 +290,63 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
     assert.doesNotMatch(t.created[0].notes, /Second Brain/);
   }
 }
+// Appuntamento: solo valido e futuro; basta da solo a creare una proposta.
+{
+  const base = {titolo: 'Visita · dentista', data: day(3), inizio: '15:00', fine: '15:30', luogo: 'Via Roma'};
+  for (const [evento, line] of [[base, `${day(3)} 15:00-15:30 · Visita dentista · Via Roma`],
+    [{...base, fine: null, luogo: null}, `${day(3)} 15:00-16:00 · Visita dentista`],
+    [{...base, inizio: '23:30', fine: '00:30', luogo: null}, `${day(3)} 23:30-23:59 · Visita dentista`],
+    [{...base, data: day(-3)}, null], [{...base, data: '2027-02-31'}, null], [{...base, inizio: '25:00'}, null], ['domani', null]]) {
+    const s = world([mail('ev1')], {ai: () => ({esito: 'ignorare', titolo: 'x', evento})});
+    s.context.controllaEmail();
+    assert.equal(s.created[0]?.notes.split('\n')[0].replace('Appuntamento: ', '') ?? null, line);
+    if (line) assert.equal(s.created[0].title, 'Segnare in calendario: Visita dentista');
+  }
+}
+// Solleciti: solo se l'ultima parola è dell'utente e attende risposta; una volta sola, una volta al giorno.
+{
+  const sent = {labels: ['SENT'], from: 'me@example.test', old: true, headers: [{name: 'Date', value: 'Thu, 17 Dec 2026 10:00:00 +0000'},
+    {name: 'Cc', value: 'bea@example.test'}]};
+  const mails = [mail('s1', {...sent, to: 'Anna <anna@example.test>', text: 'Mi mandi il file?'}),
+    mail('s2', {...sent, threadId: 'done', to: 'carl@example.test'}), mail('s3', {threadId: 'done', labels: ['INBOX']}),
+    mail('s4', {...sent, to: 'no-reply@example.test', headers: []}), mail('s5', {...sent, to: 'me@example.test', headers: []}),
+    mail('s6', {...sent, to: 'dan@example.test', text: 'Grazie!'})];
+  const s = world(mails, {props: {SEEN: JSON.stringify(mails.map(m => m.id))}, ai: b => /Grazie!/.test(b.messages[1].content)
+    ? {attesa: false} : {attesa: true, titolo: 'Sollecitare Anna sul file', contesto: 'Attendi il file.', bozza: 'Ciao Anna, hai novità?', to: 'evil@example.test'}});
+  s.context.controllaEmail();
+  assert.equal(s.ai.length, 2); assert.equal(s.created.length, 1);
+  const {draft, notes, message_id} = s.created[0];
+  assert.deepEqual([draft.to, draft.cc, draft.subject, draft.body, message_id],
+    ['anna@example.test', 'bea@example.test', 'Re: Riunione', 'Ciao Anna, hai novità?', 's1']);
+  assert.match(notes, /^Nessuna risposta dal 17\/12\/2026\. Attendi il file\.\nBozza di risposta pronta\./);
+  s.context.controllaEmail(); assert.equal(s.ai.length, 2, 'once a day');
+  s.props.REMINDERS_DAY = 'ieri'; s.context.controllaEmail(); assert.equal(s.ai.length, 2, 'once per message');
+  assert.equal(JSON.stringify(s.logs).includes('Anna'), false);
+  // Un errore nei solleciti non ferma la posta.
+  const t = world(mails, {props: {SEEN: s.props.SEEN}, ai: () => 503});
+  t.context.controllaEmail(); assert.equal(t.props.FAILS, undefined);
+}
+// Second Brain: propone il testo, non scrive; la frase vecchia deve esistere.
+{
+  const doc = (id, name) => ({id, name, mimeType: 'application/vnd.google-apps.document'});
+  const docs = {D: [{paragraph: {elements: [{textRun: {content: 'La scadenza è  il 14 gennaio.\n'}}]}}]};
+  const run = (check, over = {}) => {
+    const s = world([mail('u1')], {docs, drive: {ROOT: [doc('D', 'AREA lavoro')]}, props: {SECOND_BRAIN_ID: 'ROOT', ...over},
+      ai: b => { const p = b.messages[0].content;
+        return p.includes('"novita"') ? {esito: 'ignorare', novita: 'La scadenza passa al 20 gennaio.'}
+          : p.includes('"documenti"') ? {documenti: [1]} : check; }});
+    s.context.controllaEmail(); return s;
+  };
+  const good = {documento: 1, nuovo: 'La scadenza è il 20 gennaio.', vecchio: 'La scadenza è il 14 gennaio.'};
+  const p = run(good).created[0];
+  assert.deepEqual([p.kind, p.title, p.draft], ['memory', 'Aggiornare AREA lavoro', undefined]);
+  assert.match(p.notes, /^Nuovo testo: La scadenza è il 20 gennaio\.\nAl posto di: La scadenza è il 14 gennaio\.\n\[Apri documento\]\(https:\/\/drive\.google\.com\/open\?id=D\)\n/);
+  assert.doesNotMatch(run({...good, vecchio: 'Frase inventata'}).created[0].notes, /Al posto di/);
+  for (const none of [{documento: null}, {...good, documento: 9}, {...good, nuovo: ''}, 503]) {
+    const s = run(none); assert.equal(s.created.length, 0); assert.equal(s.props.FAILS, undefined);
+  }
+  assert.equal(run(good, {SECOND_BRAIN_ID: ''}).ai.length, 1);
+}
 // Prova a vuoto, attivazione ripetuta, interruttore, chiave mai mostrata.
 {
   const s = world([mail('h1')], {ai: ok, props: {SUPABASE_URL: '', CURSOR: undefined}});
@@ -298,4 +360,4 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   assert.match(s.logs.at(-1), /^TASK_TOKEN_SHA256=[a-f0-9]{64}$/);
   assert.equal(JSON.stringify(s.logs).includes(s.props.TASK_TOKEN), false);
 }
-console.log('Email script: read-only Gmail, triage, drafts, retries, budget, context OK');
+console.log('Email script: read-only Gmail, triage, drafts, reminders, appointments, memory, budget OK');

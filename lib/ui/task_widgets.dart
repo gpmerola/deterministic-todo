@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/agent_proposal.dart';
+import '../domain/ai_proposal.dart';
 import '../domain/clock.dart';
 import '../domain/link_syntax.dart';
 import '../domain/task.dart';
@@ -346,10 +347,13 @@ class _TaskTileState extends State<TaskTile> {
     if (project != null) {
       metadata.insert(0, markdownToPlainText(project.name));
     }
-    final notes = notesPreview(task.notes);
     // Build 385: a task approved from an assistant's proposal always says
     // so, never mistaken for one the user wrote.
     final agent = agentOriginLabel(task.externalSource);
+    // Its links and service lines stay in the editor (build 406).
+    final notes = notesPreview(
+      agent == null ? task.notes : proposalSummary(task.notes),
+    );
     if ((notes == null || notes.isEmpty) &&
         metadata.isEmpty &&
         overdue == null &&
@@ -363,15 +367,28 @@ class _TaskTileState extends State<TaskTile> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // One line for the mark and the summary (build 406).
         if (agent != null)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 2),
-            child: AgentOriginBadge(
-              agent,
-              key: ValueKey('task-agent-${task.id}'),
+            child: Row(
+              children: [
+                AgentOriginBadge(agent, key: ValueKey('task-agent-${task.id}')),
+                const SizedBox(width: 6),
+                if (notes != null)
+                  Expanded(
+                    child: LinkedText(
+                      notes,
+                      highlight: widget.highlight,
+                      style: secondaryStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
             ),
-          ),
-        if (notes != null && notes.isNotEmpty)
+          )
+        else if (notes != null && notes.isNotEmpty)
           LinkedText(
             notes,
             highlight: widget.highlight,

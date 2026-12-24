@@ -12,8 +12,8 @@ Ogni email nuova riceve uno di tre esiti:
 
 | Esito | Effetto nell'app |
 |---|---|
-| Da rispondere | Un'attività con la bozza di risposta |
-| Da fare (pagare, prenotare, inviare un documento) | Un'attività senza risposta |
+| Da rispondere | Una proposta con la bozza di risposta |
+| Da fare (pagare, prenotare, inviare un documento) | Una proposta senza risposta |
 | Da ignorare (spam, newsletter, ricevute, notifiche) | Nulla |
 
 Nel dubbio l'esito è «da fare»: un'attività in più si cancella, un'email persa
@@ -58,6 +58,47 @@ un colore fisso, turchese, diverso dai colori di priorità e progetti. Il
 testo resta sempre insieme al colore.
 
 **Le attività esistenti non si toccano.** Il collegamento può solo aggiungere.
+
+## Proposte
+
+Decisione dell'utente del 24 dicembre 2026 (build 406): ogni azione dell'AI è una
+proposta da accettare, rifiutare o modificare, in una sezione separata.
+
+Una proposta è un'attività con stato `proposed`. Così usa il database locale, la
+sincronizzazione e il cestino che esistono già, e funziona senza rete.
+`watchView` la esclude da Oggi, Prossime e Progetti; la mostra solo «Proposte»
+(`lib/ui/views/proposals_view.dart`). La ricerca la trova, con il contrassegno AI.
+
+| Azione | Effetto |
+|---|---|
+| Accetta | Diventa un'attività normale, senza data, in Oggi |
+| Modifica | Apre l'editor; salvare significa accettare |
+| Rifiuta | Va nel cestino e la stessa email non la ricrea |
+
+| Tipo | Azione principale |
+|---|---|
+| Risposta o sollecito | «Vedi bozza»: si rilegge e parte solo con «Invia» |
+| Appuntamento | «In calendario»: apre l'evento compilato; salvarlo chiude la proposta |
+| Second Brain | «Copia e apri»: copia il testo, apre il documento e chiude la proposta |
+
+**Solleciti.** Una volta al giorno lo script guarda le email inviate da 4 a 14
+giorni prima. Se l'ultima parola è dell'utente, il modello dice se attende
+davvero una risposta. Al massimo 15 letture e 3 proposte al giorno, una sola
+volta per messaggio. Un errore qui non ferma la posta in arrivo.
+
+**Appuntamenti.** Lo script non vede il calendario: scrive nella nota una riga
+`Appuntamento: 2027-01-12 15:00-15:30 · titolo · luogo`, validata dal codice.
+Libero o occupato lo calcola il telefono sui calendari visibili; senza accesso
+non dice nulla. Gli eventi di un giorno intero non contano. Gli orari sono letti
+come ora locale del telefono.
+
+**Second Brain.** Se un'email comunica un fatto duraturo, una seconda lettura lo
+confronta con i documenti pertinenti e propone il testo nuovo e la frase da
+sostituire, che deve esistere davvero nel documento. Né lo script né l'app
+possono scrivere nei documenti: un errore lì finirebbe nelle bozze successive.
+
+Le app precedenti alla 406 mostrano le proposte in Oggi come attività aperte. La
+copia oraria nel Second Brain le include con stato `proposed`.
 
 ## Perché Apps Script e non l'app
 
@@ -123,10 +164,11 @@ dell'utente, che la rilegge.
 |---|---|
 | Titolo | Verbo, persona, oggetto; massimo 80 caratteri |
 | Nota | Una frase, scadenza scritta nell'email, link alla conversazione, mittente |
-| Data | Nessuna: l'attività entra in Inbox |
+| Data | Nessuna |
+| Stato | `proposed`, fino all'accettazione |
 | Priorità | Predefinita |
 | `external_source` | `agent:AI` |
-| `external_id` | Conversazione e messaggio Gmail |
+| `external_id` | Conversazione e messaggio Gmail; prefisso `memory:` per il Second Brain |
 
 La scadenza va nella nota perché `show_date` è il giorno in cui l'attività
 compare: usarla farebbe vedere l'email solo l'ultimo giorno utile.
@@ -200,6 +242,7 @@ personale non riceve dati clinici.
 Stima con 50 email e 5 risposte al giorno, ai prezzi letti il 24 dicembre 2026
 (per milione di token, 0,15 o 0,30 dollari in ingresso e 0,60 o 1,20 in uscita
 secondo la fascia oraria): fra 1 e 2 dollari al mese. Lo script si ferma a 3.
+Solleciti e Second Brain aggiungono poche chiamate al giorno, non ancora misurate.
 
 ## Errori e interruttore
 
@@ -211,7 +254,7 @@ la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
 
 ## Attivazione
 
-1. Applicare `202612240001_email_tasks.sql` ([procedura](../operations/SUPABASE_MIGRATIONS.md)).
+1. Applicare `202612240001_email_tasks.sql` e `202612250001_ai_proposals.sql` ([procedura](../operations/SUPABASE_MIGRATIONS.md)).
 2. Creare un progetto Apps Script separato con
    [Code.js](../../tools/email-tasks/Code.js) e
    [appsscript.json](../../tools/email-tasks/appsscript.json).
@@ -249,7 +292,10 @@ Revoca: `sospendi` nello script, poi
 aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
 scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
 scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
-errori, tetto di spesa, scelta e lettura dei documenti del Second Brain. `test/email_replies_test.dart`:
+errori, tetto di spesa, scelta e lettura dei documenti del Second Brain, solleciti,
+appuntamenti e proposte di aggiornamento. `test/ai_proposals_test.dart`: proposte
+fuori da Oggi, accettare, modificare, rifiutare e annullare.
+`test/email_replies_test.dart`:
 attività completata solo dopo l'invio, riscrittura senza invio, nessun invio
 senza conferma, nessun doppio invio, esito incerto non ripetuto, letta solo dopo
 l'invio, messaggio più recente segnalato, colore della riga.

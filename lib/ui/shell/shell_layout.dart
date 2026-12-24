@@ -2,6 +2,14 @@ part of '../../main.dart';
 
 /// Scaffold of the shell: navigation, shortcuts, desktop split and FAB.
 extension _ShellLayout on _TaskShellState {
+  Widget _sectionIcon(AppSection section) => section == AppSection.proposals
+      ? ProposalsIcon(
+          key: const ValueKey('proposals-icon'),
+          repository: services.repository,
+          icon: section.icon,
+        )
+      : Icon(section.icon);
+
   Widget _buildShell(BuildContext context) => PopScope(
     canPop: _canExitFromBack,
     onPopInvokedWithResult: (didPop, _) {
@@ -34,6 +42,7 @@ extension _ShellLayout on _TaskShellState {
             final primarySections = [
               AppSection.today,
               AppSection.upcoming,
+              AppSection.proposals,
               AppSection.projects,
               if (services.agendaAvailable) AppSection.agenda,
             ];
@@ -253,7 +262,7 @@ extension _ShellLayout on _TaskShellState {
                               destinations: [
                                 for (final item in primarySections)
                                   NavigationRailDestination(
-                                    icon: Icon(item.icon),
+                                    icon: _sectionIcon(item),
                                     label: Text(item.label),
                                   ),
                               ],
@@ -267,6 +276,7 @@ extension _ShellLayout on _TaskShellState {
                       !desktop &&
                           navigation.section != AppSection.settings &&
                           navigation.section != AppSection.projects &&
+                          navigation.section != AppSection.proposals &&
                           navigation.section != AppSection.agenda &&
                           navigation.section != AppSection.completed
                       ? FloatingActionButton(
@@ -298,7 +308,7 @@ extension _ShellLayout on _TaskShellState {
                               destinations: [
                                 for (final item in primarySections)
                                   NavigationDestination(
-                                    icon: Icon(item.icon),
+                                    icon: _sectionIcon(item),
                                     label: item.label,
                                   ),
                               ],

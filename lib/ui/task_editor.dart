@@ -8,6 +8,7 @@ import '../data/editor_drafts.dart';
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
 import '../domain/agent_proposal.dart';
+import '../domain/ai_proposal.dart';
 import '../domain/clock.dart';
 import '../domain/email_draft.dart';
 import '../domain/quick_add_parser.dart';
@@ -126,6 +127,9 @@ class _TaskEditorState extends TaskEditorHandle {
       emailReplies != null &&
       (widget.task.notes ?? '').contains(emailDraftReadyNote);
   bool showDetails = false;
+
+  /// Not yet accepted: saving accepts it, so the button is always there.
+  late final proposal = isProposal(widget.task.status);
   bool get _replyFirst => replyWaiting && !showDetails;
   bool draftRestored = false;
   bool restoringDraft = false;
@@ -522,12 +526,20 @@ class _TaskEditorState extends TaskEditorHandle {
                     ),
                     // Salva only once something changed (build 380); the
                     // arrow beside the actions keeps closing the sheet.
-                    if (saving || !_matchesTask(baseline))
+                    if (saving ||
+                        !_matchesTask(baseline) ||
+                        (proposal && !_replyFirst))
                       FilledButton.icon(
                         key: const ValueKey('task-editor-save'),
                         onPressed: saving ? null : _commit,
                         icon: const Icon(Icons.check),
-                        label: Text(saving ? 'Salvataggio' : 'Salva'),
+                        label: Text(
+                          saving
+                              ? 'Salvataggio'
+                              : proposal
+                              ? 'Accetta'
+                              : 'Salva',
+                        ),
                       ),
                   ],
                 ),

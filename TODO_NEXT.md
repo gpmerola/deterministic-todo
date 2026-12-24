@@ -6,9 +6,10 @@ Le osservazioni passive non richiedono azioni.
 
 ## Richiedono l'utente
 
-Lo sportello Da approvare è archiviato per scelta dell'utente (22 dicembre
-2026): non riproporlo. L'API agenti 2.0 dipende da quello e non va
-ripubblicata.
+Lo sportello Da approvare degli agenti esterni è archiviato per scelta
+dell'utente (22 dicembre 2026): non riproporlo. L'API agenti 2.0 dipende da
+quello e non va ripubblicata. La sezione Proposte, chiesta il 24 dicembre, è
+un'altra cosa e riguarda solo l'AI delle email.
 
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
@@ -17,7 +18,9 @@ da soli operazioni su dati reali.
 
 [Email e attività](docs/architecture/EMAIL_TASKS.md): attivo dal 24 dicembre
 2026. Da provare sul telefono: risposta con due parole, chiusura dopo l'invio e
-«Invia» nella stabile 2.185.0.
+«Invia» nella stabile 2.185.0. Build 406, sezione Proposte: applicare
+`202612250001_ai_proposals.sql`, poi caricare lo script aggiornato, poi
+provare sul telefono solleciti, appuntamenti e Second Brain.
 
 ## Osservare solo in caso di problemi
 

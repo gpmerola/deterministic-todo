@@ -309,7 +309,22 @@ class TaskRepository with TaskQueries {
   Future<void> move(Task task, TaskStatus status) async =>
       _update(task, TasksCompanion(status: Value(status.name)));
 
-  /// A completed or waiting item keeps its status. For an open item the
+  /// The user takes a proposal as it is: from here on it is a normal task.
+  Future<void> acceptProposal(Task task) => move(
+    task,
+    legacyOpenStatus(task.showDate, CivilDate.fromDateTime(AppClock.now())),
+  );
+
+  /// Undo of an accepted proposal, whatever accepting it did.
+  Future<void> proposeAgain(String id) => db.transaction(() async {
+    Future<Task> current() =>
+        (db.select(db.tasks)..where((row) => row.id.equals(id))).getSingle();
+    await undoCompletion(await current());
+    await move(await current(), TaskStatus.proposed);
+  });
+
+  /// A completed or waiting item keeps its status; saving a proposal
+  /// accepts it. For an open item the
   /// legacy value is projected again only when the date actually changes, so
   /// saving other fields never produces a status intent.
   Future<void> updateDetails(
@@ -329,7 +344,9 @@ class TaskRepository with TaskQueries {
     final seriesId = recurrence != null && task.seriesId == null
         ? _uuid.v4()
         : task.seriesId;
-    final status = isOpenStatus(task.status) && showDate != task.showDate
+    final status =
+        task.status == TaskStatus.proposed.name ||
+            (isOpenStatus(task.status) && showDate != task.showDate)
         ? legacyOpenStatus(showDate, CivilDate.fromDateTime(AppClock.now()))
         : null;
     await db.transaction(() async {

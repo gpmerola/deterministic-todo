@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 
 /// Top-level destinations of the shell. Inbox items live in Today.
-enum AppSection { today, upcoming, projects, agenda, completed, settings }
+enum AppSection {
+  today,
+  upcoming,
+  proposals,
+  projects,
+  agenda,
+  completed,
+  settings,
+}
 
 extension AppSectionPresentation on AppSection {
   String get label => switch (this) {
     AppSection.today => 'Oggi',
     AppSection.upcoming => 'Prossime',
+    AppSection.proposals => 'Proposte',
     AppSection.projects => 'Progetti',
     AppSection.agenda => 'Calendario',
     AppSection.completed => 'Completate',
@@ -18,6 +27,7 @@ extension AppSectionPresentation on AppSection {
   IconData get icon => switch (this) {
     AppSection.today => Icons.wb_sunny_outlined,
     AppSection.upcoming => Icons.upcoming_outlined,
+    AppSection.proposals => Icons.auto_awesome_outlined,
     AppSection.projects => Icons.folder_outlined,
     AppSection.agenda => Icons.calendar_month_outlined,
     AppSection.completed => Icons.check_circle_outline,

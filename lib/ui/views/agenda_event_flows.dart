@@ -374,12 +374,15 @@ class AgendaEventFlows {
   }
 
   /// Opens the form and writes the event into the chosen phone calendar.
-  Future<void> create(
+  /// True once the event was saved.
+  Future<bool> create(
     BuildContext context, {
     DateTime? start,
     DateTime? end,
+    String? title,
+    String? location,
   }) async {
-    if (!service.canWrite) return;
+    if (!service.canWrite) return false;
     final writable = [
       for (final calendar in calendars)
         if (calendar.writable) calendar,
@@ -394,7 +397,7 @@ class AgendaEventFlows {
       hidden: hidden,
     );
     final sembleBlock = SembleLayer.shared.canBlock;
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     final now = AppClock.now();
     final draft = await Navigator.of(context).push<AgendaEventDraft>(
       MaterialPageRoute(
@@ -419,6 +422,15 @@ class AgendaEventFlows {
           initialStart:
               start ?? DateTime(now.year, now.month, now.day, now.hour + 1),
           initialEnd: end,
+          prefill: title == null || start == null || end == null
+              ? null
+              : AgendaEventDraft(
+                  calendarId: initialCalendar ?? '',
+                  title: title,
+                  start: start,
+                  end: end,
+                  location: location,
+                ),
           initialCalendarId: initialCalendar,
           zoneLabel: zone,
           onSembleBlock: sembleBlock
@@ -432,7 +444,8 @@ class AgendaEventFlows {
         ),
       ),
     );
-    if (draft == null || !context.mounted) return;
+    if (draft == null) return false;
+    if (!context.mounted) return true;
     final target = calendars.where((c) => c.id == draft.calendarId).firstOrNull;
     if (sembleBlock && !hidden.contains(draft.calendarId)) {
       final saved = AgendaEntry(
@@ -462,10 +475,10 @@ class AgendaEventFlows {
             ),
           ),
         );
-        return;
+        return true;
       }
     }
-    if (!context.mounted) return;
+    if (!context.mounted) return true;
     if (service.writesViaPhone) {
       _say(
         context,
@@ -477,6 +490,7 @@ class AgendaEventFlows {
         "Evento salvato in ${target?.name ?? 'calendario'}, nascosto nel Calendario.",
       );
     }
+    return true;
   }
 
   Future<void> edit(BuildContext context, AgendaEntry entry) async {
