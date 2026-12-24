@@ -232,6 +232,10 @@ class _TaskTileState extends State<TaskTile> {
                   : priorityColor(
                       widget.task.priority,
                     ).withValues(alpha: 0.035),
+              borderRadius: AppRadius.row,
+            ),
+            // In front, so the band never moves the text (build 407).
+            foregroundDecoration: BoxDecoration(
               // The assistant's colour wins the band; the circle keeps the
               // priority colour.
               border: agentOriginLabel(widget.task.externalSource) != null

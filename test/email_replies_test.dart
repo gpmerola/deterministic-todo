@@ -636,7 +636,8 @@ void main() {
       final surface = tester.widget<AnimatedContainer>(
         find.byKey(ValueKey('task-surface-${task.id}')),
       );
-      final border = (surface.decoration! as BoxDecoration).border! as Border;
+      final border =
+          (surface.foregroundDecoration! as BoxDecoration).border! as Border;
       expect(border.left.color, AppColors.aiTask);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));

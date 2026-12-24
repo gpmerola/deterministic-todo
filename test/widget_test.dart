@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'support/health_details.dart';
+import 'support/today_menu.dart';
 
 void main() {
   test('la descrizione accessibile non dipende solo dal colore', () {
@@ -64,7 +65,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final settingsSize = tester.getSize(find.byTooltip('Impostazioni'));
+    final settingsSize = tester.getSize(find.byTooltip('Altro'));
     expect(settingsSize.width, greaterThanOrEqualTo(48));
     expect(settingsSize.height, greaterThanOrEqualTo(48));
     final taskSemantics = tester.getSemantics(find.byType(TaskTile));
@@ -174,8 +175,8 @@ void main() {
     expect(find.text('In attesa'), findsNothing);
     expect(find.text('Progetti'), findsOneWidget);
     expect(find.text('Completate'), findsNothing);
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pump();
+    await openSettingsFromToday(tester);
+    await tester.pumpAndSettle();
 
     expect(find.text('Privacy'), findsNothing);
     expect(find.text('Attività completate'), findsOneWidget);
@@ -398,8 +399,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Diagnostica'), findsNothing);
 
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pump();
+    await openSettingsFromToday(tester);
+    await tester.pumpAndSettle();
     // Folded with the other rarely used tools (build 342).
     await tester.scrollUntilVisible(find.text('Avanzate'), 300);
     await tester.pumpAndSettle();

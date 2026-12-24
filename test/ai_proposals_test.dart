@@ -4,6 +4,7 @@ import 'package:deterministic_todo/domain/ai_proposal.dart';
 import 'package:deterministic_todo/domain/email_draft.dart';
 import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/main.dart';
+import 'package:deterministic_todo/ui/completion_hold.dart';
 import 'package:deterministic_todo/ui/views/proposals_view.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -54,12 +55,12 @@ void main() {
     await repo.acceptProposal(task);
     expect(await view('today'), ['Mia', 'Pagare']);
     expect(await view('proposals'), isEmpty);
-    await repo.proposeAgain(task.id);
+    await repo.proposeAgain(task);
     expect(await view('proposals'), ['Pagare']);
 
     // A completed proposal goes back too, not to Oggi.
     await repo.setCompleted(await row(task.id), true);
-    await repo.proposeAgain(task.id);
+    await repo.proposeAgain(task);
     expect(await view('proposals'), ['Pagare']);
     expect((await row(task.id)).completedAt, isNull);
   });
@@ -113,6 +114,25 @@ void main() {
     );
   });
 
+  test('what expires sooner comes first', () {
+    expect(proposalDeadline('Scadenza indicata: 31/02/2027'), isNull);
+    expect(proposalDeadline('Scadenza indicata: mercoledì'), isNull);
+    expect(
+      byDeadline([
+        'a',
+        'Scadenza indicata: 20/01/2027',
+        'b',
+        'Scadenza indicata: 07/01/2027',
+      ], (n) => n),
+      [
+        'Scadenza indicata: 07/01/2027',
+        'Scadenza indicata: 20/01/2027',
+        'a',
+        'b',
+      ],
+    );
+  });
+
   group('cards', () {
     final opened = <String>[];
     Future<void> pump(
@@ -126,8 +146,9 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: StreamBuilder<List<Task>>(
-              stream: repo.watchProposals(),
+              stream: CompletionHold.of(repo).keep(repo.watchProposals()),
               builder: (context, snapshot) => ProposalsView(
+                today: const CivilDate(2027, 1, 10),
                 tasks: snapshot.data ?? const [],
                 repository: repo,
                 onOpen: (task) => opened.add(task.title),
@@ -150,8 +171,10 @@ void main() {
     testWidgets('accept, change and refuse, each with an undo', (tester) async {
       final task = await propose('Pagare', notes: 'Contesto');
       await pump(tester);
-      await tester.tap(find.text('Modifica'));
+      await tester.tap(find.text('Pagare'));
       expect(opened, ['Pagare']);
+      await tester.longPress(find.text('Pagare'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Rifiuta'));
       await tester.pumpAndSettle();
       expect(find.text('Pagare'), findsNothing);
@@ -162,6 +185,48 @@ void main() {
       expect((await row(task.id)).status, TaskStatus.inbox.name);
       await tester.tap(find.text('Annulla'));
       await tester.pumpAndSettle();
+      expect(isProposal((await row(task.id)).status), isTrue);
+      await close(tester);
+    });
+
+    testWidgets('swipes accept and refuse', (tester) async {
+      final a = await propose('Prima');
+      final b = await propose('Seconda');
+      await pump(tester);
+      await tester.drag(find.text('Prima'), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect((await row(a.id)).status, TaskStatus.inbox.name);
+      await tester.drag(find.text('Seconda'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect((await row(b.id)).deletedAt, isNotNull);
+      expect(find.byType(Card), findsNothing);
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(find.text('Seconda'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+
+    testWidgets('a long press accepts on a day, and undo clears it', (
+      tester,
+    ) async {
+      final task = await propose(
+        'Pagare',
+        notes: 'Contesto\nScadenza indicata: 20/01/2027',
+      );
+      await pump(tester);
+      expect(find.text('Entro 20 gen'), findsOneWidget);
+      expect(find.textContaining('Scadenza indicata'), findsNothing);
+      // 10 January 2027 is a Sunday: Monday is tomorrow, shown once.
+      await tester.longPress(find.text('Accetta'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Lunedì'), findsNothing);
+      await tester.tap(find.textContaining('Il giorno della scadenza'));
+      await tester.pumpAndSettle();
+      expect((await row(task.id)).showDate, '2027-01-20');
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect((await row(task.id)).showDate, isNull);
       expect(isProposal((await row(task.id)).status), isTrue);
       await close(tester);
     });
@@ -275,7 +340,7 @@ void main() {
     await tester.tap(find.text('Proposte'));
     await tester.pumpAndSettle();
     expect(find.text('Proposta sintetica'), findsOneWidget);
-    await tester.tap(find.text('Modifica'));
+    await tester.tap(find.text('Proposta sintetica'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('task-editor-save')));
     await tester.pumpAndSettle();

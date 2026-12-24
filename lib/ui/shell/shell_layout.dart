@@ -179,10 +179,6 @@ extension _ShellLayout on _TaskShellState {
                                       ),
                                 ),
                               ),
-                            // Isolated feature (docs/architecture/H96_REMOTE.md).
-                            if (services.enablePlatformServices &&
-                                navigation.section == AppSection.today)
-                              const H96RemoteAction(),
                             if (services.syncService != null)
                               SyncStatusAction(
                                 service: services.syncService!,
@@ -227,12 +223,20 @@ extension _ShellLayout on _TaskShellState {
                                 onPressed: _showSearch,
                                 icon: const Icon(Icons.search_rounded),
                               ),
-                              IconButton(
-                                tooltip: 'Impostazioni',
-                                onPressed: () =>
-                                    _navigateTo(AppSection.settings),
-                                icon: const Icon(Icons.settings_outlined),
-                              ),
+                              // Isolated feature (docs/architecture/H96_REMOTE.md).
+                              if (services.enablePlatformServices &&
+                                  navigation.section == AppSection.today)
+                                H96RemoteAction(
+                                  onSettings: () =>
+                                      _navigateTo(AppSection.settings),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: 'Impostazioni',
+                                  onPressed: () =>
+                                      _navigateTo(AppSection.settings),
+                                  icon: const Icon(Icons.settings_outlined),
+                                ),
                             ],
                           ],
                         ),

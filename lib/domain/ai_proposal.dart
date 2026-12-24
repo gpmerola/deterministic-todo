@@ -21,8 +21,35 @@ const _hidden = [
   memoryOldPrefix,
 ];
 
-/// The words of a proposal worth reading at a glance.
-String proposalSummary(String? notes) => (notes ?? '')
+/// Written by the script as «Scadenza indicata: 07/01/2027»; other words are
+/// left in the summary.
+const _deadlinePrefix = 'Scadenza indicata: ';
+final _deadline = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$');
+
+CivilDate? proposalDeadline(String? notes) {
+  final match = _deadline.firstMatch(_line(notes, _deadlinePrefix) ?? '');
+  if (match == null) return null;
+  final [d, m, y] = [for (var i = 1; i <= 3; i++) int.parse(match[i]!)];
+  final date = DateTime(y, m, d);
+  return date.month == m && date.day == d ? CivilDate(y, m, d) : null;
+}
+
+/// What the assistant wrote after days without an answer (`reminder_`).
+bool isReminder(String? notes) =>
+    (notes ?? '').startsWith('Nessuna risposta dal');
+
+/// First what expires sooner, then the newest.
+List<T> byDeadline<T>(List<T> rows, String? Function(T row) notes) {
+  final keyed = [
+    for (final (index, row) in rows.indexed)
+      (row, proposalDeadline(notes(row))?.toString() ?? '9999', index),
+  ]..sort((a, b) => a.$2 == b.$2 ? a.$3 - b.$3 : a.$2.compareTo(b.$2));
+  return [for (final (row, _, _) in keyed) row];
+}
+
+/// The words of a proposal worth reading at a glance; [deadline] false
+/// where a dated one is shown apart.
+String proposalSummary(String? notes, {bool deadline = true}) => (notes ?? '')
     .split('\n')
     .map((line) => line.trim())
     .where(
@@ -30,7 +57,10 @@ String proposalSummary(String? notes) => (notes ?? '')
           line.isNotEmpty &&
           line != emailDraftReadyNote &&
           !line.startsWith('[') &&
-          !_hidden.any(line.startsWith),
+          !_hidden.any(line.startsWith) &&
+          (deadline ||
+              !line.startsWith(_deadlinePrefix) ||
+              proposalDeadline(line) == null),
     )
     .join(' ');
 

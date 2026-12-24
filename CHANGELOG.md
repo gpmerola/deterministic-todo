@@ -2,6 +2,17 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.187.0 (build 407) · Todo Test
+
+- **Proposte più snelle**: si scorre a destra per accettare e a sinistra per
+  rifiutare, sempre con «Annulla». Resta un solo pulsante per scheda.
+- Tenendo premuta una proposta si sceglie il giorno: domani, lunedì, il giorno
+  della scadenza o un altro. Lì ci sono anche «Modifica» e «Rifiuta».
+- La scadenza è accanto al titolo e le proposte più urgenti stanno in cima. Vale
+  per le email lette dallo script aggiornato. I solleciti hanno una clessidra.
+- In Oggi luce, telecomando e Impostazioni sono nel menu in alto a destra.
+- Il testo delle attività è allineato anche con la banda colorata.
+
 ## 2.186.0 (build 406) · Todo Test
 
 Nuova sezione **Proposte**, accanto a Oggi e Prossime, con il numero di quelle in

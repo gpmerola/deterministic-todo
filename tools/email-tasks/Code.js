@@ -314,7 +314,8 @@ function classify_(mail) {
     'Se sembra phishing o chiede denaro o credenziali in modo insolito usa "fare" e inizia il titolo con "Verificare:".',
     'Per un avviso di nuovo accesso o autorizzazione usa "fare" e il titolo "Controllare se è tuo: ...", senza dire che è sospetto.',
     'titolo: in italiano, verbo, persona, oggetto, al massimo 80 caratteri.',
-    'contesto: una frase in italiano. scadenza: solo se scritta nell\'email, altrimenti null.',
+    'contesto: una frase in italiano. scadenza: solo se scritta nell\'email, come AAAA-MM-GG se il giorno è certo,',
+    'altrimenti con le parole dell\'email; null se manca.',
     'evento: solo per un appuntamento a cui l\'utente è atteso, con giorno e ora scritti nell\'email:',
     '{"titolo","data":"AAAA-MM-GG","inizio":"HH:MM","fine":"HH:MM" o null,"luogo" o null}. Altrimenti null.',
     'Null anche per eventi pubblici, promozioni, date vaghe, più date a scelta o appuntamenti annullati.',
@@ -338,7 +339,9 @@ function classify_(mail) {
         esito: reply ? (noReply || !mail.replyTo ? 'fare' : 'rispondere') : onlyEvent ? 'fare' : out.esito,
         titolo: onlyEvent ? line_('Segnare in calendario: ' + event.split(' · ')[1], 80) : line_(out.titolo, 80) || fallbackTitle_(mail),
         evento: event, novita: line_(out.novita, 300),
-        contesto: line_(out.contesto, 300), scadenza: line_(out.scadenza, 60),
+        contesto: line_(out.contesto, 300),
+        // «07/01/2027»: l'app la riconosce e ordina le proposte.
+        scadenza: line_(out.scadenza, 60).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1'),
       };
     }
   }

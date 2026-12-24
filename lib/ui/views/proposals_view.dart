@@ -11,6 +11,7 @@ import '../../domain/email_draft.dart';
 import '../../domain/task.dart';
 import '../app_style.dart';
 import '../app_undo.dart';
+import '../completion_hold.dart';
 import '../display_dates.dart';
 
 /// «Proposte»: everything the assistant suggests, apart from the user's own
@@ -18,6 +19,7 @@ import '../display_dates.dart';
 class ProposalsView extends StatelessWidget {
   const ProposalsView({
     required this.tasks,
+    required this.today,
     required this.repository,
     required this.onOpen,
     this.busyWith,
@@ -27,6 +29,7 @@ class ProposalsView extends StatelessWidget {
   });
 
   final List<Task> tasks;
+  final CivilDate today;
   final TaskRepository repository;
 
   /// Opens the editor: the way to change a proposal or to answer.
@@ -40,17 +43,20 @@ class ProposalsView extends StatelessWidget {
   final Future<bool> Function(Uri link)? openLink;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    key: const PageStorageKey('proposals-list'),
-    physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-    itemCount: tasks.length,
-    itemBuilder: (context, index) => _ProposalCard(
-      key: ValueKey('proposal-${tasks[index].id}'),
-      task: tasks[index],
-      view: this,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final tasks = byDeadline(this.tasks, (task) => task.notes);
+    return ListView.builder(
+      key: const PageStorageKey('proposals-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      itemCount: tasks.length,
+      itemBuilder: (context, index) => _ProposalCard(
+        key: ValueKey('proposal-${tasks[index].id}'),
+        task: tasks[index],
+        view: this,
+      ),
+    );
+  }
 }
 
 class _ProposalCard extends StatefulWidget {
@@ -95,6 +101,36 @@ class _ProposalCardState extends State<_ProposalCard> {
     }
   }
 
+  /// Set by a swipe: the list keeps the row until it has slid away.
+  CompletionHold? held;
+
+  @override
+  void dispose() {
+    final hold = held;
+    if (hold != null) scheduleMicrotask(() => hold.release(task.id));
+    super.dispose();
+  }
+
+  Future<bool> _swipe(DismissDirection direction) async {
+    if (working) return false;
+    held = CompletionHold.of(repository)..hold(task);
+    unawaited(HapticFeedback.mediumImpact());
+    try {
+      direction == DismissDirection.startToEnd
+          ? await _accept()
+          : await _refuse();
+      return true;
+    } on Object {
+      _swiped(direction); // Not saved: the card slides back.
+      rethrow;
+    }
+  }
+
+  void _swiped(DismissDirection _) {
+    held?.release(task.id);
+    held = null;
+  }
+
   Future<void> _refuse() => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
     final (item, store) = (task, repository);
@@ -106,16 +142,90 @@ class _ProposalCardState extends State<_ProposalCard> {
     );
   });
 
-  Future<void> _accept() => _run(() async {
+  Future<void> _accept({CivilDate? day}) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
     final (item, store) = (task, repository);
-    await store.acceptProposal(item);
+    final today = widget.view.today;
+    await store.acceptProposal(item, day: day);
     AppUndo.showOn(
       messenger,
-      message: 'Aggiunta a Oggi',
-      undo: () => store.proposeAgain(item.id),
+      message: day == null || day.compareTo(today) <= 0
+          ? 'Aggiunta a Oggi'
+          : 'Aggiunta: ${shortDayLabel(day, today: today)}',
+      undo: () => store.proposeAgain(item),
     );
   });
+
+  /// Everything a proposal allows, for a long press or a right click.
+  Future<void> _menu() async {
+    final today = widget.view.today;
+    final deadline = proposalDeadline(task.notes);
+    final monday = today.addDays(8 - today.asLocalDate.weekday);
+    final found = event;
+    unawaited(HapticFeedback.selectionClick());
+    final action = await showModalBottomSheet<Future<void> Function()>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) {
+        Widget item(
+          IconData icon,
+          String label,
+          Future<void> Function() work,
+        ) => ListTile(
+          leading: Icon(icon),
+          title: Text(label),
+          onTap: () => Navigator.pop(sheet, work),
+        );
+        Widget on(IconData icon, String label, CivilDate day) => item(
+          icon,
+          '$label, ${shortDayLabel(day, today: today)}',
+          () => _accept(day: day),
+        );
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (found != null && widget.view.onAddEvent != null)
+                item(
+                  Icons.event_outlined,
+                  'In calendario',
+                  () => _addEvent(found),
+                ),
+              item(Icons.check, 'Accetta in Oggi', _accept),
+              on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
+              if (monday != today.addDays(1))
+                on(Icons.next_week_outlined, 'Lunedì', monday),
+              if (deadline != null && deadline.compareTo(today) > 0)
+                on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
+              item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
+              item(
+                Icons.edit_outlined,
+                'Modifica',
+                () async => widget.view.onOpen(task),
+              ),
+              item(Icons.close, 'Rifiuta', _refuse),
+            ],
+          ),
+        );
+      },
+    );
+    if (action != null && mounted) await action();
+  }
+
+  Future<void> _pickDay() async {
+    final first = widget.view.today.asLocalDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: first,
+      firstDate: first,
+      lastDate: DateTime(first.year + 10, 12, 31),
+    );
+    if (picked != null && mounted) {
+      await _accept(day: CivilDate.fromDateTime(picked));
+    }
+  }
 
   Future<void> _addEvent(ProposedEvent found) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -128,7 +238,7 @@ class _ProposalCardState extends State<_ProposalCard> {
       messenger,
       message: 'Aggiunto al calendario',
       label: 'Riapri proposta',
-      undo: () => store.proposeAgain(item.id),
+      undo: () => store.proposeAgain(item),
     );
   });
 
@@ -154,7 +264,7 @@ class _ProposalCardState extends State<_ProposalCard> {
       messenger,
       message: 'Testo copiato: incollalo nel documento',
       label: 'Riapri proposta',
-      undo: () => store.proposeAgain(item.id),
+      undo: () => store.proposeAgain(item),
       duration: const Duration(seconds: 10),
     );
   });
@@ -169,132 +279,177 @@ class _ProposalCardState extends State<_ProposalCard> {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final summary = proposalSummary(task.notes);
+    final summary = proposalSummary(task.notes, deadline: false);
     final memory = MemoryUpdate.of(task.notes);
     final found = event;
     final reply = (task.notes ?? '').contains(emailDraftReadyNote);
     final addEvent = found != null && widget.view.onAddEvent != null;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.row),
-      child: InkWell(
-        onTap: working ? null : () => widget.view.onOpen(task),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                memory != null
-                    ? Icons.menu_book_outlined
-                    : reply
-                    ? Icons.reply_rounded
-                    : found != null
-                    ? Icons.event_outlined
-                    : Icons.task_alt,
-                color: AppColors.aiTask,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(task.title, style: theme.textTheme.titleSmall),
-                    if (summary.isNotEmpty)
-                      Text(
-                        summary,
-                        style: muted,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    if (memory != null) ...[
-                      const SizedBox(height: 4),
-                      if (memory.replaces case final old?)
-                        Text(
-                          old,
-                          style: muted?.copyWith(
-                            decoration: TextDecoration.lineThrough,
+    final deadline = proposalDeadline(task.notes);
+    return Dismissible(
+      key: ValueKey('proposal-swipe-${task.id}'),
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.4,
+        DismissDirection.endToStart: 0.4,
+      },
+      background: _swipeSide(
+        Icons.check,
+        'Accetta',
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      secondaryBackground: _swipeSide(
+        Icons.close,
+        'Rifiuta',
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+        end: true,
+      ),
+      confirmDismiss: _swipe,
+      onDismissed: _swiped,
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        elevation: 0,
+        color: scheme.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.row),
+        child: InkWell(
+          onTap: working ? null : () => widget.view.onOpen(task),
+          onLongPress: working ? null : _menu,
+          onSecondaryTap: working ? null : _menu,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  memory != null
+                      ? Icons.menu_book_outlined
+                      : isReminder(task.notes)
+                      ? Icons.hourglass_empty
+                      : reply
+                      ? Icons.reply_rounded
+                      : found != null
+                      ? Icons.event_outlined
+                      : Icons.task_alt,
+                  color: AppColors.aiTask,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              task.title,
+                              style: theme.textTheme.titleSmall,
+                            ),
                           ),
-                          maxLines: 3,
+                          if (deadline != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8, right: 6),
+                              child: Text(
+                                'Entro ${shortDayLabel(deadline, today: widget.view.today)}',
+                                key: ValueKey('proposal-deadline-${task.id}'),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  // Close or past: the only red on the card.
+                                  color:
+                                      deadline.compareTo(
+                                            widget.view.today.addDays(3),
+                                          ) <=
+                                          0
+                                      ? scheme.error
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (summary.isNotEmpty)
+                        Text(
+                          summary,
+                          style: muted,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      Text(memory.text, style: theme.textTheme.bodyMedium),
-                    ],
-                    if (found != null) _eventLine(found, muted),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      children: [
-                        TextButton(
-                          key: ValueKey('proposal-refuse-${task.id}'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: scheme.onSurfaceVariant,
+                      if (memory != null) ...[
+                        const SizedBox(height: 4),
+                        if (memory.replaces case final old?)
+                          Text(
+                            old,
+                            style: muted?.copyWith(
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          onPressed: working ? null : _refuse,
-                          child: const Text('Rifiuta'),
-                        ),
-                        if (reply && addEvent)
-                          _button('event', 'In calendario', () {
-                            unawaited(_addEvent(found));
-                          })
-                        else if (reply || addEvent)
-                          _button('accept', 'Fra le attività', _accept)
-                        else
-                          _button(
-                            'edit',
-                            'Modifica',
-                            () => widget.view.onOpen(task),
-                          ),
-                        if (memory != null)
-                          _button(
-                            'accept',
-                            'Copia e apri',
-                            () => unawaited(_useMemory(memory)),
-                            strong: true,
-                          )
-                        else if (reply)
-                          _button(
-                            'reply',
-                            'Vedi bozza',
-                            () => widget.view.onOpen(task),
-                            strong: true,
-                          )
-                        else if (addEvent)
-                          _button(
-                            'event',
-                            'In calendario',
-                            () => unawaited(_addEvent(found)),
-                            strong: true,
-                          )
-                        else
-                          _button('accept', 'Accetta', _accept, strong: true),
+                        Text(memory.text, style: theme.textTheme.bodyMedium),
                       ],
-                    ),
-                  ],
+                      if (found != null) _eventLine(found, muted),
+                      // One button: the rest is a swipe or a long press.
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: memory != null
+                            ? _button(
+                                'accept',
+                                'Copia e apri',
+                                () => unawaited(_useMemory(memory)),
+                              )
+                            : reply
+                            ? _button(
+                                'reply',
+                                'Vedi bozza',
+                                () => widget.view.onOpen(task),
+                              )
+                            : addEvent
+                            ? _button(
+                                'event',
+                                'In calendario',
+                                () => unawaited(_addEvent(found)),
+                              )
+                            : _button('accept', 'Accetta', _accept),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _button(
-    String name,
+  Widget _swipeSide(
+    IconData icon,
     String label,
-    VoidCallback action, {
-    bool strong = false,
-  }) => TextButton(
+    Color color,
+    Color ink, {
+    bool end = false,
+  }) => Container(
+    margin: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    decoration: BoxDecoration(color: color, borderRadius: AppRadius.row),
+    alignment: end ? Alignment.centerRight : Alignment.centerLeft,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: ink),
+        const SizedBox(width: 8),
+        Text(label, style: TextStyle(color: ink)),
+      ],
+    ),
+  );
+
+  Widget _button(String name, String label, VoidCallback action) => TextButton(
     key: ValueKey('proposal-$name-${task.id}'),
     onPressed: working ? null : action,
-    child: Text(
-      label,
-      style: strong ? const TextStyle(fontWeight: FontWeight.w700) : null,
-    ),
+    onLongPress: working ? null : _menu,
+    child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
   );
 
   Widget _eventLine(ProposedEvent found, TextStyle? muted) => Padding(

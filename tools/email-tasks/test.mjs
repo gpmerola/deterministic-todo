@@ -187,16 +187,18 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
 {
   const s = world([mail('c1', {subject: 'fattura'}), mail('c2', {subject: 'news'}),
     mail('c3', {from: 'No Reply <no-reply@example.test>'}), mail('c4', {subject: 'rotta'}),
-    mail('c5', {threadId: 'tx'}), mail('c6', {threadId: 'tx', labels: ['SENT']})],
+    mail('c7', {subject: 'tassa'}), mail('c5', {threadId: 'tx'}), mail('c6', {threadId: 'tx', labels: ['SENT']})],
   {ai: b => { const u = b.messages[1].content;
     if (isReply(b)) return {bozza: 'x'};
     if (/fattura/.test(u)) return {esito: 'fare', titolo: 'Pagare', scadenza: '30 dicembre'};
+    if (/tassa/.test(u)) return {esito: 'fare', titolo: 'Pagare', scadenza: '2027-01-07'};
     if (/news/.test(u)) return {esito: 'ignorare'};
     if (/rotta/.test(u)) return 'non json';
     return {esito: 'rispondere', titolo: 'Rispondere'}; }});
   s.context.controllaEmail();
   assert.deepEqual(s.created.map(p => [p.message_id, p.title, !!p.draft]), [
-    ['c1', 'Pagare', false], ['c3', 'Rispondere', false], ['c4', 'Controllare email: rotta', false]]);
+    ['c1', 'Pagare', false], ['c3', 'Rispondere', false], ['c4', 'Controllare email: rotta', false], ['c7', 'Pagare', false]]);
+  assert.match(s.created[3].notes, /Scadenza indicata: 07\/01\/2027/);
   assert.match(s.created[0].notes, /Scadenza indicata: 30 dicembre/);
 }
 // PEC: attività senza che il testo arrivi al modello.

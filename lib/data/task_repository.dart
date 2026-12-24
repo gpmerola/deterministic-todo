@@ -309,18 +309,34 @@ class TaskRepository with TaskQueries {
   Future<void> move(Task task, TaskStatus status) async =>
       _update(task, TasksCompanion(status: Value(status.name)));
 
-  /// The user takes a proposal as it is: from here on it is a normal task.
-  Future<void> acceptProposal(Task task) => move(
-    task,
-    legacyOpenStatus(task.showDate, CivilDate.fromDateTime(AppClock.now())),
-  );
+  /// The user takes a proposal, on [day] when chosen: from here on it is a
+  /// normal task.
+  Future<void> acceptProposal(Task task, {CivilDate? day}) {
+    final date = day?.toString() ?? task.showDate;
+    return _update(
+      task,
+      TasksCompanion(
+        showDate: Value(date),
+        status: Value(
+          legacyOpenStatus(date, CivilDate.fromDateTime(AppClock.now())).name,
+        ),
+      ),
+    );
+  }
 
-  /// Undo of an accepted proposal, whatever accepting it did.
-  Future<void> proposeAgain(String id) => db.transaction(() async {
-    Future<Task> current() =>
-        (db.select(db.tasks)..where((row) => row.id.equals(id))).getSingle();
+  /// Undo of an accepted proposal, back to [before].
+  Future<void> proposeAgain(Task before) => db.transaction(() async {
+    Future<Task> current() => (db.select(
+      db.tasks,
+    )..where((row) => row.id.equals(before.id))).getSingle();
     await undoCompletion(await current());
-    await move(await current(), TaskStatus.proposed);
+    await _update(
+      await current(),
+      TasksCompanion(
+        showDate: Value(before.showDate),
+        status: Value(TaskStatus.proposed.name),
+      ),
+    );
   });
 
   /// A completed or waiting item keeps its status; saving a proposal

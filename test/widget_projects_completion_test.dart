@@ -49,7 +49,7 @@ void main() {
         ValueKey('task-surface-${(await db.select(db.tasks).getSingle()).id}'),
       ),
     );
-    final decoration = surface.decoration! as BoxDecoration;
+    final decoration = surface.foregroundDecoration! as BoxDecoration;
     expect((decoration.border! as Border).left.width, 3);
     await close(tester, db);
   });

@@ -69,11 +69,16 @@ sincronizzazione e il cestino che esistono già, e funziona senza rete.
 `watchView` la esclude da Oggi, Prossime e Progetti; la mostra solo «Proposte»
 (`lib/ui/views/proposals_view.dart`). La ricerca la trova, con il contrassegno AI.
 
-| Azione | Effetto |
-|---|---|
-| Accetta | Diventa un'attività normale, senza data, in Oggi |
-| Modifica | Apre l'editor; salvare significa accettare |
-| Rifiuta | Va nel cestino e la stessa email non la ricrea |
+| Azione | Gesto | Effetto |
+|---|---|---|
+| Accetta | A destra | Diventa un'attività normale, senza data, in Oggi |
+| Accetta in un giorno | Pressione lunga | Come sopra, con la data scelta |
+| Modifica | Tocco | Apre l'editor; salvare significa accettare |
+| Rifiuta | A sinistra | Va nel cestino e la stessa email non la ricrea |
+
+La pressione lunga, o il clic destro, elenca tutte le azioni. Prima vengono le
+proposte con la scadenza più vicina, scritta dallo script come
+`Scadenza indicata: 07/01/2027`; una scadenza in altre parole resta nel riassunto.
 
 | Tipo | Azione principale |
 |---|---|

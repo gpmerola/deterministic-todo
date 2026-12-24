@@ -97,7 +97,7 @@ testate sulla JVM.
 
 ## Accendere, spegnere, rimuovere, estrarre
 
-Spegnere: compilare con `--dart-define=H96_REMOTE=false`. Le icone in Oggi spariscono e il codice nativo resta inattivo (nessuna chiamata).
+Spegnere: compilare con `--dart-define=H96_REMOTE=false`. Le voci nel menu di Oggi spariscono e il codice nativo resta inattivo (nessuna chiamata).
 Riaccendere: togliere il define (il valore predefinito è acceso).
 
 Rimuovere del tutto:
@@ -105,7 +105,7 @@ Rimuovere del tutto:
 1. cancellare `lib/features/h96_remote/`, `android/h96remote/`,
    `test/h96_remote_test.dart` e
    `android/app/src/main/java/app/deterministic/todo/deterministic_todo/H96RemoteChannel.java`;
-2. (l'icona di Oggi include lampadina e telecomando) togliere da `lib/main.dart` l'import `features/h96_remote/h96_remote.dart`,
+2. (il menu di Oggi include luce, telecomando e Impostazioni: rimettere l'icona Impostazioni) togliere da `lib/main.dart` l'import `features/h96_remote/h96_remote.dart`,
    da
    `lib/ui/shell/shell_layout.dart` il blocco `H96RemoteAction` (icona in
    Oggi);
@@ -148,7 +148,7 @@ si ritrova per MAC. Cursore con anteprima a non più di cinque comandi al
 secondo. Indipendente dalla connessione alla TV; nessun lavoro all'avvio o in
 background. Solo indirizzi LAN privati.
 
-Dalla build 340 l'icona lampadina in Oggi apre gli stessi controlli in un
+Dalla build 340 la lampadina in Oggi (dalla 407 «Luce» nel menu) apre gli stessi controlli in un
 foglio. Fuori casa (rete mobile) il comando locale è impossibile e WiZ non ha
 un'API cloud pubblica: il foglio mostra «Fuori dalla Wi-Fi di casa» e «Apri
 WiZ», che lancia `com.wizconnected.wiz2` (dichiarato in `<queries>` del

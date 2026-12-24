@@ -226,6 +226,7 @@ extension _ShellContent on _TaskShellState {
           : navigation.section == AppSection.proposals
           ? ProposalsView(
               tasks: all,
+              today: today,
               repository: services.repository,
               onOpen: (task) => unawaited(_openTaskById(task.id)),
               busyWith: services.agendaAvailable && isAndroidPlatform
