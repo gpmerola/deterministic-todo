@@ -34,6 +34,10 @@ CivilDate? proposalDeadline(String? notes) {
   return date.month == m && date.day == d ? CivilDate(y, m, d) : null;
 }
 
+/// The deadline as the email words it, when it is not a sure day.
+String? proposalDeadlineWords(String? notes) =>
+    proposalDeadline(notes) == null ? _line(notes, _deadlinePrefix) : null;
+
 /// What the assistant wrote after days without an answer (`reminder_`).
 bool isReminder(String? notes) =>
     (notes ?? '').startsWith('Nessuna risposta dal');
@@ -48,7 +52,7 @@ List<T> byDeadline<T>(List<T> rows, String? Function(T row) notes) {
 }
 
 /// The words of a proposal worth reading at a glance; [deadline] false
-/// where a dated one is shown apart.
+/// where it is shown apart.
 String proposalSummary(String? notes, {bool deadline = true}) => (notes ?? '')
     .split('\n')
     .map((line) => line.trim())
@@ -58,9 +62,7 @@ String proposalSummary(String? notes, {bool deadline = true}) => (notes ?? '')
           line != emailDraftReadyNote &&
           !line.startsWith('[') &&
           !_hidden.any(line.startsWith) &&
-          (deadline ||
-              !line.startsWith(_deadlinePrefix) ||
-              proposalDeadline(line) == null),
+          (deadline || !line.startsWith(_deadlinePrefix)),
     )
     .join(' ');
 

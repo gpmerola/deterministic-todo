@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.188.0 (build 408)
+
+Stabile con le build 406 e 407: sezione Proposte, solleciti, appuntamenti e
+aggiornamenti del Second Brain.
+
+- In Oggi la scadenza delle attività nate dall'AI apre la riga: prima poteva
+  finire tagliata.
+- In Proposte una riga spiega i gesti, finché non la si chiude.
+
 ## 2.187.0 (build 407) · Todo Test
 
 - **Proposte più snelle**: si scorre a destra per accettare e a sinistra per

@@ -355,8 +355,19 @@ class _TaskTileState extends State<TaskTile> {
     // so, never mistaken for one the user wrote.
     final agent = agentOriginLabel(task.externalSource);
     // Its links and service lines stay in the editor (build 406).
+    // The deadline comes first: the end of the line may be cut (build 408).
+    final deadline = proposalDeadline(task.notes);
+    final words = proposalDeadlineWords(task.notes);
     final notes = notesPreview(
-      agent == null ? task.notes : proposalSummary(task.notes),
+      agent == null
+          ? task.notes
+          : [
+              if (deadline != null)
+                'Entro ${shortDayLabel(deadline)}'
+              else if (words != null)
+                'Scadenza: $words',
+              proposalSummary(task.notes, deadline: false),
+            ].where((part) => part.isNotEmpty).join(' · '),
     );
     if ((notes == null || notes.isEmpty) &&
         metadata.isEmpty &&

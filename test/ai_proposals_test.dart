@@ -189,6 +189,44 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('the gestures are explained once', (tester) async {
+      await propose('Pagare');
+      await pump(tester);
+      await tester.tap(find.byTooltip('Ho capito'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('proposals-hint')), findsNothing);
+      await close(tester);
+      await pump(tester);
+      expect(find.text('Pagare'), findsOneWidget);
+      expect(find.byKey(const ValueKey('proposals-hint')), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('an accepted task shows its deadline first', (tester) async {
+      for (final (words, line) in [
+        ('20/01/2027', 'Entro 20 gen'),
+        ('mercoledì', 'Scadenza: mercoledì'),
+      ]) {
+        final task = await propose(
+          'Pagare $words',
+          notes: 'Contesto\nScadenza indicata: $words\nDa: x',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TaskTile(task: task, repository: repo),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.textContaining(RegExp('^$line.* · Contesto\$')),
+          findsOneWidget,
+        );
+      }
+      await close(tester);
+    });
+
     testWidgets('swipes accept and refuse', (tester) async {
       final a = await propose('Prima');
       final b = await propose('Seconda');

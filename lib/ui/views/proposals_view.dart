@@ -49,11 +49,70 @@ class ProposalsView extends StatelessWidget {
       key: const PageStorageKey('proposals-list'),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-      itemCount: tasks.length,
-      itemBuilder: (context, index) => _ProposalCard(
-        key: ValueKey('proposal-${tasks[index].id}'),
-        task: tasks[index],
-        view: this,
+      itemCount: tasks.length + 1,
+      itemBuilder: (context, index) => index == 0
+          ? _GestureHint(database: repository.db)
+          : _ProposalCard(
+              key: ValueKey('proposal-${tasks[index - 1].id}'),
+              task: tasks[index - 1],
+              view: this,
+            ),
+    );
+  }
+}
+
+/// Says once per device what cannot be seen: the swipes and the long press.
+class _GestureHint extends StatefulWidget {
+  const _GestureHint({required this.database});
+  final AppDatabase database;
+
+  @override
+  State<_GestureHint> createState() => _GestureHintState();
+}
+
+class _GestureHintState extends State<_GestureHint> {
+  static const _key = 'proposals_hint_seen';
+  bool shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      widget.database.readState(_key).then((seen) {
+        if (mounted && seen == null) setState(() => shown = true);
+      }, onError: (Object _) {}),
+    );
+  }
+
+  void _close() {
+    setState(() => shown = false);
+    unawaited(widget.database.writeState(_key, '1'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!shown) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      key: const ValueKey('proposals-hint'),
+      padding: const EdgeInsets.only(left: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Scorri a destra per accettare, a sinistra per rifiutare. '
+              'Tieni premuto per scegliere il giorno.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Ho capito',
+            onPressed: _close,
+            icon: const Icon(Icons.close, size: 18),
+          ),
+        ],
       ),
     );
   }
@@ -279,7 +338,10 @@ class _ProposalCardState extends State<_ProposalCard> {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final summary = proposalSummary(task.notes, deadline: false);
+    final summary = proposalSummary(
+      task.notes,
+      deadline: proposalDeadline(task.notes) == null,
+    );
     final memory = MemoryUpdate.of(task.notes);
     final found = event;
     final reply = (task.notes ?? '').contains(emailDraftReadyNote);
