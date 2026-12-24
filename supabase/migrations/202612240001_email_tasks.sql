@@ -27,6 +27,10 @@ create table if not exists public.email_drafts (
   to_address text not null check (
     length(to_address) between 3 and 320 and to_address ~ '^[^\s<>,;"]+@[^\s<>,;"]+$'
   ),
+  cc_addresses text check (
+    length(cc_addresses) <= 2000
+    and cc_addresses ~ '^[^\s<>,;"]+@[^\s<>,;"]+(, [^\s<>,;"]+@[^\s<>,;"]+)*$'
+  ),
   subject text not null check (length(subject) <= 500 and subject !~ '[\r\n]'),
   body text not null check (length(body) between 1 and 8000),
   status text not null default 'ready' check (status in ('ready', 'sending', 'sent')),
@@ -113,10 +117,11 @@ begin
   if draft is not null and jsonb_typeof(draft) = 'object' then
     insert into public.email_drafts (
       task_id, user_id, thread_id, message_id, rfc_message_id, rfc_references,
-      to_address, subject, body
+      to_address, cc_addresses, subject, body
     ) values (
       new_id, owner, v_thread, v_message, draft->>'rfc_message_id',
-      draft->>'rfc_references', draft->>'to', draft->>'subject', draft->>'body'
+      draft->>'rfc_references', draft->>'to', draft->>'cc',
+      draft->>'subject', draft->>'body'
     );
   end if;
   return jsonb_build_object('status', 'created', 'id', new_id);
@@ -164,5 +169,5 @@ grant execute on function public.email_draft_finish_v1(uuid, text) to authentica
 -- registry: everything above this line is the hashed body.
 select public.register_schema_migration(
   '202612240001_email_tasks.sql',
-  '93560d64fc15a114ffa6c8614ab26b1a08740a54bd3b2c9de4f37c4fa3f89425'
+  '6dc71507947a09e68ca32f19837abd5b9ced9defbf288943fc557d8b99f8ece5'
 );

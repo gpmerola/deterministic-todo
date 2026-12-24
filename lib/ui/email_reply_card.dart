@@ -39,6 +39,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
   EmailDraft? draft;
   bool failed = false;
   bool busy = false;
+  bool replyAll = true;
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
 
   Future<void> _send() async {
     final current = draft!;
+    final all = replyAll && current.cc.isNotEmpty;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => busy = true);
     try {
@@ -91,6 +93,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
         title: 'Inviare la risposta?',
         content: [
           'A: ${current.to}',
+          if (all) 'Cc: ${current.cc.join(', ')}',
           if (check.newer)
             'Attenzione: nella conversazione c\'è un messaggio più recente.',
           'Dopo l\'invio la conversazione risulterà letta in Gmail.',
@@ -99,7 +102,12 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
         confirmKey: const ValueKey('email-send-confirm'),
       );
       if (!confirmed) return;
-      final read = await replies.send(current, body.text.trim(), check);
+      final read = await replies.send(
+        current,
+        body.text.trim(),
+        check,
+        replyAll: all,
+      );
       queue.cancel();
       await edits.remove(editId);
       messenger.notice(
@@ -162,6 +170,19 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
             'A: ${current.to}\n${current.subject}',
             style: theme.textTheme.bodySmall,
           ),
+          if (ready && current.cc.isNotEmpty)
+            CheckboxListTile(
+              key: const ValueKey('email-reply-all'),
+              value: replyAll,
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() => replyAll = value ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+              title: const Text('Rispondi a tutti'),
+              subtitle: Text(current.cc.join(', ')),
+            ),
           const SizedBox(height: 8),
           if (ready)
             ValueListenableBuilder(

@@ -28,6 +28,7 @@ final class EmailDraft {
     required this.subject,
     required this.body,
     required this.status,
+    this.cc = const [],
     this.rfcMessageId,
     this.rfcReferences,
   });
@@ -52,6 +53,10 @@ final class EmailDraft {
           subject: subject,
           body: body,
           status: status,
+          cc: switch (row['cc_addresses']) {
+            final String list => list.split(', '),
+            _ => const [],
+          },
           rfcMessageId: row['rfc_message_id'] as String?,
           rfcReferences: row['rfc_references'] as String?,
         ),
@@ -65,6 +70,9 @@ final class EmailDraft {
   /// The Gmail message being answered.
   final String messageId;
   final String to;
+
+  /// The other people of the conversation.
+  final List<String> cc;
   final String subject;
   final String body;
   final EmailDraftStatus status;
@@ -74,7 +82,11 @@ final class EmailDraft {
 
 /// The reply as an RFC 2822 message, base64url as Gmail wants it. Gmail adds
 /// the sender. Header values lose any line break: no header can be injected.
-String encodeEmailReply(EmailDraft draft, String body) {
+String encodeEmailReply(
+  EmailDraft draft,
+  String body, {
+  bool replyAll = false,
+}) {
   String header(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
   final id = header(draft.rfcMessageId ?? '');
   final references = header(draft.rfcReferences ?? id);
@@ -85,6 +97,8 @@ String encodeEmailReply(EmailDraft draft, String body) {
     utf8.encode(
       [
         'To: ${header(draft.to)}',
+        if (replyAll && draft.cc.isNotEmpty)
+          'Cc: ${draft.cc.map(header).join(',\r\n ')}',
         'Subject: ${_encodedWords(header(draft.subject))}',
         if (id.isNotEmpty) 'In-Reply-To: $id',
         if (references.isNotEmpty)

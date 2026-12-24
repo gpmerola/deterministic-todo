@@ -36,7 +36,7 @@ try {
   const create = payload => as('anon', null, async () =>
     (await db.query('select public.email_task_create_v1($1) r', [payload])).rows[0].r);
   const draft = {to: 'anna@example.test', subject: 'Re: Synthetic', body: 'Dear Anna',
-    rfc_message_id: '<x@example.test>'};
+    rfc_message_id: '<x@example.test>', cc: 'bea@example.test, carl@example.test'};
   const mail = (thread, message, extra = {}) =>
     ({thread_id: thread, message_id: message, title: 'Rispondere ad Anna', ...extra});
 
@@ -60,6 +60,7 @@ try {
   assert.equal((await db.query('select title from public.tasks where id=$1', [a])).rows[0].title, 'Mine');
   // A bad draft refuses the whole call: no task without its draft.
   for (const bad of [{...draft, to: 'a@x.test, b@y.test'}, {...draft, subject: 'x\r\nBcc: b@y.test'},
+    {...draft, cc: 'b@y.test\r\nBcc: c@y.test'},
     {...draft, body: ''}]) {
     await assert.rejects(create(mail('aaaaaa2', 'bbbbbb4', {draft: bad})));
   }
@@ -81,6 +82,7 @@ try {
   // Drafts: owner only, no direct change, sent at most once.
   const drafts = sub => as('authenticated', sub, async () =>
     (await db.query('select * from public.email_drafts')).rows);
+  assert.equal((await drafts(a))[0].cc_addresses, draft.cc);
   assert.equal((await drafts(a)).length, 1); assert.equal((await drafts(b)).length, 0);
   await assert.rejects(as('authenticated', a, () => db.query("update public.email_drafts set status='ready'")));
   const claim = sub => as('authenticated', sub, async () =>

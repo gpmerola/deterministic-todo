@@ -22,6 +22,7 @@ EmailDraft _draft({
   String body = 'Cara Anna, va bene.',
   String subject = 'Re: Riunione',
   String? references,
+  List<String> cc = const [],
 }) => EmailDraft(
   taskId: 't1',
   threadId: 'aaaaaa1',
@@ -30,6 +31,7 @@ EmailDraft _draft({
   subject: subject,
   body: body,
   status: status,
+  cc: cc,
   rfcMessageId: '<x@example.test>',
   rfcReferences: references,
 );
@@ -41,7 +43,7 @@ final class _Remote implements EmailDraftRemote {
   bool failFinish = false;
 
   void _set(EmailDraftStatus status) =>
-      draft = _draft(status: status, body: draft!.body);
+      draft = _draft(status: status, body: draft!.body, cc: draft!.cc);
 
   @override
   Future<EmailDraft?> read(String taskId) async => draft;
@@ -326,6 +328,35 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('replies to all, or only to the sender', (tester) async {
+      for (final all in [true, false]) {
+        final remote = _Remote(_draft(cc: ['bea@example.test', 'c@x.test']));
+        final gmail = _Gmail();
+        await pump(tester, _service(remote, gmail));
+        if (!all) {
+          await tester.tap(find.byKey(const ValueKey('email-reply-all')));
+          await settle(tester);
+        }
+        await tester.tap(find.byKey(const ValueKey('email-send')));
+        await settle(tester);
+        expect(
+          find.textContaining('Cc: bea@example.test, c@x.test'),
+          all ? findsOneWidget : findsNothing,
+        );
+        await tester.tap(find.byKey(const ValueKey('email-send-confirm')));
+        await settle(tester);
+        final raw = _json(gmail.on('/send').single)['raw'] as String;
+        expect(
+          utf8
+              .decode(base64Url.decode(raw))
+              .contains('Cc: bea@example.test,\r\n c@x.test\r\n'),
+          all,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      }
     });
 
     testWidgets('an incomplete reply cannot leave', (tester) async {

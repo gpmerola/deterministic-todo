@@ -119,6 +119,11 @@ solo dal proprietario: testo, destinatario, oggetto e identificativi della
 conversazione. Destinatario e oggetto vengono dalle intestazioni dell'email
 originale, mai dal modello. Le note dell'utente restano sue.
 
+Se la conversazione ha altri destinatari la risposta va a tutti, elencati nella
+scheda e nella conferma; una casella la limita al mittente. Oltre 30 indirizzi
+è una lista e si risponde solo al mittente. Una bozza che prende posizione o
+promette qualcosa per l'utente nasce bloccata con `[DA COMPLETARE: ...]`.
+
 Nell'editor dell'attività l'utente vede destinatario, oggetto e testo, può
 correggerlo e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
 dal telefono come risposta nella stessa conversazione. «Invia» è disattivato

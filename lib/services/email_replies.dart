@@ -169,8 +169,9 @@ final class EmailReplies {
   Future<bool> send(
     EmailDraft draft,
     String body,
-    EmailReplyCheck check,
-  ) async {
+    EmailReplyCheck check, {
+    bool replyAll = false,
+  }) async {
     if (isIncompleteReply(body)) {
       throw const EmailReplyException(EmailReplyFailure.incomplete);
     }
@@ -191,7 +192,7 @@ final class EmailReplies {
             Uri.parse('$_gmail/messages/send'),
             headers: _headers(check._token),
             body: jsonEncode({
-              'raw': encodeEmailReply(draft, body),
+              'raw': encodeEmailReply(draft, body, replyAll: replyAll),
               'threadId': draft.threadId,
             }),
           )

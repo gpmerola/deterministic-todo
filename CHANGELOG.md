@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.184.2 (build 404) · Todo Test
+
+La risposta a un'email con più destinatari va a tutti, mostrati nella scheda e
+nella conferma. Una casella permette di rispondere solo al mittente.
+
 ## 2.184.1 (build 403) · Todo Test
 
 Una bozza con «[DA COMPLETARE: ...]» non si può inviare: prima era bloccata solo

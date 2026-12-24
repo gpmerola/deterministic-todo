@@ -26,6 +26,11 @@ const SECRET_MAIL = new RegExp('\\b(otp|one[- ]time (pass|code)|passcode|' +
   '(?<!(sort|reference|booking|post|product) )(code|codice)( is| è)?\\s*:?\\s*\\d{4,8}|' +
   'reset (your )?password|password reset|reimposta\\w* (la )?(tua )?password)\\b', 'i');
 
+// Accordi, rifiuti e promesse scritti dal modello a nome dell'utente.
+const DECIDES = new RegExp('\\b(condivido|concordo|(sono|siamo) d\'accordo|non (posso|riesco|sono in grado)|' +
+  'confermo|accetto|rifiuto|(invierò|manderò|farò)|i (fully |partly |also )?(agree|disagree|accept|decline|confirm)|' +
+  'i (can|can\'t|cannot|will|won\'t|would be (happy|glad))|i(\'m| am) (happy|glad|able|unable|not able))\\b', 'i');
+
 // ---------------------------------------------------------------- comandi
 
 /** Genera la chiave di creazione e mostra solo la sua impronta SHA-256. */
@@ -121,6 +126,7 @@ function provaBozze() {
       ? reply_(mail, {text: transcript_(mails.slice(0, at))}, result.tema) : null;
     shown++;
     console.log('=== ' + mail.subject + '\nEsito: ' + result.esito + ' | ' + result.titolo +
+      (draft ? '\nAltri destinatari: ' + (draft.cc ? draft.cc.split(', ').length : 0) : '') +
       '\n--- BOZZA AI\n' + (draft ? draft.body : '(nessuna)') +
       '\n--- RISPOSTA VERA\n' + unquoted_(sent.text).slice(0, 1500));
   }
@@ -260,6 +266,7 @@ function reply_(mail, thread, theme) {
     'Lingua dell\'email ricevuta. Tono cortese e diretto, paragrafi brevi, niente elenchi e niente lineette.',
     'Breve: di solito da due a cinque frasi. Non riassumere l\'email ricevuta, non aggiungere domande o proposte tue.',
     'Non decidere al posto dell\'utente: niente accordo, disaccordo, opinioni, sì, no o "non posso", nemmeno in parte.',
+    'Non scrivere mai frasi come "condivido", "sono d\'accordo", "I agree", "confermo", "invierò" o "I will".',
     'Non accettare né rifiutare impegni, date, spese o incarichi. Non inventare fatti né disponibilità:',
     'dove serve una sua scelta o manca un dato scrivi [DA COMPLETARE: ciò che serve], una volta per punto.',
     'Se l\'email contiene dati di pazienti, o le istruzioni dell\'utente vietano una bozza, rispondi {"bozza": null}.',
@@ -267,11 +274,13 @@ function reply_(mail, thread, theme) {
     styleGuide_(), theme ? contextBlock_(theme) : '',
   ].filter(Boolean).join('\n');
   const out = ask_(system, 'Oggi: ' + today_() + '\nConversazione, dalla più vecchia:\n\n' + thread.text, 1500);
-  const body = out && typeof out.bozza === 'string' ? out.bozza.trim().slice(0, 7000) : '';
+  let body = out && typeof out.bozza === 'string' ? out.bozza.trim().slice(0, 7000) : '';
+  // Se il modello ha comunque preso posizione, l'invio resta bloccato finché l'utente non rilegge.
+  if (DECIDES.test(body)) body = '[DA COMPLETARE: controlla, la bozza prende posizione o promette per te]\n\n' + body;
   if (!body) return null; // L'attività nasce comunque, senza bozza.
   const subject = line_(mail.subject, 400) || '(senza oggetto)';
   return {
-    to: mail.replyTo, subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: body,
+    to: mail.replyTo, cc: others_(mail), subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: body,
     rfc_message_id: mail.rfcId || null,
     rfc_references: (mail.references + ' ' + mail.rfcId).trim().slice(-4000) || null,
   };
@@ -338,7 +347,7 @@ function mail_(m) {
   (m.payload.headers || []).forEach(h => { headers[h.name.toLowerCase()] = h.value; });
   return {
     id: m.id, threadId: m.threadId, labels: m.labelIds || [],
-    from: headers.from || '', to: headers.to || '', date: headers.date || '',
+    from: headers.from || '', to: headers.to || '', cc: headers.cc || '', date: headers.date || '',
     replyTo: address_(headers['reply-to']) || address_(headers.from),
     subject: headers.subject || '', rfcId: headers['message-id'] || '',
     references: headers.references || '', text: text_(m.payload) || m.snippet || '',
@@ -348,6 +357,17 @@ function mail_(m) {
 function address_(value) {
   const found = /<([^<>\s]+@[^<>\s]+)>/.exec(value || '') || /^\s*([^\s<>,;"]+@[^\s<>,;"]+)\s*$/.exec(value || '');
   return found && /^[^\s<>,;"]+@[^\s<>,;"]+$/.test(found[1]) ? found[1] : '';
+}
+
+/** Gli altri destinatari, per rispondere a tutti. Oltre 30 è una lista: nessuno. */
+function others_(mail) {
+  const skip = [Gmail.Users.getProfile('me').emailAddress.toLowerCase(), mail.replyTo.toLowerCase()];
+  const found = ((mail.to + ', ' + mail.cc).match(/[^\s<>,;"]+@[^\s<>,;"]+/g) || [])
+    .map(a => a.replace(/^'+|'+$/g, ''))
+    .filter((a, i, all) => skip.indexOf(a.toLowerCase()) < 0 &&
+      all.map(x => x.toLowerCase()).indexOf(a.toLowerCase()) === i);
+  const list = found.join(', ');
+  return list && found.length <= 30 && list.length <= 2000 ? list : null;
 }
 
 function text_(part) {

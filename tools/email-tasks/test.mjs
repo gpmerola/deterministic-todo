@@ -44,6 +44,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}} = {}) {
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x !== t); }},
     Docs: {Documents: {get: id => ({body: {content: docs[id]}})}},
     Gmail: {Users: {
+      getProfile: () => ({emailAddress: 'me@example.test'}),
       Labels: {get: () => ({messagesUnread: 7})},
       Messages: {
         list: (_, o) => { state.queries.push(o.q); return {messages: [...messages].reverse().map(m => ({id: m.id}))}; },
@@ -146,6 +147,22 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   const s = world(quotes.map((q, i) => mail('o' + i, {text: 'Porto le chiavi.\n\n' + q})), {ai: () => ({esito: 'ignorare'})});
   s.context.controllaEmail();
   assert.equal(s.ai.length, 2); assert.equal(JSON.stringify(s.ai).includes('VECCHIO'), false);
+}
+// Rispondi a tutti: gli altri destinatari, senza l'utente né il mittente, mai ripetuti.
+{
+  const cc = [{name: 'Cc', value: '"Rossi, Bea" <bea@example.test>, ME@example.test, BEA@example.test, anna@example.test, \'carl@example.test\''}];
+  const s = world([mail('w1', {headers: cc}), mail('w2')], {ai: ok});
+  s.context.controllaEmail();
+  assert.deepEqual(s.created.map(p => p.draft.cc), ['bea@example.test, carl@example.test', null]);
+}
+// Una bozza che decide per l'utente resta bloccata; una neutra no.
+{
+  for (const [text, blocked] of [['Condivido in parte.', true], ['I will send my response separately.', true],
+    ['I am not able to confirm.', true], ['Grazie per il messaggio, Anna.', false], ['Thank you for the update.', false]]) {
+    const s = world([mail('y1')], {ai: b => isReply(b) ? {bozza: text} : ok(b)});
+    s.context.controllaEmail();
+    assert.equal(s.created[0].draft.body.startsWith('[DA COMPLETARE'), blocked, text);
+  }
 }
 // Bozza vietata dalle istruzioni: resta l'attività.
 {
