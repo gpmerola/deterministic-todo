@@ -111,7 +111,7 @@ resta l'unico elenco ufficiale: nessuna scrittura, permesso
 | Riga | Proposta |
 |---|---|
 | Scadenza entro 14 giorni, altra azione entro 7 | L'azione, con la data |
-| Attesa con data di controllo raggiunta | «Sollecitare ...», con la bozza se esiste un'email inviata sul tema rimasta senza risposta |
+| Attesa con data di controllo raggiunta | «Sollecitare ...» («Controllare: ...» se il responsabile è l'utente), con la bozza se esiste un'email inviata sul tema rimasta senza risposta |
 | Data passata senza esito | «È stato fatto? ...» |
 | Email che dimostra la conclusione di una riga | Testo da copiare nel foglio |
 

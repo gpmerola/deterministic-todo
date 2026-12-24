@@ -233,7 +233,8 @@ function due_(rows) {
 }
 
 function dueTitle_(d) {
-  const prefix = {soon: '', chase: 'Sollecitare' + (d.row.who ? ' ' + d.row.who : '') + ': ', passed: 'È stato fatto? '}[d.kind];
+  const mine = /^(io|giuseppe|merola|dr merola)\b/i.test(d.row.who); // Nessuno sollecita sé stesso.
+  const prefix = {soon: '', chase: mine ? 'Controllare: ' : 'Sollecitare' + (d.row.who ? ' ' + d.row.who : '') + ': ', passed: 'È stato fatto? '}[d.kind];
   const text = prefix + d.row.action;
   return text.length <= 80 ? text : text.slice(0, 79).replace(/\s+\S*$/, '') + '…';
 }

@@ -409,6 +409,11 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
   assert.equal(JSON.stringify(s.logs).includes('Vecchia'), false);
   const two = world([], {sheet, sheets: 2, ai: ok}); two.context.controllaEmail(); assert.equal(two.created.length, 0);
 }
+// Un'attesa affidata all'utente: si controlla, non si sollecita.
+{
+  const s = world([], {sheet: [head, [day(-5), 'In attesa', 'Conferma modulo', 'Giuseppe (invio: Ente)', '']], ai: () => assert.fail('no call')});
+  s.context.provaScadenze(); assert.match(s.logs[0], /\| Controllare: Conferma modulo$/);
+}
 // Attesa scaduta con un'email senza risposta: sollecito pronto nella conversazione giusta.
 {
   const sent = {labels: ['SENT'], from: 'me@example.test', to: 'desk@ente.test', text: 'A che punto è il rimborso?'};
