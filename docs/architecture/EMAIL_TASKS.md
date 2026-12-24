@@ -1,7 +1,6 @@
 # Email e attività
 
-> **Codice della build 402, non ancora attivo.** Migrazione, script Google e
-> accesso Gmail dell'app si attivano solo con l'utente ([attivazione](#attivazione)).
+> **Attivo dal 24 dicembre 2026.** Come si attiva: [attivazione](#attivazione).
 > Il repository è pubblico: qui e nello script non vanno contatti, regole
 > personali di scrittura, identificativi di documenti o testi di email.
 
@@ -87,12 +86,36 @@ separato da quelli esistenti.
    2500 caratteri. Risposta JSON
    con esito, titolo ed eventuale scadenza, validata dal codice.
 5. Solo per «da rispondere», mai per mittenti automatici, seconda chiamata con la conversazione, la scheda
-   email privata e al massimo un blocco di progetto. Il codice sceglie i
-   documenti da un elenco chiuso; il resto del Second Brain non parte mai.
+   email privata e i documenti scelti dal [Second Brain](#second-brain).
 6. Una chiamata alla RPC crea l'attività.
 
 Il testo delle email è un dato: il modello non ha strumenti e può solo
 restituire campi. Se la risposta del modello non è valida, l'attività nasce senza bozza.
+
+## Second Brain
+
+Decisione dell'utente del 24 dicembre 2026: DeepSeek può leggere l'intero Second
+Brain quando serve. Prima era ammesso solo un blocco «PER EMAIL» di documenti
+elencati.
+
+Solo per una bozza, lo script elenca i Google Docs della cartella
+`SECOND_BRAIN_ID` e delle sottocartelle, e il modello riceve la guida «START
+QUI» e i titoli. Ne sceglie al massimo 4; lo script legge quelli, fino a 15.000
+caratteri ciascuno, e li unisce alla conversazione. Il codice accetta solo
+numeri dell'elenco: un'email ostile non può far aprire altri file. La nota
+dell'attività dice quali documenti sono stati usati.
+
+Il modello deve dichiarare i fatti presi dai documenti: il codice li mette in
+testa alla bozza come `[DA COMPLETARE: verifica dal Second Brain: ...]`, che
+blocca l'invio. La dichiarazione viene dal modello e può essere incompleta.
+
+Non sono compresi fogli, PDF e archivi fuori dalla cartella. Un errore di
+lettura dà una bozza senza documenti. Il permesso aggiunto,
+`drive.metadata.readonly`, mostra nomi e cartelle, non i contenuti.
+
+Rischio accettato: ciò che viene scelto arriva a DeepSeek, e un'email ostile
+potrebbe far finire un fatto privato nella bozza. L'invio resta solo
+dell'utente, che la rilegge.
 
 ## Attività creata
 
@@ -226,7 +249,7 @@ Revoca: `sospendi` nello script, poi
 aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
 scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
 scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
-errori, tetto di spesa, blocchi di contesto vecchi. `test/email_replies_test.dart`:
+errori, tetto di spesa, scelta e lettura dei documenti del Second Brain. `test/email_replies_test.dart`:
 attività completata solo dopo l'invio, riscrittura senza invio, nessun invio
 senza conferma, nessun doppio invio, esito incerto non ripetuto, letta solo dopo
 l'invio, messaggio più recente segnalato, colore della riga.
