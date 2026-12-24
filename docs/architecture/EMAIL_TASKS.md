@@ -13,7 +13,8 @@ Ogni email nuova riceve uno di tre esiti:
 | Esito | Effetto nell'app |
 |---|---|
 | Da rispondere | Una proposta con la bozza di risposta |
-| Da fare (pagare, prenotare, inviare un documento) | Una proposta senza risposta |
+| Da fare, chiesto da una persona | Una proposta con la bozza; dopo l'invio passa in Oggi |
+| Da fare, da un messaggio automatico | Una proposta; la risposta si può scrivere a mano |
 | Da ignorare (spam, newsletter, ricevute, notifiche) | Nulla |
 
 Nel dubbio l'esito è «da fare»: un'attività in più si cancella, un'email persa
@@ -71,8 +72,8 @@ sincronizzazione e il cestino che esistono già, e funziona senza rete.
 
 | Azione | Gesto | Effetto |
 |---|---|---|
-| Accetta | A destra | Diventa un'attività normale, senza data, in Oggi |
-| Accetta in un giorno | Pressione lunga | Come sopra, con la data scelta |
+| Aggiungi a Oggi | A destra | Diventa un'attività normale, senza data, in Oggi |
+| Aggiungi in un giorno | Pressione lunga | Come sopra, con la data scelta |
 | Modifica | Tocco | Apre l'editor; salvare significa accettare |
 | Rifiuta | A sinistra | Va nel cestino e la stessa email non la ricrea |
 
@@ -131,7 +132,7 @@ separato da quelli esistenti.
 4. Prima chiamata a DeepSeek con mittente, oggetto e primi
    2500 caratteri. Risposta JSON
    con esito, titolo ed eventuale scadenza, validata dal codice.
-5. Solo per «da rispondere», mai per mittenti automatici, seconda chiamata con la conversazione, la scheda
+5. Se scrive una persona (`persona`) o l'esito è «da rispondere», mai per mittenti automatici, seconda chiamata con la conversazione, la scheda
    email privata e i documenti scelti dal [Second Brain](#second-brain).
 6. Una chiamata alla RPC crea l'attività.
 
@@ -191,8 +192,21 @@ originale, mai dal modello. Le note dell'utente restano sue.
 
 Se la conversazione ha altri destinatari la risposta va a tutti, elencati nella
 scheda e nella conferma; una casella la limita al mittente. Oltre 30 indirizzi
-è una lista e si risponde solo al mittente. Una bozza che prende posizione o
-promette qualcosa per l'utente nasce bloccata con `[DA COMPLETARE: ...]`.
+è una lista e si risponde solo al mittente.
+
+**La bozza dice sì** (scelta dell'utente del 24 dicembre 2026, build 409; prima una
+bozza che prendeva posizione nasceva bloccata). Accetta la richiesta e la nota
+riporta `La bozza dice sì a: ...`, senza bloccare l'invio: la conferma resta
+all'utente. Restano `[DA COMPLETARE: ...]` denaro, contratti, firme, consensi,
+questioni legali o mediche, dati personali, opinioni, voti, scelte fra opzioni e
+fatti ignoti; nessuna bozza per i pazienti. Sono istruzioni al modello, non
+controlli del codice.
+
+**Risposta da scrivere.** Se una bozza non serve o è vietata, lo script salva
+una bozza vuota con la sola lingua, senza spesa. L'app mostra «Scrivi una
+risposta»: si scrive a mano o con due parole all'AI. Mai per mittenti
+automatici, PEC o email sospette. La nota `Dopo la risposta resta da fare.`, e
+ogni risposta scritta così, evita che l'invio completi l'attività.
 
 Nell'editor l'utente vede prima il riassunto dell'email, il destinatario e il
 testo; data, note e progetto si aprono a richiesta. Corregge e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
@@ -202,7 +216,7 @@ senza rete, se il destinatario manca o se il testo contiene `[DA COMPLETARE]`.
 Ogni bozza si invia una volta sola. Lo stato passa a «in invio» prima della
 richiesta; se la risposta di Google si perde, l'app lo dice e chiede di
 controllare la posta inviata, senza riprovare. Dopo un invio riuscito, o dopo
-«Sì, è partita», l'attività si completa: è una scelta esplicita dell'utente del
+«Sì, è partita», l'attività si completa, salvo quando resta altro da fare: è una scelta esplicita dell'utente del
 24 dicembre 2026, non un completamento implicito. «Riapri attività» annulla il
 completamento, non l'invio.
 

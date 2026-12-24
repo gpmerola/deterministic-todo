@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../data/editor_drafts.dart';
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
+import '../domain/ai_proposal.dart';
 import '../domain/email_draft.dart';
 import '../services/ai_settings.dart';
 import '../services/email_replies.dart';
@@ -58,6 +59,9 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
   bool replyAll = true;
   bool showRecipients = false;
 
+  /// A reply still to write stays one button until it is asked for.
+  bool writing = false;
+
   /// The text before the last rewriting, to go back to.
   String? previous;
 
@@ -88,9 +92,17 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
       setState(() {
         loading = failed = false;
         draft = found;
-        if (found != null) body.text = edited is String ? edited : found.body;
+        final blank = found?.isBlank ?? false;
+        if (found != null) {
+          body.text = edited is String
+              ? edited
+              : blank
+              ? ''
+              : found.body;
+        }
+        writing = !blank || body.text.trim().isNotEmpty;
       });
-      widget.onReady?.call(found?.status == EmailDraftStatus.ready);
+      widget.onReady?.call(writing && found?.status == EmailDraftStatus.ready);
     } on Object {
       if (mounted) {
         setState(() {
@@ -105,7 +117,12 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
   Future<void> _saveEdit() {
     final text = body.text;
     return queue.enqueue(
-      () => edits.persist(editId, text == draft?.body ? null : {'body': text}),
+      () => edits.persist(
+        editId,
+        text == draft?.body || (text.isEmpty && (draft?.isBlank ?? false))
+            ? null
+            : {'body': text},
+      ),
     );
   }
 
@@ -119,7 +136,10 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
       problem = null;
     });
     try {
-      final text = await replies.rewrite!(before, wish);
+      final text = await replies.rewrite!(
+        before.trim().isEmpty ? draft!.body : before,
+        wish,
+      );
       if (!mounted) return;
       body.text = text;
       note.clear();
@@ -153,6 +173,16 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
     required bool read,
   }) async {
     final unread = read ? '' : ', ma l\'email risulta ancora non letta';
+    if (!closesWithReply(task.notes)) {
+      // There is still something to do: a proposal moves to Today.
+      try {
+        if (isProposal(task.status)) await repository.acceptProposal(task);
+      } on Object {
+        // The proposal stays where it was, which is also true below.
+      }
+      messenger.notice('Risposta inviata$unread. L\'attività resta da fare.');
+      return;
+    }
     try {
       await repository.setCompleted(task, true);
     } on Object {
@@ -266,6 +296,20 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
       );
     }
     if (current == null) return const SizedBox.shrink();
+    if (!writing && current.status == EmailDraftStatus.ready) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('email-write'),
+          onPressed: () {
+            setState(() => writing = true);
+            widget.onReady?.call(true);
+          },
+          icon: const Icon(Icons.reply_rounded, size: 18),
+          label: const Text('Scrivi una risposta'),
+        ),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       key: const ValueKey('email-reply-card'),
@@ -347,6 +391,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
                 focusedBorder: InputBorder.none,
                 disabledBorder: InputBorder.none,
                 filled: false,
+                hintText: 'Scrivi la risposta',
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 helperText: incomplete
                     ? 'Completa i punti $emailPlaceholder per inviare'

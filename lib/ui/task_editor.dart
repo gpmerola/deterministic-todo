@@ -537,7 +537,7 @@ class _TaskEditorState extends TaskEditorHandle {
                           saving
                               ? 'Salvataggio'
                               : proposal
-                              ? 'Accetta'
+                              ? 'Aggiungi'
                               : 'Salva',
                         ),
                       ),

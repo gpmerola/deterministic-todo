@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.189.0 (build 409)
+
+- **Una bozza per chiunque scriva di persona**, anche quando chiede di fare
+  qualcosa. Di norma la bozza dice sì, la nota dice a che cosa, e si corregge
+  prima di «Invia». Denaro, firme, dati personali e pazienti restano esclusi.
+- Alle altre email si può rispondere con «Scrivi una risposta».
+- «Accetta» diventa «Aggiungi a Oggi»: non manda nulla a nessuno.
+- Se dopo la risposta resta qualcosa da fare, l'attività passa in Oggi invece di
+  completarsi.
+
 ## 2.188.0 (build 408)
 
 Stabile con le build 406 e 407: sezione Proposte, solleciti, appuntamenti e

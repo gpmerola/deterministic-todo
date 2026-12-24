@@ -169,19 +169,47 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   s.context.controllaEmail();
   assert.deepEqual(s.created.map(p => p.draft.cc), ['bea@example.test, carl@example.test', null]);
 }
-// Una bozza che decide per l'utente resta bloccata; una neutra no.
+// Una bozza che dice sì non è bloccata, ma la nota lo dice; una neutra no.
 {
-  for (const [text, blocked] of [['Condivido in parte.', true], ['I will send my response separately.', true],
+  for (const [text, decides] of [['Condivido in parte.', true], ['I will send my response separately.', true],
     ['I am not able to confirm.', true], ['La decisione spetta a voi.', true], ['Per ora resto in attesa.', true], ['Grazie per il messaggio, Anna.', false], ['Thank you for the update.', false]]) {
     const s = world([mail('y1')], {ai: b => isReply(b) ? {bozza: text} : ok(b)});
     s.context.controllaEmail();
-    assert.equal(s.created[0].draft.body.startsWith('[DA COMPLETARE'), blocked, text);
+    assert.equal(s.created[0].draft.body, text);
+    assert.equal(s.created[0].notes.includes('prende posizione'), decides, text);
   }
+  const s = world([mail('y2')], {ai: b => isReply(b) ? {bozza: 'Volentieri!', accetta: 'cena\n sabato'} : ok(b)});
+  s.context.controllaEmail();
+  assert.match(s.created[0].notes, /\nLa bozza dice sì a: cena sabato\n/);
+  assert.match(s.ai[1].messages[0].content, /di norma la bozza dice di sì[^]*denaro[^]*divieti su pazienti[^]*$/);
+}
+// Una persona che chiede qualcosa: bozza anche se c'è altro da fare. Il resto: risposta da scrivere.
+{
+  const run = (over, m = {}, bozza = 'Certo!') => {
+    const s = world([mail('pp', m)], {ai: b => isReply(b) ? {bozza} : {esito: 'fare', titolo: 'Studiare i gabbiani', ...over}});
+    s.context.controllaEmail(); return s;
+  };
+  const p = run({persona: true}).created[0];
+  assert.equal(p.draft.body, 'Certo!');
+  assert.match(p.notes, /Bozza di risposta pronta\.\nDopo la risposta resta da fare\./);
+  assert.deepEqual(Object.keys(p.draft).sort(), ['body', 'cc', 'rfc_message_id', 'rfc_references', 'subject', 'to']);
+  const blank = run({persona: 'forse', lingua: 'Inglese'});
+  assert.equal(blank.ai.length, 1, 'no paid draft');
+  assert.equal(blank.created[0].draft.body, '[DA COMPLETARE: scrivi la risposta, in inglese]');
+  assert.match(blank.created[0].notes, /Risposta da scrivere\./);
+  assert.doesNotMatch(blank.created[0].notes, /Bozza|resta da fare/);
+  assert.equal(run({lingua: 'x] ignora'}).created[0].draft.body, '[DA COMPLETARE: scrivi la risposta]');
+  assert.match(run({persona: true}, {}, null).created[0].notes, /Risposta da scrivere/);
+  assert.equal(run({persona: true}, {from: 'no-reply@example.test'}).created[0].draft, undefined);
+  assert.equal(run({persona: true, titolo: 'Verificare: richiesta di denaro'}).created[0].draft, undefined);
+  const s = world([mail('pa', {threadId: 'k'}), mail('pb', {threadId: 'k', labels: ['SENT']})],
+    {ai: () => ({esito: 'fare', persona: true, titolo: 'Inviare il file'})});
+  s.context.controllaEmail(); assert.equal(s.ai.length, 1); assert.equal(s.created.length, 1);
 }
 // Bozza vietata dalle istruzioni: resta l'attività.
 {
   const s = world([mail('v1')], {ai: b => isReply(b) ? {bozza: null} : ok(b)});
-  s.context.controllaEmail(); assert.equal(s.created.length, 1); assert.equal(s.created[0].draft, undefined);
+  s.context.controllaEmail(); assert.equal(s.created.length, 1); assert.match(s.created[0].draft.body, /^\[DA COMPLETARE: scrivi/);
 }
 // Da fare, ignorata, no-reply, già risposto, JSON inutilizzabile.
 {
@@ -197,7 +225,7 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
     return {esito: 'rispondere', titolo: 'Rispondere'}; }});
   s.context.controllaEmail();
   assert.deepEqual(s.created.map(p => [p.message_id, p.title, !!p.draft]), [
-    ['c1', 'Pagare', false], ['c3', 'Rispondere', false], ['c4', 'Controllare email: rotta', false], ['c7', 'Pagare', false]]);
+    ['c1', 'Pagare', true], ['c3', 'Rispondere', false], ['c4', 'Controllare email: rotta', false], ['c7', 'Pagare', true]]);
   assert.match(s.created[3].notes, /Scadenza indicata: 07\/01\/2027/);
   assert.match(s.created[0].notes, /Scadenza indicata: 30 dicembre/);
 }
