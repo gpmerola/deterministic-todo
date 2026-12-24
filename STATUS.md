@@ -4,6 +4,18 @@ Aggiornato il 24 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Release 2.188.0 (build 408), 24 dicembre 2026
+
+Comprende le build 406 a 408 (PR 72 e 73): sezione Proposte, solleciti,
+appuntamenti e aggiornamenti del Second Brain
+([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md)). Pubblicazione autorizzata con
+`PUBBLICA` dall'utente. Stabile da `main` (merge `6e451f9`,
+[run 51600965250](https://github.com/gpmerola/deterministic-todo/actions/runs/51600965250)):
+tutti gli otto job superati; `release-info.json` riporta 2.188.0, build 408. Lo
+script Google è quello della build 407, identico nella 408. L'utente ha provato
+Todo Test 406; i gesti della 407 e le due correzioni della 408 non risultano
+ancora provati sul telefono.
+
 ## Release 2.185.0 (build 405), 24 dicembre 2026
 
 Comprende le build 402 a 405 (PR 69): [Email e attività](docs/architecture/EMAIL_TASKS.md),
