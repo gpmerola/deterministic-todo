@@ -167,7 +167,7 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
 // Una bozza che decide per l'utente resta bloccata; una neutra no.
 {
   for (const [text, blocked] of [['Condivido in parte.', true], ['I will send my response separately.', true],
-    ['I am not able to confirm.', true], ['Grazie per il messaggio, Anna.', false], ['Thank you for the update.', false]]) {
+    ['I am not able to confirm.', true], ['La decisione spetta a voi.', true], ['Per ora resto in attesa.', true], ['Grazie per il messaggio, Anna.', false], ['Thank you for the update.', false]]) {
     const s = world([mail('y1')], {ai: b => isReply(b) ? {bozza: text} : ok(b)});
     s.context.controllaEmail();
     assert.equal(s.created[0].draft.body.startsWith('[DA COMPLETARE'), blocked, text);
@@ -270,6 +270,14 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   assert.equal(s.read.includes('E'), false);
   assert.match(s.created[0].notes, /Second Brain: PROGETTO paper\n/);
   assert.equal(JSON.stringify(s.logs).includes('paper'), false);
+  // Un fatto preso dai documenti blocca l'invio finché l'utente non lo rilegge.
+  for (const [verifica, first] of [[['Il paper è [quasi] pronto'], '[DA COMPLETARE: verifica dal Second Brain: Il paper è quasi pronto]'],
+    [[], 'Grazie, Anna.'], ['x', 'Grazie, Anna.'], [undefined, 'Grazie, Anna.']]) {
+    const t = world([mail('g2')], {docs, drive, props: {SECOND_BRAIN_ID: 'ROOT'},
+      ai: b => isPick(b) ? {documenti: [1]} : isReply(b) ? {bozza: 'Grazie, Anna.', verifica} : ok(b)});
+    t.context.controllaEmail();
+    assert.equal(t.created[0].draft.body.split('\n')[0], first);
+  }
   // Nessuna scelta, scelta inutilizzabile, documento sparito, cartella illeggibile: bozza comunque.
   for (const [choice, over] of [[[], {}], ['tutti', {}], [[3], {}], [[1], {SECOND_BRAIN_ID: 'NO'}], [[1], {SECOND_BRAIN_ID: ''}]]) {
     const t = run(choice, over);

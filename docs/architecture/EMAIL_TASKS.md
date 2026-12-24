@@ -105,6 +105,10 @@ caratteri ciascuno, e li unisce alla conversazione. Il codice accetta solo
 numeri dell'elenco: un'email ostile non può far aprire altri file. La nota
 dell'attività dice quali documenti sono stati usati.
 
+Il modello deve dichiarare i fatti presi dai documenti: il codice li mette in
+testa alla bozza come `[DA COMPLETARE: verifica dal Second Brain: ...]`, che
+blocca l'invio. La dichiarazione viene dal modello e può essere incompleta.
+
 Non sono compresi fogli, PDF e archivi fuori dalla cartella. Un errore di
 lettura dà una bozza senza documenti. Il permesso aggiunto,
 `drive.metadata.readonly`, mostra nomi e cartelle, non i contenuti.
