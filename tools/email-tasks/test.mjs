@@ -452,7 +452,7 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
     s.context.controllaEmail(); return s;
   };
   const s = run([event('e1', 'Carlo Esempio | Studio'), event('e2', 'Visita Mario SEGRETO'), event('e3', 'Oggi Carlo Esempio', {start: at(0, '23:00')}),
-    event('e4', 'Festa', {start: {date: day(1)}})]);
+    event('e5', 'Controllare i dati e inviare a Carlo Esempio'), event('e6', 'SCADENZA modulo Carlo Esempio'), event('e4', 'Festa', {start: {date: day(1)}})]);
   assert.equal(s.created.length, 1);
   const p = s.created[0];
   assert.match(p.title, /^Riunione \d\d\/\d\d alle 12:30: Carlo Esempio \| Studio$/);
@@ -463,6 +463,7 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
   s.context.controllaEmail(); assert.equal(s.created.length, 1, 'once');
   assert.equal(run([event('e1', 'Carlo Esempio')], {tema: ''}).created.length, 0);
   assert.equal(run([event('e1', 'Cena')]).created.length, 0, 'no person named');
+  assert.equal(run([event('e1', 'Sentire Carlo Esempio')]).created.length, 1);
 }
 // Allegato da conservare: riga pronta, riga già attesa riusata, niente formule.
 {

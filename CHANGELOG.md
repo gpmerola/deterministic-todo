@@ -2,7 +2,7 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## 2.191.0 (build 411) · Todo Test
+## 2.191.0 (build 411)
 
 - **Scheda prima di una riunione**: la sera prima, in Proposte, tema, cose in
   sospeso e domande utili. Si legge con un tocco e si toglie con un altro. Solo

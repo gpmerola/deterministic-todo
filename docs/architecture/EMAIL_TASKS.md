@@ -125,7 +125,8 @@ calcola il codice; al modello vanno solo l'attesa da sollecitare, o le righe
 **Scheda prima di una riunione** (build 411). Dalle 18 lo script legge gli impegni
 di domani, solo del calendario principale (`calendar.events.readonly`): Semble e
 gli altri calendari di visite non si aprono, e gli impegni con parole di cura
-sono scartati prima del modello. Serve una persona nominata nell'impegno; le
+sono scartati prima del modello, come i promemoria («Controllare ...»,
+«Scadenza ...»). Serve una persona nominata nell'impegno; le
 fonti sono le email con quel nome (180 giorni), le righe di DASHBOARD AZIONI e
 il Second Brain. Senza email né righe non c'è scheda. Al massimo 3 per sera.
 Limite: le email di lavoro su altri account non sono visibili.
