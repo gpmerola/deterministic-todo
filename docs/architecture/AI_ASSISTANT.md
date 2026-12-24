@@ -31,8 +31,9 @@ Resta, per un uso futuro, l'infrastruttura:
 Dalla 372 l’apertura del database elimina solo la preferenza obsoleta
 `agenda_ai_event_calendar`. Backup e copia Web ignorano la vecchia scelta.
 
-Oggi nessuna funzione dell'app chiama il fornitore: l'unica richiesta è la
-verifica della chiave descritta sotto. Regola per qualunque uso futuro:
+Dalla build 405 una sola funzione dell'app chiama il fornitore: la riscrittura
+della bozza in [Email e attività](EMAIL_TASKS.md), a ogni tocco e con la sola
+bozza e l'indicazione dell'utente. Regola per qualunque uso futuro:
 l'assistente propone, l'utente conferma ogni elemento; nessuna modifica
 automatica.
 

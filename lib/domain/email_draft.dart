@@ -10,12 +10,24 @@ import 'agent_proposal.dart';
 /// it, never the script.
 const emailTaskSource = '${agentSourcePrefix}AI';
 
+/// Line the script writes in the notes of a task with a reply draft
+/// (`create_` in tools/email-tasks/Code.js).
+const emailDraftReadyNote = 'Bozza di risposta pronta.';
+
 /// Left by the assistant where it lacks a fact: such a reply is not sent.
 const emailPlaceholder = '[DA COMPLETARE]';
 final _placeholder = RegExp(r'\[\s*da completare', caseSensitive: false);
 
 /// Also «[DA COMPLETARE: la data]», the form the model really writes.
 bool isIncompleteReply(String text) => _placeholder.hasMatch(text);
+
+/// The lines of an email task worth reading above its reply: the summary,
+/// the deadline and the link. The sender is already in the reply.
+String emailSummary(String notes) => notes
+    .split('\n')
+    .where((l) => l.trim() != emailDraftReadyNote && !l.startsWith('Da: '))
+    .join('\n')
+    .trim();
 
 enum EmailDraftStatus { ready, sending, sent }
 

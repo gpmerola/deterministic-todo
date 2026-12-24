@@ -124,15 +124,23 @@ scheda e nella conferma; una casella la limita al mittente. Oltre 30 indirizzi
 è una lista e si risponde solo al mittente. Una bozza che prende posizione o
 promette qualcosa per l'utente nasce bloccata con `[DA COMPLETARE: ...]`.
 
-Nell'editor dell'attività l'utente vede destinatario, oggetto e testo, può
-correggerlo e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
+Nell'editor l'utente vede prima il riassunto dell'email, il destinatario e il
+testo; data, note e progetto si aprono a richiesta. Corregge e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
 dal telefono come risposta nella stessa conversazione. «Invia» è disattivato
 senza rete, se il destinatario manca o se il testo contiene `[DA COMPLETARE]`.
 
 Ogni bozza si invia una volta sola. Lo stato passa a «in invio» prima della
 richiesta; se la risposta di Google si perde, l'app lo dice e chiede di
-controllare la posta inviata, senza riprovare. Dopo l'invio l'attività resta
-aperta: la completa l'utente.
+controllare la posta inviata, senza riprovare. Dopo un invio riuscito, o dopo
+«Sì, è partita», l'attività si completa: è una scelta esplicita dell'utente del
+24 dicembre 2026, non un completamento implicito. «Riapri attività» annulla il
+completamento, non l'invio.
+
+**Rispondi con due parole** (build 405, solo Android): `EmailRewriter` manda al
+fornitore configurato in [Chiavi API AI](AI_ASSISTANT.md) la bozza e
+l'indicazione dell'utente, nient'altro, un tocco per volta. Il risultato torna
+nel campo di testo, dove si può riprendere «Testo di prima»; non parte da solo.
+Ciò che l'indicazione non decide resta `[DA COMPLETARE: ...]` e blocca l'invio.
 
 Le correzioni restano sul telefono fino all'invio. Il consenso Google compare al
 primo «Invia» e si revoca da
@@ -219,8 +227,9 @@ aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
 scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
 scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
 errori, tetto di spesa, blocchi di contesto vecchi. `test/email_replies_test.dart`:
-nessun invio senza conferma, nessun doppio invio, esito incerto non ripetuto,
-letta solo dopo l'invio, messaggio più recente segnalato, colore della riga.
+attività completata solo dopo l'invio, riscrittura senza invio, nessun invio
+senza conferma, nessun doppio invio, esito incerto non ripetuto, letta solo dopo
+l'invio, messaggio più recente segnalato, colore della riga.
 Il 24 dicembre 2026 l'utente ha provato con successo il giro reale con Todo Test
 404: email, attività, bozza e invio dal telefono.
 

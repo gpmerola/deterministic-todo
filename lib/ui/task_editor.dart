@@ -14,6 +14,7 @@ import '../domain/quick_add_parser.dart';
 import '../domain/task.dart';
 import '../domain/task_planning.dart';
 import '../services/diagnostic_log_service.dart';
+import '../services/email_replies.dart';
 import '../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../services/platform_runtime_web.dart';
 import '../services/task_editor_session.dart';
@@ -40,6 +41,7 @@ class TaskEditor extends StatefulWidget {
     this.embedded = false,
     this.onSaved,
     this.onDeleted,
+    this.emailReplies,
     super.key,
   });
 
@@ -48,6 +50,9 @@ class TaskEditor extends StatefulWidget {
   final bool embedded;
   final ValueChanged<Task>? onSaved;
   final VoidCallback? onDeleted;
+
+  /// Only tests give one; the app's comes from [AppServicesScope].
+  final EmailReplies? emailReplies;
 
   @override
   State<TaskEditor> createState() => _TaskEditorState();
@@ -107,11 +112,21 @@ class _TaskEditorState extends TaskEditorHandle {
   );
   late final fromEmail = widget.task.externalSource == emailTaskSource;
   late final emailReplies = fromEmail
-      ? context
-            .getInheritedWidgetOfExactType<AppServicesScope>()
-            ?.services
-            .emailReplies
+      ? widget.emailReplies ??
+            context
+                .getInheritedWidgetOfExactType<AppServicesScope>()
+                ?.services
+                .emailReplies
       : null;
+
+  /// A reply is waiting: the editor shows the summary and the reply, the
+  /// rest of the task is behind «Dettagli». Known from the note before the
+  /// draft is read, so the page does not change shape while it opens.
+  late bool replyWaiting =
+      emailReplies != null &&
+      (widget.task.notes ?? '').contains(emailDraftReadyNote);
+  bool showDetails = false;
+  bool get _replyFirst => replyWaiting && !showDetails;
   bool draftRestored = false;
   bool restoringDraft = false;
   final draftQueue = DraftQueue();
@@ -326,7 +341,7 @@ class _TaskEditorState extends TaskEditorHandle {
           // of the screen: 460 px left about three lines of it visible.
           maxHeight: widget.embedded
               ? double.infinity
-              : _longNotes
+              : _longNotes || replyWaiting
               ? (MediaQuery.sizeOf(context).height * 0.85).clamp(
                   460.0,
                   double.infinity,
@@ -362,7 +377,7 @@ class _TaskEditorState extends TaskEditorHandle {
                       children: [
                         // Build 385: where an assistant's task came from.
                         if (agentOriginLabel(widget.task.externalSource)
-                            case final agent?)
+                            case final agent? when !_replyFirst)
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Padding(
@@ -390,40 +405,58 @@ class _TaskEditorState extends TaskEditorHandle {
                             controller: title,
                             contextMenuBuilder: (context, state) =>
                                 _linkMenu(title, state),
-                            autofocus: !widget.embedded,
+                            // An email task is opened to be read first.
+                            autofocus: !widget.embedded && !fromEmail,
                             minLines: 1,
                             maxLines: 3,
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _commit(),
                             textCapitalization: TextCapitalization.sentences,
+                            style: _replyFirst
+                                ? Theme.of(context).textTheme.titleMedium
+                                : null,
                             decoration: InputDecoration(
                               hintText: 'Cosa devi fare?',
-                              suffixIcon: notesFocus.hasFocus
+                              border: _replyFirst ? InputBorder.none : null,
+                              isDense: _replyFirst,
+                              suffixIcon: notesFocus.hasFocus || _replyFirst
                                   ? null
                                   : _linkButton(title),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        _compactActions(),
-                        EveningRoutineToggle(
-                          routine: session.routine,
-                          task: widget.task,
-                          compatible: recurrence != 'none',
-                        ),
-                        const SizedBox(height: 8),
-                        _notesField(),
+                        if (_replyFirst)
+                          _emailSummary()
+                        else ...[
+                          const SizedBox(height: 6),
+                          _compactActions(),
+                          EveningRoutineToggle(
+                            routine: session.routine,
+                            task: widget.task,
+                            compatible: recurrence != 'none',
+                          ),
+                          const SizedBox(height: 8),
+                          _notesField(),
+                        ],
                         if (emailReplies case final replies?)
                           EmailReplyCard(
+                            key: const ValueKey('task-editor-reply'),
                             replies: replies,
-                            taskId: widget.task.id,
+                            task: widget.task,
                             repository: widget.repository,
+                            onReady: (ready) {
+                              if (mounted && ready != replyWaiting) {
+                                setState(() => replyWaiting = ready);
+                              }
+                            },
+                            onSent: _closeAnswered,
                           ),
+                        if (replyWaiting) _detailsToggle(),
                         if (draftRestored)
                           const Text(
                             'Bozza ripresa · non ancora salvata nell’attività',
                           ),
-                        _projectFields(),
+                        if (!_replyFirst) _projectFields(),
                       ],
                     ),
                   ),

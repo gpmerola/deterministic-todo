@@ -9,8 +9,21 @@ abstract final class AppUndo {
     required String message,
     required Future<void> Function() undo,
     Duration duration = const Duration(seconds: 5),
+  }) => showOn(
+    ScaffoldMessenger.of(context),
+    message: message,
+    undo: undo,
+    duration: duration,
+  );
+
+  /// For an action that outlives the widget that started it.
+  static void showOn(
+    ScaffoldMessengerState messenger, {
+    required String message,
+    required Future<void> Function() undo,
+    Duration duration = const Duration(seconds: 5),
+    String label = 'Annulla',
   }) {
-    final messenger = ScaffoldMessenger.of(context);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -23,7 +36,7 @@ abstract final class AppUndo {
           showCloseIcon: true,
           content: Text(message),
           action: SnackBarAction(
-            label: 'Annulla',
+            label: label,
             onPressed: () => unawaited(undo()),
           ),
         ),

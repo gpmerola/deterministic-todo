@@ -9,6 +9,7 @@ import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
 import 'agent_proposals.dart';
+import 'ai_settings.dart';
 import 'android_agenda_service.dart';
 import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
@@ -16,6 +17,7 @@ import 'civil_day_clock.dart';
 import 'cloud_backup_service.dart';
 import 'diagnostic_log_service.dart';
 import 'email_replies.dart';
+import 'email_rewriter.dart';
 import 'foreground_jobs.dart';
 import 'platform_runtime_native.dart'
     if (dart.library.js_interop) 'platform_runtime_web.dart';
@@ -129,6 +131,9 @@ final class AppServices {
             SupabaseEmailDraftRemote(client),
             accessToken: isAndroidPlatform
                 ? EmailReplies.androidAccessToken
+                : null,
+            rewrite: isAndroidPlatform
+                ? EmailRewriter(AiClient(AiSettings())).rewrite
                 : null,
           )
         : null;

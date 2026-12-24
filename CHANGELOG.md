@@ -2,6 +2,20 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.185.0 (build 405)
+
+Le email importanti diventano attività con una bozza di risposta, che si invia
+dall'app dopo una conferma.
+
+- **Rispondi con due parole**: si scrive o si detta la decisione («sì, dopo il
+  10») e l'AI riscrive la bozza. Serve la chiave in Impostazioni → Avanzate →
+  Chiavi API AI. Partono solo la bozza e l'indicazione.
+- Dopo «Invia» l'attività si completa e si chiude da sola, con «Riapri
+  attività». Se l'invio non riesce o non è confermato resta aperta.
+- Schermata più leggera: riassunto, bozza senza cornici e «Invia». Data, note e
+  progetto si aprono con un tocco; la tastiera non compare da sola. Gli errori
+  di invio si leggono nella scheda.
+
 ## 2.184.2 (build 404) · Todo Test
 
 La risposta a un'email con più destinatari va a tutti, mostrati nella scheda e

@@ -88,8 +88,12 @@ final class EmailReplyCheck {
 /// start, in background or on a timer, and nothing is retried. The AI script
 /// has read-only access to Gmail and cannot reach this code.
 final class EmailReplies {
-  EmailReplies(this.remote, {http.Client? client, this.accessToken})
-    : _client = client ?? http.Client();
+  EmailReplies(
+    this.remote, {
+    http.Client? client,
+    this.accessToken,
+    this.rewrite,
+  }) : _client = client ?? http.Client();
 
   final EmailDraftRemote remote;
   final http.Client _client;
@@ -97,6 +101,10 @@ final class EmailReplies {
   /// Asks Google for access, showing its consent page when needed. Null
   /// where replies can only be read and copied (the web).
   final Future<String?> Function()? accessToken;
+
+  /// The draft rewritten around a short note of the user; null where no AI
+  /// key can be kept (the web).
+  final Future<String> Function(String draft, String note)? rewrite;
 
   bool get canSend => accessToken != null;
 

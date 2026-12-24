@@ -5,12 +5,17 @@ import 'package:deterministic_todo/data/editor_drafts.dart';
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
 import 'package:deterministic_todo/domain/email_draft.dart';
+import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/services/ai_settings.dart';
 import 'package:deterministic_todo/services/email_replies.dart';
+import 'package:deterministic_todo/services/email_rewriter.dart';
 import 'package:deterministic_todo/ui/app_style.dart';
 import 'package:deterministic_todo/ui/email_reply_card.dart';
+import 'package:deterministic_todo/ui/task_editor.dart';
 import 'package:deterministic_todo/ui/task_widgets.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -97,8 +102,17 @@ final class _Gmail {
   });
 }
 
-EmailReplies _service(_Remote remote, _Gmail gmail, {String? token = 'tok'}) =>
-    EmailReplies(remote, client: gmail.client, accessToken: () async => token);
+EmailReplies _service(
+  _Remote remote,
+  _Gmail gmail, {
+  String? token = 'tok',
+  Future<String> Function(String, String)? rewrite,
+}) => EmailReplies(
+  remote,
+  client: gmail.client,
+  accessToken: () async => token,
+  rewrite: rewrite,
+);
 
 Matcher _fails(EmailReplyFailure failure) => throwsA(
   isA<EmailReplyException>().having((e) => e.failure, 'failure', failure),
@@ -261,16 +275,96 @@ void main() {
     expect(paths, ['lib/services/email_replies.dart']);
   });
 
+  test('the note and the draft go to the AI, nothing else', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final settings = AiSettings();
+    final sent = <Map<String, dynamic>>[];
+    var answer = jsonEncode({'bozza': ' Cara Anna, sì, dopo il 10. '});
+    final rewriter = EmailRewriter(
+      AiClient(
+        settings,
+        client: MockClient((request) async {
+          sent.add(_json(request));
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'choices': [
+                  {
+                    'message': {'content': answer},
+                  },
+                ],
+              }),
+            ),
+            200,
+          );
+        }),
+      ),
+    );
+    Matcher failsWith(AiFailure failure) =>
+        throwsA(isA<AiException>().having((e) => e.failure, 'f', failure));
+    await expectLater(
+      rewriter.rewrite('Bozza', 'sì'),
+      failsWith(AiFailure.noKey),
+    );
+    expect(sent, isEmpty);
+
+    await settings.save(AiProvider.deepseek, 'sk-test');
+    expect(
+      await rewriter.rewrite('Il [DA COMPLETARE: data]', 'sì, dopo il 10'),
+      'Cara Anna, sì, dopo il 10.',
+    );
+    final messages = (sent.single['messages'] as List).cast<Map>();
+    expect(jsonDecode(messages.last['content'] as String), {
+      'bozza': 'Il [DA COMPLETARE: data]',
+      'indicazione': 'sì, dopo il 10',
+    });
+    for (final bad in ['{"bozza": " "}', '{"altro": "x"}', '[]', 'testo']) {
+      answer = bad;
+      await expectLater(
+        rewriter.rewrite('Bozza', 'sì'),
+        failsWith(AiFailure.badResponse),
+        reason: bad,
+      );
+    }
+  });
+
+  test('the summary leaves out what the reply already shows', () {
+    const notes =
+        'Chiede di vedersi giovedì.\n$emailDraftReadyNote\n'
+        '[Apri in Gmail](https://mail.google.com/x)\nDa: Anna <a@x.test>';
+    expect(
+      emailSummary(notes),
+      'Chiede di vedersi giovedì.\n[Apri in Gmail](https://mail.google.com/x)',
+    );
+    final script = File('tools/email-tasks/Code.js').readAsStringSync();
+    expect(script, contains("'$emailDraftReadyNote'"));
+    expect(script, contains("'Da: ' + mail.from"));
+  });
+
   group('card', () {
     late AppDatabase db;
     late TaskRepository repository;
-    setUp(() {
+    late Task task;
+    late String editId;
+    setUp(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       repository = TaskRepository(
         db,
         deviceId: '00000000-0000-4000-8000-00000000000a',
       );
+      await repository.create(
+        'Rispondere ad Anna',
+        notes:
+            'Chiede di vedersi giovedì.\n$emailDraftReadyNote\n'
+            'Da: Anna <anna@example.test>',
+        externalSource: emailTaskSource,
+        externalId: 'aaaaaa1:bbbbbb1',
+      );
+      task = await db.select(db.tasks).getSingle();
+      editId = 'email:${task.id}';
     });
+    Future<Task> stored(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.tasks).getSingle()))!;
     tearDown(() => db.close());
 
     Future<void> pump(WidgetTester tester, EmailReplies replies) async {
@@ -279,7 +373,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: EmailReplyCard(
-                taskId: 't1',
+                task: task,
                 repository: repository,
                 replies: replies,
               ),
@@ -302,12 +396,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const ValueKey('email-send')));
       await settle(tester);
-      expect(find.textContaining('A: anna@example.test'), findsWidgets);
+      expect(find.textContaining('A: anna@example.test'), findsOneWidget);
       await tester.tap(find.text('Annulla'));
       await settle(tester);
       expect(gmail.on('/send'), isEmpty);
+      expect((await stored(tester)).status, isNot(TaskStatus.completed.name));
       expect(find.text('Testo corretto'), findsOneWidget);
-      expect(await tester.runAsync(() => EditorDrafts(db).read('email:t1')), {
+      expect(await tester.runAsync(() => EditorDrafts(db).read(editId)), {
         'body': 'Testo corretto',
       });
 
@@ -323,9 +418,148 @@ void main() {
       expect(find.text('Risposta inviata.'), findsOneWidget);
       expect(find.byKey(const ValueKey('email-send')), findsNothing);
       expect(
-        await tester.runAsync(() => EditorDrafts(db).read('email:t1')),
+        await tester.runAsync(() => EditorDrafts(db).read(editId)),
         isNull,
       );
+      expect((await stored(tester)).status, TaskStatus.completed.name);
+      expect(find.text('Risposta inviata'), findsOneWidget);
+      await tester.tap(find.text('Riapri attività'));
+      await settle(tester);
+      expect((await stored(tester)).status, isNot(TaskStatus.completed.name));
+      expect(gmail.on('/send'), hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a reply that did not leave keeps the task', (tester) async {
+      for (final answer in [400, 503]) {
+        final gmail = _Gmail()..sendAnswer = answer;
+        await pump(tester, _service(_Remote(_draft()), gmail));
+        await tester.tap(find.byKey(const ValueKey('email-send')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('email-send-confirm')));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('email-problem')), findsOneWidget);
+        expect((await stored(tester)).status, isNot(TaskStatus.completed.name));
+        await tester.pumpWidget(const SizedBox());
+      }
+      // «Sì, è partita», after looking in the sent mail.
+      await pump(
+        tester,
+        _service(_Remote(_draft(status: EmailDraftStatus.sending)), _Gmail()),
+      );
+      await tester.tap(find.byKey(const ValueKey('email-was-sent')));
+      await settle(tester);
+      expect((await stored(tester)).status, TaskStatus.completed.name);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('two words rewrite the draft and send nothing', (tester) async {
+      final asked = <(String, String)>[];
+      Object answer = 'Cara Anna, sì, dopo il 10.';
+      final gmail = _Gmail();
+      const before = 'Cara Anna, [DA COMPLETARE: quando].';
+      await pump(
+        tester,
+        _service(
+          _Remote(_draft(body: before)),
+          gmail,
+          rewrite: (draft, note) async {
+            asked.add((draft, note));
+            if (answer case final String text) return text;
+            throw answer;
+          },
+        ),
+      );
+      final note = find.byKey(const ValueKey('email-rewrite-note'));
+      final go = find.byKey(const ValueKey('email-rewrite'));
+      await tester.tap(go);
+      await settle(tester);
+      expect(asked, isEmpty, reason: 'nothing to say');
+
+      await tester.enterText(note, 'sì, dopo il 10');
+      await tester.tap(go);
+      await settle(tester);
+      expect(asked, [(before, 'sì, dopo il 10')]);
+      expect(find.text('Cara Anna, sì, dopo il 10.'), findsOneWidget);
+      expect(gmail.requests, isEmpty);
+      final send = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('email-send')),
+      );
+      expect(send.onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const ValueKey('email-rewrite-undo')));
+      await settle(tester);
+      expect(find.text(before), findsOneWidget);
+
+      answer = const AiException(AiFailure.noKey);
+      await tester.enterText(note, 'no');
+      await tester.tap(go);
+      await settle(tester);
+      expect(find.text(before), findsOneWidget);
+      expect(find.text('no'), findsOneWidget, reason: 'the note is kept');
+      expect(find.text('Aggiungi chiave'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the editor puts the reply first and closes after the send', (
+      tester,
+    ) async {
+      final gmail = _Gmail();
+      final replies = _service(_Remote(_draft()), gmail);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => TaskEditor(
+                    task: task,
+                    repository: repository,
+                    emailReplies: replies,
+                  ),
+                ),
+                child: const Text('Apri'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Apri'));
+      await settle(tester);
+      final date = find.byKey(const ValueKey('task-editor-date'));
+      final details = find.byKey(const ValueKey('task-editor-details'));
+      expect(find.text('Chiede di vedersi giovedì.'), findsOneWidget);
+      expect(date, findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      // Opening the details keeps the correction being written.
+      await tester.enterText(
+        find.byKey(const ValueKey('email-reply-body')),
+        'Testo corretto',
+      );
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await settle(tester);
+      expect(date, findsOneWidget);
+      expect(find.text('Testo corretto'), findsOneWidget);
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await settle(tester);
+
+      final send = find.byKey(const ValueKey('email-send'));
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('email-send-confirm')));
+      await settle(tester);
+      await settle(tester);
+      expect(gmail.on('/send'), hasLength(1));
+      expect(find.byType(TaskEditor), findsNothing);
+      expect((await stored(tester)).status, TaskStatus.completed.name);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
@@ -335,7 +569,10 @@ void main() {
         final remote = _Remote(_draft(cc: ['bea@example.test', 'c@x.test']));
         final gmail = _Gmail();
         await pump(tester, _service(remote, gmail));
+        expect(find.textContaining('e altri 2'), findsOneWidget);
         if (!all) {
+          await tester.tap(find.byKey(const ValueKey('email-recipients')));
+          await settle(tester);
           await tester.tap(find.byKey(const ValueKey('email-reply-all')));
           await settle(tester);
         }
@@ -382,21 +619,11 @@ void main() {
       final remote = _Remote(_draft());
       await pump(tester, EmailReplies(remote, client: _Gmail().client));
       expect(find.byKey(const ValueKey('email-send')), findsNothing);
-      expect(find.text('Copia'), findsOneWidget);
+      expect(find.byTooltip('Copia'), findsOneWidget);
+      expect(find.byKey(const ValueKey('email-rewrite-note')), findsNothing);
     });
 
     testWidgets('the row has its own colour and says AI', (tester) async {
-      final id = (await tester.runAsync(
-        () => repository.create(
-          'Rispondere ad Anna',
-          externalSource: emailTaskSource,
-          externalId: 'aaaaaa1:bbbbbb1',
-        ),
-      ));
-      expect(id, isNotNull);
-      final task = (await tester.runAsync(
-        () => db.select(db.tasks).getSingle(),
-      ))!;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
