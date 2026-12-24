@@ -180,7 +180,7 @@ void main() {
       expect(find.text('Pagare'), findsNothing);
       await tester.tap(find.text('Annulla'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Accetta'));
+      await tester.tap(find.text('Aggiungi a Oggi'));
       await tester.pumpAndSettle();
       expect((await row(task.id)).status, TaskStatus.inbox.name);
       await tester.tap(find.text('Annulla'));
@@ -256,7 +256,7 @@ void main() {
       expect(find.text('Entro 20 gen'), findsOneWidget);
       expect(find.textContaining('Scadenza indicata'), findsNothing);
       // 10 January 2027 is a Sunday: Monday is tomorrow, shown once.
-      await tester.longPress(find.text('Accetta'));
+      await tester.longPress(find.text('Aggiungi a Oggi'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Lunedì'), findsNothing);
       await tester.tap(find.textContaining('Il giorno della scadenza'));

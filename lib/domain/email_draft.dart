@@ -14,6 +14,17 @@ const emailTaskSource = '${agentSourcePrefix}AI';
 /// (`create_` in tools/email-tasks/Code.js).
 const emailDraftReadyNote = 'Bozza di risposta pronta.';
 
+/// No draft was written, but the email can be answered from here.
+const emailBlankNote = 'Risposta da scrivere.';
+const _blankBody = '[DA COMPLETARE: scrivi la risposta';
+
+/// The request is not only a reply: sending does not close the task.
+const emailTaskRemainsNote = 'Dopo la risposta resta da fare.';
+
+bool closesWithReply(String? notes) =>
+    !(notes ?? '').contains(emailTaskRemainsNote) &&
+    !(notes ?? '').contains(emailBlankNote);
+
 /// Left by the assistant where it lacks a fact: such a reply is not sent.
 const emailPlaceholder = '[DA COMPLETARE]';
 final _placeholder = RegExp(r'\[\s*da completare', caseSensitive: false);
@@ -25,7 +36,12 @@ bool isIncompleteReply(String text) => _placeholder.hasMatch(text);
 /// the deadline and the link. The sender is already in the reply.
 String emailSummary(String notes) => notes
     .split('\n')
-    .where((l) => l.trim() != emailDraftReadyNote && !l.startsWith('Da: '))
+    .where(
+      (l) =>
+          l.trim() != emailDraftReadyNote &&
+          l.trim() != emailBlankNote &&
+          !l.startsWith('Da: '),
+    )
     .join('\n')
     .trim();
 
@@ -88,6 +104,9 @@ final class EmailDraft {
   final String subject;
   final String body;
   final EmailDraftStatus status;
+
+  /// Nothing written yet: only the language to answer in.
+  bool get isBlank => body.startsWith(_blankBody);
   final String? rfcMessageId;
   final String? rfcReferences;
 }

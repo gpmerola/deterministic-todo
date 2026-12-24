@@ -13,6 +13,7 @@ import 'package:deterministic_todo/ui/app_style.dart';
 import 'package:deterministic_todo/ui/email_reply_card.dart';
 import 'package:deterministic_todo/ui/task_editor.dart';
 import 'package:deterministic_todo/ui/task_widgets.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -338,6 +339,10 @@ void main() {
     );
     final script = File('tools/email-tasks/Code.js').readAsStringSync();
     expect(script, contains("'$emailDraftReadyNote'"));
+    expect(script, contains("'$emailBlankNote'"));
+    expect(script, contains("'$emailTaskRemainsNote'"));
+    expect(_draft(body: '[DA COMPLETARE: scrivi la risposta]').isBlank, isTrue);
+    expect(script, contains("'[DA COMPLETARE: scrivi la risposta'"));
     expect(script, contains("'Da: ' + mail.from"));
   });
 
@@ -429,6 +434,64 @@ void main() {
       expect(gmail.on('/send'), hasLength(1));
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a reply to write is one button, and the task remains', (
+      tester,
+    ) async {
+      const blank = '[DA COMPLETARE: scrivi la risposta, in inglese]';
+      for (final notes in [
+        'Chiede uno studio.\n$emailBlankNote',
+        'Chiede uno studio.\n$emailDraftReadyNote\n$emailTaskRemainsNote',
+      ]) {
+        await tester.runAsync(() async {
+          await (db.update(db.tasks)).write(
+            TasksCompanion(
+              notes: Value(notes),
+              status: const Value('proposed'),
+            ),
+          );
+          task = await db.select(db.tasks).getSingle();
+        });
+        final toWrite = notes.contains(emailBlankNote);
+        final gmail = _Gmail();
+        final asked = <String>[];
+        await pump(
+          tester,
+          _service(
+            _Remote(_draft(body: toWrite ? blank : 'Certo!')),
+            gmail,
+            rewrite: (draft, note) async {
+              asked.add(draft);
+              return 'Sure, Anna.';
+            },
+          ),
+        );
+        if (toWrite) {
+          expect(find.byKey(const ValueKey('email-send')), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('email-write')));
+          await settle(tester);
+          final send = find.byKey(const ValueKey('email-send'));
+          expect(tester.widget<FilledButton>(send).onPressed, isNull);
+          await tester.enterText(
+            find.byKey(const ValueKey('email-rewrite-note')),
+            'sì',
+          );
+          await tester.tap(find.byKey(const ValueKey('email-rewrite')));
+          await settle(tester);
+          expect(asked, [blank], reason: 'the language is not lost');
+          expect(find.text('Sure, Anna.'), findsOneWidget);
+        }
+        await tester.tap(find.byKey(const ValueKey('email-send')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('email-send-confirm')));
+        await settle(tester);
+        expect(gmail.on('/send'), hasLength(1));
+        expect((await stored(tester)).status, TaskStatus.inbox.name);
+        expect(find.textContaining('resta da fare.'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      }
     });
 
     testWidgets('a reply that did not leave keeps the task', (tester) async {

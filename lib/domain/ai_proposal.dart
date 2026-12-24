@@ -60,6 +60,7 @@ String proposalSummary(String? notes, {bool deadline = true}) => (notes ?? '')
       (line) =>
           line.isNotEmpty &&
           line != emailDraftReadyNote &&
+          line != emailBlankNote &&
           !line.startsWith('[') &&
           !_hidden.any(line.startsWith) &&
           (deadline || !line.startsWith(_deadlinePrefix)),

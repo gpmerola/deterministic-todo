@@ -100,7 +100,7 @@ class _GestureHintState extends State<_GestureHint> {
         children: [
           Expanded(
             child: Text(
-              'Scorri a destra per accettare, a sinistra per rifiutare. '
+              'Scorri a destra per aggiungere a Oggi, a sinistra per rifiutare. '
               'Tieni premuto per scegliere il giorno.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -252,13 +252,19 @@ class _ProposalCardState extends State<_ProposalCard> {
                   'In calendario',
                   () => _addEvent(found),
                 ),
-              item(Icons.check, 'Accetta in Oggi', _accept),
+              item(Icons.check, 'Aggiungi a Oggi', _accept),
               on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
               if (monday != today.addDays(1))
                 on(Icons.next_week_outlined, 'Lunedì', monday),
               if (deadline != null && deadline.compareTo(today) > 0)
                 on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
               item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
+              if ((task.notes ?? '').contains(emailBlankNote))
+                item(
+                  Icons.reply_rounded,
+                  'Scrivi una risposta',
+                  () async => widget.view.onOpen(task),
+                ),
               item(
                 Icons.edit_outlined,
                 'Modifica',
@@ -355,7 +361,7 @@ class _ProposalCardState extends State<_ProposalCard> {
       },
       background: _swipeSide(
         Icons.check,
-        'Accetta',
+        'Aggiungi a Oggi',
         scheme.primaryContainer,
         scheme.onPrimaryContainer,
       ),
@@ -473,7 +479,7 @@ class _ProposalCardState extends State<_ProposalCard> {
                                 'In calendario',
                                 () => unawaited(_addEvent(found)),
                               )
-                            : _button('accept', 'Accetta', _accept),
+                            : _button('accept', 'Aggiungi a Oggi', _accept),
                       ),
                     ],
                   ),
