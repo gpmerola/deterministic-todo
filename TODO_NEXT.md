@@ -18,9 +18,9 @@ da soli operazioni su dati reali.
 
 [Email e attività](docs/architecture/EMAIL_TASKS.md): attivo dal 24 dicembre
 2026. Da provare sul telefono: risposta con due parole, chiusura dopo l'invio e
-«Invia» nella stabile 2.185.0. Build 406, sezione Proposte: applicare
-`202612250001_ai_proposals.sql`, poi caricare lo script aggiornato, poi
-provare sul telefono solleciti, appuntamenti e Second Brain.
+«Invia» nella stabile 2.185.0. Build 406, sezione Proposte: migrazione
+`202612250001_ai_proposals.sql` applicata dall'utente e script caricato il 24
+dicembre. Da provare sul telefono: solleciti, appuntamenti e Second Brain.
 
 ## Osservare solo in caso di problemi
 
