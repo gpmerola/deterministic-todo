@@ -85,6 +85,8 @@ android {
 dependencies {
     implementation(project(":runtracker"))
     implementation(project(":h96remote"))
+    // Consent and token for replying from Gmail, on the user's tap only.
+    implementation("com.google.android.gms:play-services-auth:21.6.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 
     testImplementation("junit:junit:4.13.2")

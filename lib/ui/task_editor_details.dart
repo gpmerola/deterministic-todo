@@ -28,6 +28,47 @@ extension _TaskEditorDetails on _TaskEditorState {
     }
   }
 
+  /// What the email said, above the reply.
+  Widget _emailSummary() {
+    final text = emailSummary(notes.toMarkdown());
+    if (text.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: LinkedText(
+          text,
+          key: const ValueKey('task-editor-email-summary'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailsToggle() => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      key: const ValueKey('task-editor-details'),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.only(right: 12),
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      onPressed: () => _set(() => showDetails = !showDetails),
+      icon: Icon(showDetails ? Icons.expand_less : Icons.expand_more, size: 18),
+      label: Text(showDetails ? 'Meno' : 'Data, note e progetto'),
+    ),
+  );
+
+  /// The reply left and the task is completed. Edits of the task not yet
+  /// saved stay as its draft.
+  Future<void> _closeAnswered() async {
+    if (!widget.embedded) return _closeWithDraft();
+    if (await preserveDraft() && mounted) widget.onDeleted?.call();
+  }
+
   Widget _notesField() {
     final linked = notes.links.isNotEmpty;
     final preview = linked && !editingNotes;

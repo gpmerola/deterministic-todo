@@ -126,7 +126,7 @@ class AiException implements Exception {
 
   String get message => switch (failure) {
     AiFailure.noKey =>
-      'Configura la chiave API in Impostazioni → Assistente AI.',
+      'Manca la chiave API: Impostazioni → Avanzate → Chiavi API AI.',
     AiFailure.rejected => 'Il fornitore ha rifiutato la chiave API.',
     AiFailure.unreachable =>
       'Servizio AI non raggiungibile: controlla la rete e riprova.',

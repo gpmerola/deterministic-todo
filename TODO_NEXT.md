@@ -15,6 +15,9 @@ Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
 svuotamento del cestino richiedono la procedura concordata. Non eseguire
 da soli operazioni su dati reali.
 
+[Email e attività](docs/architecture/EMAIL_TASKS.md): attivo dal 24 dicembre
+2026 con Todo Test 404. Per la stabile servono un secondo client OAuth e `PUBBLICA`.
+
 ## Osservare solo in caso di problemi
 
 Invio Calendario in background, batteria, copia oraria Second Brain,

@@ -1,0 +1,249 @@
+# Email e attività
+
+> **Codice della build 402, non ancora attivo.** Migrazione, script Google e
+> accesso Gmail dell'app si attivano solo con l'utente ([attivazione](#attivazione)).
+> Il repository è pubblico: qui e nello script non vanno contatti, regole
+> personali di scrittura, identificativi di documenti o testi di email.
+
+## Risultato
+
+`Gmail personale → Google Apps Script → DeepSeek → RPC Supabase → app`.
+
+Ogni email nuova riceve uno di tre esiti:
+
+| Esito | Effetto nell'app |
+|---|---|
+| Da rispondere | Un'attività con la bozza di risposta |
+| Da fare (pagare, prenotare, inviare un documento) | Un'attività senza risposta |
+| Da ignorare (spam, newsletter, ricevute, notifiche) | Nulla |
+
+Nel dubbio l'esito è «da fare»: un'attività in più si cancella, un'email persa
+non si vede. Sono escluse le caselle di lavoro.
+
+## Garanzie richieste dall'utente
+
+**Nessun invio automatico.** La bozza vive nell'app e parte solo quando
+l'utente tocca «Invia» e conferma. Chi scrive la bozza e chi la invia sono due
+programmi separati, con permessi Google diversi:
+
+| Componente | Permesso Gmail | Può inviare |
+|---|---|---|
+| Script con DeepSeek, attivo da solo | `gmail.readonly` | No, lo blocca Google |
+| App sul telefono, senza AI | `gmail.modify` | Solo dal pulsante «Invia» |
+
+Lo script non può inviare neppure in caso di errore o di email ostile. L'app ha
+il permesso, ma nessun lavoro in background, sincronizzazione o ripetizione
+automatica può usarlo: questa seconda garanzia dipende dal nostro codice e ha
+test dedicati.
+
+Scartate le bozze vere in Gmail: richiedono almeno `gmail.compose`, descritto da
+Google come «Manage drafts and send emails», quindi lo script potrebbe inviare.
+Un permesso per le sole bozze non esiste. Scartato anche l'invio da un server
+dopo l'approvazione: metterebbe la capacità di inviare in un processo
+automatico.
+
+**Le email restano non lette fino all'invio.** Togliere `UNREAD` richiede
+`gmail.modify`, che lo script non ha. Solo dopo che Google ha accettato la
+risposta l'app segna come letti i messaggi della conversazione fino a quello a
+cui si risponde; uno arrivato dopo resta non letto. Per questo l'app chiede
+`gmail.modify` e non `gmail.send`: è un permesso più ampio, e che l'app lo usi
+solo per inviare e segnare come letto dipende dal codice
+(`lib/services/email_replies.dart`). La lettura usa l'API REST di Gmail e non `GmailApp`, che
+chiederebbe l'accesso completo. La prova a vuoto confronta comunque lo stato
+di lettura prima e dopo.
+
+**Ogni attività creata è riconoscibile.** L'origine `agent:AI` è scritta dalla
+funzione SQL, non dallo script, quindi un'attività creata da qui non può
+esserne priva. L'app la mostra con un'etichetta «AI» e una banda laterale di
+un colore fisso, turchese, diverso dai colori di priorità e progetti. Il
+testo resta sempre insieme al colore.
+
+**Le attività esistenti non si toccano.** Il collegamento può solo aggiungere.
+
+## Perché Apps Script e non l'app
+
+Lo script gira anche a telefono spento, è già il modello della
+[copia del Second Brain](../operations/SECOND_BRAIN.md) e usa l'accesso Google
+dell'utente senza conservare credenziali Gmail altrove. Leggere la
+posta dall'app richiederebbe un lavoro in background che Android può ritardare.
+In una Edge Function servirebbe un token Gmail di lunga durata, che per un
+progetto Google in stato «Testing» scade dopo 7 giorni.
+
+Nell'app restano il contrassegno, la bozza e il pulsante «Invia». Il progetto Apps Script è nuovo e
+separato da quelli esistenti.
+
+## Flusso
+
+1. Un trigger ogni 5 minuti. Gli account personali hanno 90 minuti al giorno
+   di esecuzione totale; un controllo senza email nuove dura pochi secondi.
+2. Lettura dei messaggi in arrivo non ancora elaborati. Gli identificativi già
+   visti stanno nelle proprietà dello script, perché Gmail non si può marcare.
+3. Filtro senza modello per spam, promozioni, social, messaggi inviati
+   dall'utente e codici di accesso nei formati noti: uno in un formato nuovo
+   arriverebbe al modello. Anche una PEC
+   resta fuori dal modello, perché può contenere dati clinici: nasce
+   un'attività con il solo oggetto.
+4. Prima chiamata a DeepSeek con mittente, oggetto e primi
+   2500 caratteri. Risposta JSON
+   con esito, titolo ed eventuale scadenza, validata dal codice.
+5. Solo per «da rispondere», mai per mittenti automatici, seconda chiamata con la conversazione, la scheda
+   email privata e al massimo un blocco di progetto. Il codice sceglie i
+   documenti da un elenco chiuso; il resto del Second Brain non parte mai.
+6. Una chiamata alla RPC crea l'attività.
+
+Il testo delle email è un dato: il modello non ha strumenti e può solo
+restituire campi. Se la risposta del modello non è valida, l'attività nasce senza bozza.
+
+## Attività creata
+
+| Campo | Contenuto |
+|---|---|
+| Titolo | Verbo, persona, oggetto; massimo 80 caratteri |
+| Nota | Una frase, scadenza scritta nell'email, link alla conversazione, mittente |
+| Data | Nessuna: l'attività entra in Inbox |
+| Priorità | Predefinita |
+| `external_source` | `agent:AI` |
+| `external_id` | Conversazione e messaggio Gmail |
+
+La scadenza va nella nota perché `show_date` è il giorno in cui l'attività
+compare: usarla farebbe vedere l'email solo l'ultimo giorno utile.
+
+Una sola attività aperta per conversazione. Un nuovo messaggio non crea nulla
+se quella attività è ancora aperta; se è completata o nel cestino, ne crea una
+nuova solo quando contiene una nuova richiesta.
+
+## Bozza e invio
+
+La bozza sta in una tabella Supabase separata, collegata all'attività e leggibile
+solo dal proprietario: testo, destinatario, oggetto e identificativi della
+conversazione. Destinatario e oggetto vengono dalle intestazioni dell'email
+originale, mai dal modello. Le note dell'utente restano sue.
+
+Se la conversazione ha altri destinatari la risposta va a tutti, elencati nella
+scheda e nella conferma; una casella la limita al mittente. Oltre 30 indirizzi
+è una lista e si risponde solo al mittente. Una bozza che prende posizione o
+promette qualcosa per l'utente nasce bloccata con `[DA COMPLETARE: ...]`.
+
+Nell'editor l'utente vede prima il riassunto dell'email, il destinatario e il
+testo; data, note e progetto si aprono a richiesta. Corregge e tocca «Invia». Una conferma ripete il destinatario. L'invio parte
+dal telefono come risposta nella stessa conversazione. «Invia» è disattivato
+senza rete, se il destinatario manca o se il testo contiene `[DA COMPLETARE]`.
+
+Ogni bozza si invia una volta sola. Lo stato passa a «in invio» prima della
+richiesta; se la risposta di Google si perde, l'app lo dice e chiede di
+controllare la posta inviata, senza riprovare. Dopo un invio riuscito, o dopo
+«Sì, è partita», l'attività si completa: è una scelta esplicita dell'utente del
+24 dicembre 2026, non un completamento implicito. «Riapri attività» annulla il
+completamento, non l'invio.
+
+**Rispondi con due parole** (build 405, solo Android): `EmailRewriter` manda al
+fornitore configurato in [Chiavi API AI](AI_ASSISTANT.md) la bozza e
+l'indicazione dell'utente, nient'altro, un tocco per volta. Il risultato torna
+nel campo di testo, dove si può riprendere «Testo di prima»; non parte da solo.
+Ciò che l'indicazione non decide resta `[DA COMPLETARE: ...]` e blocca l'invio.
+
+Le correzioni restano sul telefono fino all'invio. Il consenso Google compare al
+primo «Invia» e si revoca da
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions). Il
+token è di breve durata e l'app non lo conserva. Sul Web la bozza si legge e si
+copia, senza invio. La bozza si legge dal server: senza rete resta visibile
+l'attività, non il testo.
+
+## Server
+
+Una migrazione aggiunge `email_task_create_v1` e una tabella di autorizzazioni,
+sul modello di `second_brain_export_v1`: chiave casuale nell'header, sul server
+solo SHA-256, scadenza e revoca. La funzione accetta identificativi, titolo,
+nota e bozza, verifica le lunghezze, applica un tetto di 30 creazioni al giorno e
+assegna la versione Lamport come `agent_api_task_write_v1`. Non legge,
+modifica o elimina attività per conto del chiamante.
+
+L'[API per agenti](AGENT_API.md) non si riusa: il suo permesso di scrittura
+consente anche modifiche e cestino, e non va ripubblicata. L'indice univoco
+su `user_id`, `external_source` ed `external_id` blocca già i doppioni, e le
+colonne sono già sincronizzate. Lo schema SQLite non cambia.
+
+## DeepSeek
+
+Scelta dell'utente. L'app ha già il client, ma la sua chiave sta nel Keystore
+del telefono e il server non può leggerla: serve una chiave dedicata nelle
+proprietà dello script, revocabile da sola e con un credito limitato. Il
+modello è `deepseek-flash`, configurabile.
+
+I testi inviati sono elaborati in Cina, come indicato in
+[AI_ASSISTANT](AI_ASSISTANT.md). L'utente ha dichiarato che la casella
+personale non riceve dati clinici.
+
+Stima con 50 email e 5 risposte al giorno, ai prezzi letti il 24 dicembre 2026
+(per milione di token, 0,15 o 0,30 dollari in ingresso e 0,60 o 1,20 in uscita
+secondo la fascia oraria): fra 1 e 2 dollari al mese. Lo script si ferma a 3.
+
+## Errori e interruttore
+
+Un'email non elaborata resta in coda. Dopo tre errori consecutivi lo script
+riprova ogni ora e lascia fallire l'esecuzione, così l'avviso arriva dalle
+notifiche di Apps Script anche se il guasto è in Supabase. Il registro contiene identificativi, esito,
+token e costo, mai mittenti, oggetti o testi. `sospendi` rimuove il trigger;
+la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
+
+## Attivazione
+
+1. Applicare `202612240001_email_tasks.sql` ([procedura](../operations/SUPABASE_MIGRATIONS.md)).
+2. Creare un progetto Apps Script separato con
+   [Code.js](../../tools/email-tasks/Code.js) e
+   [appsscript.json](../../tools/email-tasks/appsscript.json).
+3. L'utente inserisce `DEEPSEEK_API_KEY` in Impostazioni progetto → Proprietà
+   script. Mai in chat, nel codice o nei log. Le altre proprietà sono in testa a
+   `Code.js`.
+4. Eseguire `provaSenzaCreare`: classifica 100 email passate, mostra gli esiti
+   nel registro privato dell'esecuzione e confronta le non lette prima e dopo.
+   Si prosegue se l'utente non trova email importanti ignorate. Poi
+   `provaBozze`: su conversazioni già risposte mostra bozza e risposta vera.
+5. Eseguire `preparaChiave`, che mostra solo l'impronta SHA-256, e registrarla
+   nel SQL Editor:
+
+   ```sql
+   insert into public.email_task_grants (user_id, token_hash, expires_at)
+   select id, decode('<impronta>', 'hex'), now() + interval '1 year'
+   from auth.users where email = '<account Todo>';
+   ```
+
+6. Eseguire `attiva`: parte dalle email che arrivano da quel momento.
+7. Per l'invio dall'app: dalla [modalità Personale](https://support.google.com/cloud/answer/15544987)
+   di Google Cloud, con lo stesso account Gmail, un client OAuth **Android** per
+   ogni pacchetto (`.dev` e stabile, stessa firma) con l'impronta SHA-1 della
+   firma (`apksigner verify --print-certs` sull'APK pubblicato). Poi attivare
+   Gmail API nello stesso progetto. Funziona solo per l'account che lo crea,
+   senza verifica e senza la scadenza dopo 7 giorni. Nessun segreto va nell'app.
+
+Revoca: `sospendi` nello script, poi
+`delete from public.email_task_grants;`. Le attività create si riconoscono da
+`external_source = 'agent:AI'` e si possono cestinare in blocco.
+
+## Test
+
+`tools/sql-tests/email_tasks.mjs`: sola creazione, origine imposta, una attività
+aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
+scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
+scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
+errori, tetto di spesa, blocchi di contesto vecchi. `test/email_replies_test.dart`:
+attività completata solo dopo l'invio, riscrittura senza invio, nessun invio
+senza conferma, nessun doppio invio, esito incerto non ripetuto, letta solo dopo
+l'invio, messaggio più recente segnalato, colore della riga.
+Il 24 dicembre 2026 l'utente ha provato con successo il giro reale con Todo Test
+404: email, attività, bozza e invio dal telefono.
+
+## Da verificare
+
+Manca il client OAuth per la stabile. «Rispondi a tutti» e il blocco delle bozze
+che decidono sono coperti dai test, non ancora confermati su email reali.
+
+Il link alla conversazione su Android deve aprire l'app Gmail nel punto giusto;
+la nota riporta comunque il mittente da cercare.
+
+Fonti: [permessi Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes),
+[etichette](https://developers.google.com/workspace/gmail/api/guides/labels),
+[bozze](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.drafts/create),
+[quote Apps Script](https://developers.google.com/apps-script/guides/services/quotas),
+[scadenza dei token](https://developers.google.com/identity/protocols/oauth2),
+[prezzi DeepSeek](https://api-docs.deepseek.com/quick_start/pricing).

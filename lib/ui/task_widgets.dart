@@ -231,7 +231,13 @@ class _TaskTileState extends State<TaskTile> {
                   : priorityColor(
                       widget.task.priority,
                     ).withValues(alpha: 0.035),
-              border: widget.task.priority == 1
+              // The assistant's colour wins the band; the circle keeps the
+              // priority colour.
+              border: agentOriginLabel(widget.task.externalSource) != null
+                  ? const Border(
+                      left: BorderSide(color: AppColors.aiTask, width: 5),
+                    )
+                  : widget.task.priority == 1
                   ? null
                   : Border(
                       left: BorderSide(

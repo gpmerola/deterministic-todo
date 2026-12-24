@@ -12,6 +12,10 @@ abstract final class AppColors {
   /// links and plain buttons looked like errors (UI review, 5 October 2026).
   static const accentSeed = Color(0xff3b6fb6);
 
+  /// Tasks created by the assistant: used for nothing else, never for a
+  /// priority or a project.
+  static const aiTask = Color(0xff00acc1);
+
   /// The step ring once the daily goal is reached (build 381: moved here
   /// from the indicator): ring, the darker number on light themes, glow.
   static const stepGoalRing = Color(0xffffa000);

@@ -4,6 +4,7 @@ import '../data/local/database.dart';
 import '../domain/agent_proposal.dart';
 import '../domain/task.dart';
 import '../services/agent_proposals.dart';
+import 'app_style.dart';
 import 'display_dates.dart';
 import 'notice.dart';
 
@@ -19,31 +20,28 @@ class AgentOriginBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    // Dark text on the fixed colour: readable on both themes.
+    const ink = Color(0xff00252b);
     return Semantics(
-      label: 'Proposta da $label',
+      label: '$prefix$label',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.tertiaryContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(6)),
+          color: AppColors.aiTask,
+          borderRadius: AppRadius.block,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.smart_toy_outlined,
-                size: 12,
-                color: colors.onTertiaryContainer,
-              ),
+              const Icon(Icons.smart_toy_outlined, size: 12, color: ink),
               const SizedBox(width: 3),
               Text(
                 '$prefix$label',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.onTertiaryContainer,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: ink),
               ),
             ],
           ),

@@ -14,6 +14,12 @@ public class CalendarShortcutActivity extends FlutterActivity {
     private final CalendarLaunchRequest launch = new CalendarLaunchRequest();
     private MethodChannel channel;
 
+    @Override protected void onActivityResult(int request, int code, Intent data) {
+        if (!GmailAccessChannel.onActivityResult(this, request, data)) {
+            super.onActivityResult(request, code, data);
+        }
+    }
+
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         DownloadedApkCleanup.runAsync(this);
