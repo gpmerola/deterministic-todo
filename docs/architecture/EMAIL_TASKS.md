@@ -201,10 +201,12 @@ la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
    ```
 
 6. Eseguire `attiva`: parte dalle email che arrivano da quel momento.
-7. Per l'invio dall'app: in un progetto Google Cloud dell'utente, Gmail API
-   attiva, schermata di consenso e un client OAuth **Android** per ogni
-   pacchetto (`.dev` e stabile) con l'impronta SHA-1 della firma. Nessun segreto
-   va nell'app.
+7. Per l'invio dall'app: dalla [modalità Personale](https://support.google.com/cloud/answer/15544987)
+   di Google Cloud, con lo stesso account Gmail, un client OAuth **Android** per
+   ogni pacchetto (`.dev` e stabile, stessa firma) con l'impronta SHA-1 della
+   firma (`apksigner verify --print-certs` sull'APK pubblicato). Poi attivare
+   Gmail API nello stesso progetto. Funziona solo per l'account che lo crea,
+   senza verifica e senza la scadenza dopo 7 giorni. Nessun segreto va nell'app.
 
 Revoca: `sospendi` nello script, poi
 `delete from public.email_task_grants;`. Le attività create si riconoscono da
@@ -219,14 +221,13 @@ scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
 errori, tetto di spesa, blocchi di contesto vecchi. `test/email_replies_test.dart`:
 nessun invio senza conferma, nessun doppio invio, esito incerto non ripetuto,
 letta solo dopo l'invio, messaggio più recente segnalato, colore della riga.
-Nulla è ancora stato provato contro Gmail, DeepSeek o Supabase reali.
+Il 24 dicembre 2026 l'utente ha provato con successo il giro reale con Todo Test
+404: email, attività, bozza e invio dal telefono.
 
 ## Da verificare
 
-L'accesso con `gmail.modify` da un'app personale non verificata da Google, per
-Todo Test e per la stabile: in stato «Testing» il consenso potrebbe scadere ogni
-7 giorni. Se risultasse scomodo, resta «Copia» e l'invio da Gmail. Va
-controllato anche che la risposta inviata non segni come letta l'originale.
+Manca il client OAuth per la stabile. «Rispondi a tutti» e il blocco delle bozze
+che decidono sono coperti dai test, non ancora confermati su email reali.
 
 Il link alla conversazione su Android deve aprire l'app Gmail nel punto giusto;
 la nota riporta comunque il mittente da cercare.
