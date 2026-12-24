@@ -16,7 +16,8 @@ svuotamento del cestino richiedono la procedura concordata. Non eseguire
 da soli operazioni su dati reali.
 
 [Email e attività](docs/architecture/EMAIL_TASKS.md): attivo dal 24 dicembre
-2026 con Todo Test 404. Per la stabile servono un secondo client OAuth e `PUBBLICA`.
+2026. Da provare sul telefono: risposta con due parole, chiusura dopo l'invio e
+«Invia» nella stabile 2.185.0.
 
 ## Osservare solo in caso di problemi
 

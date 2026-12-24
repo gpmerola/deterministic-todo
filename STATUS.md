@@ -1,8 +1,20 @@
 # Stato corrente
 
-Aggiornato il 22 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 24 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Release 2.185.0 (build 405), 24 dicembre 2026
+
+Comprende le build 402 a 405 (PR 69): [Email e attività](docs/architecture/EMAIL_TASKS.md),
+risposta con due parole, invio che completa l'attività. Pubblicazione
+autorizzata con `PUBBLICA` dall'utente. Stabile da `main` (merge `9b55bb2`,
+[run 51479501944](https://github.com/gpmerola/deterministic-todo/actions/runs/51479501944)):
+tutti gli otto job superati; `release-info.json` e manifest Android riportano
+2.185.0, build 405. L'utente ha provato il giro reale delle email con Todo Test
+404; riscrittura e completamento automatico della 405 non sono ancora stati
+provati sul telefono. Il client OAuth della stabile è stato creato dall'utente il
+24 dicembre; «Invia» nella stabile è da provare.
 
 ## Release 2.183.0 (build 401), 22 dicembre 2026
 
@@ -91,8 +103,8 @@ La 2.168.0 (2386) è stata provata dall'utente sul Galaxy.
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.183.0, build 401 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/50924296634) del 22 dicembre 2026 da `main` (merge `3538b77`, PR 67); la precedente 2.178.0 (396) da `c053e33` |
-| Todo Test (`.dev`) | 2.183.0, 2401 | pubblicata il 22 dicembre 2026 dal Mac con `make todo-test` dal branch della PR 67 |
+| Stabile (Web e APK diretti) | 2.185.0, build 405 | [release](https://github.com/gpmerola/deterministic-todo/actions/runs/51479501944) del 24 dicembre 2026 da `main` (merge `9b55bb2`, PR 69); la precedente 2.183.0 (401) da `3538b77` |
+| Todo Test (`.dev`) | 2.185.0, build 405 | pubblicata il 24 dicembre 2026 da GitHub dal branch della PR 69 |
 | Todo Test installata sul Galaxy | 2389 | installata via ADB il 14 dicembre 2026 |
 | Google Play | 2.143.0, build 359 | canale archiviato dalla build 361 ([GOOGLE_PLAY](docs/archive/GOOGLE_PLAY.md)) |
 
