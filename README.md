@@ -73,7 +73,7 @@ Il comando Svuota compare solo se il Cestino contiene elementi.
 
 ## Attività
 
-In Progetti usa il + in alto per creare un progetto e quello accanto alla
+In Progetti (menu in alto a destra) usa il + in alto per creare un progetto e quello accanto alla
 sezione per aggiungere un’attività. Il nome del progetto aperto è nella
 barra in alto. Il + flottante aggiunge un’attività al progetto senza sezione. Trascina la maniglia per riordinare
 progetti e sezioni. Prossime raggruppa i giorni vuoti consecutivi in una

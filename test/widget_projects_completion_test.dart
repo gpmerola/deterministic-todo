@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
+import 'support/today_menu.dart';
+
 void main() {
   void usePhoneSize(WidgetTester tester) {
     tester.view.physicalSize = const Size(400, 800);
@@ -84,7 +86,7 @@ void main() {
     final projectId = await repository.createProject('Casa');
     await repository.create('Pulizie', projectId: projectId);
     await launch(tester, repository);
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
 
     expect(find.byType(ChoiceChip), findsNothing);
@@ -127,7 +129,7 @@ void main() {
     final repository = TaskRepository(db, deviceId: 'test-device');
     final projectId = await repository.createProject('Casa');
     await launch(tester, repository);
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Casa'));
     await tester.pumpAndSettle();
@@ -252,7 +254,7 @@ void main() {
 
     // The name alone no longer changes behaviour: it is an ordinary project.
     expect(find.text('Dal contenitore Inbox'), findsNothing);
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
     expect(find.text('Inbox'), findsOneWidget);
 
@@ -267,7 +269,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nessun progetto'), findsOneWidget);
 
-    await tester.tap(find.text('Oggi'));
+    await leaveProjects(tester);
     await tester.pumpAndSettle();
     expect(find.text('Dal contenitore Inbox'), findsOneWidget);
     final task = await db.select(db.tasks).getSingle();

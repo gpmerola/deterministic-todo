@@ -173,7 +173,7 @@ void main() {
     expect(find.text('Oggi'), findsWidgets);
     expect(find.text('Inbox'), findsNothing);
     expect(find.text('In attesa'), findsNothing);
-    expect(find.text('Progetti'), findsOneWidget);
+    expect(find.text('Progetti'), findsNothing);
     expect(find.text('Completate'), findsNothing);
     await openSettingsFromToday(tester);
     await tester.pumpAndSettle();
@@ -373,7 +373,7 @@ void main() {
     await tester.tap(find.text('Prossime'));
     await tester.pump();
     expect(find.byKey(const ValueKey('jump-to-future-date')), findsOneWidget);
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pump();
     expect(find.text('Nessun progetto'), findsOneWidget);
     await tester.binding.handlePopRoute();

@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 void main({bool resize = true}) {
   testWidgets('drag sections and undo deletion from the editor menu', (
     tester,
@@ -29,7 +31,7 @@ void main({bool resize = true}) {
       TodoApp(repository: repo, enablePlatformServices: false),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Progetti'));
+    await openProjects(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Studio'));
     await tester.pumpAndSettle();
@@ -120,7 +122,7 @@ void main({bool resize = true}) {
         TodoApp(repository: repository, enablePlatformServices: false),
       );
       await tester.pump();
-      await tester.tap(find.text('Progetti'));
+      await openProjects(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Progetto di prova'));
       await tester.pumpAndSettle();
@@ -181,7 +183,7 @@ void main({bool resize = true}) {
         TodoApp(repository: repo, enablePlatformServices: false),
       );
       await tester.pump();
-      await tester.tap(find.text('Progetti'));
+      await openProjects(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Primo progetto'));
       await tester.pumpAndSettle();
@@ -239,7 +241,7 @@ void main({bool resize = true}) {
         TodoApp(repository: repo, enablePlatformServices: false),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Progetti'));
+      await openProjects(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lungo'));
       await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:deterministic_todo/features/h96_remote/h96_remote.dart';
 import 'package:deterministic_todo/features/h96_remote/h96_remote_client.dart';
 import 'package:deterministic_todo/features/h96_remote/h96_remote_page.dart';
+import 'package:deterministic_todo/ui/bar_menu.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,15 +69,18 @@ void main() {
     expect(H96RemoteClient.parseFailure('NOT_PAIRED'), H96Failure.notPaired);
   });
 
-  testWidgets('off Android only Settings is left', (tester) async {
+  testWidgets('off Android it adds nothing to the menu', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: H96RemoteAction(onSettings: () {})),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => BarMenu(entries: h96MenuEntries(context)),
+          ),
+        ),
       ),
     );
-    expect(find.byTooltip('Altro'), findsNothing);
-    expect(find.byTooltip('Impostazioni'), findsOneWidget);
+    expect(tester.widget<BarMenu>(find.byType(BarMenu)).entries, isEmpty);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -229,13 +233,16 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: H96RemoteAction(onSettings: () {})),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => BarMenu(entries: h96MenuEntries(context)),
+          ),
+        ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('today-menu')));
+    await tester.tap(find.byKey(const ValueKey('bar-menu')));
     await tester.pumpAndSettle();
     expect(find.text('Telecomando TV'), findsOneWidget);
-    expect(find.text('Impostazioni'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('h96-light-open')));
     await tester.pumpAndSettle();
     expect(find.text('Fuori dalla Wi-Fi di casa'), findsOneWidget);

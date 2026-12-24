@@ -103,6 +103,25 @@ confronta con i documenti pertinenti e propone il testo nuovo e la frase da
 sostituire, che deve esistere davvero nel documento. Né lo script né l'app
 possono scrivere nei documenti: un errore lì finirebbe nelle bozze successive.
 
+**DASHBOARD AZIONI** (build 410). Dalle 7, una volta al giorno, lo script legge la
+scheda «Aperte» del foglio, trovato per nome fra quelli dell'utente. Il foglio
+resta l'unico elenco ufficiale: nessuna scrittura, permesso
+`spreadsheets.readonly`.
+
+| Riga | Proposta |
+|---|---|
+| Scadenza entro 14 giorni, altra azione entro 7 | L'azione, con la data |
+| Attesa con data di controllo raggiunta | «Sollecitare ...», con la bozza se esiste un'email inviata sul tema rimasta senza risposta |
+| Data passata senza esito | «È stato fatto? ...» |
+| Email che dimostra la conclusione di una riga | Testo da copiare nel foglio |
+
+Al massimo 3 proposte al giorno, una sola volta per riga, data e motivo: un
+rifiuto vale finché la data non cambia. Un'azione già scritta a mano in Todo può
+comparire due volte, perché lo script non legge le attività. Date e titoli li
+calcola il codice; al modello vanno solo l'attesa da sollecitare, o le righe
+(azione e responsabile) che hanno parole in comune con l'email appena arrivata.
+`provaScadenze` mostra le proposte senza crearle.
+
 Le app precedenti alla 406 mostrano le proposte in Oggi come attività aperte. La
 copia oraria nel Second Brain le include con stato `proposed`.
 

@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.190.0 (build 410) · Todo Test
+
+- **Quattro icone in basso**: Oggi, Prossime, Proposte e Calendario. Progetti è
+  nel menu in alto a destra, con la freccia per tornare indietro. Sullo schermo
+  largo resta nella barra laterale.
+- **Scadenze in Proposte**: ogni mattina lo script legge il foglio DASHBOARD
+  AZIONI e propone al massimo tre mosse: ciò che scade, le attese da sollecitare
+  e le date passate senza esito. Non scrive mai nel foglio.
+- Un'email che chiude una riga del foglio propone il testo da copiare.
+
 ## 2.189.0 (build 409)
 
 - **Una bozza per chiunque scriva di persona**, anche quando chiede di fare

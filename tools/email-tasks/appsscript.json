@@ -4,7 +4,8 @@
     "enabledAdvancedServices": [
       {"userSymbol": "Gmail", "serviceId": "gmail", "version": "v1"},
       {"userSymbol": "Docs", "serviceId": "docs", "version": "v1"},
-      {"userSymbol": "Drive", "serviceId": "drive", "version": "v3"}
+      {"userSymbol": "Drive", "serviceId": "drive", "version": "v3"},
+      {"userSymbol": "Sheets", "serviceId": "sheets", "version": "v4"}
     ]
   },
   "exceptionLogging": "STACKDRIVER",
@@ -13,6 +14,7 @@
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/documents.readonly",
     "https://www.googleapis.com/auth/drive.metadata.readonly",
+    "https://www.googleapis.com/auth/spreadsheets.readonly",
     "https://www.googleapis.com/auth/script.external_request",
     "https://www.googleapis.com/auth/script.scriptapp"
   ]

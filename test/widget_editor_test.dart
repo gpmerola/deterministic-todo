@@ -245,7 +245,7 @@ void main() {
     expect(find.text('Riferimenti'), findsNothing);
     expect(find.text('Vecchio riferimento'), findsOneWidget);
     expect(find.byType(Checkbox), findsOneWidget);
-    expect(find.text('Progetti'), findsOneWidget);
+    expect(find.text('Prossime'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
     await db.close();

@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/today_menu.dart';
+
 /// «Sessioni amministrative» (builds 264–267) was removed in build 268. Data it
 /// left behind on the user's devices must stay exactly as it is: the
 /// «Amministrazione» project with its sections and undated copies is now an
@@ -99,7 +101,7 @@ void main() {
       expect(find.text('Admin'), findsNothing);
       await tester.tap(find.text('Prossime'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Progetti'));
+      await openProjects(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Amministrazione'));
       await tester.pumpAndSettle();
