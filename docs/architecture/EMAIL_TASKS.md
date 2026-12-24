@@ -235,7 +235,8 @@ Il 24 dicembre 2026 l'utente ha provato con successo il giro reale con Todo Test
 
 ## Da verificare
 
-Manca il client OAuth per la stabile. «Rispondi a tutti» e il blocco delle bozze
+I client OAuth di Todo Test e della stabile esistono; l'invio dalla stabile è da
+provare. «Rispondi a tutti» e il blocco delle bozze
 che decidono sono coperti dai test, non ancora confermati su email reali.
 
 Il link alla conversazione su Android deve aprire l'app Gmail nel punto giusto;

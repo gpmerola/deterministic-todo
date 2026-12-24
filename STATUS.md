@@ -13,7 +13,8 @@ autorizzata con `PUBBLICA` dall'utente. Stabile da `main` (merge `9b55bb2`,
 tutti gli otto job superati; `release-info.json` e manifest Android riportano
 2.185.0, build 405. L'utente ha provato il giro reale delle email con Todo Test
 404; riscrittura e completamento automatico della 405 non sono ancora stati
-provati sul telefono. Nella stabile «Invia» richiede il secondo client OAuth.
+provati sul telefono. Il client OAuth della stabile è stato creato dall'utente il
+24 dicembre; «Invia» nella stabile è da provare.
 
 ## Release 2.183.0 (build 401), 22 dicembre 2026
 
