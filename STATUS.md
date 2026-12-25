@@ -4,6 +4,18 @@ Aggiornato il 25 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Release 2.197.0 (build 417), 25 dicembre 2026
+
+Impostazioni → Funzioni AI: interruttore, spesa del mese e credito DeepSeek
+([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md), PR 81). Pubblicazione
+autorizzata con `PUBBLICA` dall'utente. Stabile da `main` (merge `3889c54`,
+[run 51820712382](https://github.com/gpmerola/deterministic-todo/actions/runs/51820712382)):
+tutti gli otto job superati; manifest Android e `release-info.json` del Web
+riportano 2.197.0, build 417. Migrazione `202612250002_ai_control.sql` applicata
+dall'utente il 25 dicembre 2026; script Google uguale a quello del merge. Da
+verificare: spegnimento e riaccensione reali, e credito confrontato con il sito
+di DeepSeek.
+
 ## Release 2.196.0 (build 416), 25 dicembre 2026
 
 Comprende le build da 412 a 416 (PR 79): «Già fatto» e «Rimanda» aggiornano
