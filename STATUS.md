@@ -1,8 +1,23 @@
 # Stato corrente
 
-Aggiornato il 24 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 25 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Release 2.196.0 (build 416), 25 dicembre 2026
+
+Comprende le build da 412 a 416 (PR 79): «Già fatto» e «Rimanda» aggiornano
+DASHBOARD AZIONI, anche senza rete, con registro e «Annulla»
+([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md)); copia del Calendario sul Web
+fino a 24 mesi ([AGENDA](docs/architecture/AGENDA.md)). Pubblicazione
+autorizzata con `PUBBLICA` dall'utente. Stabile da `main` (merge `c7819a4`,
+[run 51785363034](https://github.com/gpmerola/deterministic-todo/actions/runs/51785363034)):
+tutti gli otto job superati; manifest Android e `release-info.json` del Web
+riportano 2.196.0, build 416. Nessuna migrazione. Provati dall'utente in Todo
+Test: chiusura senza rete con dettagli, verificata nel foglio, e copia a 24 mesi
+(607 eventi). Da verificare: il permesso Fogli Google nella stabile, che lo
+chiede al primo uso, e la conferma esplicita che i pulsanti delle finestre siano
+sopra i tasti del telefono.
 
 ## Release 2.191.0 (build 411), 24 dicembre 2026
 
