@@ -191,6 +191,21 @@ function provaScadenze() {
     ', al massimo ' + EMAIL.deadlinesPerDay + ' al giorno.');
 }
 
+/**
+ * Una proposta dalla prima riga del foglio che comincia con «TEST», per provare
+ * i pulsanti dell'app. Non usa il modello; a ogni avvio crea una proposta nuova.
+ */
+function provaProposta() {
+  CacheService.getScriptCache().remove('DASHBOARD'); // La riga può essere appena nata.
+  const sheet = dashboard_();
+  const row = sheet && sheet.rows.filter(r => /^TEST\b/.test(r.action) && /^\d{4}-\d{2}-\d{2}$/.test(r.date))[0];
+  if (!row) { console.log('Nessuna riga TEST con una data nel foglio.'); return; }
+  const id = hex_(row.action + '|' + Date.now());
+  console.log(create_({id: id, threadId: id, from: 'DASHBOARD AZIONI',
+    link: '[Apri foglio](https://drive.google.com/open?id=' + sheet.id + ')'},
+  {titolo: line_(row.action, 80), scadenza: row.date.split('-').reverse().join('/'), contesto: row.action}));
+}
+
 /** Il foglio si trova per nome: nessun identificativo nel codice o nelle proprietà. */
 function dashboard_() {
   const cache = CacheService.getScriptCache();

@@ -47,7 +47,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
       newTrigger: n => ({timeBased: () => ({everyMinutes: m => ({create: () => {
         assert.equal(m, 5); state.triggers.push({getHandlerFunction: () => n}); }})})}),
       deleteTrigger: t => { state.triggers = state.triggers.filter(x => x !== t); }},
-    CacheService: {getScriptCache: () => ({get: k => state.cache[k] ?? null, put: (k, v) => { state.cache[k] = v; }})},
+    CacheService: {getScriptCache: () => ({remove: k => { delete state.cache[k]; }, get: k => state.cache[k] ?? null, put: (k, v) => { state.cache[k] = v; }})},
     Sheets: {Spreadsheets: {Values: {get: (id, range) => {
       if (id === 'REG0') { assert.equal(range, 'A1:G300'); return {values: registry}; }
       assert.deepEqual([id, range], ['DASH0', 'Aperte!A1:I300']); return {values: sheet};
@@ -425,6 +425,15 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
 }
 // Un'attesa affidata all'utente: si controlla, non si sollecita.
 {
+  // La proposta di prova nasce solo da una riga TEST, senza modello.
+  const real = [day(3), 'Da fare', 'Vera azione', 'Giuseppe', ''];
+  const none = world([], {sheet: [head, real], ai: () => assert.fail('no call')});
+  none.context.provaProposta();
+  assert.equal(none.created.length, 0);
+  const trial = world([], {sheet: [head, real, [day(2), 'Da fare', 'TEST: prova', 'Giuseppe', 'aperto']], ai: () => assert.fail('no call')});
+  trial.context.provaProposta();
+  assert.equal(trial.created.length, 1);
+  assert.match(JSON.stringify(trial.created[0]), /TEST: prova.*Scadenza indicata: .*Apri foglio/);
   const s = world([], {sheet: [head, [day(-5), 'In attesa', 'Conferma modulo', 'Giuseppe (invio: Ente)', '']], ai: () => assert.fail('no call')});
   s.context.provaScadenze(); assert.match(s.logs[0], /\| Controllare: Conferma modulo$/);
 }

@@ -10,7 +10,8 @@ Cronologia delle modifiche distribuite, dalla più recente.
   non si perdono se la rete cade o l'app si chiude.
 - «Annulla» dice sempre com'è andata.
 - Script: gli avvisi di Google su nuovi accessi e permessi alle app non
-  diventano più proposte. Password violate e avvisi critici sì.
+  diventano più proposte. Password violate e avvisi critici sì. `provaProposta`
+  crea una proposta da una riga «TEST» del foglio, per provare i pulsanti.
 
 ## 2.192.0 (build 412) · Todo Test
 
