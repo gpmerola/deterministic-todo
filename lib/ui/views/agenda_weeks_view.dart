@@ -36,7 +36,7 @@ class AgendaWeeksView extends AgendaPager {
   final ValueChanged<CivilDate>? onCreateOnDay;
 
   static const pagesBack = 26;
-  static const pagesAhead = 78;
+  static const pagesAhead = 106;
 
   @override
   State<AgendaWeeksView> createState() => _AgendaWeeksViewState();

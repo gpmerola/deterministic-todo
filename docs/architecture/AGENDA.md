@@ -181,7 +181,8 @@ la legge (`WebAgendaService`). L'utente ha accettato titoli e luoghi su
 Supabase; note e descrizioni non vengono mai inviate.
 
 - **Contenuto**: calendari mostrati (nome, colore, scrivibile, principale,
-  locale), eventi da 30 giorni indietro a 90 avanti con titolo, luogo, orari
+  locale), eventi da 30 giorni indietro a 24 mesi avanti (731 giorni, al
+  massimo 3.500 eventi, tagliati a giorni interi) con titolo, luogo, orari
   UTC (date civili per la giornata intera), link riunione e fuso; eventi
   nascosti e filtrati restano e il Web li toglie con le preferenze condivise.
 - **Invio**: all'avvio e al ritorno in primo piano (al massimo ogni

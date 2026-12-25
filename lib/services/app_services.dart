@@ -15,6 +15,8 @@ import 'auto_backup_service.dart';
 import 'calendar_shortcut_service.dart';
 import 'civil_day_clock.dart';
 import 'cloud_backup_service.dart';
+import 'dashboard_journal.dart';
+import 'dashboard_sheet.dart';
 import 'diagnostic_log_service.dart';
 import 'email_replies.dart';
 import 'email_rewriter.dart';
@@ -106,6 +108,20 @@ final class AppServices {
   EmailReplies? get emailReplies => _emailReplies;
   EmailReplies? _emailReplies;
 
+  /// Writes in DASHBOARD AZIONI what the user tapped, now or when the network
+  /// is back; Android only.
+  late final DashboardJournal? dashboard =
+      enablePlatformServices && isAndroidPlatform
+      ? DashboardJournal(
+          repository,
+          DashboardSheet(
+            accessToken: ({required ask}) => EmailReplies.androidAccessToken(
+              ask ? 'sheets' : 'sheets-silent',
+            ),
+          ),
+        )
+      : null;
+
   /// Remote startup finished, failed or was retried: the services that need
   /// the account are rebuilt for the new client. The caller attaches them.
   void bindRemote(SupabaseClient? client, SyncService? service) {
@@ -152,6 +168,7 @@ final class AppServices {
     _agendaSync?.detach();
     _agentProposals?.dispose();
     if (enablePlatformServices && isAndroidPlatform) calendarShortcut.detach();
+    dashboard?.dispose();
     foregroundJobs.dispose();
     dayClock.dispose();
   }

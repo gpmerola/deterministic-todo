@@ -9,9 +9,11 @@ import '../../data/task_repository.dart';
 import '../../domain/ai_proposal.dart';
 import '../../domain/email_draft.dart';
 import '../../domain/task.dart';
+import '../../services/dashboard_journal.dart';
 import '../app_style.dart';
 import '../app_undo.dart';
 import '../completion_hold.dart';
+import '../dashboard_row_sheets.dart';
 import '../display_dates.dart';
 import '../meeting_brief_sheet.dart';
 
@@ -26,6 +28,7 @@ class ProposalsView extends StatelessWidget {
     this.busyWith,
     this.onAddEvent,
     this.openLink,
+    this.dashboard,
     super.key,
   });
 
@@ -42,6 +45,9 @@ class ProposalsView extends StatelessWidget {
   /// Opens the filled-in event form; true once the event was saved.
   final Future<bool> Function(ProposedEvent event)? onAddEvent;
   final Future<bool> Function(Uri link)? openLink;
+
+  /// Null where the sheet cannot be written (the web).
+  final DashboardJournal? dashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +228,9 @@ class _ProposalCardState extends State<_ProposalCard> {
     final deadline = proposalDeadline(task.notes);
     final monday = today.addDays(8 - today.asLocalDate.weekday);
     final found = event;
+    final sheetRow = widget.view.dashboard == null
+        ? null
+        : DashboardRow.of(task.notes);
     unawaited(HapticFeedback.selectionClick());
     final action = await showModalBottomSheet<Future<void> Function()>(
       context: context,
@@ -243,37 +252,51 @@ class _ProposalCardState extends State<_ProposalCard> {
           '$label, ${shortDayLabel(day, today: today)}',
           () => _accept(day: day),
         );
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (found != null && widget.view.onAddEvent != null)
-                item(
-                  Icons.event_outlined,
-                  'In calendario',
-                  () => _addEvent(found),
+        return SheetBody(
+          padding: const EdgeInsets.only(bottom: 8),
+          children: [
+            if (sheetRow != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  sheetRow.action,
+                  style: Theme.of(sheet).textTheme.titleMedium,
                 ),
-              item(Icons.check, 'Aggiungi a Oggi', _accept),
-              on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
-              if (monday != today.addDays(1))
-                on(Icons.next_week_outlined, 'Lunedì', monday),
-              if (deadline != null && deadline.compareTo(today) > 0)
-                on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
-              item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
-              if ((task.notes ?? '').contains(emailBlankNote))
+              ),
+              item(Icons.done_all, 'Già fatto', () => _done(sheetRow)),
+              if (sheetRow.date != null)
                 item(
-                  Icons.reply_rounded,
-                  'Scrivi una risposta',
-                  () async => widget.view.onOpen(task),
+                  Icons.event_repeat_outlined,
+                  'Rimanda',
+                  () => _postpone(sheetRow),
                 ),
+            ],
+            if (found != null && widget.view.onAddEvent != null)
               item(
-                Icons.edit_outlined,
-                'Modifica',
+                Icons.event_outlined,
+                'In calendario',
+                () => _addEvent(found),
+              ),
+            item(Icons.check, 'Aggiungi a Oggi', _accept),
+            on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
+            if (monday != today.addDays(1))
+              on(Icons.next_week_outlined, 'Lunedì', monday),
+            if (deadline != null && deadline.compareTo(today) > 0)
+              on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
+            item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
+            if ((task.notes ?? '').contains(emailBlankNote))
+              item(
+                Icons.reply_rounded,
+                'Scrivi una risposta',
                 () async => widget.view.onOpen(task),
               ),
-              item(Icons.close, 'Rifiuta', _refuse),
-            ],
-          ),
+            item(
+              Icons.edit_outlined,
+              'Modifica',
+              () async => widget.view.onOpen(task),
+            ),
+            item(Icons.close, 'Rifiuta', _refuse),
+          ],
         );
       },
     );
@@ -307,6 +330,47 @@ class _ProposalCardState extends State<_ProposalCard> {
       undo: () => store.proposeAgain(item),
     );
   });
+
+  Future<void> _done(DashboardRow row) => _run(() async {
+    final journal = widget.view.dashboard!;
+    final shell = Navigator.of(context).context;
+    final id = await journal.done(task, row);
+    if (!shell.mounted) return;
+    unawaited(
+      followDashboard(shell, journal, id, message: 'Fatto', details: true),
+    );
+  });
+
+  Future<void> _postpone(DashboardRow row) => _run(() async {
+    final journal = widget.view.dashboard!;
+    final today = widget.view.today;
+    final shell = Navigator.of(context).context;
+    final day = await showDashboardPostpone(context, row, today);
+    if (day == null) return;
+    final id = await journal.postpone(task, row, day);
+    if (!shell.mounted) return;
+    unawaited(
+      followDashboard(
+        shell,
+        journal,
+        id,
+        message: 'Rimandata: ${shortDayLabel(day, today: today)}',
+      ),
+    );
+  });
+
+  /// «Sollecitare Anna · dal 28 ott» under the words of the row.
+  String _rowLine(DashboardRow row) {
+    final cut = task.title.indexOf(': ');
+    final date = row.date;
+    return [
+      if (cut > 0 && task.title.startsWith('Sollecitare '))
+        task.title.substring(0, cut),
+      ?row.outcome,
+      if (date != null && date.compareTo(widget.view.today) <= 0)
+        'Data: ${shortDayLabel(date, today: widget.view.today)}',
+    ].join(' · ');
+  }
 
   Future<void> _read(MeetingBrief brief) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -362,10 +426,15 @@ class _ProposalCardState extends State<_ProposalCard> {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final summary = proposalSummary(
-      task.notes,
-      deadline: proposalDeadline(task.notes) == null,
-    );
+    final sheetRow = widget.view.dashboard == null
+        ? null
+        : DashboardRow.of(task.notes);
+    final summary = sheetRow != null
+        ? _rowLine(sheetRow)
+        : proposalSummary(
+            task.notes,
+            deadline: proposalDeadline(task.notes) == null,
+          );
     final memory = MemoryUpdate.of(task.notes);
     final brief = MeetingBrief.of(task.notes);
     final found = event;
@@ -404,6 +473,8 @@ class _ProposalCardState extends State<_ProposalCard> {
               ? null
               : brief != null
               ? () => unawaited(_read(brief))
+              : sheetRow != null && !reply
+              ? _menu
               : () => widget.view.onOpen(task),
           onLongPress: working ? null : _menu,
           onSecondaryTap: working ? null : _menu,
@@ -439,8 +510,12 @@ class _ProposalCardState extends State<_ProposalCard> {
                         children: [
                           Expanded(
                             child: Text(
-                              task.title,
+                              sheetRow?.action ?? task.title,
                               style: theme.textTheme.titleSmall,
+                              maxLines: sheetRow == null ? null : 3,
+                              overflow: sheetRow == null
+                                  ? null
+                                  : TextOverflow.ellipsis,
                             ),
                           ),
                           if (deadline != null)
@@ -471,7 +546,7 @@ class _ProposalCardState extends State<_ProposalCard> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      if (memory != null) ...[
+                      if (memory != null && sheetRow == null) ...[
                         const SizedBox(height: 4),
                         if (memory.replaces case final old?)
                           Text(
@@ -493,6 +568,22 @@ class _ProposalCardState extends State<_ProposalCard> {
                                 'brief',
                                 'Leggi scheda',
                                 () => unawaited(_read(brief)),
+                              )
+                            : sheetRow != null && !reply
+                            ? Wrap(
+                                children: [
+                                  if (sheetRow.date != null)
+                                    _button(
+                                      'postpone',
+                                      'Rimanda',
+                                      () => unawaited(_postpone(sheetRow)),
+                                    ),
+                                  _button(
+                                    'done',
+                                    'Già fatto',
+                                    () => unawaited(_done(sheetRow)),
+                                  ),
+                                ],
                               )
                             : memory != null
                             ? _button(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/ai_proposal.dart';
+import 'dashboard_row_sheets.dart';
 
 /// The page before a meeting. True once the user is done with it.
 Future<bool> showMeetingBrief(
@@ -29,29 +30,24 @@ Future<bool> showMeetingBrief(
               ),
           ],
         ];
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 10),
-              Text(brief.theme, style: theme.textTheme.bodyLarge),
-              ...section('In sospeso', brief.pending),
-              ...section('Da chiedere', brief.questions),
-              if (brief.sources case final sources?) ...[
-                const SizedBox(height: 18),
-                Text('Scritto dall’AI. Fonti: $sources', style: faint),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const ValueKey('brief-done'),
-                onPressed: () => Navigator.pop(sheet, true),
-                child: const Text('Letta, togli'),
-              ),
+        return SheetBody(
+          children: [
+            Text(title, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Text(brief.theme, style: theme.textTheme.bodyLarge),
+            ...section('In sospeso', brief.pending),
+            ...section('Da chiedere', brief.questions),
+            if (brief.sources case final sources?) ...[
+              const SizedBox(height: 18),
+              Text('Scritto dall’AI. Fonti: $sources', style: faint),
             ],
-          ),
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const ValueKey('brief-done'),
+              onPressed: () => Navigator.pop(sheet, true),
+              child: const Text('Letta, togli'),
+            ),
+          ],
         );
       },
     ) ??

@@ -240,6 +240,17 @@ extension _ShellLayout on _TaskShellState {
                                       open: () =>
                                           _navigateTo(AppSection.projects),
                                     ),
+                                  if (services.dashboard case final sheet?
+                                      when navigation.section ==
+                                          AppSection.proposals)
+                                    (
+                                      key: 'menu-dashboard-changes',
+                                      icon: Icons.history,
+                                      label: 'Modifiche al foglio',
+                                      open: () => unawaited(
+                                        showDashboardJournal(context, sheet),
+                                      ),
+                                    ),
                                   // Isolated feature
                                   // (docs/architecture/H96_REMOTE.md).
                                   if (services.enablePlatformServices &&

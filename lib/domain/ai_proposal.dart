@@ -157,6 +157,67 @@ final class ProposedEvent {
   }
 }
 
+/// An open row of DASHBOARD AZIONI behind a proposal (`deadlines_` and
+/// `closes_`). The sheet has no ids: the row is found again by its words, and
+/// by its date when the proposal carries one.
+final class DashboardRow {
+  const DashboardRow({
+    required this.sheetId,
+    required this.action,
+    this.date,
+    this.outcome,
+  });
+
+  final String sheetId, action;
+  final CivilDate? date;
+
+  /// What an email says about how it ended.
+  final String? outcome;
+
+  static final _link = RegExp(
+    r'^\[Apri (?:foglio|documento)\]\(https://drive\.google\.com/open\?id=([\w-]+)\)$',
+    multiLine: true,
+  );
+  static final _since = RegExp(
+    r'^(?:Attesa da controllare dal |La data era il )(\d{2}/\d{2}/\d{4})'
+    r"(?:\.| e il foglio non riporta l'esito\.) (.+)$",
+  );
+
+  static DashboardRow? of(String? notes) {
+    final id = _link.firstMatch(notes ?? '')?[1];
+    if (id == null) return null;
+    final closing = _line(notes, 'Riga: ');
+    if (closing != null) {
+      return DashboardRow(
+        sheetId: id,
+        action: closing,
+        outcome: _line(notes, memoryTextPrefix),
+      );
+    }
+    if (!notes!.contains('[Apri foglio]')) return null;
+    final first = notes.split('\n').first.trim();
+    if (first.isEmpty || first.startsWith('[')) return null;
+    final since = _since.firstMatch(first);
+    final date = since == null
+        ? proposalDeadline(notes)
+        : proposalDeadline('$_deadlinePrefix${since[1]}');
+    // Without its date the row could be another one with the same words.
+    return date == null
+        ? null
+        : DashboardRow(
+            sheetId: id,
+            action: since == null ? first : since[2]!.trim(),
+            date: date,
+          );
+  }
+
+  /// The script cuts long cells at 300 or 400 characters.
+  bool matches(String cell) {
+    final text = cell.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return text == action || (action.length >= 295 && text.startsWith(action));
+  }
+}
+
 /// A fact to write in a document of the Second Brain. The app never writes
 /// there: accepting copies the text and opens the document.
 final class MemoryUpdate {

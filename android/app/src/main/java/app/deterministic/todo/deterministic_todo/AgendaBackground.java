@@ -156,7 +156,7 @@ public final class AgendaBackground {
      * and no Dart. Null when the calendar cannot be read.
      */
     static String fingerprint(Context context, long now) {
-        return fingerprint(context, now, 31, 92);
+        return fingerprint(context, now, 31, 733); // AgendaMirror.daysBack and daysAhead, with a margin.
     }
 
     /** What the Web copy shows: a change in any of these is uploaded. */

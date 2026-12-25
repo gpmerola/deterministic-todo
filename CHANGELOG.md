@@ -2,6 +2,51 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.196.0 (build 416) · Todo Test
+
+- **Calendario sul Web fino a 24 mesi** invece di 90 giorni. Con moltissimi
+  eventi (oltre 3.500) la copia finisce prima, sempre a giorni interi. Anche il
+  documento privato del Second Brain riceve lo stesso intervallo.
+- La vista a settimana arriva a due anni.
+
+## 2.195.0 (build 415) · Todo Test
+
+- **«Già fatto» con un tocco**: la riga si chiude subito; nel messaggio ci sono
+  «Annulla» e «Aggiungi dettagli», per scrivere com'è andata solo se serve.
+- **Anche senza rete**: il tocco vale subito e il foglio si aggiorna da solo
+  appena la connessione torna, anche se nel frattempo l'app si chiude.
+- **Controllo dopo ogni spostamento**: se qualcuno modifica il foglio nello
+  stesso istante, l'app se ne accorge e rimette a posto la riga sbagliata.
+- In cima a Proposte una frase dice se il foglio aspetta qualcosa; se è tutto a
+  posto non si vede. Gli errori portano ad «Apri foglio».
+- Le finestre di Proposte non finiscono più sotto i tasti del telefono.
+
+## 2.194.0 (build 414) · Todo Test
+
+- **«Già fatto» archivia la riga**: in DASHBOARD AZIONI passa da Aperte a Chiuse
+  con data, esito ed evidenza «Riferito in Todo il …». «Annulla» la riporta
+  com'era, nello stesso punto.
+- **Attività spuntate in Oggi**: se vengono dal foglio, l'app chiede se chiudere
+  anche la riga. Quelle senza risposta restano in «Modifiche al foglio».
+
+## 2.193.0 (build 413) · Todo Test
+
+- **Annullare con calma**: in Proposte, il menu in alto ha «Modifiche al foglio»,
+  con ciò che l'app ha scritto in DASHBOARD AZIONI negli ultimi 30 giorni e
+  «Annulla» accanto a ogni riga. I valori di prima si salvano prima di scrivere:
+  non si perdono se la rete cade o l'app si chiude.
+- «Annulla» dice sempre com'è andata.
+- Script: gli avvisi di Google su nuovi accessi e permessi alle app non
+  diventano più proposte. Password violate e avvisi critici sì. `provaProposta`
+  crea una proposta da una riga «TEST» del foglio, per provare i pulsanti.
+
+## 2.192.0 (build 412) · Todo Test
+
+- **«Già fatto» e «Rimanda»** sulle proposte che vengono da DASHBOARD AZIONI:
+  dopo la conferma l'app aggiorna quella riga del foglio, con Annulla. Se la
+  riga è cambiata non scrive nulla.
+- Queste proposte mostrano una volta sola il testo intero dell'azione.
+
 ## 2.191.0 (build 411)
 
 - **Scheda prima di una riunione**: la sera prima, in Proposte, tema, cose in

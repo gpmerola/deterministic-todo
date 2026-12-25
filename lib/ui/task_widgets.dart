@@ -45,6 +45,7 @@ class TaskTile extends StatefulWidget {
     this.dense = false,
     this.highlightRemote = false,
     this.onSelected,
+    this.onCompleted,
     this.highlight = const [],
     this.project,
     super.key,
@@ -61,6 +62,9 @@ class TaskTile extends StatefulWidget {
   final bool dense;
   final bool highlightRemote;
   final VoidCallback? onSelected;
+
+  /// After the completion was saved and its row has closed.
+  final VoidCallback? onCompleted;
 
   @override
   State<TaskTile> createState() => _TaskTileState();
@@ -94,6 +98,7 @@ class _TaskTileState extends State<TaskTile> {
       elapsed.stop();
       return;
     }
+    final onCompleted = widget.onCompleted;
     setState(() => confirmingCompletion = true);
     unawaited(HapticFeedback.lightImpact());
     // Written at the tap: quitting right after it must not lose it (build
@@ -146,6 +151,7 @@ class _TaskTileState extends State<TaskTile> {
         duration: const Duration(seconds: 2),
       );
     }
+    onCompleted?.call();
   }
 
   @override
