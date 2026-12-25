@@ -9,6 +9,7 @@ import 'agenda_phone_sync.dart';
 import 'agenda_service.dart';
 import 'agenda_web_service.dart';
 import 'agent_proposals.dart';
+import 'ai_control.dart';
 import 'ai_settings.dart';
 import 'android_agenda_service.dart';
 import 'auto_backup_service.dart';
@@ -108,6 +109,10 @@ final class AppServices {
   EmailReplies? get emailReplies => _emailReplies;
   EmailReplies? _emailReplies;
 
+  /// Switch and spending of the AI functions. Null without an account.
+  AiControl? get aiControl => _aiControl;
+  AiControl? _aiControl;
+
   /// Writes in DASHBOARD AZIONI what the user tapped, now or when the network
   /// is back; Android only.
   late final DashboardJournal? dashboard =
@@ -142,6 +147,9 @@ final class AppServices {
         agentProposalsEnabled && enablePlatformServices && client != null
         ? AgentProposalsService(repository, SupabaseAgentProposalRemote(client))
         : null;
+    final ai = _aiControl = enablePlatformServices && client != null
+        ? SupabaseAiControl(client)
+        : null;
     _emailReplies = enablePlatformServices && client != null
         ? EmailReplies(
             SupabaseEmailDraftRemote(client),
@@ -149,8 +157,11 @@ final class AppServices {
                 ? EmailReplies.androidAccessToken
                 : null,
             rewrite: isAndroidPlatform
-                ? EmailRewriter(AiClient(AiSettings())).rewrite
+                ? EmailRewriter(
+                    AiClient(AiSettings(), onCost: ai?.addCost),
+                  ).rewrite
                 : null,
+            aiEnabled: () async => (await ai?.read())?.enabled ?? true,
           )
         : null;
     _cloudBackup = remote

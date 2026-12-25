@@ -108,11 +108,13 @@ EmailReplies _service(
   _Gmail gmail, {
   String? token = 'tok',
   Future<String> Function(String, String)? rewrite,
+  bool aiEnabled = true,
 }) => EmailReplies(
   remote,
   client: gmail.client,
   accessToken: () async => token,
   rewrite: rewrite,
+  aiEnabled: () async => aiEnabled,
 );
 
 Matcher _fails(EmailReplyFailure failure) => throwsA(
@@ -514,6 +516,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('email-was-sent')));
       await settle(tester);
       expect((await stored(tester)).status, TaskStatus.completed.name);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('with the AI off the draft can still be sent', (tester) async {
+      await pump(
+        tester,
+        _service(
+          _Remote(_draft()),
+          _Gmail(),
+          rewrite: (_, _) async => '',
+          aiEnabled: false,
+        ),
+      );
+      expect(find.byKey(const ValueKey('email-rewrite-note')), findsNothing);
+      expect(find.byKey(const ValueKey('email-send')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });

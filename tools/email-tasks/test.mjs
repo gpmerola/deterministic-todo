@@ -24,11 +24,11 @@ assert.deepEqual([...new Set([...source.matchAll(/(?:Calendar|Drive|Docs|Sheets)
   ['Calendar.Events.list', 'Docs.Documents.get', 'Drive.Files.list', 'Sheets.Spreadsheets.Values.get']);
 assert.doesNotMatch(source, /docs\.google\.com|\bsk-[a-z0-9]/i, 'no document ids or keys in a public repository');
 
-function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = []} = {}) {
+function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = [], control = () => [200, {enabled: true}], balance = () => '4.20'} = {}) {
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
-    ai: [], created: [], logs: [], triggers: [], queries: [], cache: {}, read: [],
+    ai: [], created: [], logs: [], triggers: [], queries: [], cache: {}, read: [], synced: [], balances: 0,
   };
   const response = (code, value) => ({getResponseCode: () => code, getContentText: () => JSON.stringify(value)});
   state.context = vm.createContext({
@@ -76,7 +76,15 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
       Threads: {get: (_, id) => ({messages: messages.filter(m => m.threadId === id)})}}},
     UrlFetchApp: {fetch: (url, o) => {
       assert.equal(o.followRedirects, false);
+      if (url === 'https://api.deepseek.com/user/balance') {
+        state.balances++;
+        return response(200, {balance_infos: [{currency: 'USD', total_balance: balance()}]});
+      }
       const body = JSON.parse(o.payload);
+      if (url === 'https://example.supabase.co/rest/v1/rpc/ai_script_sync_v1') {
+        state.synced.push(body.payload);
+        return response(...control());
+      }
       if (url === 'https://api.deepseek.com/chat/completions') {
         state.ai.push(body);
         const out = ai(body, state.ai.length);
@@ -123,6 +131,37 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
   s.context.controllaEmail();
   assert.equal(s.ai.length, 2, 'the same email is never paid twice');
   assert.ok(Number(Object.entries(s.props).find(([k]) => k.startsWith('COST_'))[1]) > 0);
+}
+// Interruttore di Todo: spento non legge e non spende; riacceso riparte da ora.
+{
+  let on = false;
+  const s = world([mail('sw1')], {ai: ok, control: () => [200, {enabled: on}]});
+  s.context.controllaEmail();
+  assert.equal(s.ai.length + s.queries.length + s.created.length, 0);
+  assert.ok(Number(s.props.CURSOR) > 1e9, 'mail received while off is not recovered');
+  assert.equal(s.synced[0].balance, '4.20'); assert.equal(s.synced[0].usd, 0);
+  on = true; s.context.controllaEmail();
+  assert.equal(s.created.length, 1); assert.equal(s.balances, 1, 'nothing spent: same balance');
+  s.context.controllaEmail();
+  assert.ok(s.synced[2].usd > 0); assert.equal(s.balances, 2, 'read again after spending');
+  assert.equal(JSON.stringify(s.synced).includes('Anna'), false);
+}
+// Senza risposta certa non si spende; senza migrazione tutto come prima; il saldo non blocca.
+{
+  const down = world([mail('sw2')], {ai: ok, control: () => [500, {}]});
+  down.context.controllaEmail(); assert.equal(down.ai.length, 0); assert.equal(down.props.CURSOR, '1');
+  const old = world([mail('sw3')], {ai: ok, control: () => [404, {code: 'PGRST202'}]});
+  old.context.controllaEmail(); assert.equal(old.created.length, 1);
+  const blind = world([mail('sw4')], {ai: ok, balance: () => { throw new Error('down'); }});
+  blind.context.controllaEmail(); assert.equal(blind.created.length, 1); assert.equal(blind.synced[0].balance, undefined);
+}
+// Costo: cache, punta e fuori punta.
+{
+  const {context} = world([], {ai: ok});
+  const usage = {prompt_tokens: 2e6, prompt_cache_hit_tokens: 1e6, completion_tokens: 1e6};
+  const cost = at => context.cost_(usage, new Date(at)).toFixed(3);
+  assert.equal(cost('2026-12-23T02:00:00Z'), '1.506'); assert.equal(cost('2026-12-23T04:00:00Z'), '0.753');
+  assert.equal(cost('2026-12-26T02:00:00Z'), '0.753', 'weekend');
 }
 // Istruzioni ostili: il modello può solo riempire campi; a, oggetto e origine restano nostri.
 {

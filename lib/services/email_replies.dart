@@ -93,6 +93,7 @@ final class EmailReplies {
     http.Client? client,
     this.accessToken,
     this.rewrite,
+    this.aiEnabled,
   }) : _client = client ?? http.Client();
 
   final EmailDraftRemote remote;
@@ -105,6 +106,9 @@ final class EmailReplies {
   /// The draft rewritten around a short note of the user; null where no AI
   /// key can be kept (the web).
   final Future<String> Function(String draft, String note)? rewrite;
+
+  /// The switch «Funzioni AI»; null where nothing can be rewritten.
+  final Future<bool> Function()? aiEnabled;
 
   bool get canSend => accessToken != null;
 

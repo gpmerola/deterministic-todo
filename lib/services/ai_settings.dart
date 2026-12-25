@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../domain/clock.dart';
+
 /// LLM providers the user can configure. Used only by explicit actions
 /// (the assistant capture), never in the background.
 enum AiProvider {
@@ -149,11 +151,38 @@ String? _deepseekText(Map<String, Object?> decoded) {
 }
 
 class AiClient {
-  AiClient(this.settings, {http.Client? client})
+  AiClient(this.settings, {http.Client? client, this.onCost})
     : _client = client; // ignore: prefer_initializing_formals
 
   final AiSettings settings;
   final http.Client? _client;
+
+  /// Told what each paid request cost, in dollars; an error there never
+  /// spoils the answer.
+  final Future<void> Function(double usd)? onCost;
+
+  /// Tokens counted by the provider at its prices of 25 December 2026; the
+  /// same rule as `cost_` in `tools/email-tasks/Code.js`.
+  static double costOf(
+    AiProvider provider,
+    Map<String, Object?> usage,
+    DateTime at,
+  ) {
+    int count(String key) => (usage[key] as num?)?.toInt() ?? 0;
+    if (provider == AiProvider.anthropic) {
+      return (count('input_tokens') * 1.0 + count('output_tokens') * 5.0) / 1e6;
+    }
+    final utc = at.toUtc();
+    final peak =
+        utc.weekday <= DateTime.friday &&
+        ((utc.hour >= 1 && utc.hour < 4) || (utc.hour >= 6 && utc.hour < 10));
+    final hit = count('prompt_cache_hit_tokens');
+    return (hit * 0.006 +
+            (count('prompt_tokens') - hit) * 0.30 +
+            count('completion_tokens') * 1.20) *
+        (peak ? 1 : 0.5) /
+        1e6;
+  }
 
   static const deepseekModel = 'deepseek-flash';
   static const claudeModel = 'claude-haiku-4-5';
@@ -221,6 +250,16 @@ class AiClient {
       }
       final decoded =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, Object?>;
+      if ((onCost, decoded['usage']) case (
+        final report?,
+        final Map<String, Object?> usage,
+      )) {
+        unawaited(
+          Future.sync(
+            () => report(costOf(provider, usage, AppClock.now())),
+          ).catchError((Object _) {}),
+        );
+      }
       final text = switch (provider) {
         AiProvider.deepseek => _deepseekText(decoded),
         AiProvider.anthropic when decoded['stop_reason'] == 'max_tokens' =>

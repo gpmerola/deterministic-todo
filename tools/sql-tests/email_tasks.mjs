@@ -105,6 +105,30 @@ try {
   await db.query('delete from public.tasks where id=$1', [first.id]);
   assert.equal((await drafts(a)).length, 0, 'the draft goes with its task');
 
+  // Switch and spending: the script reports and obeys, only the user decides.
+  const sync = payload => as('anon', null, async () =>
+    (await db.query('select public.ai_script_sync_v1($1) r', [payload])).rows[0].r);
+  const month = (await db.query("select to_char(now() at time zone 'Europe/London','YYYY-MM') m")).rows[0].m;
+  assert.deepEqual(await sync({month, usd: 0.5, balance: '4.20', currency: 'USD', balance_at: 1000}), {enabled: true});
+  assert.deepEqual(await sync({month, usd: 0.6}), {enabled: true});
+  const own = (sub, table) => as('authenticated', sub, async () =>
+    (await db.query(`select * from public.${table}`)).rows);
+  assert.equal((await own(a, 'ai_control'))[0].balance, '4.20', 'a missing balance keeps the last one');
+  await as('authenticated', a, () => db.query('select public.ai_set_enabled_v1(false)'));
+  assert.deepEqual(await sync({month, usd: 0.6, enabled: true}), {enabled: false}, 'the script cannot turn itself on');
+  await as('authenticated', a, () => db.query('select public.ai_usage_add_v1(0.001)'));
+  await as('authenticated', a, () => db.query('select public.ai_usage_add_v1(0.002)'));
+  const spent = await own(a, 'ai_usage');
+  assert.equal(spent.length, 1);
+  assert.equal(Number(spent[0].script_usd), 0.6, 'a total, never added twice'); assert.equal(Number(spent[0].app_usd), 0.003);
+  assert.equal((await own(b, 'ai_control')).length + (await own(b, 'ai_usage')).length, 0);
+  await assert.rejects(as('authenticated', a, () => db.query('select public.ai_usage_add_v1(-1)')), /amount/);
+  await assert.rejects(as('authenticated', a, () => db.query('update public.ai_control set enabled=true')));
+  await assert.rejects(as('authenticated', a, () => db.query("select public.ai_script_sync_v1('{}')")));
+  await assert.rejects(as('anon', null, () => db.query('select public.ai_set_enabled_v1(true)')));
+  await assert.rejects(as('anon', null, () => db.query('select * from public.ai_usage')));
+  await header('b'.repeat(64)); await assert.rejects(sync({month, usd: 1}), /not authorized/); await header(token);
+
   // Daily limit, expiry and revocation.
   const today = (await db.query("select count(*)::int n from public.tasks where external_source='agent:AI'")).rows[0].n;
   for (let i = today; i < 30; i++) {
@@ -115,5 +139,5 @@ try {
   await assert.rejects(create(mail('eeeeee1', 'ffffff1')), /not authorized/);
   await db.exec('delete from public.email_task_grants');
   await assert.rejects(create(mail('eeeeee1', 'ffffff1')), /not authorized/);
-  console.log('Email tasks SQL: create only, mark, one per thread, drafts sent once, revocation OK');
+  console.log('Email tasks SQL: create only, mark, one per thread, drafts sent once, switch, spending, revocation OK');
 } finally { await db.close(); }

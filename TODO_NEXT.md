@@ -21,7 +21,8 @@ da soli operazioni su dati reali.
 «Invia» nella stabile 2.185.0. Build 406, sezione Proposte: migrazione
 `202612250001_ai_proposals.sql` applicata dall'utente e script caricato il 24
 dicembre. Da provare sul telefono: solleciti, appuntamenti e Second Brain.
-Azioni approvate (chieste il 25 dicembre): DASHBOARD AZIONI è nella
+Build 417, Funzioni AI: applicare la migrazione `202612250002_ai_control.sql`,
+caricare lo script e provare l'interruttore. Azioni approvate (chieste il 25 dicembre): DASHBOARD AZIONI è nella
 stabile 2.196.0. Poi, dopo qualche giorno d'uso, spostare e annullare appuntamenti partendo dal Calendario
 di Todo, che è quello principale (Google Calendar è ancillare), e infine
 scrittura nel Second Brain.

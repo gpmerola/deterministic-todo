@@ -15,8 +15,9 @@
 const EMAIL = {
   minutes: 5, perRun: 12, maxRunMs: 4 * 60 * 1000, overlapS: 3600,
   model: 'deepseek-flash', limitUsd: 3,
-  // Tariffe di punta, dollari per milione di token: stima per eccesso.
-  usdIn: 0.30, usdOut: 1.20,
+  // Tariffe di punta di deepseek-flash, dollari per milione di token (25 dicembre
+  // 2026): già in cache, nuovi, in uscita. Fuori punta costano la metà.
+  usdHit: 0.006, usdIn: 0.30, usdOut: 1.20,
   // Solleciti: una volta al giorno, sulle risposte attese da almeno 4 giorni.
   // DASHBOARD AZIONI: giorni di anticipo e proposte al giorno.
   deadlineDays: 14, taskDays: 7, deadlinesPerDay: 3, fromHour: 7,
@@ -153,6 +154,12 @@ function run_() {
   config_();
   const started = Date.now();
   const startedS = nowS_();
+  if (!enabled_()) {
+    // Spento da Todo: nessuna lettura e nessuna spesa. Alla riaccensione si
+    // riparte da qui, senza recuperare la posta arrivata nel frattempo.
+    p.setProperty('CURSOR', String(startedS));
+    return;
+  }
   const cursor = Number(p.getProperty('CURSOR') || startedS);
   let done = JSON.parse(p.getProperty('SEEN') || '[]');
   const ids = listIds_('in:inbox -from:me -category:promotions -category:social after:' + cursor, 300)
@@ -177,6 +184,45 @@ function run_() {
     p.setProperty(job[0], today_());
     try { job[2](started); } catch (error) { console.log(job[0] + ': rimandato a domani.'); }
   });
+}
+
+/**
+ * Comunica a Todo la spesa del mese e chiede se le funzioni AI sono accese.
+ * Senza una risposta certa non si procede: si riprova al giro dopo.
+ */
+function enabled_() {
+  const c = config_();
+  const balance = balance_() || {};
+  const r = UrlFetchApp.fetch(c.url + '/rest/v1/rpc/ai_script_sync_v1', {
+    method: 'post', contentType: 'application/json',
+    headers: {apikey: c.anon, 'x-email-task-token': c.token},
+    payload: JSON.stringify({payload: {month: today_().slice(0, 7), usd: spent_(),
+      balance: balance.total, currency: balance.currency, balance_at: balance.at}}),
+    followRedirects: false, muteHttpExceptions: true,
+  });
+  const code = r.getResponseCode();
+  // Migrazione non ancora applicata: come prima dell'interruttore.
+  if (code === 404 && /PGRST202/.test(r.getContentText())) return true;
+  if (code !== 200) throw new Error('Interruttore: errore ' + code);
+  return JSON.parse(r.getContentText()).enabled !== false;
+}
+
+/** Credito dichiarato da DeepSeek: dopo ogni spesa e almeno ogni ora. Gratuito. */
+function balance_() {
+  const p = props_();
+  const last = JSON.parse(p.getProperty('BALANCE') || 'null');
+  if (last && last.spent === spent_() && nowS_() - last.at < 3600) return last;
+  try {
+    const r = UrlFetchApp.fetch('https://api.deepseek.com/user/balance', {
+      headers: {Authorization: 'Bearer ' + aiConfig_().ai}, followRedirects: false, muteHttpExceptions: true,
+    });
+    const all = JSON.parse(r.getContentText()).balance_infos;
+    const info = all.filter(b => b.currency === 'USD')[0] || all[0];
+    if (r.getResponseCode() !== 200 || !/^-?\d+(\.\d+)?$/.test(info.total_balance)) return last;
+    const now = {total: info.total_balance, currency: info.currency, at: nowS_(), spent: spent_()};
+    p.setProperty('BALANCE', JSON.stringify(now));
+    return now;
+  } catch (_) { return last; } // Solo informativo: non ferma la posta.
 }
 
 // ------------------------------------------- DASHBOARD AZIONI, sola lettura
@@ -778,12 +824,23 @@ function ask_(system, user, maxTokens) {
   if (r.getResponseCode() !== 200) throw new Error('DeepSeek: errore ' + r.getResponseCode());
   let data;
   try { data = JSON.parse(r.getContentText()); } catch (_) { return null; }
-  const usage = data.usage || {};
-  addCost_(((usage.prompt_tokens || 0) * EMAIL.usdIn + (usage.completion_tokens || 0) * EMAIL.usdOut) / 1e6);
+  addCost_(cost_(data.usage || {}, new Date()));
   try {
     const value = JSON.parse(data.choices[0].message.content);
     return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
   } catch (_) { return null; }
+}
+
+/**
+ * Costo dai token contati da DeepSeek. Punta: feriali 01-04 e 06-10 UTC. Le feste
+ * cinesi, a tariffa ridotta, qui contano come feriali: al più si stima di più.
+ */
+function cost_(usage, at) {
+  const hit = usage.prompt_cache_hit_tokens || 0;
+  const day = at.getUTCDay(), hour = at.getUTCHours();
+  const peak = day > 0 && day < 6 && ((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10));
+  return (hit * EMAIL.usdHit + Math.max(0, (usage.prompt_tokens || 0) - hit) * EMAIL.usdIn +
+    (usage.completion_tokens || 0) * EMAIL.usdOut) * (peak ? 1 : 0.5) / 1e6;
 }
 
 // ------------------------------------------------------- Gmail, sola lettura

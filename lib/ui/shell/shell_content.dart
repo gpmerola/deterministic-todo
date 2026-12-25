@@ -14,6 +14,7 @@ extension _ShellContent on _TaskShellState {
             : SyncAccount(services.syncClient!),
         syncService: services.syncService,
         agentProposals: services.agentProposals,
+        aiControl: services.aiControl,
         autoBackup: services.autoBackup,
         cloudBackup: services.cloudBackup,
         agendaService: () => services.agendaService,

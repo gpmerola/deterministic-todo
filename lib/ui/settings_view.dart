@@ -19,6 +19,7 @@ import '../domain/clock.dart';
 import '../domain/task.dart';
 import '../features/semble/semble.dart';
 import '../services/agent_proposals.dart';
+import '../services/ai_control.dart';
 import '../services/app_package_info.dart';
 import '../services/auto_backup_service.dart';
 import '../services/cloud_backup_service.dart';
@@ -32,6 +33,7 @@ import '../services/platform_runtime_native.dart'
 import '../services/private_earnings_service.dart';
 import 'activity_history_view.dart';
 import 'agent_proposals_view.dart';
+import 'ai_control_view.dart';
 import 'app_style.dart';
 import 'auto_backup_sheet.dart';
 import 'cloud_backup_sheet.dart';
@@ -65,6 +67,7 @@ class SettingsView extends StatelessWidget {
     this.syncClient,
     this.syncService,
     this.agentProposals,
+    this.aiControl,
     this.autoBackup,
     this.cloudBackup,
     this.earnings,
@@ -76,6 +79,9 @@ class SettingsView extends StatelessWidget {
 
   /// «Da approvare» (build 385): shown once the server has proposals.
   final AgentProposalsService? agentProposals;
+
+  /// Switch and spending of the AI functions; with an account only.
+  final AiControl? aiControl;
 
   /// Android only: weekly encrypted backups kept on this phone.
   final AutoBackupService? autoBackup;
@@ -283,6 +289,15 @@ class SettingsView extends StatelessWidget {
     _SettingsGroup(
       '',
       children: [
+        if (aiControl case final control?)
+          settingsPageLink(
+            context,
+            Icons.auto_awesome_outlined,
+            'Funzioni AI',
+            (_) => AiControlView(control: control),
+            key: const ValueKey('settings-ai-control'),
+            subtitle: 'Accendi o spegni, spesa',
+          ),
         settingsPageLink(
           context,
           Icons.tune,

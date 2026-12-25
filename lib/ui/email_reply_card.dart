@@ -56,6 +56,9 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
   bool failed = false;
   bool busy = false;
   bool rewriting = false;
+
+  /// «Funzioni AI» is on; unknown counts as on.
+  bool aiOn = true;
   bool replyAll = true;
   bool showRecipients = false;
 
@@ -73,6 +76,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(_readSwitch());
   }
 
   @override
@@ -82,6 +86,16 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
     body.dispose();
     note.dispose();
     super.dispose();
+  }
+
+  Future<void> _readSwitch() async {
+    if (replies.rewrite == null) return;
+    try {
+      final on = await replies.aiEnabled?.call() ?? true;
+      if (mounted && on != aiOn) setState(() => aiOn = on);
+    } on Object {
+      // Only the field for the AI depends on it.
+    }
   }
 
   Future<void> _load() async {
@@ -398,7 +412,7 @@ class _EmailReplyCardState extends State<EmailReplyCard> {
                     : null,
               ),
             ),
-            if (replies.rewrite != null) ...[
+            if (replies.rewrite != null && aiOn) ...[
               const SizedBox(height: 8),
               _rewriteField(),
             ],
