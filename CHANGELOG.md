@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.196.0 (build 416) · Todo Test
+
+- **Calendario sul Web fino a 24 mesi** invece di 90 giorni. Con moltissimi
+  eventi (oltre 3.500) la copia finisce prima, sempre a giorni interi. Anche il
+  documento privato del Second Brain riceve lo stesso intervallo.
+- La vista a settimana arriva a due anni.
+
 ## 2.195.0 (build 415) · Todo Test
 
 - **«Già fatto» con un tocco**: la riga si chiude subito; nel messaggio ci sono

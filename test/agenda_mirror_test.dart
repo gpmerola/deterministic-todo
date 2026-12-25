@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/domain/agenda.dart';
 import 'package:deterministic_todo/domain/task.dart';
@@ -6,6 +8,7 @@ import 'package:deterministic_todo/services/agenda_service.dart';
 import 'package:deterministic_todo/services/agenda_web_service.dart';
 import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/ui/views/agenda_view.dart';
+import 'package:deterministic_todo/ui/views/agenda_weeks_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +89,94 @@ void main() {
       payload['window_end'],
       first.addDays(3).asLocalDate.toUtc().toIso8601String(),
     );
+  });
+
+  test('la copia arriva a 24 mesi, e il lavoro in background con lei', () {
+    const today = CivilDate(2026, 12, 25);
+    final last = today.addDays(AgendaMirror.daysAhead);
+    expect(
+      last.compareTo(const CivilDate(2028, 12, 25)),
+      greaterThanOrEqualTo(0),
+    );
+    // The week view of the Calendar reaches as far as the copy.
+    expect(AgendaWeeksView.pagesAhead * 7, greaterThan(AgendaMirror.daysAhead));
+    final java = File(
+      'android/app/src/main/java/app/deterministic/todo/deterministic_todo/'
+      'AgendaBackground.java',
+    ).readAsStringSync();
+    final window = RegExp(r'now, (\d+), (\d+)\);').firstMatch(java)!;
+    expect(int.parse(window[1]!), greaterThan(AgendaMirror.daysBack));
+    expect(int.parse(window[2]!), greaterThan(AgendaMirror.daysAhead));
+  });
+
+  test('con troppi eventi la copia finisce prima, a giorni interi', () {
+    final days = buildAgenda(
+      events: [
+        for (var day = 0; day < 5; day++)
+          for (var i = 0; i < 2; i++)
+            AgendaSourceEvent(
+              instanceId: '$day-$i',
+              calendarId: 'cal',
+              title: 'Evento $day $i',
+              start: DateTime(2026, 10, 5 + day, 9 + i),
+              end: DateTime(2026, 10, 5 + day, 10 + i),
+              allDay: false,
+            ),
+      ],
+      calendars: const [calendar],
+      hiddenCalendarIds: const {},
+      first: first,
+      days: 5,
+    );
+    final payload = buildAgendaMirror(
+      days: days,
+      calendars: const [calendar],
+      first: first,
+      count: 5,
+      deviceId: 'device',
+      zoneLabel: null,
+      taskLinks: const {},
+      maxEvents: 5,
+    );
+    expect(payload['events'], hasLength(4));
+    expect(
+      payload['window_end'],
+      first.addDays(2).asLocalDate.toUtc().toIso8601String(),
+    );
+  });
+
+  test('24 mesi pieni si preparano in fretta', () {
+    final clock = Stopwatch()..start();
+    final days = buildAgenda(
+      events: [
+        for (var i = 0; i < 3000; i++)
+          AgendaSourceEvent(
+            instanceId: '$i',
+            calendarId: 'cal',
+            title: 'Evento $i',
+            start: DateTime(2026, 10, 5 + i ~/ 4, 8 + i % 4),
+            end: DateTime(2026, 10, 5 + i ~/ 4, 9 + i % 4),
+            allDay: false,
+          ),
+      ],
+      calendars: const [calendar],
+      hiddenCalendarIds: const {},
+      first: first,
+      days: 762,
+    );
+    final payload = buildAgendaMirror(
+      days: days,
+      calendars: const [calendar],
+      first: first,
+      count: 762,
+      deviceId: 'device',
+      zoneLabel: null,
+      taskLinks: const {},
+    );
+    clock.stop();
+    expect(payload['events'], hasLength(3000));
+    debugPrint('copia di 24 mesi: ${clock.elapsedMilliseconds} ms');
+    expect(clock.elapsed, lessThan(const Duration(seconds: 3)));
   });
 
   test('la copia segna «Nuovi eventi in» senza il calendario AI', () {

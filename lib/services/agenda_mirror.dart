@@ -24,12 +24,23 @@ Map<String, Object?> buildAgendaMirror({
   required Set<String> taskLinks,
   Set<String> hiddenCalendarIds = const {},
   String? mainCalendarId,
+  int maxEvents = AgendaMirror.maxEvents,
 }) {
   final seen = <String>{};
   final events = <Map<String, Object?>>[];
+  var end = first.addDays(count);
   for (final day in days) {
-    for (final entry in day.entries) {
-      if (entry.isTask || !seen.add(entry.instanceId)) continue;
+    final added = [
+      for (final entry in day.entries)
+        if (!entry.isTask && !seen.contains(entry.instanceId)) entry,
+    ];
+    // Whole days only, nearest first: the window says where the copy ends.
+    if (events.length + added.length > maxEvents) {
+      end = day.date;
+      break;
+    }
+    for (final entry in added) {
+      if (!seen.add(entry.instanceId)) continue;
       events.add({
         'instance_key': entry.instanceId,
         'calendar_keys': entry.calendarIds,
@@ -56,7 +67,7 @@ Map<String, Object?> buildAgendaMirror({
     'device_id': deviceId,
     'zone_label': zoneLabel,
     'window_start': first.asLocalDate.toUtc().toIso8601String(),
-    'window_end': first.addDays(count).asLocalDate.toUtc().toIso8601String(),
+    'window_end': end.asLocalDate.toUtc().toIso8601String(),
     'calendars': [
       for (final calendar in calendars)
         {
@@ -113,7 +124,13 @@ class AgendaMirror {
   /// comes back.
   static const maxUnchangedAge = Duration(hours: 6);
   static const daysBack = 30;
-  static const daysAhead = 90;
+
+  /// 24 months (build 416). `AgendaBackground.java` watches the same window.
+  static const daysAhead = 731;
+
+  /// Below the 5,000 the server accepts and the 900,000 characters of the
+  /// Second Brain document, which contains every event of the copy.
+  static const maxEvents = 3500;
 
   final AgendaService service;
   final SupabaseClient client;
