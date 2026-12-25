@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:deterministic_todo/data/local/database.dart';
@@ -6,7 +7,9 @@ import 'package:deterministic_todo/domain/ai_proposal.dart';
 import 'package:deterministic_todo/domain/clock.dart';
 import 'package:deterministic_todo/domain/email_draft.dart';
 import 'package:deterministic_todo/domain/task.dart';
+import 'package:deterministic_todo/services/dashboard_journal.dart';
 import 'package:deterministic_todo/services/dashboard_sheet.dart';
+import 'package:deterministic_todo/ui/dashboard_row_sheets.dart';
 import 'package:deterministic_todo/ui/views/proposals_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -281,6 +284,83 @@ void main() {
         DashboardSheet.serial(const CivilDate(2027, 1, 1)),
       );
       expect((await read()).deletedAt, isNotNull);
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(find.text('Annullato: la riga è come prima'), findsOneWidget);
+      expect(sheet.rows[2][0], _due);
+      expect((await read()).deletedAt, isNull);
+      expect(isProposal((await read()).status), isTrue);
+      expect(await DashboardJournal(repo).read(), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('undone later from the register', (tester) async {
+      final sheet = _Sheet();
+      final journal = DashboardJournal(repo);
+      await pump(tester, sheet.service);
+      await tester.tap(find.text('Rimanda'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tra una settimana'));
+      await tester.pumpAndSettle();
+      await close(tester); // «Annulla» is gone, as after closing the app.
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (found) {
+              context = found;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      unawaited(showDashboardJournal(context, journal, sheet.service));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Rimandata al 1 gen'), findsOneWidget);
+      sheet.refuse = 500;
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Non annullato'), findsOneWidget);
+      expect(await journal.read(), hasLength(1));
+      sheet.refuse = 0;
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(find.text('Annullato: la riga è come prima'), findsOneWidget);
+      expect((sheet.rows[2][0], sheet.rows[2][7]), (_due, ''));
+      expect(isProposal((await read()).status), isTrue);
+      expect((await read()).deletedAt, isNull);
+      await close(tester);
+    });
+
+    testWidgets('an uncertain answer never loses the old values', (
+      tester,
+    ) async {
+      final sheet = _Sheet()..failWrite = true; // Written, but not confirmed.
+      await pump(tester, sheet.service);
+      Future<void> done() async {
+        await tester.tap(find.text('Già fatto'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('dashboard-done')));
+        await tester.pumpAndSettle();
+      }
+
+      await done();
+      expect(find.text(DashboardFailure.uncertain.message), findsOneWidget);
+      sheet.failWrite = false;
+      await done();
+      expect(sheet.writes, hasLength(1));
+      // The undo is written but not confirmed either: repeating it is safe.
+      sheet.failWrite = true;
+      final journal = DashboardJournal(repo);
+      final entry = (await journal.read()).single;
+      await expectLater(
+        journal.undo(sheet.service, id, entry.change),
+        fails(DashboardFailure.uncertain),
+      );
+      await journal.undo(sheet.service, id, entry.change);
+      expect(sheet.rows[2][4], '[VER]');
+      expect(isProposal((await read()).status), isTrue);
+      expect(await journal.read(), isEmpty);
       await close(tester);
     });
 

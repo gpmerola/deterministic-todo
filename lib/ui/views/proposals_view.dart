@@ -9,6 +9,7 @@ import '../../data/task_repository.dart';
 import '../../domain/ai_proposal.dart';
 import '../../domain/email_draft.dart';
 import '../../domain/task.dart';
+import '../../services/dashboard_journal.dart';
 import '../../services/dashboard_sheet.dart';
 import '../app_style.dart';
 import '../app_undo.dart';
@@ -335,20 +336,35 @@ class _ProposalCardState extends State<_ProposalCard> {
 
   /// The sheet first: the proposal goes only once Google confirmed.
   Future<void> _update(
-    Future<DashboardChange?> Function(DashboardSheet sheet) work, {
+    Future<DashboardChange?> Function(
+      DashboardSheet sheet,
+      Future<void> Function(DashboardChange change) onChange,
+    )
+    work, {
     required String message,
     required Future<void> Function() close,
-    required Future<void> Function() reopen,
   }) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
     final sheet = widget.view.dashboard!;
-    void say(Object error) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$error')));
+    final (id, journal) = (task.id, DashboardJournal(repository));
+    // Clears the queue too: the outcome never waits behind «Annullo…».
+    void say(Object text) => messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text('$text')));
+    DashboardChange? saved;
     final DashboardChange? change;
     try {
-      change = await work(sheet);
+      change =
+          await work(sheet, (change) async {
+            await journal.add(id, change);
+            saved = change;
+          }) ??
+          await journal.last(id);
     } on DashboardException catch (error) {
+      // Surely not written: nothing to undo.
+      if (saved != null && error.failure != DashboardFailure.uncertain) {
+        await journal.remove(saved!);
+      }
       say(error);
       return;
     }
@@ -358,11 +374,12 @@ class _ProposalCardState extends State<_ProposalCard> {
       message: message,
       duration: const Duration(seconds: 10),
       undo: () async {
+        say('Annullo…');
         try {
-          if (change != null) await sheet.undo(change);
-          await reopen();
+          await journal.undo(sheet, id, change);
+          say('Annullato: la riga è come prima');
         } on DashboardException catch (error) {
-          say(error);
+          say('Non annullato. $error');
         }
       },
     );
@@ -373,10 +390,9 @@ class _ProposalCardState extends State<_ProposalCard> {
     if (note == null || !mounted) return;
     final (item, store) = (task, repository);
     await _update(
-      (sheet) => sheet.done(row, note: note),
+      (sheet, onChange) => sheet.done(row, note: note, onChange: onChange),
       message: 'Fatto: foglio aggiornato',
       close: () => store.setCompleted(item, true),
-      reopen: () => store.proposeAgain(item),
     );
   }
 
@@ -386,10 +402,9 @@ class _ProposalCardState extends State<_ProposalCard> {
     if (day == null || !mounted) return;
     final (item, store) = (task, repository);
     await _update(
-      (sheet) => sheet.postpone(row, day),
+      (sheet, onChange) => sheet.postpone(row, day, onChange: onChange),
       message: 'Rimandata: ${shortDayLabel(day, today: today)}',
       close: () => store.softDelete(item),
-      reopen: () => store.restore(item),
     );
   }
 

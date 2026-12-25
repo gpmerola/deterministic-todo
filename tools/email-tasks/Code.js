@@ -567,7 +567,16 @@ function localSkip_(mail) {
   return mail.labels.indexOf('SENT') >= 0 || mail.labels.indexOf('SPAM') >= 0 ||
     mail.labels.indexOf('CATEGORY_PROMOTIONS') >= 0 || mail.labels.indexOf('CATEGORY_SOCIAL') >= 0 ||
     // Codici di accesso, nei formati noti: restano dentro Google.
-    SECRET_MAIL.test(mail.subject + ' ' + mail.text.slice(0, 600));
+    SECRET_MAIL.test(mail.subject + ' ' + mail.text.slice(0, 600)) || routineNotice_(mail);
+}
+
+// Avvisi di Google su accessi e permessi appena dati: restano in Gmail, senza
+// proposta. Password violate, avvisi critici e ogni altro testo passano.
+function routineNotice_(mail) {
+  if (!/@accounts\.google\.com>?\s*$|\bnoreply-accounts@google\.com>?\s*$/i.test(mail.from)) return false;
+  const text = (mail.subject + ' ' + mail.text.slice(0, 1500)).replace(/\s+/g, ' ');
+  if (/password|critic[oa]|critical|archivi|takeout/i.test(text)) return false;
+  return /hai consentito all['’]app|è stato concesso l['’]accesso|nuovo accesso (sul|su un|al)|new sign-in|(was granted|you allowed .{1,80}) access|hai condiviso alcuni dati|you shared some .{0,40}data/i.test(text);
 }
 
 function isPec_(mail) { return /\bPEC\b/.test(mail.subject); }

@@ -28,8 +28,38 @@ final class DashboardException implements Exception {
 
 /// What one tap changed, to put it back.
 final class DashboardChange {
-  const DashboardChange._(this._row, this._before, this._after);
+  const DashboardChange._(this.id, this._row, this._before, this._after);
+
+  factory DashboardChange.fromJson(Map<String, dynamic> json) =>
+      DashboardChange._(
+        json['id'] as String,
+        DashboardRow(
+          sheetId: json['sheet'] as String,
+          action: json['action'] as String,
+        ),
+        (json['before'] as Map).cast<String, Object>(),
+        (json['after'] as Map).cast<String, Object>(),
+      );
+
+  final String id;
   final DashboardRow _row;
+  String get action => _row.action;
+
+  /// The new day of «Rimanda»; null for «Già fatto».
+  CivilDate? get postponedTo {
+    final day = _after[DashboardSheet._date];
+    return day is int
+        ? CivilDate.fromDateTime(DateTime.utc(1899, 12, 30 + day))
+        : null;
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'sheet': _row.sheetId,
+    'action': _row.action,
+    'before': _before,
+    'after': _after,
+  };
 
   /// Cell values by column name.
   final Map<String, Object> _before, _after;
@@ -62,27 +92,39 @@ final class DashboardSheet {
   ).difference(DateTime.utc(1899, 12, 30)).inDays;
 
   /// «Già fatto». Null when the sheet already says so.
-  Future<DashboardChange?> done(DashboardRow row, {String? note}) {
+  /// [onChange] keeps the old values before anything is written.
+  Future<DashboardChange?> done(
+    DashboardRow row, {
+    String? note,
+    Future<void> Function(DashboardChange change)? onChange,
+  }) {
     final words = (note ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
     return _change(
       row,
       {_state: words.isEmpty ? doneState : '$doneState; $words'},
       already: (cells) =>
           '${cells[_state]}'.toLowerCase().startsWith(doneState),
+      onChange: onChange,
     );
   }
 
   /// «Rimanda». Null when the sheet already has that day.
-  Future<DashboardChange?> postpone(DashboardRow row, CivilDate day) => _change(
+  Future<DashboardChange?> postpone(
+    DashboardRow row,
+    CivilDate day, {
+    Future<void> Function(DashboardChange change)? onChange,
+  }) => _change(
     row,
     {_date: serial(day)},
     already: (cells) => cells[_date] == serial(day),
+    onChange: onChange,
   );
 
   Future<DashboardChange?> _change(
     DashboardRow row,
     Map<String, Object> values, {
     required bool Function(Map<String, Object> cells) already,
+    Future<void> Function(DashboardChange change)? onChange,
   }) async {
     final (token, columns, rows) = await _open(row);
     final named = [
@@ -103,21 +145,29 @@ final class DashboardSheet {
       ...values,
       _checked: serial(CivilDate.fromDateTime(AppClock.now())),
     };
+    final change = DashboardChange._(
+      '${AppClock.now().microsecondsSinceEpoch}',
+      row,
+      {for (final name in after.keys) name: cells[name]!},
+      after,
+    );
+    await onChange?.call(change);
     await _write(token, row, columns, number, after);
-    return DashboardChange._(row, {
-      for (final name in after.keys) name: cells[name]!,
-    }, after);
+    return change;
   }
 
-  /// Puts the old values back, unless someone changed them since.
+  /// Puts the old values back, unless someone changed them since. Repeating
+  /// it after an uncertain answer finds them already there.
   Future<void> undo(DashboardChange change) async {
     final (token, columns, rows) = await _open(change._row);
-    final same = [
+    List<(int, Map<String, Object>)> having(Map<String, Object> values) => [
       for (final found in rows)
         if (change._row.matches('${found.$2[_action]}') &&
-            change._after.entries.every((e) => found.$2[e.key] == e.value))
+            values.entries.every((e) => found.$2[e.key] == e.value))
           found,
     ];
+    final same = having(change._after);
+    if (same.isEmpty && having(change._before).length == 1) return;
     if (same.length != 1) {
       throw const DashboardException(DashboardFailure.changed);
     }

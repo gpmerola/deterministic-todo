@@ -149,7 +149,15 @@ script né il modello, e solo dopo il tocco dell'utente:
 - la riga si ritrova per testo e data: nessuna, o più di una, e non scrive;
 - mai righe aggiunte o eliminate, mai altri fogli; valori scritti come testo;
 - ripetere dopo un esito incerto non scrive due volte; «Annulla» rimette i
-  valori di prima solo se nessuno li ha cambiati.
+  valori di prima solo se nessuno li ha cambiati, e si può ripetere;
+- i valori di prima entrano in un registro sul dispositivo **prima** di scrivere
+  (`lib/services/dashboard_journal.dart`, 30 giorni, al massimo 50 modifiche).
+  Menu di Proposte, «Modifiche al foglio»: ogni modifica ha il suo «Annulla».
+  Il registro non si sincronizza (build 413).
+
+Gli avvisi di routine di Google (nuovo accesso, permesso dato a un'app) si
+fermano nello script, `routineNotice_`, e restano in Gmail. Passano password
+violate o cambiate, avvisi critici, archivi richiesti e ogni testo non previsto.
 
 Il permesso Google (`spreadsheets`) vale per tutti i fogli: il limite a questo è
 nel codice. Si chiede al primo tocco e richiede **Google Sheets API** attiva

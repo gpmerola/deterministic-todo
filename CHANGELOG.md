@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.193.0 (build 413) · Todo Test
+
+- **Annullare con calma**: in Proposte, il menu in alto ha «Modifiche al foglio»,
+  con ciò che l'app ha scritto in DASHBOARD AZIONI negli ultimi 30 giorni e
+  «Annulla» accanto a ogni riga. I valori di prima si salvano prima di scrivere:
+  non si perdono se la rete cade o l'app si chiude.
+- «Annulla» dice sempre com'è andata.
+- Script: gli avvisi di Google su nuovi accessi e permessi alle app non
+  diventano più proposte. Password violate e avvisi critici sì.
+
 ## 2.192.0 (build 412) · Todo Test
 
 - **«Già fatto» e «Rimanda»** sulle proposte che vengono da DASHBOARD AZIONI:
