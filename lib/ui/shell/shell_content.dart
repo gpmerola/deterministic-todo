@@ -229,6 +229,7 @@ extension _ShellContent on _TaskShellState {
               today: today,
               repository: services.repository,
               onOpen: (task) => unawaited(_openTaskById(task.id)),
+              dashboard: services.dashboard,
               busyWith: services.agendaAvailable && isAndroidPlatform
                   ? _busyWith
                   : null,

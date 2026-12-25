@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.192.0 (build 412) · Todo Test
+
+- **«Già fatto» e «Rimanda»** sulle proposte che vengono da DASHBOARD AZIONI:
+  dopo la conferma l'app aggiorna quella riga del foglio, con Annulla. Se la
+  riga è cambiata non scrive nulla.
+- Queste proposte mostrano una volta sola il testo intero dell'azione.
+
 ## 2.191.0 (build 411)
 
 - **Scheda prima di una riunione**: la sera prima, in Proposte, tema, cose in

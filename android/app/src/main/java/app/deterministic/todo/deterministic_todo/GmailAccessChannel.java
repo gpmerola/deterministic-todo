@@ -17,14 +17,16 @@ import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.MethodChannel;
 
 /**
- * Google's own consent for replying from Gmail (docs/architecture/EMAIL_TASKS.md).
- * Called only by the «Invia» button. The short-lived token goes back to Dart and
+ * Google's own consent for replying from Gmail and for updating DASHBOARD AZIONI
+ * (docs/architecture/EMAIL_TASKS.md). Called only by the buttons that do it. The short-lived token goes back to Dart and
  * is never stored or logged; Google Play services keeps the consent.
  */
 public final class GmailAccessChannel {
     private static final int REQUEST = 7411;
     /** Send the reply, then mark its conversation as read: Google has no narrower pair. */
     private static final String SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+    /** Cell updates; the app itself writes to that one sheet only. */
+    private static final String SHEETS = "https://www.googleapis.com/auth/spreadsheets";
     private static MethodChannel.Result pending;
 
     private GmailAccessChannel() {}
@@ -36,7 +38,8 @@ public final class GmailAccessChannel {
                 answer(null); // A consent page left open counts as refused.
                 pending = result;
                 AuthorizationRequest request = AuthorizationRequest.builder()
-                    .setRequestedScopes(List.of(new Scope(SCOPE))).build();
+                    .setRequestedScopes(List.of(new Scope(
+                        "sheets".equals(call.arguments) ? SHEETS : SCOPE))).build();
                 Identity.getAuthorizationClient(activity).authorize(request)
                     .addOnSuccessListener(value -> accept(activity, value))
                     .addOnFailureListener(error -> answer(null));

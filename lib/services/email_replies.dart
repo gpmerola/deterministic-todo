@@ -112,11 +112,11 @@ final class EmailReplies {
   static const timeout = Duration(seconds: 30);
 
   /// Google's own consent, on Android.
-  static Future<String?> androidAccessToken() async {
+  static Future<String?> androidAccessToken([String? use]) async {
     try {
       return await const MethodChannel(
         'app.deterministic.todo/gmail_access',
-      ).invokeMethod<String>('authorize');
+      ).invokeMethod<String>('authorize', use);
     } on PlatformException {
       return null;
     }

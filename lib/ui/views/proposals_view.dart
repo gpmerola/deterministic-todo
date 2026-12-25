@@ -9,9 +9,11 @@ import '../../data/task_repository.dart';
 import '../../domain/ai_proposal.dart';
 import '../../domain/email_draft.dart';
 import '../../domain/task.dart';
+import '../../services/dashboard_sheet.dart';
 import '../app_style.dart';
 import '../app_undo.dart';
 import '../completion_hold.dart';
+import '../dashboard_row_sheets.dart';
 import '../display_dates.dart';
 import '../meeting_brief_sheet.dart';
 
@@ -26,6 +28,7 @@ class ProposalsView extends StatelessWidget {
     this.busyWith,
     this.onAddEvent,
     this.openLink,
+    this.dashboard,
     super.key,
   });
 
@@ -42,6 +45,9 @@ class ProposalsView extends StatelessWidget {
   /// Opens the filled-in event form; true once the event was saved.
   final Future<bool> Function(ProposedEvent event)? onAddEvent;
   final Future<bool> Function(Uri link)? openLink;
+
+  /// Null where the sheet cannot be written (the web).
+  final DashboardSheet? dashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +228,9 @@ class _ProposalCardState extends State<_ProposalCard> {
     final deadline = proposalDeadline(task.notes);
     final monday = today.addDays(8 - today.asLocalDate.weekday);
     final found = event;
+    final sheetRow = widget.view.dashboard == null
+        ? null
+        : DashboardRow.of(task.notes);
     unawaited(HapticFeedback.selectionClick());
     final action = await showModalBottomSheet<Future<void> Function()>(
       context: context,
@@ -247,6 +256,22 @@ class _ProposalCardState extends State<_ProposalCard> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (sheetRow != null) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    sheetRow.action,
+                    style: Theme.of(sheet).textTheme.titleMedium,
+                  ),
+                ),
+                item(Icons.done_all, 'Già fatto', () => _done(sheetRow)),
+                if (sheetRow.date != null)
+                  item(
+                    Icons.event_repeat_outlined,
+                    'Rimanda',
+                    () => _postpone(sheetRow),
+                  ),
+              ],
               if (found != null && widget.view.onAddEvent != null)
                 item(
                   Icons.event_outlined,
@@ -308,6 +333,79 @@ class _ProposalCardState extends State<_ProposalCard> {
     );
   });
 
+  /// The sheet first: the proposal goes only once Google confirmed.
+  Future<void> _update(
+    Future<DashboardChange?> Function(DashboardSheet sheet) work, {
+    required String message,
+    required Future<void> Function() close,
+    required Future<void> Function() reopen,
+  }) => _run(() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final sheet = widget.view.dashboard!;
+    void say(Object error) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$error')));
+    final DashboardChange? change;
+    try {
+      change = await work(sheet);
+    } on DashboardException catch (error) {
+      say(error);
+      return;
+    }
+    await close();
+    AppUndo.showOn(
+      messenger,
+      message: message,
+      duration: const Duration(seconds: 10),
+      undo: () async {
+        try {
+          if (change != null) await sheet.undo(change);
+          await reopen();
+        } on DashboardException catch (error) {
+          say(error);
+        }
+      },
+    );
+  });
+
+  Future<void> _done(DashboardRow row) async {
+    final note = await showDashboardDone(context, row);
+    if (note == null || !mounted) return;
+    final (item, store) = (task, repository);
+    await _update(
+      (sheet) => sheet.done(row, note: note),
+      message: 'Fatto: foglio aggiornato',
+      close: () => store.setCompleted(item, true),
+      reopen: () => store.proposeAgain(item),
+    );
+  }
+
+  Future<void> _postpone(DashboardRow row) async {
+    final today = widget.view.today;
+    final day = await showDashboardPostpone(context, row, today);
+    if (day == null || !mounted) return;
+    final (item, store) = (task, repository);
+    await _update(
+      (sheet) => sheet.postpone(row, day),
+      message: 'Rimandata: ${shortDayLabel(day, today: today)}',
+      close: () => store.softDelete(item),
+      reopen: () => store.restore(item),
+    );
+  }
+
+  /// «Sollecitare Anna · dal 28 ott» under the words of the row.
+  String _rowLine(DashboardRow row) {
+    final cut = task.title.indexOf(': ');
+    final date = row.date;
+    return [
+      if (cut > 0 && task.title.startsWith('Sollecitare '))
+        task.title.substring(0, cut),
+      ?row.outcome,
+      if (date != null && date.compareTo(widget.view.today) <= 0)
+        'Data: ${shortDayLabel(date, today: widget.view.today)}',
+    ].join(' · ');
+  }
+
   Future<void> _read(MeetingBrief brief) => _run(() async {
     final messenger = ScaffoldMessenger.of(context);
     final (item, store) = (task, repository);
@@ -362,10 +460,15 @@ class _ProposalCardState extends State<_ProposalCard> {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final summary = proposalSummary(
-      task.notes,
-      deadline: proposalDeadline(task.notes) == null,
-    );
+    final sheetRow = widget.view.dashboard == null
+        ? null
+        : DashboardRow.of(task.notes);
+    final summary = sheetRow != null
+        ? _rowLine(sheetRow)
+        : proposalSummary(
+            task.notes,
+            deadline: proposalDeadline(task.notes) == null,
+          );
     final memory = MemoryUpdate.of(task.notes);
     final brief = MeetingBrief.of(task.notes);
     final found = event;
@@ -404,6 +507,8 @@ class _ProposalCardState extends State<_ProposalCard> {
               ? null
               : brief != null
               ? () => unawaited(_read(brief))
+              : sheetRow != null && !reply
+              ? _menu
               : () => widget.view.onOpen(task),
           onLongPress: working ? null : _menu,
           onSecondaryTap: working ? null : _menu,
@@ -439,8 +544,12 @@ class _ProposalCardState extends State<_ProposalCard> {
                         children: [
                           Expanded(
                             child: Text(
-                              task.title,
+                              sheetRow?.action ?? task.title,
                               style: theme.textTheme.titleSmall,
+                              maxLines: sheetRow == null ? null : 3,
+                              overflow: sheetRow == null
+                                  ? null
+                                  : TextOverflow.ellipsis,
                             ),
                           ),
                           if (deadline != null)
@@ -471,7 +580,7 @@ class _ProposalCardState extends State<_ProposalCard> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      if (memory != null) ...[
+                      if (memory != null && sheetRow == null) ...[
                         const SizedBox(height: 4),
                         if (memory.replaces case final old?)
                           Text(
@@ -493,6 +602,22 @@ class _ProposalCardState extends State<_ProposalCard> {
                                 'brief',
                                 'Leggi scheda',
                                 () => unawaited(_read(brief)),
+                              )
+                            : sheetRow != null && !reply
+                            ? Wrap(
+                                children: [
+                                  if (sheetRow.date != null)
+                                    _button(
+                                      'postpone',
+                                      'Rimanda',
+                                      () => unawaited(_postpone(sheetRow)),
+                                    ),
+                                  _button(
+                                    'done',
+                                    'Già fatto',
+                                    () => unawaited(_done(sheetRow)),
+                                  ),
+                                ],
                               )
                             : memory != null
                             ? _button(

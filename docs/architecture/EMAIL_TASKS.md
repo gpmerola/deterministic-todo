@@ -140,6 +140,23 @@ aspettava il documento la riusa, se è già PRESENTE non propone nulla. Lo stato
 «MANCANTE IN DRIVE» finché l'utente non salva l'allegato. Lo script non scrive
 nel foglio e non salva file.
 
+**Aggiornare DASHBOARD AZIONI** (build 412, solo Android). «Già fatto» scrive
+«completato» in Stato, «Rimanda» cambia Data controllo; entrambi aggiornano
+Ultima verifica. Scrive l'app (`lib/services/dashboard_sheet.dart`), mai lo
+script né il modello, e solo dopo il tocco dell'utente:
+
+- il foglio deve chiamarsi «DASHBOARD AZIONI ...» e avere le colonne attese;
+- la riga si ritrova per testo e data: nessuna, o più di una, e non scrive;
+- mai righe aggiunte o eliminate, mai altri fogli; valori scritti come testo;
+- ripetere dopo un esito incerto non scrive due volte; «Annulla» rimette i
+  valori di prima solo se nessuno li ha cambiati.
+
+Il permesso Google (`spreadsheets`) vale per tutti i fogli: il limite a questo è
+nel codice. Si chiede al primo tocco e richiede **Google Sheets API** attiva
+nello stesso progetto Google Cloud dell'invio. Accettare un'attività in Oggi e
+completarla lì non aggiorna il foglio. Le modifiche restano nella cronologia
+delle versioni di Fogli Google.
+
 Le app precedenti alla 406 mostrano le proposte in Oggi come attività aperte. La
 copia oraria nel Second Brain le include con stato `proposed`.
 
@@ -335,7 +352,7 @@ la revoca della chiave blocca le creazioni dal server. L'app funziona uguale.
    di Google Cloud, con lo stesso account Gmail, un client OAuth **Android** per
    ogni pacchetto (`.dev` e stabile, stessa firma) con l'impronta SHA-1 della
    firma (`apksigner verify --print-certs` sull'APK pubblicato). Poi attivare
-   Gmail API nello stesso progetto. Funziona solo per l'account che lo crea,
+   Gmail API e Google Sheets API nello stesso progetto. Funziona solo per l'account che lo crea,
    senza verifica e senza la scadenza dopo 7 giorni. Nessun segreto va nell'app.
 
 Revoca: `sospendi` nello script, poi
