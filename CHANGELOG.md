@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.197.0 (build 417) · Todo Test
+
+- **Impostazioni → Funzioni AI**: un interruttore accende e spegne la lettura
+  delle email, le proposte e «Rispondi con due parole», dal telefono e dal Web.
+  Le proposte già create restano. Alla riaccensione si riparte dalle email
+  nuove. Richiede la migrazione `202612250002_ai_control.sql`.
+- Nella stessa pagina: spesa del mese e del mese prima, dai token contati da
+  DeepSeek, e credito rimasto dichiarato da DeepSeek.
+
 ## 2.196.0 (build 416) · Todo Test
 
 - **Calendario sul Web fino a 24 mesi** invece di 90 giorni. Con moltissimi

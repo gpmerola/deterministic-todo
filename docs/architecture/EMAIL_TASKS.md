@@ -338,7 +338,26 @@ Stima con 50 email e 5 risposte al giorno, ai prezzi letti il 24 dicembre 2026
 secondo la fascia oraria): fra 1 e 2 dollari al mese. Lo script si ferma a 3.
 Solleciti e Second Brain aggiungono poche chiamate al giorno, non ancora misurate.
 
-## Errori e interruttore
+## Interruttore e spesa
+
+**Impostazioni → Funzioni AI** (build 417, telefono e Web; migrazione
+`202612250002_ai_control.sql`). A ogni giro lo script chiama
+`ai_script_sync_v1` prima di leggere Gmail: manda la spesa e riceve lo stato.
+Spento, non legge e non chiama DeepSeek, e il punto di partenza avanza: la posta
+arrivata nel frattempo non si recupera. L'effetto arriva entro 5 minuti. Se il
+server non risponde lo script non procede; se la migrazione manca, lavora come
+prima. Lo script non può riaccendersi: solo l'utente, con `ai_set_enabled_v1`.
+Spento, nell'app sparisce «Rispondi con due parole»; bozze e proposte restano.
+
+**Spesa del mese**: token contati da DeepSeek per le tariffe lette il 25 dicembre
+2026, con cache e fasce orarie (`cost_` nello script, `AiClient.costOf`
+nell'app). Le feste cinesi, a tariffa ridotta, contano come feriali; un cambio di
+listino richiede di aggiornare le tariffe; prima della build 417 la spesa era
+stimata per eccesso. **Credito rimasto**: è il dato ufficiale di
+`GET /user/balance`, letto dallo script dopo ogni spesa e almeno ogni ora, anche
+da spento. Comprende tutto ciò che usa lo stesso conto DeepSeek.
+
+## Errori e sospensione
 
 Un'email non elaborata resta in coda. Dopo tre errori consecutivi lo script
 riprova ogni ora e lascia fallire l'esecuzione, così l'avviso arriva dalle

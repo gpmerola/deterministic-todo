@@ -51,4 +51,6 @@ const expectedServerMigrations = <String, String>{
       '6dc71507947a09e68ca32f19837abd5b9ced9defbf288943fc557d8b99f8ece5',
   '202612250001_ai_proposals.sql':
       '4ef094526b63adc700b243cb426a51f1897850cc6a8d3f21c3f0d8a52cb49eb0',
+  '202612250002_ai_control.sql':
+      'bffa4bf7fbbb7968027c9f97c84ebe466487528c6552dc956a78a88d9dc141fc',
 };
