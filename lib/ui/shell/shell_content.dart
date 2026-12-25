@@ -154,6 +154,7 @@ extension _ShellContent on _TaskShellState {
         onAddTask: (project, sectionId) =>
             _showQuickAddSheet(project: project, sectionId: sectionId),
         tileBuilder: (task) => TaskTile(
+          onCompleted: _rowCloser(task),
           key: ValueKey('project-${task.id}'),
           task: task,
           repository: services.repository,
@@ -193,6 +194,7 @@ extension _ShellContent on _TaskShellState {
               ),
               onAddOnDay: (date) => _showQuickAddSheet(date: date),
               tileBuilder: (task) => TaskTile(
+                onCompleted: _rowCloser(task),
                 key: ValueKey(task.id),
                 task: task,
                 repository: services.repository,
@@ -373,12 +375,23 @@ extension _ShellContent on _TaskShellState {
           ),
         );
 
+  /// Completing a task born from DASHBOARD AZIONI asks about its row.
+  VoidCallback? _rowCloser(Task task) {
+    final sheet = services.dashboard;
+    if (sheet == null || !DashboardJournal.fromDashboard(task)) return null;
+    return () {
+      if (!mounted) return;
+      unawaited(askToCloseRow(context, sheet, services.repository, task));
+    };
+  }
+
   Widget _taskTile(Task task) => TaskTile(
     key: ValueKey(task.id),
     task: task,
     repository: services.repository,
     highlightRemote: recentlySyncedTaskIds.contains(task.id),
     dense: navigation.section == AppSection.completed,
+    onCompleted: _rowCloser(task),
     showDateMetadata:
         navigation.section != AppSection.today &&
         navigation.section != AppSection.upcoming,

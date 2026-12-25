@@ -10,6 +10,7 @@ import 'package:deterministic_todo/domain/task.dart';
 import 'package:deterministic_todo/services/dashboard_journal.dart';
 import 'package:deterministic_todo/services/dashboard_sheet.dart';
 import 'package:deterministic_todo/ui/dashboard_row_sheets.dart';
+import 'package:deterministic_todo/ui/task_widgets.dart';
 import 'package:deterministic_todo/ui/views/proposals_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,45 @@ final class _Sheet {
     [_due, 'In attesa', 'Modulo:  chiedere il numero', 'Anna', '[VER]'],
   ];
 
+  List<List<Object>> closed = [
+    [
+      'Data chiusura',
+      'Azione o attesa',
+      'Esito',
+      'Evidenza',
+      'Fonte canonica',
+      'Note',
+    ],
+    [46001, 'Vecchia', 'completato', 'Email'],
+  ];
+
+  void _apply(Map<String, dynamic> request) {
+    List<Object> cells(Map<String, dynamic> body) => [
+      for (final cell
+          in ((body['rows'] as List).single as Map)['values'] as List)
+        ((cell as Map)['userEnteredValue'] as Map?)?.values.single as Object? ??
+            '',
+    ];
+    final MapEntry(:key, :value) = request.entries.single;
+    final body = value as Map<String, dynamic>;
+    final range = (body['range'] ?? body['start'] ?? body) as Map;
+    final table = range['sheetId'] == 0 ? rows : closed;
+    switch (key) {
+      case 'appendCells':
+        table.add(cells(body));
+      case 'deleteDimension':
+        expect(range['endIndex'], (range['startIndex'] as int) + 1);
+        expect(range['startIndex'], greaterThan(0));
+        table.removeAt(range['startIndex'] as int);
+      case 'insertDimension':
+        table.insert(range['startIndex'] as int, []);
+      case 'updateCells':
+        table[range['rowIndex'] as int] = cells(body);
+      default:
+        fail(key);
+    }
+  }
+
   late final service = DashboardSheet(
     accessToken: () async => 'token',
     client: MockClient((request) async {
@@ -59,17 +99,32 @@ final class _Sheet {
           utf8.encode(
             jsonEncode(
               request.url.path.contains('/values/')
-                  ? {'values': rows}
+                  ? {
+                      'values': request.url.path.contains('Chiuse')
+                          ? closed
+                          : rows,
+                    }
                   : {
                       'properties': {'title': title},
+                      'sheets': [
+                        for (final (id, name) in ['Aperte', 'Chiuse'].indexed)
+                          {
+                            'properties': {'sheetId': id, 'title': name},
+                          },
+                      ],
                     },
             ),
           ),
           200,
         );
       }
-      expect(request.url.path, endsWith('/values:batchUpdate'));
       final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (request.url.path.endsWith('/S1:batchUpdate')) {
+        writes.add(body);
+        (body['requests'] as List).cast<Map<String, dynamic>>().forEach(_apply);
+        return http.Response('{}', failWrite ? 503 : 200);
+      }
+      expect(request.url.path, endsWith('/values:batchUpdate'));
       expect(body['valueInputOption'], 'RAW');
       writes.add(body);
       for (final item in (body['data'] as List).cast<Map>()) {
@@ -137,21 +192,45 @@ void main() {
     );
   });
 
-  test('done and undo touch two cells of that row only', () async {
+  test('done moves that row to Chiuse, undo puts it back', () async {
     final sheet = _Sheet();
-    final before = jsonEncode(sheet.rows[1]);
+    sheet.rows[2] = [...sheet.rows[2], 'AREA', 'no', 46000, 'Nota'];
+    sheet.rows.add([50000, 'Da fare', 'Dopo', 'Io', 'aperto']);
+    final before = jsonEncode([sheet.rows, sheet.closed]);
     final change = await sheet.service.done(row, note: ' =Sentita\n Anna ');
-    expect(sheet.rows[2][4], 'completato; =Sentita Anna');
-    expect(sheet.rows[2][7], _today);
-    expect(sheet.rows[2][0], _due);
-    expect(jsonEncode(sheet.rows[1]), before);
-    expect((sheet.writes.single['data'] as List), hasLength(2));
+    expect(sheet.rows.map((r) => r[2]), ['Azione o attesa', 'Altra', 'Dopo']);
+    expect(sheet.closed, hasLength(3));
+    expect(sheet.closed.last, [
+      _today,
+      'Modulo:  chiedere il numero',
+      'completato; =Sentita Anna',
+      'Riferito in Todo il 2026-12-25',
+      'AREA',
+      'Nota',
+    ]);
     // Again after an uncertain answer: nothing more is written.
     expect(await sheet.service.done(row), isNull);
     expect(sheet.writes, hasLength(1));
-    await sheet.service.undo(change!);
-    expect(sheet.rows[2][4], '[VER]');
-    expect(sheet.rows[2][7], '');
+    // Kept on the device and read again, as after closing the app.
+    final kept = DashboardChange.fromJson(
+      jsonDecode(jsonEncode(change)) as Map<String, dynamic>,
+    );
+    await sheet.service.undo(kept);
+    expect(jsonEncode([sheet.rows, sheet.closed]), before);
+    await sheet.service.undo(kept);
+    expect(sheet.writes, hasLength(2));
+  });
+
+  test('a closed row changed by hand is never moved back', () async {
+    final sheet = _Sheet();
+    final change = await sheet.service.done(row);
+    sheet.closed.last[2] = 'altro esito';
+    await expectLater(
+      sheet.service.undo(change!),
+      fails(DashboardFailure.changed),
+    );
+    expect(sheet.writes, hasLength(1));
+    expect(sheet.closed, hasLength(3));
   });
 
   test('postpone writes a date; a later change is never undone', () async {
@@ -183,6 +262,7 @@ void main() {
     await refused(DashboardFailure.changed, (s) => s.rows[2][2] = 'Altro');
     await refused(DashboardFailure.changed, (s) => s.rows.add([...s.rows[2]]));
     await refused(DashboardFailure.changed, (s) => s.rows[0][4] = 'Esito');
+    await refused(DashboardFailure.changed, (s) => s.closed[0][3] = 'Prove');
     await refused(DashboardFailure.otherSheet, (s) => s.title = 'Bilancio');
     await refused(DashboardFailure.noAccess, (s) => s.refuse = 403);
     await refused(DashboardFailure.apiOff, (s) {
@@ -255,7 +335,8 @@ void main() {
       expect(sheet.writes, isEmpty);
       await tester.tap(find.byKey(const ValueKey('dashboard-done')));
       await tester.pumpAndSettle();
-      expect(sheet.rows[2][4], 'completato');
+      expect(sheet.rows, hasLength(2));
+      expect(sheet.closed.last[2], 'completato');
       expect((await read()).status, TaskStatus.completed.name);
       await tester.tap(find.text('Annulla'));
       await tester.pumpAndSettle();
@@ -291,6 +372,62 @@ void main() {
       expect((await read()).deletedAt, isNull);
       expect(isProposal((await read()).status), isTrue);
       expect(await DashboardJournal(repo).read(), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('a completed task asks before closing its row', (tester) async {
+      final sheet = _Sheet();
+      final journal = DashboardJournal(repo);
+      await repo.acceptProposal(await read());
+      Future<void> tick() async {
+        final task = await read();
+        expect(DashboardJournal.fromDashboard(task), isTrue);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TaskTile(
+                  key: UniqueKey(),
+                  task: task,
+                  repository: repo,
+                  onCompleted: () => unawaited(
+                    askToCloseRow(context, sheet.service, repo, task),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(Checkbox));
+        await tester.pumpAndSettle();
+      }
+
+      await tick();
+      expect(find.textContaining('Chiudere anche la riga'), findsOneWidget);
+      expect(sheet.writes, isEmpty);
+      await tester.tapAt(const Offset(400, 4)); // Left without an answer.
+      await tester.pumpAndSettle();
+      expect(sheet.writes, isEmpty);
+      expect(await journal.pending(), hasLength(1));
+
+      await repo.setCompleted(await read(), false);
+      await tick();
+      await tester.tap(find.text('Sposta in Chiuse'));
+      await tester.pumpAndSettle();
+      expect(sheet.closed, hasLength(3));
+      expect(await journal.pending(), isEmpty);
+      await tester.tap(find.text('Annulla'));
+      await tester.pumpAndSettle();
+      expect(sheet.closed, hasLength(2));
+      // It was accepted: it comes back as a task, not as a proposal.
+      expect(isProposal((await read()).status), isFalse);
+      expect((await read()).status, isNot(TaskStatus.completed.name));
+
+      await tick();
+      await tester.tap(find.text('Lascia aperta la riga'));
+      await tester.pumpAndSettle();
+      expect(sheet.closed, hasLength(2));
+      expect(await journal.pending(), isEmpty);
       await close(tester);
     });
 
@@ -359,6 +496,7 @@ void main() {
       );
       await journal.undo(sheet.service, id, entry.change);
       expect(sheet.rows[2][4], '[VER]');
+      expect(sheet.closed, hasLength(2));
       expect(isProposal((await read()).status), isTrue);
       expect(await journal.read(), isEmpty);
       await close(tester);

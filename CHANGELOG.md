@@ -2,6 +2,14 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.194.0 (build 414) · Todo Test
+
+- **«Già fatto» archivia la riga**: in DASHBOARD AZIONI passa da Aperte a Chiuse
+  con data, esito ed evidenza «Riferito in Todo il …». «Annulla» la riporta
+  com'era, nello stesso punto.
+- **Attività spuntate in Oggi**: se vengono dal foglio, l'app chiede se chiudere
+  anche la riga. Quelle senza risposta restano in «Modifiche al foglio».
+
 ## 2.193.0 (build 413) · Todo Test
 
 - **Annullare con calma**: in Proposte, il menu in alto ha «Modifiche al foglio»,

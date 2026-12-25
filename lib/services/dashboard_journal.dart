@@ -1,20 +1,27 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
+
 import '../data/local/database.dart';
 import '../data/task_repository.dart';
+import '../domain/ai_proposal.dart';
 import '../domain/clock.dart';
 import '../domain/task.dart';
 import 'dashboard_sheet.dart';
 
 /// One change of DASHBOARD AZIONI made from this device.
 final class JournalEntry {
-  const JournalEntry(this.taskId, this.at, this.change);
+  const JournalEntry(this.taskId, this.at, this.change, {this.proposal = true});
   final String taskId;
+
+  /// False when the task had been accepted: undoing reopens it as a task.
+  final bool proposal;
   final DateTime at;
   final DashboardChange change;
 
   Map<String, Object?> toJson() => {
     'task': taskId,
+    'proposal': proposal,
     'at': at.toUtc().toIso8601String(),
     'change': change.toJson(),
   };
@@ -26,6 +33,7 @@ final class JournalEntry {
         map['task'] as String,
         DateTime.parse(map['at'] as String).toLocal(),
         DashboardChange.fromJson(map['change'] as Map<String, dynamic>),
+        proposal: map['proposal'] != false,
       );
     } on Object {
       return null; // One unreadable entry never hides the others.
@@ -67,9 +75,64 @@ final class DashboardJournal {
         _db.writeState(_key, jsonEncode(work(await read()).take(50).toList())),
   );
 
-  Future<void> add(String taskId, DashboardChange change) => _edit(
-    (entries) => [JournalEntry(taskId, AppClock.now(), change), ...entries],
+  Future<void> add(Task task, DashboardChange change) => _edit(
+    (entries) => [
+      JournalEntry(
+        task.id,
+        AppClock.now(),
+        change,
+        proposal: isProposal(task.status),
+      ),
+      ...entries,
+    ],
   );
+
+  static const _settledKey = 'dashboard_settled';
+
+  Future<List<String>> _settled() async =>
+      (await _db.readState(_settledKey) ?? '')
+          .split('\n')
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+  /// The user chose to leave the row open, or it was closed already.
+  Future<void> settle(String taskId) => _db.transaction(
+    () async => _db.writeState(
+      _settledKey,
+      [taskId, ...await _settled()].take(200).join('\n'),
+    ),
+  );
+
+  /// Tasks completed in the last [keep] whose row is still to be closed: no
+  /// answer yet, no network, or completed from another device.
+  Future<List<Task>> pending() async {
+    final known = {
+      ...await _settled(),
+      for (final entry in await read()) entry.taskId,
+    };
+    final oldest = AppClock.nowUtc().subtract(keep).microsecondsSinceEpoch;
+    final tasks =
+        await (_db.select(_db.tasks)..where(
+              (row) =>
+                  row.deletedAt.isNull() &
+                  row.status.equals(TaskStatus.completed.name) &
+                  row.completedAt.isBiggerThanValue(oldest),
+            ))
+            .get();
+    return [
+      for (final task in tasks)
+        if (!known.contains(task.id) && fromDashboard(task)) task,
+    ];
+  }
+
+  static bool fromDashboard(Task task) =>
+      (task.externalSource ?? '').startsWith('agent:') &&
+      // Not a reminder to send: once sent, the wait goes on.
+      RegExp(
+        r'^(Da: DASHBOARD AZIONI|Riga: )',
+        multiLine: true,
+      ).hasMatch(task.notes ?? '') &&
+      DashboardRow.of(task.notes) != null;
 
   Future<void> remove(DashboardChange change) => _edit(
     (entries) => [
@@ -88,15 +151,18 @@ final class DashboardJournal {
   Future<void> undo(
     DashboardSheet sheet,
     String taskId,
-    DashboardChange? change,
-  ) async {
+    DashboardChange? change, {
+    bool proposal = true,
+  }) async {
     if (change != null) await sheet.undo(change);
     final task = await (_db.select(
       _db.tasks,
     )..where((row) => row.id.equals(taskId))).getSingleOrNull();
     if (task != null && task.deletedAt != null) await repository.restore(task);
     if (task != null && task.status == TaskStatus.completed.name) {
-      await repository.proposeAgain(task);
+      await (proposal
+          ? repository.proposeAgain(task)
+          : repository.undoCompletion(task));
     }
     if (change != null) await remove(change);
   }

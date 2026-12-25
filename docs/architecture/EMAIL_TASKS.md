@@ -140,14 +140,19 @@ aspettava il documento la riusa, se è già PRESENTE non propone nulla. Lo stato
 «MANCANTE IN DRIVE» finché l'utente non salva l'allegato. Lo script non scrive
 nel foglio e non salva file.
 
-**Aggiornare DASHBOARD AZIONI** (build 412, solo Android). «Già fatto» scrive
-«completato» in Stato, «Rimanda» cambia Data controllo; entrambi aggiornano
-Ultima verifica. Scrive l'app (`lib/services/dashboard_sheet.dart`), mai lo
+**Aggiornare DASHBOARD AZIONI** (build 412, solo Android). «Già fatto» sposta
+la riga da Aperte a Chiuse (dalla build 414; prima scriveva «completato» in
+Stato), «Rimanda» cambia Data controllo e Ultima verifica. Scrive l'app (`lib/services/dashboard_sheet.dart`), mai lo
 script né il modello, e solo dopo il tocco dell'utente:
 
 - il foglio deve chiamarsi «DASHBOARD AZIONI ...» e avere le colonne attese;
 - la riga si ritrova per testo e data: nessuna, o più di una, e non scrive;
-- mai righe aggiunte o eliminate, mai altri fogli; valori scritti come testo;
+- lo spostamento è una sola richiesta `spreadsheets.batchUpdate`: Google la
+  esegue tutta o per niente. In Chiuse servono le sei colonne attese; Evidenza
+  dice «Riferito in Todo il AAAA-MM-GG», Esito le parole dell'utente;
+- mai altri fogli; i testi non diventano formule. Google non offre un blocco
+  sulla versione: una riga inserita da altri fra lettura e scrittura, meno di un
+  secondo, potrebbe spostare la posizione. La cronologia di Fogli lo rimedia;
 - ripetere dopo un esito incerto non scrive due volte; «Annulla» rimette i
   valori di prima solo se nessuno li ha cambiati, e si può ripetere;
 - i valori di prima entrano in un registro sul dispositivo **prima** di scrivere
@@ -161,8 +166,9 @@ violate o cambiate, avvisi critici, archivi richiesti e ogni testo non previsto.
 
 Il permesso Google (`spreadsheets`) vale per tutti i fogli: il limite a questo è
 nel codice. Si chiede al primo tocco e richiede **Google Sheets API** attiva
-nello stesso progetto Google Cloud dell'invio. Accettare un'attività in Oggi e
-completarla lì non aggiorna il foglio. Le modifiche restano nella cronologia
+nello stesso progetto Google Cloud dell'invio. Completare in Todo
+un'attività accettata chiede se chiudere anche la riga; senza risposta, o se
+completata altrove, resta 30 giorni in «Modifiche al foglio». Le modifiche restano nella cronologia
 delle versioni di Fogli Google.
 
 Le app precedenti alla 406 mostrano le proposte in Oggi come attività aperte. La
