@@ -12,11 +12,22 @@ enum DashboardFailure {
   apiOff('Va attivata «Google Sheets API» nel progetto Google Cloud.'),
   otherSheet('Il collegamento non porta a DASHBOARD AZIONI: non ho scritto.'),
   changed('La riga è cambiata o non c\'è più: apri il foglio e controlla.'),
-  offline('Foglio non aggiornato. Controlla la rete e riprova.'),
-  uncertain('Google non ha confermato. Riprova: non scrive due volte.');
+  offline('Senza rete: il foglio si aggiorna appena torna.'),
+  uncertain('Google non ha confermato: riprovo da solo.'),
+  restored('Il foglio cambiava mentre scrivevo: riprovo da solo.'),
+  check(
+    'Il foglio cambiava mentre scrivevo: apri la cronologia delle versioni '
+    'e controlla che non manchi una riga.',
+  );
 
   const DashboardFailure(this.message);
   final String message;
+
+  /// Trying again later can work, and cannot write twice.
+  bool get passes => switch (this) {
+    noAccess || apiOff || offline || uncertain || restored => true,
+    otherSheet || changed || check => false,
+  };
 }
 
 final class DashboardException implements Exception {
@@ -57,6 +68,7 @@ final class DashboardChange {
 
   final String id;
   final DashboardRow _row;
+  DashboardRow get row => _row;
   String get action => _row.action;
 
   /// The new day of «Rimanda»; null for «Già fatto».
@@ -92,7 +104,11 @@ final class DashboardSheet {
   DashboardSheet({required this.accessToken, http.Client? client})
     : _client = client ?? http.Client();
 
-  final Future<String?> Function() accessToken;
+  /// With `ask` false Google's consent page never opens.
+  final Future<String?> Function({required bool ask}) accessToken;
+
+  /// True only while a tap of the user is being served.
+  bool ask = true;
   final http.Client _client;
 
   static const timeout = Duration(seconds: 20);
@@ -128,8 +144,8 @@ final class DashboardSheet {
     DashboardRow row, {
     String? note,
     Future<void> Function(DashboardChange change)? onChange,
+    DashboardChange? previous,
   }) async {
-    final words = (note ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
     final book = await _open(row, closing: true);
     final closed = book.closed!;
     final at = closed.columns[_action]!;
@@ -139,13 +155,19 @@ final class DashboardSheet {
             .any((cells) => at < cells.length && row.matches('${cells[at]}'))) {
       return null;
     }
+    // An earlier try left the row in both places: another one went instead.
+    if (previous?._moved case final moved?) {
+      if (_find(closed.table, moved.closed) > 0) {
+        throw const DashboardException(DashboardFailure.check);
+      }
+    }
     final (number, cells) = _only(book, row);
     final today = CivilDate.fromDateTime(AppClock.now());
     final open = book.table[number - 1];
     final values = <String, Object>{
       'data chiusura': serial(today),
       _action: cells[_action]!,
-      'esito': words.isEmpty ? doneState : '$doneState; $words',
+      'esito': _outcome(note),
       'evidenza': 'Riferito in Todo il $today',
       _source: cells[_source]!,
       _notes: cells[_notes]!,
@@ -173,7 +195,115 @@ final class DashboardSheet {
       },
       _delete(book.id, number),
     ]);
+    await _verify(row, book, from: 'Aperte', line: open, copy: line);
     return change;
+  }
+
+  static String _outcome(String? note) {
+    final words = (note ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return words.isEmpty ? doneState : '$doneState; $words';
+  }
+
+  /// Row number of an identical line, or 0.
+  static int _find(List<List<Object>> table, List<Object> line) =>
+      table.indexWhere((cells) => _same(cells, line)) + 1;
+
+  /// Google deletes by position, and has no lock: if someone moved the rows in
+  /// that instant, another one went. Then it comes back and [copy] goes.
+  Future<void> _verify(
+    DashboardRow row,
+    _Book before, {
+    required String from,
+    required List<Object> line,
+    required List<Object> copy,
+  }) async {
+    final open = from == 'Aperte';
+    final now = await _open(row, closing: true);
+    final (old, table, other) = open
+        ? (before.table, now.table, now.closed!.table)
+        : (before.closed!.table, now.closed!.table, now.table);
+    if (_find(table, line) == 0) return;
+    final missing = [
+      for (final (index, cells) in old.indexed)
+        if (_length(cells) > 0 && _find(table, cells) == 0) (index + 1, cells),
+    ];
+    final again = _find(other, copy);
+    if (missing.length != 1 || again == 0) {
+      throw const DashboardException(DashboardFailure.check);
+    }
+    final (number, lost) = missing.single;
+    final (here, there) = open
+        ? (now.id, now.closed!.id)
+        : (now.closed!.id, now.id);
+    await _batch(now, row, [
+      ..._insert(here, number.clamp(2, table.length + 1), lost, {
+        if (open) ...[
+          now.columns[_date]!,
+          now.columns[_checked]!,
+        ] else
+          now.closed!.columns['data chiusura']!,
+      }),
+      _delete(there, again),
+    ]);
+    throw const DashboardException(DashboardFailure.restored);
+  }
+
+  static List<Map<String, Object>> _insert(
+    int sheet,
+    int number,
+    List<Object> line,
+    Set<int> days,
+  ) => [
+    {
+      'insertDimension': {
+        'range': _rows(sheet, number),
+        // Never the look of the header.
+        'inheritFromBefore': number > 2,
+      },
+    },
+    {
+      'updateCells': {
+        'start': {'sheetId': sheet, 'rowIndex': number - 1, 'columnIndex': 0},
+        'rows': [_cells(line, days)],
+        'fields': _fields,
+      },
+    },
+  ];
+
+  /// Changes the words of a closed row; null when they are there already.
+  Future<DashboardChange?> describe(
+    DashboardChange change,
+    String? note,
+  ) async {
+    final moved = change._moved;
+    if (moved == null) return null;
+    final book = await _open(change._row, closing: true);
+    final closed = book.closed!;
+    final at = closed.columns['esito']!;
+    if (moved.closed[at] == _outcome(note)) return null;
+    final line = [...moved.closed]..[at] = _outcome(note);
+    final next = DashboardChange._(change.id, change._row, const {}, const {}, (
+      at: moved.at,
+      open: moved.open,
+      closed: line,
+    ));
+    if (_find(closed.table, line) > 0) return next;
+    final number = _find(closed.table, moved.closed);
+    if (number == 0) {
+      throw const DashboardException(DashboardFailure.changed);
+    }
+    await _post(book.token, _url(change._row, '/values:batchUpdate'), {
+      'valueInputOption': 'RAW',
+      'data': [
+        {
+          'range': 'Chiuse!${String.fromCharCode(65 + at)}$number',
+          'values': [
+            [line[at]],
+          ],
+        },
+      ],
+    });
+    return next;
   }
 
   static const _fields = 'userEnteredValue,userEnteredFormat.numberFormat';
@@ -223,9 +353,13 @@ final class DashboardSheet {
     final moved = change._moved!;
     final book = await _open(change._row, closing: true);
     final closed = book.closed!;
+    final at = closed.columns['esito']!;
+    // The words may have been added since; any other change stops it.
     final there = [
       for (final (index, cells) in closed.table.indexed.skip(1))
-        if (_same(cells, moved.closed)) index + 1,
+        if (at < cells.length && '${cells[at]}'.startsWith(doneState))
+          if (_same([...cells]..[at] = moved.closed[at], moved.closed))
+            (index + 1, cells),
     ];
     final back = book.table.skip(1).any((cells) => _same(cells, moved.open));
     if (there.isEmpty && back) return;
@@ -233,29 +367,21 @@ final class DashboardSheet {
       throw const DashboardException(DashboardFailure.changed);
     }
     final number = moved.at.clamp(2, book.table.length + 1);
+    final (position, line) = there.single;
     await _batch(book, change._row, [
-      {
-        'insertDimension': {
-          'range': _rows(book.id, number),
-          // Never the look of the header.
-          'inheritFromBefore': number > 2,
-        },
-      },
-      {
-        'updateCells': {
-          'start': {
-            'sheetId': book.id,
-            'rowIndex': number - 1,
-            'columnIndex': 0,
-          },
-          'rows': [
-            _cells(moved.open, {book.columns[_date]!, book.columns[_checked]!}),
-          ],
-          'fields': _fields,
-        },
-      },
-      _delete(closed.id, there.single),
+      ..._insert(book.id, number, moved.open, {
+        book.columns[_date]!,
+        book.columns[_checked]!,
+      }),
+      _delete(closed.id, position),
     ]);
+    await _verify(
+      change._row,
+      book,
+      from: 'Chiuse',
+      line: line,
+      copy: moved.open,
+    );
   }
 
   Future<void> _batch(
@@ -342,7 +468,7 @@ final class DashboardSheet {
       'https://sheets.googleapis.com/v4/spreadsheets/${row.sheetId}$rest';
 
   Future<_Book> _open(DashboardRow row, {bool closing = false}) async {
-    final token = await accessToken();
+    final token = await accessToken(ask: ask);
     if (token == null) {
       throw const DashboardException(DashboardFailure.noAccess);
     }

@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.195.0 (build 415) · Todo Test
+
+- **«Già fatto» con un tocco**: la riga si chiude subito; nel messaggio ci sono
+  «Annulla» e «Aggiungi dettagli», per scrivere com'è andata solo se serve.
+- **Anche senza rete**: il tocco vale subito e il foglio si aggiorna da solo
+  appena la connessione torna, anche se nel frattempo l'app si chiude.
+- **Controllo dopo ogni spostamento**: se qualcuno modifica il foglio nello
+  stesso istante, l'app se ne accorge e rimette a posto la riga sbagliata.
+- In cima a Proposte una frase dice se il foglio aspetta qualcosa; se è tutto a
+  posto non si vede. Gli errori portano ad «Apri foglio».
+- Le finestre di Proposte non finiscono più sotto i tasti del telefono.
+
 ## 2.194.0 (build 414) · Todo Test
 
 - **«Già fatto» archivia la riga**: in DASHBOARD AZIONI passa da Aperte a Chiuse

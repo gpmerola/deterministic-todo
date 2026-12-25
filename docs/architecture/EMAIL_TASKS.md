@@ -150,15 +150,22 @@ script né il modello, e solo dopo il tocco dell'utente:
 - lo spostamento è una sola richiesta `spreadsheets.batchUpdate`: Google la
   esegue tutta o per niente. In Chiuse servono le sei colonne attese; Evidenza
   dice «Riferito in Todo il AAAA-MM-GG», Esito le parole dell'utente;
-- mai altri fogli; i testi non diventano formule. Google non offre un blocco
-  sulla versione: una riga inserita da altri fra lettura e scrittura, meno di un
-  secondo, potrebbe spostare la posizione. La cronologia di Fogli lo rimedia;
-- ripetere dopo un esito incerto non scrive due volte; «Annulla» rimette i
-  valori di prima solo se nessuno li ha cambiati, e si può ripetere;
-- i valori di prima entrano in un registro sul dispositivo **prima** di scrivere
-  (`lib/services/dashboard_journal.dart`, 30 giorni, al massimo 50 modifiche).
-  Menu di Proposte, «Modifiche al foglio»: ogni modifica ha il suo «Annulla».
-  Il registro non si sincronizza (build 413).
+- Google elimina per posizione e non offre un blocco sulla versione. Dopo ogni
+  spostamento l'app rilegge: se è uscita un'altra riga la rimette, toglie la
+  copia e riprova; se non può stabilirlo si ferma e lo dice;
+- mai altri fogli; i testi non diventano formule;
+- «Annulla» rimette i valori di prima solo se nessuno li ha cambiati (le parole
+  dell'esito possono essere aggiunte dopo).
+
+Ogni tocco è prima una voce del registro sul dispositivo
+(`lib/services/dashboard_journal.dart`): l'attività si chiude subito, il foglio
+segue. Le voci si scrivono una alla volta, dalla più vecchia; i valori di prima
+si salvano **prima** di scrivere. Stati: `waiting`, `written`, `undoing`,
+`blocked`. Rete assente, risposta incerta o permesso mancante lasciano la voce in
+attesa: si riprova ogni 45 secondi, al rientro nell'app e aprendo Proposte, senza
+mai aprire da soli la pagina di consenso (`sheets-silent`). Una riga cambiata
+blocca la voce, riporta la proposta e lo dice. Il registro dura 30 giorni, al
+massimo 50 modifiche scritte, e non si sincronizza (build 415).
 
 Gli avvisi di routine di Google (nuovo accesso, permesso dato a un'app) si
 fermano nello script, `routineNotice_`, e restano in Gmail. Passano password

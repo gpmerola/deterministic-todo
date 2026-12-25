@@ -248,11 +248,7 @@ extension _ShellLayout on _TaskShellState {
                                       icon: Icons.history,
                                       label: 'Modifiche al foglio',
                                       open: () => unawaited(
-                                        showDashboardJournal(
-                                          context,
-                                          DashboardJournal(services.repository),
-                                          sheet,
-                                        ),
+                                        showDashboardJournal(context, sheet),
                                       ),
                                     ),
                                   // Isolated feature

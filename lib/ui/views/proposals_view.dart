@@ -9,7 +9,7 @@ import '../../data/task_repository.dart';
 import '../../domain/ai_proposal.dart';
 import '../../domain/email_draft.dart';
 import '../../domain/task.dart';
-import '../../services/dashboard_sheet.dart';
+import '../../services/dashboard_journal.dart';
 import '../app_style.dart';
 import '../app_undo.dart';
 import '../completion_hold.dart';
@@ -47,7 +47,7 @@ class ProposalsView extends StatelessWidget {
   final Future<bool> Function(Uri link)? openLink;
 
   /// Null where the sheet cannot be written (the web).
-  final DashboardSheet? dashboard;
+  final DashboardJournal? dashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -252,53 +252,51 @@ class _ProposalCardState extends State<_ProposalCard> {
           '$label, ${shortDayLabel(day, today: today)}',
           () => _accept(day: day),
         );
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (sheetRow != null) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text(
-                    sheetRow.action,
-                    style: Theme.of(sheet).textTheme.titleMedium,
-                  ),
+        return SheetBody(
+          padding: const EdgeInsets.only(bottom: 8),
+          children: [
+            if (sheetRow != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  sheetRow.action,
+                  style: Theme.of(sheet).textTheme.titleMedium,
                 ),
-                item(Icons.done_all, 'Già fatto', () => _done(sheetRow)),
-                if (sheetRow.date != null)
-                  item(
-                    Icons.event_repeat_outlined,
-                    'Rimanda',
-                    () => _postpone(sheetRow),
-                  ),
-              ],
-              if (found != null && widget.view.onAddEvent != null)
+              ),
+              item(Icons.done_all, 'Già fatto', () => _done(sheetRow)),
+              if (sheetRow.date != null)
                 item(
-                  Icons.event_outlined,
-                  'In calendario',
-                  () => _addEvent(found),
+                  Icons.event_repeat_outlined,
+                  'Rimanda',
+                  () => _postpone(sheetRow),
                 ),
-              item(Icons.check, 'Aggiungi a Oggi', _accept),
-              on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
-              if (monday != today.addDays(1))
-                on(Icons.next_week_outlined, 'Lunedì', monday),
-              if (deadline != null && deadline.compareTo(today) > 0)
-                on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
-              item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
-              if ((task.notes ?? '').contains(emailBlankNote))
-                item(
-                  Icons.reply_rounded,
-                  'Scrivi una risposta',
-                  () async => widget.view.onOpen(task),
-                ),
+            ],
+            if (found != null && widget.view.onAddEvent != null)
               item(
-                Icons.edit_outlined,
-                'Modifica',
+                Icons.event_outlined,
+                'In calendario',
+                () => _addEvent(found),
+              ),
+            item(Icons.check, 'Aggiungi a Oggi', _accept),
+            on(Icons.wb_sunny_outlined, 'Domani', today.addDays(1)),
+            if (monday != today.addDays(1))
+              on(Icons.next_week_outlined, 'Lunedì', monday),
+            if (deadline != null && deadline.compareTo(today) > 0)
+              on(Icons.flag_outlined, 'Il giorno della scadenza', deadline),
+            item(Icons.calendar_month_outlined, 'Scegli il giorno', _pickDay),
+            if ((task.notes ?? '').contains(emailBlankNote))
+              item(
+                Icons.reply_rounded,
+                'Scrivi una risposta',
                 () async => widget.view.onOpen(task),
               ),
-              item(Icons.close, 'Rifiuta', _refuse),
-            ],
-          ),
+            item(
+              Icons.edit_outlined,
+              'Modifica',
+              () async => widget.view.onOpen(task),
+            ),
+            item(Icons.close, 'Rifiuta', _refuse),
+          ],
         );
       },
     );
@@ -333,40 +331,33 @@ class _ProposalCardState extends State<_ProposalCard> {
     );
   });
 
-  Future<void> _done(DashboardRow row) async {
-    final note = await showDashboardDone(context, row);
-    if (note == null || !mounted) return;
-    final (item, store) = (task, repository);
-    await _run(
-      () => updateDashboard(
-        ScaffoldMessenger.of(context),
-        widget.view.dashboard!,
-        store,
-        item,
-        (sheet, onChange) => sheet.done(row, note: note, onChange: onChange),
-        message: 'Fatto: riga spostata in Chiuse',
-        close: () => store.setCompleted(item, true),
-      ),
+  Future<void> _done(DashboardRow row) => _run(() async {
+    final journal = widget.view.dashboard!;
+    final shell = Navigator.of(context).context;
+    final id = await journal.done(task, row);
+    if (!shell.mounted) return;
+    unawaited(
+      followDashboard(shell, journal, id, message: 'Fatto', details: true),
     );
-  }
+  });
 
-  Future<void> _postpone(DashboardRow row) async {
+  Future<void> _postpone(DashboardRow row) => _run(() async {
+    final journal = widget.view.dashboard!;
     final today = widget.view.today;
+    final shell = Navigator.of(context).context;
     final day = await showDashboardPostpone(context, row, today);
-    if (day == null || !mounted) return;
-    final (item, store) = (task, repository);
-    await _run(
-      () => updateDashboard(
-        ScaffoldMessenger.of(context),
-        widget.view.dashboard!,
-        store,
-        item,
-        (sheet, onChange) => sheet.postpone(row, day, onChange: onChange),
+    if (day == null) return;
+    final id = await journal.postpone(task, row, day);
+    if (!shell.mounted) return;
+    unawaited(
+      followDashboard(
+        shell,
+        journal,
+        id,
         message: 'Rimandata: ${shortDayLabel(day, today: today)}',
-        close: () => store.softDelete(item),
       ),
     );
-  }
+  });
 
   /// «Sollecitare Anna · dal 28 ott» under the words of the row.
   String _rowLine(DashboardRow row) {

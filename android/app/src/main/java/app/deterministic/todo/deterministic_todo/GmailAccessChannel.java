@@ -18,7 +18,8 @@ import io.flutter.plugin.common.MethodChannel;
 
 /**
  * Google's own consent for replying from Gmail and for updating DASHBOARD AZIONI
- * (docs/architecture/EMAIL_TASKS.md). Called only by the buttons that do it. The short-lived token goes back to Dart and
+ * (docs/architecture/EMAIL_TASKS.md). Called only by the buttons
+ * that do it, or silently for what they asked while offline. The short-lived token goes back to Dart and
  * is never stored or logged; Google Play services keeps the consent.
  */
 public final class GmailAccessChannel {
@@ -35,6 +36,7 @@ public final class GmailAccessChannel {
         new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),
             "app.deterministic.todo/gmail_access").setMethodCallHandler((call, result) -> {
                 if (!call.method.equals("authorize")) { result.notImplemented(); return; }
+                if ("sheets-silent".equals(call.arguments)) { silent(activity, result); return; }
                 answer(null); // A consent page left open counts as refused.
                 pending = result;
                 AuthorizationRequest request = AuthorizationRequest.builder()
@@ -44,6 +46,16 @@ public final class GmailAccessChannel {
                     .addOnSuccessListener(value -> accept(activity, value))
                     .addOnFailureListener(error -> answer(null));
             });
+    }
+
+    /** For what waited for the network: never a page, never touches one left open. */
+    private static void silent(Activity activity, MethodChannel.Result result) {
+        AuthorizationRequest request = AuthorizationRequest.builder()
+            .setRequestedScopes(List.of(new Scope(SHEETS))).build();
+        Identity.getAuthorizationClient(activity).authorize(request)
+            .addOnSuccessListener(value ->
+                result.success(value.hasResolution() ? null : value.getAccessToken()))
+            .addOnFailureListener(error -> result.success(null));
     }
 
     private static void accept(Activity activity, AuthorizationResult value) {

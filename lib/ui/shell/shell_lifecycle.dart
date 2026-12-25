@@ -5,6 +5,8 @@ part of '../../main.dart';
 /// frame.
 extension _ShellLifecycle on _TaskShellState {
   void _runForegroundJobs({bool initial = false}) {
+    // What was tapped without network reaches the sheet.
+    if (services.dashboard case final journal?) unawaited(journal.flush());
     unawaited(services.foregroundJobs.run('steps', _refreshDailyMovement));
     if (initial || updates.isDue(AppClock.now())) {
       // The network request already has a deadline. An update dialog may wait

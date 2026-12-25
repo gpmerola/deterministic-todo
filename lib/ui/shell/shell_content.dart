@@ -254,6 +254,16 @@ extension _ShellContent on _TaskShellState {
               itemBuilder: (context, index) => _taskTile(visible[index]),
             ),
     );
+    if (navigation.section == AppSection.proposals) {
+      final journal = services.dashboard;
+      if (journal == null) return list;
+      return Column(
+        children: [
+          DashboardStatus(journal: journal),
+          Expanded(child: list),
+        ],
+      );
+    }
     final proposals = navigation.section == AppSection.today
         ? services.agentProposals
         : null;
@@ -381,7 +391,7 @@ extension _ShellContent on _TaskShellState {
     if (sheet == null || !DashboardJournal.fromDashboard(task)) return null;
     return () {
       if (!mounted) return;
-      unawaited(askToCloseRow(context, sheet, services.repository, task));
+      unawaited(askToCloseRow(context, sheet, task));
     };
   }
 

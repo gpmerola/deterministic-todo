@@ -32,6 +32,9 @@ final class _Sheet {
   int refuse = 0;
   String refusal = '';
   bool failWrite = false;
+
+  /// Someone else edits the sheet just before the write arrives.
+  void Function(_Sheet sheet)? meanwhile;
   final writes = <Map<String, dynamic>>[];
   List<List<Object>> rows = [
     [
@@ -89,7 +92,7 @@ final class _Sheet {
   }
 
   late final service = DashboardSheet(
-    accessToken: () async => 'token',
+    accessToken: ({required ask}) async => 'token',
     client: MockClient((request) async {
       expect(request.url.host, 'sheets.googleapis.com');
       expect(request.url.path, startsWith('/v4/spreadsheets/S1'));
@@ -120,6 +123,9 @@ final class _Sheet {
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (request.url.path.endsWith('/S1:batchUpdate')) {
+        final edit = meanwhile;
+        meanwhile = null;
+        edit?.call(this);
         writes.add(body);
         (body['requests'] as List).cast<Map<String, dynamic>>().forEach(_apply);
         return http.Response('{}', failWrite ? 503 : 200);
@@ -129,9 +135,10 @@ final class _Sheet {
       writes.add(body);
       for (final item in (body['data'] as List).cast<Map>()) {
         final cell = RegExp(
-          r'^Aperte!([A-I])(\d+)$',
+          r'^(?:Aperte|Chiuse)!([A-I])(\d+)$',
         ).firstMatch(item['range'] as String)!;
-        final row = rows[int.parse(cell[2]!) - 1];
+        final table = '${item['range']}'.startsWith('Aperte') ? rows : closed;
+        final row = table[int.parse(cell[2]!) - 1];
         final column = cell[1]!.codeUnitAt(0) - 65;
         while (row.length <= column) {
           row.add('');
@@ -277,20 +284,71 @@ void main() {
     );
     await expectLater(
       DashboardSheet(
-        accessToken: () async => null,
+        accessToken: ({required ask}) async => null,
         client: MockClient((_) async => fail('no request')),
       ).done(row),
       fails(DashboardFailure.noAccess),
     );
   });
 
-  group('card', () {
+  test('a row moved by someone else in that instant comes back', () async {
+    final sheet = _Sheet();
+    sheet.rows.insert(2, [46001, 'Da fare', 'Vicina', 'Io', 'aperto']);
+    sheet.meanwhile = (s) => s.rows.insert(1, [46002, 'Da fare', 'Nuova']);
+    await expectLater(
+      sheet.service.done(row),
+      fails(DashboardFailure.restored),
+    );
+    expect(sheet.rows.skip(1).map((r) => r[2]).toSet(), {
+      'Nuova',
+      'Altra',
+      'Vicina',
+      'Modulo:  chiedere il numero',
+    });
+    expect(sheet.closed, hasLength(2));
+    // Trying again closes the right one.
+    expect(await sheet.service.done(row), isNotNull);
+    expect(sheet.rows.skip(1).map((r) => r[2]).toSet(), {
+      'Nuova',
+      'Altra',
+      'Vicina',
+    });
+    expect(sheet.closed, hasLength(3));
+  });
+
+  test('undo too never takes away another closed row', () async {
+    final sheet = _Sheet();
+    final change = await sheet.service.done(row);
+    sheet.closed.add([_today, 'Dopo', 'completato', 'Email']);
+    sheet.meanwhile = (s) => s.closed.removeAt(1);
+    await expectLater(
+      sheet.service.undo(change!),
+      fails(DashboardFailure.check),
+    );
+  });
+
+  test('words added later; undo still finds the row', () async {
+    final sheet = _Sheet();
+    final before = jsonEncode(sheet.rows);
+    final change = (await sheet.service.done(row))!;
+    await sheet.service.describe(change, 'Sentita Anna');
+    expect(sheet.closed.last[2], 'completato; Sentita Anna');
+    await sheet.service.undo(change);
+    expect(jsonEncode(sheet.rows), before);
+    expect(sheet.closed, hasLength(2));
+  });
+
+  group('journal', () {
     late AppDatabase db;
     late TaskRepository repo;
+    late _Sheet sheet;
+    late DashboardJournal journal;
     late String id;
     setUp(() async {
       db = AppDatabase.forTesting(NativeDatabase.memory());
       repo = TaskRepository(db, deviceId: 'fixture');
+      sheet = _Sheet();
+      journal = DashboardJournal(repo, sheet.service);
       id = await repo.create(
         'Sollecitare Anna: Modulo: chiedere…',
         notes: _notes,
@@ -299,21 +357,123 @@ void main() {
         externalId: 'aaaaaa1:x',
       );
     });
-    tearDown(() => db.close());
+    tearDown(() async {
+      journal.dispose();
+      await db.close();
+    });
     Future<Task> read() =>
         (db.select(db.tasks)..where((t) => t.id.equals(id))).getSingle();
-    Future<void> pump(WidgetTester tester, DashboardSheet? sheet) async {
+
+    test('without network the tap is kept and written later', () async {
+      sheet.refuse = 500;
+      final done = await journal.done(await read(), row);
+      await journal.flush();
+      expect((await read()).status, TaskStatus.completed.name);
+      var entry = (await journal.entry(done))!;
+      expect(
+        (entry.state, entry.error),
+        (JournalState.waiting, DashboardFailure.offline),
+      );
+      await journal.describe(done, 'Sentita');
+      // The app closes and opens again.
+      final again = DashboardJournal(repo, sheet.service);
+      addTearDown(again.dispose);
+      sheet.refuse = 0;
+      await again.flush();
+      entry = (await again.entry(done))!;
+      expect((entry.state, entry.error), (JournalState.written, null));
+      expect(sheet.closed.last[2], 'completato; Sentita');
+      await again.flush();
+      expect(sheet.closed, hasLength(3));
+    });
+
+    test('undone before the network is back, nothing is written', () async {
+      sheet.refuse = 500;
+      final done = await journal.done(await read(), row);
+      await journal.flush();
+      await journal.undo(done);
+      sheet.refuse = 0;
+      await journal.flush();
+      expect(sheet.writes, isEmpty);
+      expect(await journal.read(), isEmpty);
+      expect(isProposal((await read()).status), isTrue);
+    });
+
+    test('an uncertain answer is repeated without writing twice', () async {
+      sheet.failWrite = true;
+      final done = await journal.done(await read(), row);
+      await journal.flush();
+      expect((await journal.entry(done))!.error, DashboardFailure.uncertain);
+      sheet.failWrite = false;
+      await journal.flush();
+      expect(sheet.writes, hasLength(1));
+      expect((await journal.entry(done))!.state, JournalState.written);
+      sheet.failWrite = true;
+      await journal.undo(done);
+      await journal.flush();
+      sheet.failWrite = false;
+      await journal.flush();
+      expect(await journal.read(), isEmpty);
+      expect(sheet.rows, hasLength(3));
+      expect(sheet.closed, hasLength(2));
+    });
+
+    test('a changed row gives the proposal back and says so', () async {
+      sheet.rows[2][2] = 'Altro';
+      final done = await journal.done(await read(), row);
+      await journal.flush();
+      final entry = (await journal.entry(done))!;
+      expect(
+        (entry.state, entry.error),
+        (JournalState.blocked, DashboardFailure.changed),
+      );
+      expect(isProposal((await read()).status), isTrue);
+      expect(sheet.writes, isEmpty);
+    });
+
+    test('what build 414 kept can still be undone', () async {
+      final change = await sheet.service.done(row);
+      await repo.setCompleted(await read(), true);
+      await db.writeState(
+        'dashboard_changes',
+        jsonEncode([
+          {
+            'task': id,
+            'proposal': true,
+            'at': AppClock.nowUtc().toIso8601String(),
+            'change': change!.toJson(),
+          },
+        ]),
+      );
+      final entry = (await journal.read()).single;
+      expect(entry.state, JournalState.written);
+      await journal.undo(entry.id);
+      await journal.flush();
+      expect(sheet.rows, hasLength(3));
+      expect(isProposal((await read()).status), isTrue);
+    });
+
+    Widget app(Widget Function(BuildContext context) body) => MaterialApp(
+      home: Builder(builder: (context) => Scaffold(body: body(context))),
+    );
+    Future<void> pump(WidgetTester tester, {bool writable = true}) async {
       final task = await read();
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ProposalsView(
-              tasks: [task],
-              today: const CivilDate(2026, 12, 25),
-              repository: repo,
-              onOpen: (_) {},
-              dashboard: sheet,
-            ),
+        app(
+          (_) => Column(
+            children: [
+              DashboardStatus(journal: journal),
+              Expanded(
+                child: ProposalsView(
+                  key: UniqueKey(),
+                  tasks: [if (isProposal(task.status)) task],
+                  today: const CivilDate(2026, 12, 25),
+                  repository: repo,
+                  onOpen: (_) {},
+                  dashboard: writable ? journal : null,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -325,41 +485,34 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('done after its confirmation, with undo', (tester) async {
-      final sheet = _Sheet();
-      await pump(tester, sheet.service);
-      expect(find.text('Modulo: chiedere il numero'), findsOneWidget);
+    testWidgets('one tap closes the row, with details and undo', (
+      tester,
+    ) async {
+      await pump(tester);
       expect(find.text('Sollecitare Anna · Data: 28 ott'), findsOneWidget);
       await tester.tap(find.text('Già fatto'));
       await tester.pumpAndSettle();
-      expect(sheet.writes, isEmpty);
-      await tester.tap(find.byKey(const ValueKey('dashboard-done')));
-      await tester.pumpAndSettle();
-      expect(sheet.rows, hasLength(2));
       expect(sheet.closed.last[2], 'completato');
       expect((await read()).status, TaskStatus.completed.name);
-      await tester.tap(find.text('Annulla'));
+      await tester.tap(find.text('Aggiungi dettagli'));
       await tester.pumpAndSettle();
-      expect(sheet.rows[2][4], '[VER]');
-      expect(isProposal((await read()).status), isTrue);
+      await tester.enterText(
+        find.byKey(const ValueKey('dashboard-note')),
+        'Sentita',
+      );
+      await tester.tap(find.byKey(const ValueKey('dashboard-save')));
+      await tester.pumpAndSettle();
+      expect(sheet.closed.last[2], 'completato; Sentita');
+      expect(find.byKey(const ValueKey('dashboard-status')), findsNothing);
       await close(tester);
     });
 
-    testWidgets('postponed; a failure keeps the proposal', (tester) async {
-      final sheet = _Sheet()..refuse = 500;
-      await pump(tester, sheet.service);
-      Future<void> later() async {
-        await tester.tap(find.text('Rimanda'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Tra una settimana'));
-        await tester.pumpAndSettle();
-      }
-
-      await later();
-      expect(find.text(DashboardFailure.offline.message), findsOneWidget);
-      expect((await read()).deletedAt, isNull);
-      sheet.refuse = 0;
-      await later();
+    testWidgets('postponed, then undone from the message', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Rimanda'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tra una settimana'));
+      await tester.pumpAndSettle();
       expect(
         sheet.rows[2][0],
         DashboardSheet.serial(const CivilDate(2027, 1, 1)),
@@ -367,34 +520,46 @@ void main() {
       expect((await read()).deletedAt, isNotNull);
       await tester.tap(find.text('Annulla'));
       await tester.pumpAndSettle();
-      expect(find.text('Annullato: la riga è come prima'), findsOneWidget);
+      expect(find.text('Annullato'), findsOneWidget);
       expect(sheet.rows[2][0], _due);
       expect((await read()).deletedAt, isNull);
       expect(isProposal((await read()).status), isTrue);
-      expect(await DashboardJournal(repo).read(), isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('a waiting change shows above, and its register', (
+      tester,
+    ) async {
+      sheet.refuse = 500;
+      await pump(tester);
+      await tester.tap(find.text('Già fatto'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 modifica in attesa'), findsOneWidget);
+      sheet.refuse = 0;
+      await tester.tap(find.byKey(const ValueKey('dashboard-status')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Già fatto · '), findsOneWidget);
+      expect(sheet.closed, hasLength(3));
+      await tester.tap(find.widgetWithText(TextButton, 'Annulla').last);
+      await tester.pumpAndSettle();
+      expect(sheet.closed, hasLength(2));
+      expect(find.textContaining('Nessuna modifica'), findsOneWidget);
       await close(tester);
     });
 
     testWidgets('a completed task asks before closing its row', (tester) async {
-      final sheet = _Sheet();
-      final journal = DashboardJournal(repo);
       await repo.acceptProposal(await read());
       Future<void> tick() async {
         final task = await read();
         expect(DashboardJournal.fromDashboard(task), isTrue);
         await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: TaskTile(
-                  key: UniqueKey(),
-                  task: task,
-                  repository: repo,
-                  onCompleted: () => unawaited(
-                    askToCloseRow(context, sheet.service, repo, task),
-                  ),
-                ),
-              ),
+          app(
+            (context) => TaskTile(
+              key: UniqueKey(),
+              task: task,
+              repository: repo,
+              onCompleted: () =>
+                  unawaited(askToCloseRow(context, journal, task)),
             ),
           ),
         );
@@ -404,7 +569,6 @@ void main() {
 
       await tick();
       expect(find.textContaining('Chiudere anche la riga'), findsOneWidget);
-      expect(sheet.writes, isEmpty);
       await tester.tapAt(const Offset(400, 4)); // Left without an answer.
       await tester.pumpAndSettle();
       expect(sheet.writes, isEmpty);
@@ -424,109 +588,52 @@ void main() {
       expect((await read()).status, isNot(TaskStatus.completed.name));
 
       await tick();
-      await tester.tap(find.text('Lascia aperta la riga'));
+      await tester.tap(find.text('Lascia aperta'));
       await tester.pumpAndSettle();
       expect(sheet.closed, hasLength(2));
       expect(await journal.pending(), isEmpty);
       await close(tester);
     });
 
-    testWidgets('undone later from the register', (tester) async {
-      final sheet = _Sheet();
-      final journal = DashboardJournal(repo);
-      await pump(tester, sheet.service);
-      await tester.tap(find.text('Rimanda'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Tra una settimana'));
-      await tester.pumpAndSettle();
-      await close(tester); // «Annulla» is gone, as after closing the app.
-      late BuildContext context;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (found) {
-              context = found;
-              return const Scaffold();
-            },
-          ),
-        ),
-      );
-      unawaited(showDashboardJournal(context, journal, sheet.service));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Rimandata al 1 gen'), findsOneWidget);
-      sheet.refuse = 500;
-      await tester.tap(find.text('Annulla'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Non annullato'), findsOneWidget);
-      expect(await journal.read(), hasLength(1));
-      sheet.refuse = 0;
-      await tester.tap(find.text('Annulla'));
-      await tester.pumpAndSettle();
-      expect(find.text('Annullato: la riga è come prima'), findsOneWidget);
-      expect((sheet.rows[2][0], sheet.rows[2][7]), (_due, ''));
-      expect(isProposal((await read()).status), isTrue);
-      expect((await read()).deletedAt, isNull);
-      await close(tester);
-    });
-
-    testWidgets('an uncertain answer never loses the old values', (
+    testWidgets('sheets stay above the system buttons and the keyboard', (
       tester,
     ) async {
-      final sheet = _Sheet()..failWrite = true; // Written, but not confirmed.
-      await pump(tester, sheet.service);
-      Future<void> done() async {
-        await tester.tap(find.text('Già fatto'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('dashboard-done')));
-        await tester.pumpAndSettle();
-      }
-
-      await done();
-      expect(find.text(DashboardFailure.uncertain.message), findsOneWidget);
-      sheet.failWrite = false;
-      await done();
-      expect(sheet.writes, hasLength(1));
-      // The undo is written but not confirmed either: repeating it is safe.
-      sheet.failWrite = true;
-      final journal = DashboardJournal(repo);
-      final entry = (await journal.read()).single;
-      await expectLater(
-        journal.undo(sheet.service, id, entry.change),
-        fails(DashboardFailure.uncertain),
-      );
-      await journal.undo(sheet.service, id, entry.change);
-      expect(sheet.rows[2][4], '[VER]');
-      expect(sheet.closed, hasLength(2));
-      expect(isProposal((await read()).status), isTrue);
-      expect(await journal.read(), isEmpty);
-      await close(tester);
-    });
-
-    testWidgets('fits a narrow phone with large letters', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 48);
       tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await pump(tester, _Sheet().service);
-      for (final name in ['Rimanda', 'Già fatto']) {
-        await tester.tap(find.text(name));
-        await tester.pumpAndSettle();
+      await pump(tester);
+      void above(Finder last, double limit) {
         expect(tester.takeException(), isNull);
-        await tester.tapAt(const Offset(180, 4));
-        await tester.pumpAndSettle();
+        expect(tester.getRect(last).bottom, lessThanOrEqualTo(limit));
       }
-      // A tap on the card shows the whole row with every choice.
-      await tester.tap(find.text('Modulo: chiedere il numero'));
+
+      await tester.tap(find.text('Rimanda'));
       await tester.pumpAndSettle();
-      expect(find.text('Già fatto'), findsNWidgets(2));
-      expect(find.text('Modifica'), findsOneWidget);
+      await tester.ensureVisible(find.text('Scegli il giorno'));
+      await tester.pumpAndSettle();
+      above(find.text('Scegli il giorno'), 592);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Già fatto'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Aggiungi dettagli'));
+      await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('dashboard-save'));
+      above(save, 592);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      tester.view.padding = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      above(save, 390);
       await close(tester);
     });
 
     testWidgets('without access to the sheet nothing changes', (tester) async {
-      await pump(tester, null);
+      await pump(tester, writable: false);
       expect(find.text('Già fatto'), findsNothing);
       expect(find.text('Aggiungi a Oggi'), findsOneWidget);
       await close(tester);
