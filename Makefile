@@ -122,8 +122,11 @@ server-setup:
 server-login-google:
 	cd tools/server-deploy && npx --no-install clasp login
 
+# The CLI can mistake the user's Terminal for an agent and refuse; the terminal
+# test keeps this sign-in for a person.
 server-login-supabase:
-	cd tools/server-deploy && SUPABASE_TELEMETRY_DISABLED=1 npx --no-install supabase login
+	@test -t 0 || { echo "Accesso riservato all'utente: eseguirlo nel Terminale"; exit 1; }
+	cd tools/server-deploy && SUPABASE_TELEMETRY_DISABLED=1 npx --no-install supabase login --agent no --output-format text
 
 server-plan:
 	@python3 tools/server_deploy.py

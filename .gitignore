@@ -51,5 +51,8 @@ app.*.map.json
 /tools/sql-tests/node_modules/
 /tools/server-deploy/node_modules/
 
+# Supabase CLI local cache
+/supabase/.temp/
+
 # Kotlin compiler local session/cache files
 /android/.kotlin/
