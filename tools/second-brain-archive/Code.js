@@ -8,11 +8,10 @@
  */
 const OMITTED = '[titolo omesso]';
 const ALWAYS_HIDDEN = ['paziente', 'pazienti', 'patient', 'patients', 'pt', 'pz'];
-const PREVIEW_PAGE = 30;
 
 function onOpen() {
   DocumentApp.getUi().createMenu('Archivio Todo')
-    .addItem('1. Anteprima dei titoli', 'provaArchivio')
+    .addItem('1. Approva i titoli già letti', 'approvaTitoli')
     .addItem('2. Attiva copia mensile', 'installArchive')
     .addItem('Aggiorna ora', 'syncArchive')
     .addItem('Ferma copia mensile', 'stopArchive').addToUi();
@@ -31,32 +30,14 @@ function prepareArchive() {
   });
 }
 
-/* Shows every title that would be written, a page at a time, and records the
- * approval. Dialogs, because logs and document history would keep the text. */
-function provaArchivio() {
-  const ui = DocumentApp.getUi();
+/* Records that the user has read the titles and accepts the current filter. The
+ * reading happens in the Supabase SQL Editor (SECOND_BRAIN_ARCHIVE.md): hundreds of
+ * titles do not fit dialogs, logs and document history would keep the text. */
+function approvaTitoli() {
   const p = PropertiesService.getScriptProperties();
   p.deleteProperty('APPROVED_FILTER');
-  const filter = filterKey_();
-  const data = fetchArchive_();
-  renderArchive_(data);
-  const names = [];
-  data.items.forEach(i => names.push(safeTitle_(i.title), safeTitle_(i.project || '')));
-  const shown = [...new Set(names)].filter(n => n && n !== OMITTED).sort();
-  const pages = Math.max(1, Math.ceil(shown.length / PREVIEW_PAGE));
-  for (let n = 0; n < pages; n++) {
-    const answer = ui.alert('Titoli e progetti, pagina ' + (n + 1) + ' di ' + pages,
-      (shown.slice(n * PREVIEW_PAGE, (n + 1) * PREVIEW_PAGE).join('\n') || 'Nessun titolo.') +
-      '\n\nNessun paziente riconoscibile? Sì per continuare, No per fermarsi.',
-      ui.ButtonSet.YES_NO);
-    if (answer !== ui.Button.YES) {
-      ui.alert('Anteprima fermata: nulla è stato scritto. Aggiungere parole a HIDDEN_WORDS ' +
-        'oppure impostare TITLES = off, poi ripetere.');
-      return;
-    }
-  }
-  p.setProperty('APPROVED_FILTER', filter);
-  ui.alert('Anteprima approvata. Ora si può attivare la copia mensile.');
+  renderArchive_(fetchArchive_());
+  p.setProperty('APPROVED_FILTER', filterKey_());
 }
 
 function installArchive() {
@@ -73,7 +54,7 @@ function stopArchive() { triggers_().forEach(t => ScriptApp.deleteTrigger(t)); }
 function syncArchive() {
   withLock_(() => {
     if (PropertiesService.getScriptProperties().getProperty('APPROVED_FILTER') !== filterKey_()) {
-      throw new Error('Prima leggere e approvare «Anteprima dei titoli».');
+      throw new Error('Prima leggere i titoli e scegliere «Approva i titoli già letti».');
     }
     const text = renderArchive_(fetchArchive_()); // Validate before touching the last good copy.
     const doc = DocumentApp.getActiveDocument();
@@ -102,29 +83,27 @@ function fold_(text) {
   return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function titlesOff_() {
-  return fold_(PropertiesService.getScriptProperties().getProperty('TITLES') || '').trim() === 'off';
+/* Read once per run: every property read is a slow call to Google, and one for
+ * each title took the first real run past the six minute limit. */
+function filter_() {
+  const p = PropertiesService.getScriptProperties();
+  const words = ALWAYS_HIDDEN.concat((p.getProperty('HIDDEN_WORDS') || '').split(','))
+    .map(w => plain_(w)).filter(w => w);
+  return {off: fold_(p.getProperty('TITLES') || '').trim() === 'off', words: [...new Set(words)].sort()};
 }
 
-function hiddenWords_() {
-  const own = PropertiesService.getScriptProperties().getProperty('HIDDEN_WORDS') || '';
-  return ALWAYS_HIDDEN.concat(own.split(',')).map(w => fold_(w).trim()).filter(w => w);
-}
+function plain_(text) { return fold_(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
 
-/* The approval holds only for the filter that was in force during the preview. */
+/* The approval holds only for the filter that was in force when it was given. */
 function filterKey_() {
-  return sha256_(JSON.stringify([titlesOff_(), hiddenWords_().sort()]));
+  const filter = filter_();
+  return sha256_(JSON.stringify([filter.off, filter.words]));
 }
 
-function safeTitle_(title) {
+function safeTitle_(title, filter) {
   if (!title) return '';
-  if (titlesOff_()) return OMITTED;
-  const text = ' ' + fold_(title).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
-  const hidden = hiddenWords_().some(word => {
-    const clean = word.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    return clean && text.includes(' ' + clean + ' ');
-  });
-  return hidden ? OMITTED : title;
+  const text = ' ' + plain_(title) + ' ';
+  return filter.off || filter.words.some(w => text.includes(' ' + w + ' ')) ? OMITTED : title;
 }
 
 function fetchArchive_() {
@@ -155,6 +134,7 @@ function renderArchive_(data) {
       !day.test(data.from || '') || !day.test(data.to || '')) {
     throw new Error('Schema dell\'archivio non valido: documento precedente conservato.');
   }
+  const filter = filter_();
   const months = new Map();
   for (const i of data.items) {
     if (!i || !['task', 'series'].includes(i.type) || typeof i.id !== 'string' ||
@@ -190,7 +170,7 @@ function renderArchive_(data) {
     lines.push('', month);
     // Known fields only; JSON escaping prevents fake record boundaries.
     for (const i of items) {
-      const row = {type: i.type, id: i.id, title: safeTitle_(i.title), project: safeTitle_(i.project) || null};
+      const row = {type: i.type, id: i.id, title: safeTitle_(i.title, filter), project: safeTitle_(i.project, filter) || null};
       if (i.type === 'series') Object.assign(row, {last: i.completed, count: i.count});
       else Object.assign(row, {created: i.created, completed: i.completed, planned: i.planned,
         date_changes: i.date_changes, origin: i.origin});

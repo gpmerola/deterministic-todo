@@ -2,7 +2,7 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## Lato server, da attivare
+## Lato server, 28 dicembre 2026
 
 - **Archivio mensile del Second Brain**: migrazione
   `202612280002_second_brain_archive.sql` e script Google per un documento privato

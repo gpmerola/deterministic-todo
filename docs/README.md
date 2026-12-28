@@ -55,7 +55,7 @@ Moduli accessori:
 - [Email e attività](architecture/EMAIL_TASKS.md): da Gmail ad attività
   contrassegnate, con bozza inviata solo dall'utente; non ancora attivo.
 - [Archivio mensile e schede del Second Brain](architecture/SECOND_BRAIN_LINK.md):
-  archivio pronto da attivare, collegamento solo in specifica.
+  archivio attivo, collegamento solo in specifica.
 
 Dalla build 382 `lib/data/sync/sync_service.dart` (circa 970 righe) delega
 invio dell'outbox a `sync_upload.dart` e lettura completa a `sync_pull.dart`;
