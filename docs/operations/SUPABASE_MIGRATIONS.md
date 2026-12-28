@@ -1,11 +1,11 @@
-# Migrazioni Supabase: applicazione manuale
+# Migrazioni Supabase
 
-Le migrazioni in `supabase/migrations/` si applicano a mano, una alla volta,
-solo dopo il consenso esplicito dell'utente. Nessun agente le applica in
-produzione. Ogni file è immutabile dopo l'applicazione: una correzione è una
+Le migrazioni in `supabase/migrations/` si applicano con
+[`make server-deploy`](SERVER_DEPLOY.md), solo dopo il consenso esplicito
+dell'utente sul piano mostrato. La procedura manuale qui sotto resta di riserva. Ogni file è immutabile dopo l'applicazione: una correzione è una
 nuova migrazione.
 
-## Procedura generale
+## Procedura manuale di riserva
 
 1. Sul Mac, nella copia aggiornata del repository, eseguire `make check-sql`:
    deve terminare senza errori. Include `migration_rehearsal.mjs`: due account

@@ -59,6 +59,8 @@ reale Semble nei test. Solo il contapassi è attivo.
   `write`. I file già comunicati o applicati non si modificano; `make check`
   rifiuta piedi mancanti o impronte vecchie
   (`docs/operations/SUPABASE_MIGRATIONS.md`).
+- Migrazioni e script Google: `make server-plan`, poi `make server-deploy` solo
+  con il consenso dell'utente su quel piano (`docs/operations/SERVER_DEPLOY.md`).
 - Preservare versioni Lamport, tombstone, UUID e idempotenza di outbox e ricorrenze.
 - Non registrare titoli o note nei log e non introdurre analytics o tracking.
 
