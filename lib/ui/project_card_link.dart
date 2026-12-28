@@ -111,21 +111,6 @@ class _CardButtonState extends State<ProjectCardLink> {
     widget.db,
   ).watch('${ProjectCard.prefix}${widget.projectId}');
 
-  Future<void> _open(ProjectCard card) async {
-    try {
-      if (await launchUrl(card.uri, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on Exception {
-      // Do not include the document identifier in diagnostics.
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).notice('Impossibile aprire la scheda Google Docs.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) => StreamBuilder<String?>(
     stream: changes,
@@ -137,14 +122,29 @@ class _CardButtonState extends State<ProjectCardLink> {
         return IconButton(
           tooltip: label,
           icon: const Icon(Icons.description_outlined),
-          onPressed: () => _open(card),
+          onPressed: () => openProjectCard(context, card),
         );
       }
       return TextButton.icon(
         icon: const Icon(Icons.open_in_new, size: 18),
         label: const Text(label),
-        onPressed: () => _open(card),
+        onPressed: () => openProjectCard(context, card),
       );
     },
   );
+}
+
+Future<void> openProjectCard(BuildContext context, ProjectCard card) async {
+  try {
+    if (await launchUrl(card.uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+  } on Exception {
+    // Do not include the document identifier in diagnostics.
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).notice('Impossibile aprire la scheda Google Docs.');
+  }
 }

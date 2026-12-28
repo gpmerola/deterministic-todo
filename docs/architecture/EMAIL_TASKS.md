@@ -103,6 +103,28 @@ confronta con i documenti pertinenti e propone il testo nuovo e la frase da
 sostituire, che deve esistere davvero nel documento. Né lo script né l'app
 possono scrivere nei documenti: un errore lì finirebbe nelle bozze successive.
 
+### Indice per Contesto
+
+La build 420 richiede la migrazione `202612280003_card_index.sql` e lo script
+aggiornato tramite [piano server](../operations/SERVER_DEPLOY.md). Con
+`SECOND_BRAIN_ID` e lo script attivo, al primo giro giornaliero dopo aver
+smaltito la posta (giorno di Londra), `syncCards_` usa solo metadati Drive.
+Include i documenti Google direttamente in `10_PROGETTI` con prefisso
+`PROGETTO:` e in `20_AREE` con prefisso `AREA:`. Esclude i titoli contrassegnati
+come riservati o privati e quelli intercettati dal filtro clinico. Non inserire
+identificativi clinici nei titoli. Niente testo dei documenti o chiamate al
+modello per Contesto. La cache dei metadati dura un’ora.
+
+La RPC `sb_card_index_v1` usa la concessione email esistente e aggiorna solo
+`sb_index:v1` del titolare. Al massimo 100 coppie ID e titolo (160 caratteri),
+15.000 byte JSON. Un errore non blocca la posta, si riprova il giorno successivo.
+La ricerca smette di usare indici più vecchi di 72 ore. L’indice resta salvato
+fino alla sostituzione. Per svuotarlo imposta `SB_INDEX_DISABLED` a `1` nelle
+proprietà e attendi un ciclo giornaliero con script attivo. Rimuovi la proprietà
+per riprendere. Lo spegnimento generale di Funzioni AI sospende anche il rinnovo.
+
+### Dashboard e proposte
+
 **DASHBOARD AZIONI** (build 410). Dalle 7, una volta al giorno, lo script legge la
 scheda «Aperte» del foglio, trovato per nome fra quelli dell'utente. Il foglio
 resta l'unico elenco ufficiale: nessuna scrittura, permesso

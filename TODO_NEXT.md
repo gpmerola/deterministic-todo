@@ -32,8 +32,8 @@ scrittura nel Second Brain.
 [Archivio mensile](docs/operations/SECOND_BRAIN.md): verificare la prima copia
 automatica del 2 gennaio 2027. Il collaudo è indipendente dal collegamento alle schede.
 
-[Schede progetto](docs/SISTEMA.md#piano-di-integrazione), build 419: provare
-sul Galaxy il collegamento manuale, l’apertura dalle attività e la rimozione.
+[Schede progetto](docs/SISTEMA.md#piano-di-integrazione), build 419: collaudo isolato sul Galaxy superato con link sintetici.
+Contesto (420): dopo l’attivazione verificare la pertinenza dei suggerimenti in Oggi.
 Verificare la replica sul Web quando anche il Web supporta la funzione.
 
 [Pubblicazione server](docs/operations/SERVER_DEPLOY.md): accessi fatti

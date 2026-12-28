@@ -83,6 +83,12 @@ Usa «Vai a data» per cambiare il punto di partenza. Nell’editor tocca il nom
 assegnazione, la catena per inserire un link o la matita per modificare una
 nota con link. Il Cestino si trova nel menu ⋮.
 
+Dalla build 420 apri un’attività da **Oggi**. Sotto il progetto, **Contesto**
+suggerisce fino a tre schede del Second Brain in base alle parole del titolo,
+anche in Inbox. Tocca un titolo per aprire Google Docs. Se mancano corrispondenze
+o l’[indice](docs/architecture/EMAIL_TASKS.md#indice-per-contesto) non è disponibile,
+la sezione resta nascosta. La ricerca funziona offline e non usa AI.
+
 Dalla build 419, in **Azioni progetto → Scheda Second Brain** incolla il link
 di un documento Google Docs e scegli **Collega**. Aprilo dal progetto oppure
 dall’icona del documento accanto al progetto nell’editor dell’attività.

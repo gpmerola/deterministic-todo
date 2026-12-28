@@ -43,6 +43,28 @@ try {
   await header('b'.repeat(64));
   await assert.rejects(create(mail('aaaaaa1', 'bbbbbb1')), /not authorized/);
   await header(token);
+  const publish = cards => as('anon',null,()=>db.query(
+    'select public.sb_card_index_v1($1::jsonb)', [JSON.stringify(cards)]));
+  const index = user => as('authenticated', user, async () =>
+    (await db.query("select * from public.user_preferences where key='sb_index:v1'")).rows);
+  const cards = [{doc:'synthetic',title:'Giardino'}];
+  await header('b'.repeat(64));
+  await assert.rejects(publish(cards), /not authorized/);
+  await header(token);
+  for (const invalid of [null,{},[{}],[{doc:'../x',title:'X'}],[{...cards[0],notes:'x'}],
+    [{...cards[0],title:'X'.repeat(161)}],Array(101).fill(cards[0])]) {
+    await assert.rejects(publish(invalid));
+  }
+  await publish(cards);
+  const saved = (await index(a))[0];
+  assert.deepEqual(saved.value.cards,cards);
+  assert.equal(saved.value.until-Number(saved.changed_at), 259200000);
+  assert.deepEqual(await index(b),[]);
+  await publish(cards);
+  assert.equal((await index(a))[0].changed_at,saved.changed_at);
+  await publish([]);
+  assert.deepEqual((await index(a))[0].value.cards,[]);
+  await assert.rejects(as('authenticated',a,()=>db.query("select public.sb_card_index_v1('[]')")));
   const first = await create(mail('aaaaaa1', 'bbbbbb1', {notes: 'Contesto', draft}));
   assert.equal(first.status, 'created');
   const row = (await db.query('select * from public.tasks where id=$1', [first.id])).rows[0];

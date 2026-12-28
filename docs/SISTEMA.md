@@ -62,6 +62,18 @@ supporto e conserva gli eventi personali.
 | Todo, attività concluse | Second Brain | [Archivio mensile](operations/SECOND_BRAIN.md), il giorno 2 | Sola lettura, ultimi 12 mesi |
 | Email con un fatto duraturo | Schede del Second Brain | Proposta «Copia e apri» | L'utente incolla a mano |
 
+## Contesto nelle attività (build 420)
+
+Oggi e Calendario sono i punti di ingresso prioritari. Aprendo un'attività,
+anche senza progetto, l'editor cerca nel [catalogo locale](architecture/EMAIL_TASKS.md#indice-per-contesto)
+fino a tre schede. Confronta parole intere del titolo, ignorando accenti, date
+numeriche e parole comuni. Una sola parola richiede almeno sei caratteri o
+una sigla maiuscola di 3-5 lettere nella scheda, e deve identificarne una sola.
+Prevalgono più corrispondenze, poi il titolo con meno parole significative.
+Il documento già collegato al progetto non compare fra i suggerimenti.
+La ricerca non salva abbinamenti, non legge note o documenti e non usa AI.
+Gli eventi del Calendario non cambiano.
+
 ## Che cosa manca
 
 Una scheda non mostra ancora le attività aperte o concluse. Un fatto nuovo si riporta a mano. Le azioni vivono in due posti, il foglio e

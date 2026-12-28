@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../domain/card_index.dart';
 import '../../domain/clock.dart';
 import '../../domain/project_card.dart';
 import '../local/database.dart';
@@ -151,7 +152,8 @@ class SyncedSettings {
     required bool deleted,
     required int at,
   }) async {
-    if (!isSynced(key)) return false;
+    // Only the server publishes the card index. Never adopt or upload it.
+    if (key != CardIndex.key && !isSynced(key)) return false;
     return db.transaction(() async {
       final meta = await _readMeta(key);
       if (meta != null && meta.at >= at) return false;

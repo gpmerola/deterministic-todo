@@ -14,6 +14,9 @@ class ProjectCard {
   Uri get uri => Uri.https('docs.google.com', '/document/d/$id/edit');
   String encode() => jsonEncode({'doc': id});
 
+  static ProjectCard? fromId(String id) =>
+      _id.hasMatch(id) ? ProjectCard._(id) : null;
+
   static ProjectCard? fromLink(String link) {
     final uri = Uri.tryParse(link.trim());
     if (uri == null ||
@@ -28,10 +31,8 @@ class ProjectCard {
   static ProjectCard? decode(String? value) {
     if (value == null) return null;
     try {
-      if (jsonDecode(value) case {
-        'doc': final String id,
-      } when _id.hasMatch(id)) {
-        return ProjectCard._(id);
+      if (jsonDecode(value) case {'doc': final String id}) {
+        return fromId(id);
       }
     } on FormatException {
       return null;

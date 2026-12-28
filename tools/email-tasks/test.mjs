@@ -28,7 +28,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
-    ai: [], created: [], logs: [], triggers: [], queries: [], cache: {}, read: [], synced: [], balances: 0,
+    indices: [], ai: [], created: [], logs: [], triggers: [], queries: [], cache: {}, read: [], synced: [], balances: 0,
   };
   const response = (code, value) => ({getResponseCode: () => code, getContentText: () => JSON.stringify(value)});
   state.context = vm.createContext({
@@ -84,6 +84,11 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
       if (url === 'https://example.supabase.co/rest/v1/rpc/ai_script_sync_v1') {
         state.synced.push(body.payload);
         return response(...control());
+      }
+      if (url === 'https://example.supabase.co/rest/v1/rpc/sb_card_index_v1') {
+        assert.equal(o.headers['x-email-task-token'], state.props.TASK_TOKEN);
+        state.indices.push(body.cards);
+        return response(204, null);
       }
       if (url === 'https://example.supabase.co/rest/v1/rpc/ai_topics_v1') {
         assert.deepEqual(body, {});
@@ -623,3 +628,23 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
   assert.equal(JSON.stringify(s.logs).includes(s.props.TASK_TOKEN), false);
 }
 console.log('Email script: read-only Gmail, triage, drafts, reminders, appointments, memory, budget OK');
+
+{
+  const folder = (id, name) => ({id, name, mimeType: 'application/vnd.google-apps.folder'});
+  const card = (id, name) => ({id, name, mimeType: 'application/vnd.google-apps.document'});
+  const s = world([], {props: {SECOND_BRAIN_ID: 'ROOT'}, drive: {
+    ROOT: [folder('P','10_PROGETTI'), folder('A','20_AREE'),card('x','AREA: Root')],
+    P: [card('b','PROGETTO: Ponte verde'),card('y','SOP: Altro'),folder('S','Sub')],
+    S: [card('z','PROGETTO: Nested')],
+    A: [card('a','AREA: Botanica'),card('v','RISERVATO: Altro'),
+      card('w','AREA: Riservata'), card('p','AREA: Pazienti')],
+  }});
+  s.context.controllaEmail();
+  s.context.controllaEmail();
+  assert.deepEqual(s.indices, [[{doc:'a',title:'Botanica'},{doc:'b',title:'Ponte verde'}]]);
+  assert.deepEqual([s.read,s.ai,s.created],[[],[],[]]);
+  assert.ok(!s.logs.join('').includes('Botanica'));
+  s.props.SB_INDEX_DISABLED='1';
+  s.context.syncCards_();
+  assert.deepEqual(s.indices[1],[]);
+}
