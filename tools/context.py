@@ -95,7 +95,7 @@ def render(root, feature=None, full=False, titles=False):
             yield describe(p, lib[p])
         for pattern in ('android/*/src/main/**/*.java', 'supabase/functions/**/*.ts',
                         'supabase/migrations/*.sql', 'tools/*.py', 'tools/*/*.mjs',
-                        'tools/second-brain/*.js', '.github/workflows/*.yml',
+                        'tools/second-brain/*.js', 'tools/second-brain-archive/*.js', '.github/workflows/*.yml',
                         'integration_test/*.dart', 'docs/architecture/*.md'):
             for p in sorted(root.glob(pattern)):
                 yield p.relative_to(root).as_posix()

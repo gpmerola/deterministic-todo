@@ -1,8 +1,10 @@
 # Archivio mensile e schede del Second Brain
 
-> **Specifica, nulla è attivo** (28 dicembre 2026). Nessuna migrazione, script o
-> codice descritto qui esiste ancora. Ogni fase parte solo con il consenso
-> dell'utente.
+> **Nulla è attivo** (28 dicembre 2026). La fase 1 ha codice e test, ma la migrazione
+> non è applicata e lo script non è caricato. Le fasi 2 e 3 sono solo specifica.
+> Ogni fase parte con il consenso dell'utente.
+
+Passi di una direzione più lunga: [un solo sistema](../../ROADMAP.md).
 
 Scopo: dare al Second Brain anche ciò che è stato concluso, non solo ciò che è
 aperto, e collegare ogni attività alla sua scheda di progetto o area. Estende la
@@ -42,12 +44,12 @@ operativi, accanto alla copia oraria. Sta fuori dalla cartella `SECOND_BRAIN_ID`
 quindi lo script delle email non lo elenca e DeepSeek non lo riceve. Va
 aggiunto a mano al CATALOGO ARCHIVI.
 
-**Script.** Nuovo, associato a quel documento, con gli stessi tre permessi
+**Script.** [Code.js](../../tools/second-brain-archive/Code.js), associato a quel documento, con gli stessi tre permessi
 della copia oraria (`documents.currentonly`, `script.external_request`,
 `script.scriptapp`): nessun accesso generale a Drive. Trigger il giorno 2 di ogni
 mese, più «Aggiorna ora» nel menu.
 
-**Autorizzazione.** `second_brain_archive_v1()` con chiave propria nell'header
+**Autorizzazione.** Migrazione `202612280002_second_brain_archive.sql`: `second_brain_archive_v1()` con chiave propria nell'header
 `x-second-brain-archive-token` e tabella `second_brain_archive_grants`, sul modello
 di `second_brain_export_grants`. Quella esistente ammette una sola chiave per
 utente; due chiavi permettono di revocare l'archivio senza fermare la copia.
@@ -60,9 +62,10 @@ utente; due chiavi permettono di revocare l'archivio senza fermare la copia.
 |---|---|
 | `id`, `title` | Titolo filtrato |
 | `project` | Nome del progetto Todo, se esiste |
+| `month` | Mese di chiusura, usato per raggruppare |
 | `created`, `completed` | Date civili `Europe/London` |
 | `planned` | Ultima `show_date` |
-| `date_changes` | Ricevute con `showDate`, dopo la creazione |
+| `date_changes` | Ricevute `patch` con `showDate` |
 | `origin` | `utente` oppure `AI` (`external_source = 'agent:AI'`) |
 
 Le occorrenze di una serie diventano una riga sola per mese, con il numero di
@@ -131,13 +134,17 @@ Da decidere dopo qualche settimana d'uso della fase 2.
 ## Privacy
 
 - Le note, i link, i destinatari e le bozze non sono mai esportati.
-- Il filtro sostituisce il titolo con `[titolo omesso]` quando contiene una parola
-  dell'elenco nelle proprietà dello script. **Non è una garanzia**: un cognome
+- Il filtro sostituisce titolo e progetto con `[titolo omesso]` quando contengono
+  una parola di `HIDDEN_WORDS` o una di quelle fisse nel codice (paziente, patient,
+  pz, pt e simili), senza badare a maiuscole e accenti. **Non è una garanzia**: un cognome
   isolato non è riconoscibile. Il titolo passa comunque dallo script, come già
   avviene per le attività aperte.
-- Prima dell'attivazione l'utente legge l'anteprima completa con `provaArchivio`,
-  che non scrive nel documento. Se compare un paziente l'archivio nasce senza
-  titoli finché l'elenco non è corretto.
+- «Anteprima dei titoli» (`provaArchivio`) li mostra tutti in finestre, 30 per
+  volta: non nei log né nel documento, che ne conserverebbero il testo. Senza
+  approvazione nulla si scrive; cambiare filtro la annulla. `TITLES = off` toglie
+  tutti i titoli.
+- L'anteprima vale per ciò che esiste in quel momento: i titoli dei mesi
+  successivi passano solo dal filtro.
 - Il documento resta privato. Chi ha la chiave può leggere i campi esportati:
   scade dopo un anno e si revoca eliminando la riga di autorizzazione.
 
@@ -155,8 +162,7 @@ chiave.
 
 ## Attivazione e ritorno indietro
 
-1. Fase 1: migrazione applicata dall'utente, documento e script creati, chiave
-   registrata, `provaArchivio` letta, prima copia, voce nel CATALOGO ARCHIVI.
+1. Fase 1: [procedura](../operations/SECOND_BRAIN_ARCHIVE.md), eseguita dall'utente.
 2. **Controllo dopo due copie mensili**: se l'archivio non è servito in nessuna
    conversazione o revisione, si ferma qui.
 3. Fase 2: migrazione, script delle email, nuova build in Todo Test.

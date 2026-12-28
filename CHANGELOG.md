@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## Lato server, da attivare
+
+- **Archivio mensile del Second Brain**: migrazione
+  `202612280002_second_brain_archive.sql` e script Google per un documento privato
+  con le attività concluse negli ultimi 12 mesi, senza note. Nessuna modifica
+  all'app ([procedura](docs/operations/SECOND_BRAIN_ARCHIVE.md)).
+
 ## 2.198.0 (build 418) · Todo Test
 
 - **Meno proposte ripetute**: foglio e solleciti non ripropongono un tema già
