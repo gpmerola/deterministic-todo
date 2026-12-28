@@ -253,8 +253,8 @@ class Tasks extends Table with TableInfo {
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(id)',
-    'UNIQUE(series_id, occurrence_key)',
+    'PRIMARY KEY (id)',
+    'UNIQUE (series_id, occurrence_key)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -397,7 +397,7 @@ class Projects extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -520,7 +520,7 @@ class ProjectSections extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -615,7 +615,7 @@ class OutboxEntries extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(operation_id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (operation_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -661,7 +661,7 @@ class AppSettings extends Table with TableInfo {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY("key")'];
+  List<String> get customConstraints => const ['PRIMARY KEY ("key")'];
   @override
   bool get dontWriteConstraints => true;
 }

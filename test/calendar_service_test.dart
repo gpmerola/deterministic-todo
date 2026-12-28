@@ -1,5 +1,7 @@
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
+import 'package:deterministic_todo/services/agenda_service.dart';
+import 'package:deterministic_todo/services/android_agenda_service.dart';
 import 'package:deterministic_todo/services/calendar_service.dart';
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:drift/native.dart';
@@ -20,6 +22,45 @@ void main() {
   });
 
   tearDown(() => database.close());
+
+  test('crea solo su richiesta e riusa il calendario locale di Todo', () async {
+    final agenda = AndroidAgendaService(database, calendar: calendar);
+    final calendars = [
+      const Calendar(
+        id: 'other',
+        name: 'Altro',
+        readOnly: false,
+        accountType: 'LOCAL',
+        accountName: 'Altro',
+      ),
+    ];
+    when(() => calendar.listCalendars()).thenAnswer((_) async => calendars);
+    when(
+      () => calendar.createCalendar(
+        name: AgendaService.localCalendarName,
+        colorHex: '#616161',
+        android: any(named: 'android'),
+      ),
+    ).thenAnswer((call) async {
+      final options = call.namedArguments[#android] as CalendarOptionsAndroid;
+      expect(options.accountName, AgendaService.localAccountName);
+      expect(options.accountType, isNull);
+      calendars.add(
+        Calendar(
+          id: 'local',
+          name: AgendaService.localCalendarName,
+          readOnly: false,
+          accountType: 'LOCAL',
+          accountName: options.accountName,
+        ),
+      );
+      return 'local';
+    });
+    expect(await agenda.localCalendar(create: false), isNull);
+    expect((await agenda.localCalendar())?.id, 'local');
+    expect((await agenda.localCalendar())?.id, 'local');
+    expect(calendars, hasLength(2));
+  });
 
   test('richiede esplicitamente una data prima dell’esportazione', () async {
     final id = await repository.create('Senza data');

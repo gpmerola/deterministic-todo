@@ -237,7 +237,7 @@ class AndroidAgendaService extends AgendaService {
     await _calendar.createCalendar(
       name: AgendaService.localCalendarName,
       colorHex: '#616161',
-      platformOptions: const CreateCalendarOptionsAndroid(
+      android: const CalendarOptionsAndroid(
         accountName: AgendaService.localAccountName,
       ),
     );
