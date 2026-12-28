@@ -4,6 +4,17 @@ Stato verificato in [STATUS](STATUS.md). Prima di riprendere una voce o di
 proporre nuove idee leggere i [dettagli e le esclusioni](docs/operations/COLLAUDI_APERTI.md).
 Le osservazioni passive non richiedono azioni.
 
+## Durante l’uso quotidiano
+
+In **Oggi**, osservare per qualche giorno se [Contesto](docs/SISTEMA.md#contesto-nelle-attività-build-420)
+suggerisce schede utili anche senza progetto. Verificare l’apertura di una
+scheda reale e rilevare eventuali suggerimenti fuori tema o assenti.
+Non occorre riorganizzare le attività.
+
+Quando il Web pubblico supporterà Contesto e i collegamenti manuali,
+verificare sul profilo reale la replica dei collegamenti e la disponibilità
+dei suggerimenti.
+
 ## Richiedono l'utente
 
 Lo sportello Da approvare degli agenti esterni è archiviato per scelta
@@ -24,21 +35,14 @@ dicembre. Da provare sul telefono: solleciti, appuntamenti e Second Brain.
 Proposte ripetute (build 418): attive dal 28 dicembre; dopo qualche giorno
 verificare con `provaScadenze` che non sparisca nulla di utile.
 Funzioni AI (stabile 2.197.0): provare spegnimento e riaccensione e confrontare
-il credito con il sito di DeepSeek. Azioni approvate (chieste il 25 dicembre): DASHBOARD AZIONI è nella
-stabile 2.196.0. Poi, dopo qualche giorno d'uso, spostare e annullare appuntamenti partendo dal Calendario
-di Todo, che è quello principale (Google Calendar è ancillare), e infine
-scrittura nel Second Brain.
+il credito con il sito di DeepSeek.
+
+Dopo la prova di DASHBOARD AZIONI, restano le richieste del 25 dicembre
+per spostare e annullare appuntamenti dal Calendario di Todo e, in seguito,
+scrivere nel Second Brain. Vedi il [piano di integrazione](docs/SISTEMA.md#piano-di-integrazione).
 
 [Archivio mensile](docs/operations/SECOND_BRAIN.md): verificare la prima copia
 automatica del 2 gennaio 2027. Il collaudo è indipendente dal collegamento alle schede.
-
-[Schede progetto](docs/SISTEMA.md#piano-di-integrazione), build 419: collaudo isolato sul Galaxy superato con link sintetici.
-Contesto (420): dopo l’attivazione verificare la pertinenza dei suggerimenti in Oggi.
-Verificare la replica sul Web quando anche il Web supporta la funzione.
-
-[Pubblicazione server](docs/operations/SERVER_DEPLOY.md): accessi fatti
-e piano reale riuscito il 28 dicembre 2026 (27 migrazioni e tre script allineati).
-Da provare la prima pubblicazione vera, con la prossima modifica del server.
 
 ## Osservare solo in caso di problemi
 

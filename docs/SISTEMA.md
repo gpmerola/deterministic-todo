@@ -24,6 +24,7 @@ flowchart LR
   E[Gmail personale] --> A[Script Google con DeepSeek]
   D --> A
   A -->|proposte| B
+  D -->|titoli e ID per Contesto, senza AI| B
   T -->|azioni approvate| D
 ```
 
@@ -55,6 +56,7 @@ supporto e conserva gli eventi personali.
 | Semble | Todo | API, con riserva iCal e calendario Google ogni 30 minuti | [Semble](architecture/SEMBLE.md) |
 | Todo | Semble | Blocco di una fascia, solo con un tocco | Nessuna modifica di visite o pazienti |
 | Gmail personale | Todo, Proposte | Script ogni 5 minuti, con DeepSeek | Mai invii automatici; caselle di lavoro escluse ([Email](architecture/EMAIL_TASKS.md)) |
+| Second Brain | Contesto nelle attività | [Indice giornaliero](architecture/EMAIL_TASKS.md#indice-per-contesto) di titoli e ID via Supabase | Ricerca locale, indice valido 72 ore |
 | Second Brain | Bozze e schede riunione | Lo script sceglie al massimo 4 documenti | Il testo scelto arriva a DeepSeek |
 | DASHBOARD AZIONI | Todo, Proposte | Una volta al giorno | Al massimo 3 proposte al giorno |
 | Todo | DASHBOARD AZIONI | «Già fatto» e «Rimanda», con un tocco | Solo Android; annullabile |
@@ -76,9 +78,10 @@ Gli eventi del Calendario non cambiano.
 
 ## Che cosa manca
 
-Una scheda non mostra ancora le attività aperte o concluse. Un fatto nuovo si riporta a mano. Le azioni vivono in due posti, il foglio e
-Todo, collegati ma separati. Appuntamenti, attività e schede sullo stesso tema non si
-richiamano. Le caselle di lavoro restano fuori per scelta.
+Dall’attività si può aprire una scheda. Nella direzione opposta, la scheda
+non mostra le attività aperte o concluse. I fatti nuovi si riportano a mano.
+Gli eventi non suggeriscono ancora schede in base al titolo. Il foglio e Todo
+mantengono ruoli distinti secondo D08. Le caselle di lavoro restano escluse.
 
 ## Regole che non cambiano
 
@@ -91,26 +94,25 @@ richiamano. Le caselle di lavoro restano fuori per scelta.
 
 ## Piano di integrazione
 
-Punto di arrivo, voluto dall'utente il 28 dicembre 2026: quello che sai e quello che
-devi fare si leggono e si aggiornano come un unico sistema. Ogni aggiornamento
-dovrebbe avvicinare a questo risultato, senza allargare il proprio compito.
+L’obiettivo è leggere e aggiornare ciò che sai e ciò che devi fare come un
+unico sistema. **Oggi e Calendario sono i punti di partenza.** Anche un’attività
+senza progetto deve poter richiamare le informazioni utili.
+Il collegamento manuale resta facoltativo. Il collaudo degli archivi mensili
+prosegue separatamente.
 
-La prima tappa è in prova nella build 419. Il collaudo degli archivi mensili
-prosegue separatamente. Le tappe successive richiedono consenso. Prima di
-estendere le integrazioni si valuteranno attese e date di controllo in Todo
-per semplificare la gestione delle azioni. D08 resta in vigore.
+In Todo Test è disponibile [Contesto](#contesto-nelle-attività-build-420).
+Prima di estenderlo, verificare se da Oggi si raggiunge la scheda giusta
+senza cercarla su Drive. Le proposte seguenti richiedono consenso separato.
 
-| Tappa | Che cosa cambia per te | Dipende da |
+| Ordine proposto | Funzione | Risultato da verificare |
 |---|---|---|
-| 0. Fondamenta | Copie, proposte, foglio, pubblicazione con un comando | Fatta |
-| 1. Collegamento | Ogni progetto di Todo punta alla sua scheda: un tocco la apre | Link Google Docs inserito a mano |
-| 2. Vista per scheda | Aperte, ferme e concluse di un tema, insieme | Tappa 1 usata per qualche settimana |
-| 3. Ritorno alla scheda | Chiudi un'attività, rivedi una riga già pronta e l'app la scrive | Tappa 2; permesso Google di scrittura |
-| 4. Un solo elenco | Todo e DASHBOARD AZIONI senza doppioni | Decisione dell'utente su D08 |
-| 5. Calendario collegato | Dall'evento a scheda e attività; sposti e annulli da Todo | Tappa 1 |
-| 6. Una sola domanda | «A che punto sono con…?» cerca in schede, attività e calendario | Tappe 1 a 5; scelta sulla privacy dell'AI |
+| 1 | In attesa e Data di controllo in Oggi | Tenere distinta la data del prossimo controllo dalla scadenza effettiva. D08 resta in vigore. |
+| 2 | Contesto nel Calendario | Ritrovare schede e attività pertinenti aprendo un appuntamento, anche senza progetto. |
+| 3 | Aggiornamento assistito delle schede | Rivedere e approvare solo i fatti che vale la pena conservare. |
+| 4 | Un solo elenco di azioni | Eliminare doppioni dopo una decisione su D08 e un confronto fra le due fonti. |
+| 5 | Ricerca trasversale | Ritrovare informazioni in attività, schede ed eventi con una sola domanda. |
 
-### Tappa 1: collegamento manuale (build 419)
+### Collegamento manuale facoltativo (build 419)
 
 Nel menu del progetto scegli «Scheda Second Brain» e incolla il link Google
 Docs. Il pulsante nel progetto e l'icona accanto al progetto nell'editor aprono
@@ -124,13 +126,17 @@ il riferimento. La modifica è locale anche senza rete. Google gestisce accesso
 e disponibilità del documento quando lo apri. Todo verifica il formato del link,
 senza interrogare Drive. Nessuna modifica agli archivi, ai permessi o al server.
 
-### Tappe 2 e 3
+### Aggiornamenti e vista per scheda
 
-«Ferma» significa aperta, senza data o con data passata, e senza modifiche da 30 giorni.
-La scrittura riusa il modello del foglio: testo mostrato prima, registro sul telefono,
-rilettura dopo, «Annulla». Se il punto da cambiare non si ritrova, non si scrive.
+Per scrivere nel Second Brain servirebbero autorizzazione Google, anteprima,
+conferma, registro sul telefono, rilettura e «Annulla». Se il punto da
+cambiare non si ritrova, non si scrive.
 
-### Tappa 4: la decisione da prendere
+Una vista delle attività per scheda rimane un’opzione se i collegamenti
+manuali si rivelano utili. La definizione proposta di «ferma» è un’attività
+aperta, senza data o con data passata, invariata da almeno 30 giorni.
+
+### La decisione su DASHBOARD AZIONI
 
 Oggi vale D08: l'elenco ufficiale è il foglio e Todo contiene solo i passi brevi. Le
 strade sono tre: lasciare così; far diventare Todo la fonte e il foglio una vista
@@ -142,11 +148,12 @@ servono in Todo i campi che oggi ha solo il foglio: responsabile o attesa, data 
 controllo, evidenza. Il passaggio richiede una copia del foglio, un periodo di
 confronto e l'aggiornamento di D08.
 
-### Tappe 5 e 6
+### Calendario e ricerca
 
-L'evento si collega con lo stesso meccanismo delle attività. Spostare e annullare parte
-sempre dal Calendario di Todo, solo dove l'utente è l'organizzatore. L'ulteriore
-aggregazione dei calendari KCL e SLaM è stata esclusa e non va riproposta.
+Prima valutare i suggerimenti quando si apre un evento. Spostare e annullare
+appuntamenti dal Calendario di Todo è una richiesta separata, limitata agli
+eventi organizzati dall’utente. L’ulteriore aggregazione dei calendari KCL e
+SLaM è stata esclusa e non va riproposta.
 
 La ricerca unica può iniziare senza AI, con una ricerca per parole. Con l'AI va deciso
 prima chi elabora i dati: DeepSeek, un fornitore europeo o un modello locale.
@@ -163,6 +170,7 @@ una proposta non serve, si spegne: ogni connessione ha il suo interruttore o la 
 |---|---|
 | Telefono e Web diversi | Impostazioni → Avanzate → Diagnostica → Salute dati |
 | Eventi mancanti | Sincronizzazione dell'account su Android, poi Calendari e filtri |
+| Contesto non compare | Controllare il [canale installato](../STATUS.md), le parole del titolo e la validità dell’[indice](architecture/EMAIL_TASKS.md#indice-per-contesto). |
 | Nessuna proposta | Impostazioni → Funzioni AI, poi esecuzioni dello script su Google |
 | Copia o archivio vecchi | Data in testa al documento, poi [procedura](operations/SECOND_BRAIN.md) |
 | Server da aggiornare | `make server-plan` ([procedura](operations/SERVER_DEPLOY.md)) |

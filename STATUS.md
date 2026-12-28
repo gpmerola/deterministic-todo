@@ -9,22 +9,30 @@ d'insieme in [SISTEMA](docs/SISTEMA.md).
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.198.0, build 418 | Merge `48e746f`, [run 52273297112](https://github.com/gpmerola/deterministic-todo/actions/runs/52273297112), 28 dicembre 2026; `release-info.json` riletto lo stesso giorno |
-| Todo Test (`.dev`) | 2.198.0, build 418 | Pubblicata da GitHub il 28 dicembre 2026 |
-| Todo Test sul Galaxy | 2389 | Ultima installazione verificata via ADB, 14 dicembre 2026; quella attuale non è stata riletta |
+| Todo Test (`.dev`) | 2.200.0, build 420 | [Pubblicazione verificata](https://github.com/gpmerola/deterministic-todo/actions/runs/52325990229) il 28 dicembre 2026. Manifest e SHA-256 dell’APK concordano. |
+| Todo Test sul Galaxy S21 | 2.200.0-dev, codice Android 2420 | Installazione e avvio verificati via ADB il 28 dicembre 2026. Dati conservati. |
 | Google Play | 2.143.0, build 359 | [Archiviato](docs/archive/GOOGLE_PLAY.md) |
 
-La build 418 non è stata provata sul telefono prima della pubblicazione. Tornare a una
-build precedente alla 401 sugli stessi dati non è previsto: esportare prima un backup.
+Le build 419 e 420 sono confluite in `main` con la [PR 92](https://github.com/gpmerola/deterministic-todo/pull/92).
+Sul Galaxy, Todo Validation ha verificato i collegamenti manuali e i suggerimenti
+da Oggi senza progetto usando dati sintetici e intercettando il link prima
+dell’apertura. Sul Web locale la build release ha conservato i dati dopo il
+refresh HTTPS. Il Web pubblico resta alla versione stabile.
+
+La build 418 non era stata provata sul telefono prima della pubblicazione.
+Il ritorno a una build precedente alla 401 sugli stessi dati non è supportato.
+Esportare prima un backup.
 
 ## Server
 
-Supabase ha tutte le 27 migrazioni del repository, con l'impronta attesa, e i tre script
-Google coincidono con `main`: verificato con `make server-plan` il 28 dicembre 2026
-([procedura](docs/operations/SERVER_DEPLOY.md)). La prima pubblicazione con
-`make server-deploy` è ancora da fare.
+Il 28 dicembre 2026 la prima [pubblicazione server](docs/operations/SERVER_DEPLOY.md)
+con `make server-deploy` ha applicato la migrazione dell’indice e aggiornato
+`email-tasks`. Il successivo `make server-plan` ha confermato tutte le 28
+migrazioni Supabase e i tre script Google allineati a `main` (`349a43c`).
 
 | Funzione | Stato |
 |---|---|
+| [Contesto](docs/architecture/EMAIL_TASKS.md#indice-per-contesto) | Attivo. Il primo ciclo automatico ha prodotto un indice valido di 20 schede il 28 dicembre 2026. Verificato il conteggio sul server. |
 | [Email e proposte](docs/architecture/EMAIL_TASKS.md) | Attive dal 24 dicembre 2026 |
 | [Copia oraria](docs/operations/SECOND_BRAIN.md) | Attiva; chiave valida un anno dal 6 ottobre 2026 |
 | [Archivio mensile](docs/operations/SECOND_BRAIN.md) | Attivo; prima copia riuscita il 28 dicembre 2026, chiave fino al 28 dicembre 2027 |
