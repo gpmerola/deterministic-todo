@@ -29,6 +29,10 @@ stabile 2.196.0. Poi, dopo qualche giorno d'uso, spostare e annullare appuntamen
 di Todo, che è quello principale (Google Calendar è ancillare), e infine
 scrittura nel Second Brain.
 
+[Archivio mensile e schede del Second Brain](docs/architecture/SECOND_BRAIN_LINK.md):
+specifica scritta il 28 dicembre 2026, nulla di attivo. La fase 1 parte solo con
+il consenso dell'utente.
+
 ## Osservare solo in caso di problemi
 
 Invio Calendario in background, batteria, copia oraria Second Brain,

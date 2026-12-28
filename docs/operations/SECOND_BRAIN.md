@@ -44,7 +44,8 @@ accessi attraverso browser richiede conferma al momento dell'azione.
 
 1. Eseguire `make check`. Applicare la migrazione verificata tramite il canale
    amministrativo autorizzato, senza modificare tabelle o policy esistenti.
-2. Creare un Google Doc privato dedicato in `SECOND BRAIN/30_RISORSE` e aprire
+2. Creare un Google Doc privato dedicato in `ARCHIVI SECOND BRAIN/Dati operativi`
+   (fuori da `SECOND BRAIN`, che lo script delle email può leggere) e aprire
    **Estensioni → Apps Script**. Copiare il sorgente canonico
    [Code.js](../../tools/second-brain/Code.js) in `Codice.gs` e il manifest
    [appsscript.json](../../tools/second-brain/appsscript.json). Nessun deployment
