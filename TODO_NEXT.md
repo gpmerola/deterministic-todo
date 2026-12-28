@@ -21,8 +21,8 @@ da soli operazioni su dati reali.
 «Invia» nella stabile 2.185.0. Build 406, sezione Proposte: migrazione
 `202612250001_ai_proposals.sql` applicata dall'utente e script caricato il 24
 dicembre. Da provare sul telefono: solleciti, appuntamenti e Second Brain.
-Proposte ripetute (build 418): applicare `202612280001_ai_topics.sql`, poi caricare
-lo script; dopo qualche giorno verificare che non sparisca nulla di utile.
+Proposte ripetute (build 418): attive dal 28 dicembre; dopo qualche giorno
+verificare con `provaScadenze` che non sparisca nulla di utile.
 Funzioni AI (stabile 2.197.0): provare spegnimento e riaccensione e confrontare
 il credito con il sito di DeepSeek. Azioni approvate (chieste il 25 dicembre): DASHBOARD AZIONI è nella
 stabile 2.196.0. Poi, dopo qualche giorno d'uso, spostare e annullare appuntamenti partendo dal Calendario
