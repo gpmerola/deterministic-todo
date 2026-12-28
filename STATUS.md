@@ -1,8 +1,15 @@
 # Stato corrente
 
-Aggiornato il 25 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
+Aggiornato il 28 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
+
+## Proposte senza ripetizioni (build 418, app non pubblicata), 28 dicembre 2026
+
+Migrazione `202612280001_ai_topics.sql` applicata e script Google caricato
+dall'utente (PR 85). `provaScadenze` reale: 34 righe lette, l'unica da proporre
+riconosciuta come rifiutata. Da verificare: i prossimi giorni d'uso, il filtro
+sugli avvisi di Claude con email vere e la build 418 sul telefono.
 
 ## Release 2.197.0 (build 417), 25 dicembre 2026
 

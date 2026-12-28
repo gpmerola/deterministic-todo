@@ -129,6 +129,28 @@ try {
   await assert.rejects(as('anon', null, () => db.query('select * from public.ai_usage')));
   await header('b'.repeat(64)); await assert.rejects(sync({month, usd: 1}), /not authorized/); await header(token);
 
+  // Titles for the comparison: dated or proposed, recent refusals, one owner, no notes.
+  const topics = role => as(role, null, async () => (await db.query('select public.ai_topics_v1() r')).rows[0].r);
+  const micros = days => (Date.now() - days * 864e5) * 1000;
+  const put = (n, user, title, status, date, source, deleted) => db.query(`insert into public.tasks(id,user_id,title,notes,status,
+    show_date,external_source,external_id,position,created_at,updated_at,deleted_at,logical_version,device_id)
+    values ($1::text::uuid,$2,$3,'SECRET',$4,$5,$6,$1::text,5,1,1,$7,1,$2)`,
+  [`00000000-0000-4000-9000-00000000000${n}`, user, title, status, date, source, deleted]);
+  await put(1, a, 'Dated', 'scheduled', '2027-01-07', null, null);
+  await put(2, a, 'Refused', 'proposed', null, 'agent:AI', micros(2));
+  await put(3, a, 'Refused long ago', 'proposed', null, 'agent:AI', micros(31));
+  await put(4, a, 'Accepted, then deleted', 'available', null, 'agent:AI', micros(2));
+  await put(5, b, 'Of another user', 'scheduled', '2027-01-07', null, null);
+  const seen = await topics('anon');
+  assert.ok(seen.open.some(t => t.title === 'Dated'));
+  assert.ok(seen.open.some(t => t.title === 'Rispondere ad Anna'));
+  assert.equal(seen.open.some(t => t.title === 'Mine'), false, 'undated notes stay out');
+  assert.deepEqual(seen.refused.map(t => t.title), ['Refused']); assert.match(seen.refused[0].day, /^\d{4}-\d\d-\d\d$/);
+  assert.doesNotMatch(JSON.stringify(seen), /SECRET|another user/);
+  await assert.rejects(topics('authenticated'));
+  await header('b'.repeat(64)); await assert.rejects(topics('anon'), /not authorized/); await header(token);
+  await db.exec("delete from public.tasks where id::text like '00000000-0000-4000-9000-%'");
+
   // Daily limit, expiry and revocation.
   const today = (await db.query("select count(*)::int n from public.tasks where external_source='agent:AI'")).rows[0].n;
   for (let i = today; i < 30; i++) {

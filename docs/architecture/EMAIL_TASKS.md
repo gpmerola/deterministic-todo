@@ -115,12 +115,28 @@ resta l'unico elenco ufficiale: nessuna scrittura, permesso
 | Data passata senza esito | «È stato fatto? ...» |
 | Email che dimostra la conclusione di una riga | Testo da copiare nel foglio |
 
-Al massimo 3 proposte al giorno, una sola volta per riga, data e motivo: un
-rifiuto vale finché la data non cambia. Un'azione già scritta a mano in Todo può
-comparire due volte, perché lo script non legge le attività. Date e titoli li
+Al massimo 3 proposte al giorno, una sola volta per riga, data e motivo. Date e titoli li
 calcola il codice; al modello vanno solo l'attesa da sollecitare, o le righe
 (azione e responsabile) che hanno parole in comune con l'email appena arrivata.
 `provaScadenze` mostra le proposte senza crearle.
+
+**Stesso argomento** (build 418, migrazione `202612280001_ai_topics.sql`). Prima
+di proporre una riga del foglio o un sollecito, lo script confronta le parole del
+titolo con le attività aperte che hanno una data, le proposte aperte e quelle
+rifiutate da meno di 30 giorni. Servono almeno due parole distintive in comune e
+un terzo del titolo più corto, metà per le scadenze. È un confronto fra parole:
+può sbagliare nei due sensi. `ai_topics_v1` dà solo titoli e giorno del rifiuto,
+mai note; i titoli non vanno a DeepSeek. Conseguenze:
+
+- una riga sospesa non è scartata: si riguarda ogni giorno;
+- «Rimanda» mette anch'esso la proposta nel cestino, ma aggiorna Ultima
+  verifica: una riga verificata dal giorno del rifiuto in poi torna alla sua data;
+- una scadenza torna una volta negli ultimi 3 giorni anche se rifiutata, non se è
+  già aperta in Todo;
+- un'email in arrivo passa sempre, anche se il tema è già proposto: due inviti
+  diversi possono avere lo stesso titolo, e un'email persa non si vede;
+- svuotare il Cestino cancella la memoria dei rifiuti;
+- senza migrazione o senza risposta si propone comunque.
 
 **Scheda prima di una riunione** (build 411). Dalle 18 lo script legge gli impegni
 di domani, solo del calendario principale (`calendar.events.readonly`): Semble e
@@ -170,6 +186,8 @@ massimo 50 modifiche scritte, e non si sincronizza (build 415).
 Gli avvisi di routine di Google (nuovo accesso, permesso dato a un'app) si
 fermano nello script, `routineNotice_`, e restano in Gmail. Passano password
 violate o cambiate, avvisi critici, archivi richiesti e ogni testo non previsto.
+Dalla build 418 anche i nuovi dispositivi segnalati da Anthropic, non gli accessi
+sospetti; i testi del filtro non sono stati confrontati con email reali.
 
 Il permesso Google (`spreadsheets`) vale per tutti i fogli: il limite a questo è
 nel codice. Si chiede al primo tocco e richiede **Google Sheets API** attiva

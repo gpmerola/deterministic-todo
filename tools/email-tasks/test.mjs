@@ -24,7 +24,7 @@ assert.deepEqual([...new Set([...source.matchAll(/(?:Calendar|Drive|Docs|Sheets)
   ['Calendar.Events.list', 'Docs.Documents.get', 'Drive.Files.list', 'Sheets.Spreadsheets.Values.get']);
 assert.doesNotMatch(source, /docs\.google\.com|\bsk-[a-z0-9]/i, 'no document ids or keys in a public repository');
 
-function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = [], control = () => [200, {enabled: true}], balance = () => '4.20'} = {}) {
+function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = [], control = () => [200, {enabled: true}], topics = () => [404, {code: 'PGRST202'}], balance = () => '4.20'} = {}) {
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
@@ -84,6 +84,10 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
       if (url === 'https://example.supabase.co/rest/v1/rpc/ai_script_sync_v1') {
         state.synced.push(body.payload);
         return response(...control());
+      }
+      if (url === 'https://example.supabase.co/rest/v1/rpc/ai_topics_v1') {
+        assert.deepEqual(body, {});
+        return response(...topics());
       }
       if (url === 'https://api.deepseek.com/chat/completions') {
         state.ai.push(body);
@@ -192,6 +196,12 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
     assert.equal(skipped({...google, subject: 'Avviso di sicurezza', text}), true, text);
     assert.equal(skipped({...google, from: 'Banca <info@banca.example>', subject: 'Avviso di sicurezza', text}), false);
   }
+  const claude = {from: 'Claude <no-reply@mail.anthropic.com>', subject: 'Account', labels: ['INBOX']};
+  for (const text of ['A new trusted device was added to your account', 'Nuovo dispositivo aggiunto']) {
+    assert.equal(skipped({...claude, text}), true, text);
+    assert.equal(skipped({...claude, from: 'X <no-reply@anthropic.com.example>', text}), false);
+  }
+  for (const text of ['Suspicious sign-in from a new device', 'Your payment failed', 'New policy']) assert.equal(skipped({...claude, text}), false, text);
   for (const [subject, text] of [['Avviso di sicurezza critico', 'Alcune delle password che hai salvato sono state trovate online'],
     ['Avviso di sicurezza', 'La password è stata modificata dopo un nuovo accesso sul dispositivo X'],
     ["Richiesta l'archiviazione dei dati di Google", 'È stata richiesta la creazione di un archivio'],
@@ -461,6 +471,60 @@ const head = ['Data controllo', 'Tipo', 'Azione o attesa', 'Responsabile', 'Stat
   s.props.DEADLINES_DAY = 'ieri'; s.context.controllaEmail(); assert.equal(s.created.length, 5, 'once per row');
   assert.equal(JSON.stringify(s.logs).includes('Vecchia'), false);
   const two = world([], {sheet, sheets: 2, ai: ok}); two.context.controllaEmail(); assert.equal(two.created.length, 0);
+}
+// Stesso argomento: niente ripetizioni, da qualunque fonte arrivi il primo.
+{
+  const run = (row, {open = [], refused = [], checked = ''} = {}) => {
+    const s = world([], {sheet: [[...head, 'Ultima verifica'], [...row, checked]], ai: () => assert.fail('no call'),
+      topics: () => [200, {open, refused}]});
+    s.context.controllaEmail(); return s;
+  };
+  const course = [day(-5), 'Da fare', "Aurelio Esempio Tier 2: ottenere l'attestato e verificare la registrazione su ENTE", 'Io', ''];
+  const chased = {title: 'Sollecitare Carla, certificato di partecipazione al corso Aurelio Esempio', day: day(-2)};
+  assert.equal(run(course).created.length, 1);
+  assert.equal(run(course, {refused: [chased]}).created.length, 0, 'refused under another title');
+  assert.equal(run(course, {refused: [chased], checked: day(-2)}).created.length, 1, 'postponed the same day: it comes back');
+  assert.equal(run(course, {refused: [chased], checked: day(-9)}).created.length, 0);
+  assert.equal(run(course, {open: [{title: 'Corso Aurelio Esempio'}]}).created.length, 0, 'already a task of the user');
+  assert.equal(run(course, {open: [{title: 'Aurelio'}]}).created.length, 1, 'one word is not a topic');
+  // Sospesa, non scartata: torna quando l'altra non c'è più.
+  let open = [{title: 'Corso Aurelio Esempio'}];
+  const later = world([], {sheet: [head, course], ai: () => assert.fail('no call'), topics: () => [200, {open, refused: []}]});
+  later.context.controllaEmail(); assert.equal(later.created.length, 0);
+  open = []; later.props.DEADLINES_DAY = 'ieri'; vm.runInContext('TOPICS = null', later.context);
+  later.context.controllaEmail(); assert.equal(later.created.length, 1);
+  // Scadenze: due parole comuni non bastano, e un rifiuto cede negli ultimi giorni.
+  const tax = n => [day(n), 'Scadenza', 'Self Assessment UK: pagare saldo e primo acconto', 'Io', ''];
+  assert.equal(run(tax(10), {open: [{title: 'ABC su PORTALE: raccogliere feedback colleghi, completare la Self Assessment'}]}).created.length, 1);
+  const no = {refused: [{title: 'Self Assessment UK: pagare saldo e primo acconto', day: day(-1)}]};
+  assert.equal(run(tax(10), no).created.length, 0);
+  assert.equal(run(tax(3), no).created.length, 1, 'close deadlines come back');
+  const twice = world([], {sheet: [head, tax(3)], ai: () => assert.fail('no call')});
+  twice.context.controllaEmail(); twice.props.DEADLINES_DAY = 'ieri'; twice.context.controllaEmail();
+  assert.equal(twice.created.length, 1);
+  // Todo non risponde: si propone comunque, senza titoli nel registro.
+  const down = world([], {sheet: [head, course], ai: () => assert.fail('no call'), topics: () => [500, {}]});
+  down.context.controllaEmail(); assert.equal(down.created.length, 1);
+  assert.equal(JSON.stringify(down.logs).includes('Aurelio'), false);
+}
+// Un'email in arrivo passa sempre, anche con un titolo già proposto; i titoli di Todo non vanno al modello.
+{
+  const s = world([mail('to1'), mail('to2')], {sheet: [head, [day(1), 'Da fare', 'Perdita cucina', 'Io', '']],
+    topics: () => [200, {open: [{title: 'Segnalare perdita soffitto cucina'}], refused: []}],
+    ai: b => b.messages[0].content.includes('"riga"') ? {riga: null} : {esito: 'fare', titolo: 'Revisionare articolo rivista'}});
+  s.context.controllaEmail();
+  assert.deepEqual(s.created.map(p => p.message_id), ['to1', 'to2']);
+  assert.equal(JSON.stringify(s.ai).includes('soffitto'), false);
+}
+// Sollecito rifiutato per lo stesso tema: tace, salvo un'email inviata dopo.
+{
+  const run = refusedDay => {
+    const s = world([mail('rf1', {labels: ['SENT'], old: true, from: 'me@example.test', to: 'desk@ente.test', headers: [{name: 'Date', value: new Date(Date.now() - 5 * 864e5).toUTCString()}]})],
+      {props: {SEEN: '["rf1"]'}, topics: () => [200, {open: [], refused: [{title: 'Certificato corso Aurelio', day: day(refusedDay)}]}],
+        ai: () => ({attesa: true, titolo: 'Sollecitare ente, certificato Aurelio', bozza: 'Novità?'})});
+    s.context.controllaEmail(); return s.created.length;
+  };
+  assert.equal(run(-1), 0); assert.equal(run(-8), 1);
 }
 // Un'attesa affidata all'utente: si controlla, non si sollecita.
 {
