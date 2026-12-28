@@ -311,6 +311,12 @@ extension _TaskEditorDetails on _TaskEditorState {
                 }),
               ),
             ),
+            if (project != null)
+              ProjectCardLink(
+                db: widget.repository.db,
+                projectId: project.id,
+                compact: true,
+              ),
             if (project != null && sections.isNotEmpty) ...[
               const SizedBox(width: 8),
               Expanded(

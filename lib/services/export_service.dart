@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../data/local/database.dart';
 import '../data/sync/synced_settings.dart';
 import '../domain/clock.dart';
+import '../domain/project_card.dart';
 import '../domain/task_series.dart';
 
 class ImportPreview {
@@ -39,6 +40,7 @@ class ImportPreview {
 bool isPortableTodoSetting(String key) =>
     key == 'evening_start_minutes' ||
     key.startsWith('evening_routine:') ||
+    key.startsWith(ProjectCard.prefix) ||
     key.startsWith(TaskSeries.settingPrefix);
 
 class _Backup {
@@ -110,6 +112,9 @@ class ExportService {
         final settings = await (db.select(
           db.appSettings,
         )..orderBy([(r) => OrderingTerm(expression: r.key)])).get();
+        final projectKeys = projects
+            .map((p) => '${ProjectCard.prefix}${p.id}')
+            .toSet();
         return {
           'format': 'deterministic_todo',
           'version': 2,
@@ -120,7 +125,13 @@ class ExportService {
           'projects': projects.map((r) => r.toJson()).toList(),
           'sections': sections.map((r) => r.toJson()).toList(),
           'settings': settings
-              .where((r) => isPortableTodoSetting(r.key))
+              .where(
+                (r) =>
+                    isPortableTodoSetting(r.key) &&
+                    (!r.key.startsWith(ProjectCard.prefix) ||
+                        (projectKeys.contains(r.key) &&
+                            ProjectCard.decode(r.value) != null)),
+              )
               .map((r) => r.toJson())
               .toList(),
         };
@@ -215,6 +226,15 @@ class ExportService {
         AppSetting.fromJson,
         optional: legacy,
       ).where((r) => isPortableTodoSetting(r.key)).toList();
+      final ids = projects.map((p) => p.id).toSet();
+      for (final setting in settings) {
+        if (!setting.key.startsWith(ProjectCard.prefix)) continue;
+        final project = setting.key.substring(ProjectCard.prefix.length);
+        if (!ids.contains(project) ||
+            ProjectCard.decode(setting.value) == null) {
+          throw const FormatException('Scheda Second Brain non valida');
+        }
+      }
       return _Backup(tasks, projects, sections, settings, legacy);
     } on FormatException {
       rethrow;
@@ -342,6 +362,21 @@ class ExportService {
           continue;
         }
         final current = await synced.read(setting.key);
+        if (setting.key.startsWith(ProjectCard.prefix)) {
+          // A restore must not replace or resurrect a link edited here.
+          final project = setting.key.substring(ProjectCard.prefix.length);
+          if (current != null ||
+              await synced.read('${SyncedSettings.metaPrefix}${setting.key}') !=
+                  null ||
+              await _purged('projects', project)) {
+            continue;
+          }
+          await synced.write(
+            setting.key,
+            ProjectCard.decode(setting.value)!.encode(),
+          );
+          continue;
+        }
         // A series already known here is newer than its backup.
         if (current == setting.value ||
             (current != null &&

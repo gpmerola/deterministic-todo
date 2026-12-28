@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:deterministic_todo/data/local/database.dart';
+import 'package:deterministic_todo/data/sync/synced_settings.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
+import 'package:deterministic_todo/domain/project_card.dart';
 import 'package:deterministic_todo/services/export_service.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -49,6 +51,25 @@ void main() {
     await target.close();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
   });
+
+  test(
+    'project links restore once and respect later edits and removal',
+    () async {
+      final key = '${ProjectCard.prefix}$project';
+      const value = '{"doc":"synthetic"}';
+      await SyncedSettings(source).write(key, value);
+      final backup = await exporter.exportJson();
+      final settings = SyncedSettings(target);
+      await importer.importValidated(backup);
+      expect(await settings.read(key), value);
+      await settings.write(key, '{"doc":"replacement"}');
+      await importer.importValidated(backup);
+      expect(await settings.read(key), '{"doc":"replacement"}');
+      await settings.write(key, null);
+      await importer.importValidated(backup);
+      expect(await settings.read(key), null);
+    },
+  );
 
   test('backup bytes and hash match the JSON export byte for byte', () async {
     final at = DateTime.utc(2026, 10, 16, 9, 30);

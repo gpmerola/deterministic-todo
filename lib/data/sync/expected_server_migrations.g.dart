@@ -57,4 +57,6 @@ const expectedServerMigrations = <String, String>{
       '847c2b3e3a92be5a1ef96d84615dd358cbdb0715d2c82a9c0bba2f913c25d73e',
   '202612280002_second_brain_archive.sql':
       'cb0e17e76e1031eac19e7dda483f960efbed66e58f597532da9a22922d667684',
+  '202612280003_card_index.sql':
+      'c0c5f8c0c16f92efd0268c702548a46acde76de80cdb85c81407625aff5328b5',
 };

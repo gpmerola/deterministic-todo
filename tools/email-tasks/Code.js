@@ -180,7 +180,7 @@ function run_() {
   // Un errore qui non ferma la posta: si riprova domani.
   const hour = Number(Utilities.formatDate(new Date(), 'Europe/London', 'H'));
   [['REMINDERS_DAY', 0, reminders_], ['DEADLINES_DAY', EMAIL.fromHour, deadlines_],
-    ['MEETINGS_DAY', EMAIL.meetingsHour, meetings_]].forEach(job => {
+    ['MEETINGS_DAY', EMAIL.meetingsHour, meetings_], ['CARDS_DAY', 0, syncCards_]].forEach(job => {
     if (hour < job[1] || p.getProperty(job[0]) === today_()) return;
     p.setProperty(job[0], today_());
     try { job[2](started); } catch (error) { console.log(job[0] + ': rimandato a domani.'); }
@@ -1035,7 +1035,8 @@ function styleGuide_() {
 /** Documenti Google della cartella e delle sottocartelle: titolo, percorso, id. */
 function brainIndex_(root) {
   const cache = CacheService.getScriptCache();
-  const saved = cache.get('BRAIN');
+  const cacheKey = 'BRAIN:' + root;
+  const saved = cache.get(cacheKey);
   if (saved) return JSON.parse(saved);
   const docs = [];
   const folders = [{id: root, path: ''}];
@@ -1054,8 +1055,29 @@ function brainIndex_(root) {
     } while (page);
   }
   const value = JSON.stringify(docs);
-  if (value.length < 90000) cache.put('BRAIN', value, 3600);
+  if (value.length < 90000) cache.put(cacheKey, value, 3600);
   return docs;
+}
+
+// Metadata only. No file content, task text, or model calls.
+function syncCards_() {
+  const root = props_().getProperty('SECOND_BRAIN_ID');
+  if (!root) return;
+  const cards = props_().getProperty('SB_INDEX_DISABLED') === '1' ? [] :
+    brainIndex_(root).filter(d =>
+      ((d.path === '10_PROGETTI/' && /^PROGETTO:\s*\S/i.test(d.name)) ||
+       (d.path === '20_AREE/' && /^AREA:\s*\S/i.test(d.name))) &&
+      !/\b(RISERVATO|RISERVATA|PRIVATO|PRIVATA)\b/i.test(d.name) &&
+      !CLINICAL.test(d.name))
+    .map(d => ({doc: d.id, title: line_(d.name.replace(/^[^:]+:\s*/, ''), 160)}))
+    .sort((a, b) => a.doc.localeCompare(b.doc));
+  const c = config_();
+  const response = UrlFetchApp.fetch(c.url + '/rest/v1/rpc/sb_card_index_v1', {
+    method: 'post', contentType: 'application/json',
+    headers: {apikey: c.anon, 'x-email-task-token': c.token},
+    payload: JSON.stringify({cards}), followRedirects: false, muteHttpExceptions: true,
+  });
+  if (![200, 204].includes(response.getResponseCode())) throw new Error('Indice non aggiornato');
 }
 
 /** I documenti utili a questa conversazione, scelti dal modello fra i titoli. */

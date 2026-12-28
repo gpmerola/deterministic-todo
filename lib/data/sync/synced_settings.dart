@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../domain/card_index.dart';
 import '../../domain/clock.dart';
+import '../../domain/project_card.dart';
 import '../local/database.dart';
 
 /// Preferences shared by the user's devices (build 352): hidden Calendar
@@ -54,6 +56,7 @@ class SyncedSettings {
     'agenda_calendar_shown:',
     // First date and rule of a recurring series (build 400).
     'task_series:',
+    ProjectCard.prefix,
   ];
   static const exactKeys = {'agenda_filter_flags'};
 
@@ -80,6 +83,12 @@ class SyncedSettings {
   Future<String?> read(String key) async => (await (db.select(
     db.appSettings,
   )..where((row) => row.key.equals(key))).getSingleOrNull())?.value;
+
+  Stream<String?> watch(String key) =>
+      (db.select(db.appSettings)..where((row) => row.key.equals(key)))
+          .watchSingleOrNull()
+          .map((row) => row?.value)
+          .distinct();
 
   /// Values whose key starts with [prefix].
   Future<Map<String, String>> readPrefix(String prefix) async => {
@@ -143,7 +152,8 @@ class SyncedSettings {
     required bool deleted,
     required int at,
   }) async {
-    if (!isSynced(key)) return false;
+    // Only the server publishes the card index. Never adopt or upload it.
+    if (key != CardIndex.key && !isSynced(key)) return false;
     return db.transaction(() async {
       final meta = await _readMeta(key);
       if (meta != null && meta.at >= at) return false;

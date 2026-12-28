@@ -27,7 +27,9 @@ import 'evening_routine_toggle.dart';
 import 'link_text_editing_controller.dart';
 import 'linked_text.dart';
 import 'notice.dart';
+import 'project_card_link.dart';
 import 'shell/app_services_scope.dart';
+import 'task_context.dart';
 import 'task_controls.dart';
 import 'task_link_dialog.dart';
 
@@ -461,6 +463,12 @@ class _TaskEditorState extends TaskEditorHandle {
                             'Bozza ripresa · non ancora salvata nell’attività',
                           ),
                         if (!_replyFirst) _projectFields(),
+                        if (!_replyFirst)
+                          TaskContext(
+                            db: widget.repository.db,
+                            title: title.text,
+                            projectId: projectId,
+                          ),
                       ],
                     ),
                   ),
