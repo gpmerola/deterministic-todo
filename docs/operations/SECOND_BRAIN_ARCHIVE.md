@@ -28,9 +28,24 @@ errore, fermarsi e conservare il messaggio.
    ```
 
    Esito atteso: una riga inserita.
-7. **Anteprima.** Ricaricare il documento: menu Archivio Todo → «1. Anteprima dei
-   titoli». Leggere ogni pagina; se compare un paziente rispondere No, correggere
-   `HIDDEN_WORDS` o impostare `TITLES = off` e ripetere.
+7. **Titoli.** Leggere l'elenco nel SQL Editor (sola lettura):
+
+   ```sql
+   select distinct t.title as titolo, p.name as progetto
+   from public.tasks t
+   left join public.projects p on p.id = t.project_id and p.user_id = t.user_id
+   where t.user_id in (select user_id from public.second_brain_archive_grants)
+     and t.item_kind = 'task' and t.deleted_at is null and t.completed_at is not null
+     and to_timestamp(t.completed_at / 1000000.0) at time zone 'Europe/London'
+       >= date_trunc('month', now() at time zone 'Europe/London') - interval '12 months'
+     and to_timestamp(t.completed_at / 1000000.0) at time zone 'Europe/London'
+       < date_trunc('month', now() at time zone 'Europe/London')
+   order by 1, 2 limit 5000;
+   ```
+
+   L'elenco è prima del filtro. Se compare un paziente, aggiungere la parola a
+   `HIDDEN_WORDS` o impostare `TITLES = off`. Poi ricaricare il documento e scegliere
+   Archivio Todo → «1. Approva i titoli già letti».
 8. **Attivazione.** «2. Attiva copia mensile»: scrive la prima copia e crea un solo
    trigger, il 2 del mese. Controllare totali e copertura in testa al documento.
 9. **Catalogo.** Aggiungere il documento al CATALOGO ARCHIVI, sotto Copia Todo, e
@@ -42,7 +57,7 @@ errore, fermarsi e conservare il messaggio.
 |---|---|
 | `errore sorgente 404` | Migrazione non applicata o URL errato |
 | `errore sorgente 401` o `403` | Chiave non registrata, scaduta o revocata |
-| «Prima leggere e approvare» | Anteprima mancante o filtro cambiato |
+| «Prima leggere e approvare» | Titoli non approvati o filtro cambiato |
 | «Schema» o «Voce non valida» | Script e migrazione di versioni diverse |
 
 In ogni caso resta l'ultima copia valida.

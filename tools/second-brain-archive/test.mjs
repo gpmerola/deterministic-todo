@@ -4,8 +4,7 @@ import vm from 'node:vm';
 import {createHash, randomUUID} from 'node:crypto';
 
 const source = await readFile(new URL('./Code.js', import.meta.url), 'utf8');
-let body = 'last good copy', code = 200, triggers = [], locked = 0, alerts = [], logs = [];
-let answers = () => 'YES';
+let body = 'last good copy', code = 200, triggers = [], locked = 0, logs = [];
 const task = (id, title, extra = {}) => ({type: 'task', id, month: '2026-11', title, project: null,
   created: '2026-10-01', completed: '2026-11-03', planned: null, date_changes: 0, origin: 'utente', ...extra});
 const fixture = {schema_version: 1, exported_at: '2026-12-02T06:00:00Z', from: '2025-12-01', to: '2026-12-01',
@@ -15,8 +14,6 @@ const fixture = {schema_version: 1, exported_at: '2026-12-02T06:00:00Z', from: '
 let fetched = fixture;
 const props = {SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'public-fixture',
   HIDDEN_WORDS: 'verdi, '};
-const ui = {Button: {YES: 'YES'}, ButtonSet: {YES_NO: 'YES_NO'},
-  alert: (...args) => { alerts.push(args.join('\n')); return args.length > 1 ? answers() : undefined; }};
 const context = vm.createContext({
   PropertiesService: {getScriptProperties: () => ({getProperty: k => props[k] ?? null,
     setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; }})},
@@ -30,8 +27,7 @@ const context = vm.createContext({
     assert.equal(options.headers['x-second-brain-archive-token'], props.ARCHIVE_TOKEN);
     return {getResponseCode: () => code, getContentText: () => JSON.stringify(fetched)};
   }},
-  DocumentApp: {getUi: () => ui,
-    getActiveDocument: () => ({getBody: () => ({setText: text => { body = text; }}), saveAndClose: () => {}})},
+  DocumentApp: {getActiveDocument: () => ({getBody: () => ({setText: text => { body = text; }}), saveAndClose: () => {}})},
   ScriptApp: {getProjectTriggers: () => triggers,
     newTrigger: name => ({timeBased: () => ({onMonthDay: d => ({atHour: () => ({create: () => {
       assert.equal(d, 2); triggers.push({getHandlerFunction: () => name});
@@ -48,17 +44,16 @@ assert.match(token, /^[a-f0-9]{64}$/);
 assert.ok(logs.every(l => /^ARCHIVE_TOKEN_SHA256=[a-f0-9]{64}$/.test(l) && !l.includes(token)));
 
 // Nothing is written or scheduled before the titles have been approved.
-assert.throws(() => context.installArchive(), /Anteprima/);
-answers = () => 'NO';
-context.provaArchivio();
-assert.throws(() => context.installArchive(), /Anteprima/);
+assert.throws(() => context.installArchive(), /Prima leggere/);
+code = 403;
+assert.throws(() => context.approvaTitoli(), /errore sorgente 403/);
+code = 200;
+assert.throws(() => context.installArchive(), /Prima leggere/, 'a failed approval does not count');
 assert.equal(body, 'last good copy');
 assert.equal(triggers.length, 0);
 
-answers = () => 'YES'; alerts = [];
-context.provaArchivio();
-assert.ok(alerts[0].includes('Palestra'));
-assert.ok(!alerts.join().includes('Rossi') && !alerts.join().includes('Verd'));
+context.approvaTitoli();
+assert.equal(body, 'last good copy', 'the approval writes nothing');
 context.installArchive(); context.installArchive();
 assert.equal(triggers.length, 1);
 assert.match(body, /2026-11: 3 attività concluse, 1 con data cambiata, 0 completamenti/);
@@ -84,11 +79,11 @@ code = 200;
 context.syncArchive();
 assert.equal(body, good, 'same state, same document');
 
-// A changed filter needs a new preview.
+// A changed filter needs a new approval.
 props.HIDDEN_WORDS = '';
-assert.throws(() => context.syncArchive(), /Anteprima/);
+assert.throws(() => context.syncArchive(), /Prima leggere/);
 props.TITLES = 'off';
-context.provaArchivio(); context.syncArchive();
+context.approvaTitoli(); context.syncArchive();
 assert.ok(!body.includes('Palestra'));
 fetched = {...fixture, items: []};
 context.syncArchive();
@@ -100,4 +95,4 @@ context.stopArchive();
 assert.equal(triggers.length, 0);
 assert.equal(locked, 0, 'every lock released');
 assert.equal(logs.length, 2, 'no title or error in the logs');
-console.log('Second Brain archive: preview, filter, rendering, last good copy, trigger OK');
+console.log('Second Brain archive: approval, filter, rendering, last good copy, trigger OK');

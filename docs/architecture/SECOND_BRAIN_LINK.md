@@ -139,11 +139,12 @@ Da decidere dopo qualche settimana d'uso della fase 2.
   pz, pt e simili), senza badare a maiuscole e accenti. **Non è una garanzia**: un cognome
   isolato non è riconoscibile. Il titolo passa comunque dallo script, come già
   avviene per le attività aperte.
-- «Anteprima dei titoli» (`provaArchivio`) li mostra tutti in finestre, 30 per
-  volta: non nei log né nel documento, che ne conserverebbero il testo. Senza
-  approvazione nulla si scrive; cambiare filtro la annulla. `TITLES = off` toglie
-  tutti i titoli.
-- L'anteprima vale per ciò che esiste in quel momento: i titoli dei mesi
+- L'utente legge i titoli nel SQL Editor di Supabase, dove già stanno, e poi li
+  approva dal menu. Non passano dai log né dal documento, che ne conserverebbero il
+  testo. Senza approvazione nulla si scrive; cambiare filtro la annulla.
+  `TITLES = off` toglie tutti i titoli. Le finestre di Google Docs previste
+  all'inizio non sono mai comparse nel documento vero (28 dicembre 2026).
+- L'approvazione vale per ciò che esiste in quel momento: i titoli dei mesi
   successivi passano solo dal filtro.
 - Il documento resta privato. Chi ha la chiave può leggere i campi esportati:
   scade dopo un anno e si revoca eliminando la riga di autorizzazione.
