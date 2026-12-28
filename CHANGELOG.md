@@ -2,6 +2,25 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.200.0 (build 420) · Todo Test · 28 dicembre 2026
+
+**Contesto** suggerisce fino a tre schede del Second Brain quando apri
+un’attività, anche in Inbox. I suggerimenti cambiano con il titolo e restano
+nascosti quando mancano corrispondenze sufficienti. La ricerca è locale,
+funziona offline e non usa AI. La scheda già collegata al progetto compare
+una sola volta.
+
+La migrazione `202612280003_card_index.sql` e lo script `email-tasks`
+aggiornato sincronizzano ogni giorno [titoli e ID delle schede ammesse](docs/architecture/EMAIL_TASKS.md#indice-per-contesto).
+I contenuti dei documenti restano fuori dall’indice.
+
+## 2.199.0 (build 419) · Todo Test · 28 dicembre 2026
+
+**Scheda Second Brain** nel menu del progetto permette di collegare, sostituire
+o scollegare un documento Google Docs. Puoi aprirlo dal progetto e dalle sue
+attività. Il collegamento si sincronizza ed è incluso nel backup JSON.
+Il ripristino rispetta le modifiche e le rimozioni già registrate sul dispositivo.
+
 ## Lato server, 28 dicembre 2026
 
 - **Pubblicazione con un comando**: `make server-plan` mostra le differenze con
