@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.200.1 (build 421) · Todo Test · 29 dicembre 2026
+
+Aggiornate dieci dipendenze compatibili con la versione di Flutter del
+progetto. In Calendario, Todo continua a creare il calendario locale solo
+su richiesta e a riutilizzarlo nelle operazioni successive. Restano invariati
+lo schema dei dati e il funzionamento di Oggi.
+
 ## 2.200.0 (build 420) · Todo Test · 28 dicembre 2026
 
 **Contesto** suggerisce fino a tre schede del Second Brain quando apri

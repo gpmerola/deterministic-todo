@@ -24,7 +24,11 @@ API di Google o Microsoft. Un account bloccato da Intune non compare.
 sole colonne necessarie; le descrizioni sono ridotte in Java ai link di
 riunione. Il link Meet è cercato anche nelle proprietà estese dell'evento
 (una query per finestra). Il plugin `device_calendar_plus` gestisce permesso,
-elenco calendari, creazione, modifica ed eliminazione.
+elenco calendari, creazione, modifica ed eliminazione. Dalla build 421,
+`createCalendar` riceve il nome dell’account Todo tramite `CalendarOptionsAndroid`.
+Il calendario locale viene creato solo su richiesta esplicita e riutilizzato
+per le operazioni successive. Il test in `test/calendar_service_test.dart`
+verifica anche che un altro account locale non venga selezionato.
 
 Account di lavoro (diagnosi del 5 ottobre 2026): KCL arriva da Samsung Email
 (Outlook per Android aveva smesso di inserire eventi), SLaM solo come
