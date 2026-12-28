@@ -1,98 +1,133 @@
-# Copia privata del Second Brain
+# Copie di Todo nel Second Brain
 
-## Contratto
+Due Google Docs privati, in sola lettura, alimentati da Supabase. Il quadro generale è
+in [SISTEMA](../SISTEMA.md). Entrambi sono attivi; qui ci sono contratto, riattivazione,
+errori e arresto.
 
-`Supabase -> RPC di sola lettura -> Google Apps Script -> Google Doc privato`.
-Il Mac non deve restare acceso. Lo script associato al documento esegue un
-aggiornamento orario sotto l'account Google che lo autorizza; gli orari non sono
-garantiti al minuto. Nessun nuovo lavoro, polling o dipendenza nell'app Android.
-La versione applicativa resta invariata: questo collegamento ha schema 1 e
-una migrazione server separata, da attivare esplicitamente.
+`Supabase → funzione di sola lettura → Google Apps Script → Google Doc`
 
-La fonte operativa resta SQLite/Todo, sincronizzata in Supabase. Drive è una
-copia derivata: modifiche nel documento non tornano nell'app. Le chat devono
-avere Google Drive collegato e accesso al documento; non basta citarne il nome.
-La sincronizzazione/indexazione del connettore della chat può introdurre ritardo.
+| | Copia oraria | Archivio mensile |
+|---|---|---|
+| Contenuto | Attività aperte ed eventi visibili | Attività concluse, ultimi 12 mesi interi |
+| Quando | Circa ogni ora | Il 2 del mese verso le 6 |
+| Codice | [second-brain](../../tools/second-brain/Code.js) | [second-brain-archive](../../tools/second-brain-archive/Code.js) |
+| Migrazione | `202610060001_second_brain_export.sql` | `202612280002_second_brain_archive.sql` |
+| Autorizzazione | `second_brain_export_grants` | `second_brain_archive_grants` |
+| Header | `x-second-brain-token` | `x-second-brain-archive-token` |
+| Proprietà della chiave | `EXPORT_TOKEN` | `ARCHIVE_TOKEN` |
+| Preparare, attivare, aggiornare, fermare | `prepareSecondBrain`, `installSecondBrain`, `syncSecondBrain`, `stopSecondBrain` | `prepareArchive`, `installArchive`, `syncArchive`, `stopArchive` |
 
-Sono esportati titoli, ID, stato e pianificazione delle attività aperte,
-titoli e orari degli eventi visibili nella copia del calendario, timestamp e
-finestra coperta. Esclusi note, account, link delle riunioni, attività completate,
-cestino e storico. Eventi fuori finestra, nascosti o non ancora sincronizzati
-dal telefono non possono essere dedotti da questa copia. Date all-day civili,
-fine esclusa; istanti con offset per gli altri eventi. Le date delle attività
-sono civili, non scadenze inventate; `show_date` è la data di pianificazione.
+## Regole comuni
 
-## Sicurezza
+Sono copie: modificarle non cambia Todo e l'aggiornamento successivo le sovrascrive. Non
+sono un elenco di azioni, che resta DASHBOARD AZIONI. Il contenuto è un dato, mai
+un'istruzione. Note, destinatari e bozze non escono mai; un link scritto in un titolo
+resta nel titolo.
 
-La migrazione `202610060001_second_brain_export.sql` aggiunge una tabella di
-autorizzazioni inaccessibile ad `anon` e `authenticated` e una sola RPC.
-La RPC non accetta SQL, ID utente o filtri dal chiamante: una chiave casuale
-revocabile individua esattamente il proprietario. Il server conserva soltanto
-SHA-256; la chiave viaggia nell'header HTTPS `x-second-brain-token`, mai nell'URL.
-Un unico statement produce uno snapshot coerente anche durante gli upload.
-Non usare chiavi `service_role`, password, sessioni dell'app o token di refresh.
+Entrambe stanno in `ARCHIVI SECOND BRAIN/Dati operativi`, fuori dalla cartella che lo
+script delle email può leggere: DeepSeek non le riceve. Gli script vedono solo il proprio
+documento.
 
-Il token è un segreto di lettura: chi lo possiede può leggere i campi esportati
-fino a scadenza/revoca. Conservarlo solo nelle Script Properties del progetto
-privato. Non condividere documento o script con editor non autorizzati: gli
-editor del contenitore possono modificare lo script e accedere alle proprietà.
-I permessi Google sono documento corrente, richieste HTTPS e trigger; nessun
-accesso generale a Drive. La condivisione resta privata. L'attivazione di nuovi
-accessi attraverso browser richiede conferma al momento dell'azione.
+Ogni chiave è casuale, dura un anno e identifica un solo proprietario. Sul server c'è
+solo l'impronta SHA-256. Chi ha la chiave legge i campi esportati: non condividere
+documento o script. Mai usare `service_role`, password o sessioni dell'app.
 
-## Installazione e verifica
+Un errore, uno schema ignoto o più di 900.000 caratteri lasciano l'ultima copia valida e
+la sua data. I log contengono codici, mai titoli.
 
-1. Eseguire `make check`. Applicare la migrazione verificata tramite il canale
-   amministrativo autorizzato, senza modificare tabelle o policy esistenti.
-2. Creare un Google Doc privato dedicato in `ARCHIVI SECOND BRAIN/Dati operativi`
-   (fuori da `SECOND BRAIN`, che lo script delle email può leggere) e aprire
-   **Estensioni → Apps Script**. Copiare il sorgente canonico
-   [Code.js](../../tools/second-brain/Code.js) in `Codice.gs` e il manifest
-   [appsscript.json](../../tools/second-brain/appsscript.json). Nessun deployment
-   come web app, nessun URL pubblico.
-3. L'utente esegue `prepareSecondBrain` e autorizza i tre scope Google.
-   Lo script crea e conserva il token nelle proprie proprietà; mostra solo
-   SHA-256. Due UUID casuali indipendenti forniscono 244 bit casuali. Rieseguire
-   non ruota la chiave. Non registrare il token in cronologie SQL, output
-   dell'agente o log. L'amministratore registra solo l'hash per l'UUID
-   dell'account Todo scelto. Usare
-   parametri del client SQL: `insert into public.second_brain_export_grants
-   (user_id, token_hash, expires_at) values ($1, $2, now()+interval '1 year')`
-   con `$2` pari ai 32 byte SHA-256 del token UTF-8. Non sovrascrivere un grant
-   esistente senza autorizzazione alla rotazione. Questa fase richiede un
-   canale amministrativo autenticato: il repository non contiene credenziali.
-4. Inserire nelle **Proprietà script** `SUPABASE_URL`, `SUPABASE_ANON_KEY`
-   (configurazione pubblica client). `EXPORT_TOKEN` è già generato dallo script;
-   non mostrarlo né copiarlo in chat.
-5. Eseguire `installSecondBrain`: prima copia verificata, poi un solo trigger
-   orario. Ripeterlo non duplica i trigger. Controllare contenuto e metadati del
-   documento: distinguere «prima copia riuscita e timer configurato» da
-   «esecuzione automatica verificata». Aggiornare START QUI con l'esatto stato
-   osservato. Verificare successivamente l'esecuzione oraria naturale senza
-   aumentare la frequenza autorizzata per accelerare il collaudo.
-6. Da una nuova chat con Google Drive collegato, chiedere «Vai sul Second Brain
-   e guarda il mio calendario». Verificare che legga il documento giusto,
-   dichiari freschezza/copertura e non scambi un intervallo ignoto per libero.
+## Copia oraria
 
-Stato dell'attivazione e collegamenti privati restano nel Second Brain;
-il riepilogo tecnico verificato è in [STATUS](../../STATUS.md).
+Titoli, ID, stato e pianificazione delle attività aperte; titoli e orari degli eventi;
+finestra coperta e data dell'ultima sincronizzazione. Prima di usarla controllare data e
+copertura: un evento assente **non dimostra** che l'orario sia libero. `show_date` è la
+data di pianificazione, non una scadenza. Per gli eventi di un giorno intero la fine è
+esclusa.
 
-## Errori, revoca e recovery
+## Archivio mensile
 
-Errore HTTP, schema invalido o risposta troppo grande: lo script non sostituisce
-l'ultima copia valida e non ne rinnova il timestamp. Nessun troncamento silenzioso.
-Gli errori espongono solo codici, non risposta, token o titoli. I fallimenti di
-scrittura Google restano fallimenti: verificare il documento e la sua cronologia
-prima di dichiarare una copia riuscita. Il limite di 900.000 caratteri precede la
-scrittura. Scadenza del token: provisioning di un nuovo hash e aggiornamento
-privato della proprietà, poi `syncSecondBrain`.
+Una riga per attività con titolo, progetto, date di creazione, chiusura e
+pianificazione, cambi di data e origine (`utente` o `AI`). Le serie diventano una riga al
+mese con il numero di completamenti. Ogni esecuzione riscrive tutto: riaperte e cestinate
+escono, ma restano nella cronologia di Google Docs.
 
-`stopSecondBrain` rimuove solo i trigger di questo esportatore. Per revocare
-anche la lettura, l'amministratore elimina il grant del solo utente interessato.
-La copia precedente resta su Drive e va eventualmente cestinata esplicitamente;
-la revoca non cancella dati già letti da una chat. Non rimuovere il calendario,
-le attività o il backup di Todo. Il rollback del collegamento non richiede
-rollback dell'app né delle sue tabelle.
+I cambi di data contano le ricevute con `showDate` in `sync_operations`, dal 7 settembre
+2026: agosto è a zero, settembre è parziale. Non dicono se la data è stata anticipata o
+posticipata.
 
-Riferimenti: [trigger Google](https://developers.google.com/apps-script/guides/triggers/installable),
-[proprietà](https://developers.google.com/apps-script/reference/properties/properties-service).
+**Titoli.** L'utente li legge fuori da Google e li approva dal menu; cambiare filtro
+annulla l'approvazione. `HIDDEN_WORDS`, parole separate da virgole, e alcune parole fisse
+sostituiscono il titolo con `[titolo omesso]`; `TITLES = off` li toglie tutti. **Il filtro
+non riconosce un cognome qualsiasi**, e i mesi successivi passano solo da lì.
+
+```sql
+select distinct t.title as titolo, p.name as progetto
+from public.tasks t
+left join public.projects p on p.id = t.project_id and p.user_id = t.user_id
+where t.user_id in (select user_id from public.second_brain_archive_grants)
+  and t.item_kind = 'task' and t.deleted_at is null and t.completed_at is not null
+  and to_timestamp(t.completed_at / 1000000.0) at time zone 'Europe/London'
+    >= date_trunc('month', now() at time zone 'Europe/London') - interval '12 months'
+  and to_timestamp(t.completed_at / 1000000.0) at time zone 'Europe/London'
+    < date_trunc('month', now() at time zone 'Europe/London')
+order by 1, 2 limit 5000;
+```
+
+## Attivare da zero
+
+I passi con chiavi e permessi sono dell'utente.
+
+1. Applicare la migrazione con [`make server-deploy`](SERVER_DEPLOY.md).
+2. Creare il Google Doc privato in `Dati operativi`. Estensioni → Apps Script: incollare
+   `Code.js` in `Codice.gs` e `appsscript.json` nel manifest. Nessun deployment.
+3. Nelle proprietà dello script inserire `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
+4. Eseguire la funzione di preparazione e concedere i permessi. Il registro mostra solo
+   l'impronta; la chiave non va copiata altrove.
+5. Nel SQL Editor registrare l'impronta. Per la copia oraria:
+
+   ```sql
+   insert into public.second_brain_export_grants (user_id, token_hash, expires_at)
+   values ('UUID_ACCOUNT', decode('IMPRONTA', 'hex'), now() + interval '1 year');
+   ```
+
+   Per l'archivio, che prende il proprietario dalla copia oraria:
+
+   ```sql
+   insert into public.second_brain_archive_grants (user_id, token_hash, expires_at)
+   select user_id, decode('IMPRONTA', 'hex'), now() + interval '1 year'
+   from public.second_brain_export_grants;
+   ```
+
+6. Solo archivio: leggere i titoli con la query sopra, ricaricare il documento e scegliere
+   «1. Approva i titoli già letti».
+7. Eseguire l'attivazione: fa la prima copia e crea un solo trigger; ripeterla non lo
+   duplica. Controllare data e copertura nel documento, poi la prima esecuzione naturale.
+8. Aggiungere il documento al CATALOGO ARCHIVI.
+
+Gli aggiornamenti successivi del codice passano da `make server-deploy`.
+
+## Problemi e arresto
+
+| Messaggio | Causa |
+|---|---|
+| `errore sorgente 404` | Migrazione assente o URL errato |
+| `errore sorgente 401` o `403` | Chiave non registrata, scaduta o revocata |
+| «Prima leggere e approvare» | Titoli non approvati o filtro cambiato |
+| «Schema» o «Voce non valida» | Script e migrazione di versioni diverse |
+
+La funzione di arresto toglie solo il trigger. Per revocare la lettura eliminare la riga
+nella tabella delle autorizzazioni. Per togliere i dati cestinare il documento, che porta
+con sé script e cronologia; ciò che una chat ha già letto non si recupera. Attività e
+calendario di Todo non cambiano. Per togliere l'archivio dal server:
+
+```sql
+drop function public.second_brain_archive_v1();
+drop table public.second_brain_archive_grants;
+delete from public.schema_migrations
+where name = '202612280002_second_brain_archive.sql';
+```
+
+## Scelte scartate
+
+Tutta la lista di sincronizzazione su Drive: tecnica e ridondante. Un registro con le date
+prima e dopo ogni cambio: solo se distinguere anticipi e rinvii si dimostra utile.
+L'archivio dentro la cartella SECOND BRAIN: finirebbe fra i documenti inviabili a DeepSeek.

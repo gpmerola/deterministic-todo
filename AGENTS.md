@@ -13,7 +13,7 @@ pertinente e non bloccata. Non interrompere attività urgenti, non ripetere la
 stessa proposta e non suggerire modifiche che contaminino test attivi.
 
 Direzione scelta dall'utente: fondere un passo alla volta Todo e Second Brain
-([ROADMAP](ROADMAP.md)). Progettando una funzione valutare se può avvicinare al
+([SISTEMA](docs/SISTEMA.md)). Progettando una funzione valutare se può avvicinare al
 risultato, senza allargare il compito né creare doppioni; nessuna fase si attiva
 senza consenso.
 
