@@ -11,11 +11,11 @@ const fixture = {schema_version: 1, exported_at: '2026-12-02T06:00:00Z', from: '
   items: [task('a', 'Inviare\n2026-10 finta', {date_changes: 4, secret: 'DO NOT WRITE'}),
     task('b', 'Chiamare PAZIENTE Rossi'), task('c', 'Sentire Verdì', {project: 'Verdi'}),
     {type: 'series', id: 's', month: '2026-10', title: 'Palestra', project: null, completed: '2026-10-30', count: 9}]};
-let fetched = fixture;
+let fetched = fixture, reads = 0;
 const props = {SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'public-fixture',
   HIDDEN_WORDS: 'verdi, '};
 const context = vm.createContext({
-  PropertiesService: {getScriptProperties: () => ({getProperty: k => props[k] ?? null,
+  PropertiesService: {getScriptProperties: () => ({getProperty: k => { reads++; return props[k] ?? null; },
     setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; }})},
   Utilities: {getUuid: randomUUID, DigestAlgorithm: {SHA_256: 'sha256'}, Charset: {UTF_8: 'utf8'},
     computeDigest: (algorithm, value) => [...createHash(algorithm).update(value).digest()]},
@@ -78,6 +78,13 @@ assert.equal(body, good);
 code = 200;
 context.syncArchive();
 assert.equal(body, good, 'same state, same document');
+
+// Reading a property is a slow remote call: never once per title.
+fetched = {...fixture, items: Array.from({length: 2000}, (_, n) => task(`n${n}`, `Voce ${n}`))};
+reads = 0;
+context.syncArchive();
+assert.ok(reads < 15, `${reads} property reads`);
+fetched = fixture;
 
 // A changed filter needs a new approval.
 props.HIDDEN_WORDS = '';

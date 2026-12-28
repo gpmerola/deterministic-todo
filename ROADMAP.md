@@ -29,7 +29,7 @@ tutto ovunque:
 |---|---|---|
 | Dal Second Brain a Todo | Bozze, scadenze, schede riunione, proposte | Attivo ([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md)) |
 | Presente di Todo nel Second Brain | Copia oraria | Attivo ([SECOND_BRAIN](docs/operations/SECOND_BRAIN.md)) |
-| Passato di Todo nel Second Brain | Archivio mensile | Codice pronto, da attivare ([fase 1](docs/architecture/SECOND_BRAIN_LINK.md)) |
+| Passato di Todo nel Second Brain | Archivio mensile | Attivo ([fase 1](docs/architecture/SECOND_BRAIN_LINK.md)) |
 | Collegamento | Ogni attività legata alla sua scheda | Specifica (fase 2) |
 | Vista per scheda | Aperte, ferme e concluse di un progetto | Idea (fase 3) |
 | Ritorno alla scheda | Aggiornamento approvato e scritto dall'app | Idea |

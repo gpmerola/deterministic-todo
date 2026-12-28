@@ -1,8 +1,7 @@
 # Archivio mensile e schede del Second Brain
 
-> **Nulla è attivo** (28 dicembre 2026). La fase 1 ha codice e test, ma la migrazione
-> non è applicata e lo script non è caricato. Le fasi 2 e 3 sono solo specifica.
-> Ogni fase parte con il consenso dell'utente.
+> **Fase 1 attiva** dal 28 dicembre 2026 ([STATUS](../../STATUS.md)). Le fasi 2 e 3
+> sono solo specifica e partono con il consenso dell'utente.
 
 Passi di una direzione più lunga: [un solo sistema](../../ROADMAP.md).
 
@@ -32,7 +31,8 @@ cambio di data: per contarli non serve un nuovo registro.
 
 Limiti: non dice se la data è stata anticipata o posticipata; `received_at` è
 l'arrivo sul server, non il tocco; le ricevute anteriori possono avere un altro
-formato e vanno ignorate, senza leggerne il contenuto. Perciò l'archivio parla di
+formato e vanno ignorate, senza leggerne il contenuto: agosto 2026 risulta senza
+cambi di data e settembre è parziale. Perciò l'archivio parla di
 «cambi di data», non di «rinvii».
 
 ## Fase 1: archivio delle attività concluse
@@ -133,7 +133,8 @@ Da decidere dopo qualche settimana d'uso della fase 2.
 
 ## Privacy
 
-- Le note, i link, i destinatari e le bozze non sono mai esportati.
+- Le note, i destinatari e le bozze non sono mai esportati. Un link scritto dentro un
+  titolo resta parte del titolo.
 - Il filtro sostituisce titolo e progetto con `[titolo omesso]` quando contengono
   una parola di `HIDDEN_WORDS` o una di quelle fisse nel codice (paziente, patient,
   pz, pt e simili), senza badare a maiuscole e accenti. **Non è una garanzia**: un cognome
@@ -142,8 +143,7 @@ Da decidere dopo qualche settimana d'uso della fase 2.
 - L'utente legge i titoli nel SQL Editor di Supabase, dove già stanno, e poi li
   approva dal menu. Non passano dai log né dal documento, che ne conserverebbero il
   testo. Senza approvazione nulla si scrive; cambiare filtro la annulla.
-  `TITLES = off` toglie tutti i titoli. Le finestre di Google Docs previste
-  all'inizio non sono mai comparse nel documento vero (28 dicembre 2026).
+  `TITLES = off` toglie tutti i titoli.
 - L'approvazione vale per ciò che esiste in quel momento: i titoli dei mesi
   successivi passano solo dal filtro.
 - Il documento resta privato. Chi ha la chiave può leggere i campi esportati:

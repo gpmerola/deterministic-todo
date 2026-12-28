@@ -30,8 +30,8 @@ di Todo, che è quello principale (Google Calendar è ancillare), e infine
 scrittura nel Second Brain.
 
 [Archivio mensile e schede del Second Brain](docs/architecture/SECOND_BRAIN_LINK.md):
-fase 1 pronta, da attivare con la [procedura](docs/operations/SECOND_BRAIN_ARCHIVE.md)
-(migrazione e script a cura dell'utente). La fase 2 attende due copie mensili utili.
+fase 1 attiva dal 28 dicembre 2026. Verificare la prima copia automatica del 2
+gennaio 2027 e, dopo due copie, se è servita: solo allora proporre la fase 2.
 Direzione di lungo periodo: [ROADMAP](ROADMAP.md).
 
 ## Osservare solo in caso di problemi

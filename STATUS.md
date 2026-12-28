@@ -4,6 +4,18 @@ Aggiornato il 28 dicembre 2026. Solo ciò che è vero oggi: le versioni sono in
 [CHANGELOG](CHANGELOG.md), le voci aperte in [TODO_NEXT](TODO_NEXT.md), il
 dettaglio delle verifiche passate negli archivi in fondo.
 
+## Archivio mensile del Second Brain, 28 dicembre 2026
+
+Attivo ([procedura](docs/operations/SECOND_BRAIN_ARCHIVE.md), PR 88). Su richiesta
+dell'utente la migrazione `202612280002_second_brain_archive.sql` è stata applicata
+dal browser verso le 11:50 UTC: 27 migrazioni registrate, RLS attiva, nessuna
+lettura diretta dai client. Chiave valida fino al 28 dicembre 2027. Titoli letti e
+approvati dall'utente, nessun filtro aggiunto. Prima copia riuscita alle 12:35 UTC,
+da agosto a novembre 2026, con un solo trigger mensile. La prima versione dello
+script superava i 6 minuti, perché rileggeva le impostazioni per ogni titolo; ora
+l'approvazione dura 2 secondi e la copia 7. Da verificare: la prima esecuzione
+automatica, il 2 gennaio 2027.
+
 ## Release 2.198.0 (build 418), 28 dicembre 2026
 
 Proposte senza ripetizioni ([EMAIL_TASKS](docs/architecture/EMAIL_TASKS.md), PR
