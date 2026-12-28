@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.198.0 (build 418) · Todo Test
+
+- **Meno proposte ripetute**: foglio e solleciti non ripropongono un tema già
+  aperto in Todo o rifiutato negli ultimi 30 giorni, anche con un altro titolo.
+  «Rimanda» vale come prima; una scadenza rifiutata torna una volta negli ultimi
+  3 giorni. Richiede la migrazione `202612280001_ai_topics.sql` e lo script
+  Google aggiornato.
+- Gli avvisi di nuovo dispositivo di Claude restano in Gmail; bandi e richieste
+  di disponibilità non generano più una riga per il REGISTRO PROVE.
+
 ## 2.197.0 (build 417) · Todo Test
 
 - **Impostazioni → Funzioni AI**: un interruttore accende e spegne la lettura
