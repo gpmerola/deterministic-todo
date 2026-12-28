@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@google/clasp": "3.4.1",
+    "supabase": "3.8.0"
+  }
+}

@@ -34,6 +34,10 @@ fase 1 attiva dal 28 dicembre 2026. Verificare la prima copia automatica del 2
 gennaio 2027 e, dopo due copie, se è servita: solo allora proporre la fase 2.
 Direzione di lungo periodo: [ROADMAP](ROADMAP.md).
 
+[Pubblicazione server](docs/operations/SERVER_DEPLOY.md): accessi fatti
+e piano reale riuscito il 28 dicembre 2026 (27 migrazioni e tre script allineati).
+Da provare la prima pubblicazione vera, con la prossima modifica del server.
+
 ## Osservare solo in caso di problemi
 
 Invio Calendario in background, batteria, copia oraria Second Brain,

@@ -4,6 +4,9 @@ Cronologia delle modifiche distribuite, dalla più recente.
 
 ## Lato server, 28 dicembre 2026
 
+- **Pubblicazione con un comando**: `make server-plan` mostra le differenze con
+  Supabase e Google, `make server-deploy` pubblica quel piano e lo verifica
+  ([procedura](docs/operations/SERVER_DEPLOY.md)). Nessuna modifica all'app.
 - **Archivio mensile del Second Brain**: migrazione
   `202612280002_second_brain_archive.sql` e script Google per un documento privato
   con le attività concluse negli ultimi 12 mesi, senza note. Nessuna modifica

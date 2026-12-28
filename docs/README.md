@@ -74,6 +74,7 @@ ogni altra estrazione deve preservare test e comportamento pubblico.
 - [Performance, dimensioni e aggiornamenti Android](operations/ANDROID_PERFORMANCE_E_AGGIORNAMENTI.md):
   budget, avvio, telemetria locale, flusso OTA, firma.
 - [Browser](operations/WEB.md)
+- [Pubblicare migrazioni e script Google](operations/SERVER_DEPLOY.md): un comando.
 - [Migrazioni Supabase](operations/SUPABASE_MIGRATIONS.md)
 - [Backup e recovery](operations/BACKUP_RECOVERY.md)
 - [Registro delle eliminazioni definitive](operations/SAFE_PURGE.md)

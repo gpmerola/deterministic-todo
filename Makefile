@@ -113,6 +113,28 @@ check-sql:
 	node tools/sql-tests/agenda_snapshot_delta.mjs
 	node tools/sql-tests/email_tasks.mjs
 
+# Migrations and Google scripts in one step, only from merged code.
+# server-plan reads and shows a code; server-deploy publishes that plan.
+.PHONY: server-setup server-login-google server-login-supabase server-plan server-deploy
+server-setup:
+	npm ci --prefix tools/server-deploy --ignore-scripts --no-audit --no-fund
+
+server-login-google:
+	cd tools/server-deploy && npx --no-install clasp login
+
+# The CLI can mistake the user's Terminal for an agent and refuse; the terminal
+# test keeps this sign-in for a person.
+server-login-supabase:
+	@test -t 0 || { echo "Accesso riservato all'utente: eseguirlo nel Terminale"; exit 1; }
+	cd tools/server-deploy && SUPABASE_TELEMETRY_DISABLED=1 npx --no-install supabase login --agent no --output-format text
+
+server-plan:
+	@python3 tools/server_deploy.py
+
+server-deploy:
+	@test -n "$(CODE)" || { echo "Prima make server-plan, poi make server-deploy CODE=..."; exit 1; }
+	@python3 tools/server_deploy.py --apply "$(CODE)" $(if $(OVERWRITE),--overwrite "$(OVERWRITE)")
+
 .PHONY: build-web
 build-web:
 	python3 tools/build_web.py
