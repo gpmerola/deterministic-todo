@@ -1,6 +1,7 @@
 # Ripresa del progetto
 
-Leggere [AGENTS](../AGENTS.md) e [lavoro aperto](../TODO_NEXT.md).
+Leggere [AGENTS](../AGENTS.md) e [lavoro aperto](../TODO_NEXT.md). Per i collegamenti
+con Second Brain e calendari: [SISTEMA](SISTEMA.md).
 Controllare `git status -sb`, `pubspec.yaml` e [stato distribuito](../STATUS.md).
 Una copia di lavoro può precedere la versione su GitHub. Conservare le modifiche locali.
 

@@ -29,10 +29,9 @@ stabile 2.196.0. Poi, dopo qualche giorno d'uso, spostare e annullare appuntamen
 di Todo, che è quello principale (Google Calendar è ancillare), e infine
 scrittura nel Second Brain.
 
-[Archivio mensile e schede del Second Brain](docs/architecture/SECOND_BRAIN_LINK.md):
-fase 1 attiva dal 28 dicembre 2026. Verificare la prima copia automatica del 2
-gennaio 2027 e, dopo due copie, se è servita: solo allora proporre la fase 2.
-Direzione di lungo periodo: [ROADMAP](ROADMAP.md).
+[Archivio mensile](docs/operations/SECOND_BRAIN.md): verificare la prima copia
+automatica del 2 gennaio 2027. Dopo due copie, se è servito, proporre la tappa 1 del
+[piano di integrazione](docs/SISTEMA.md#piano-di-integrazione).
 
 [Pubblicazione server](docs/operations/SERVER_DEPLOY.md): accessi fatti
 e piano reale riuscito il 28 dicembre 2026 (27 migrazioni e tre script allineati).

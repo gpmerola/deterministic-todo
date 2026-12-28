@@ -8,7 +8,8 @@ Distribuito con licenza [MIT](LICENSE).
 
 Questo file descrive che cosa fa l'app oggi. Versione distribuita e verifiche
 sono in [STATUS](STATUS.md), la storia delle versioni in
-[CHANGELOG](CHANGELOG.md), tutto il resto nella
+[CHANGELOG](CHANGELOG.md), i collegamenti con Second Brain e calendari in
+[SISTEMA](docs/SISTEMA.md), tutto il resto nella
 [mappa della documentazione](docs/README.md).
 
 Per orientarsi nei sorgenti usare `make context` o, per un solo flusso,
@@ -209,8 +210,8 @@ pubblici protetti dalle policy RLS. Una `service_role` non deve mai entrare
 nel client. Sul progetto personale devono essere applicate, nell’ordine dei
 nomi, tutte le migrazioni di `supabase/migrations/`: l'elenco con le impronte
 lo dà `python3 tools/supabase_migrations.py list`, il server lo conserva nel
-registro `schema_migrations` e l’app lo confronta in Impostazioni → Avanzate → Diagnostica → Salute dati («Funzioni del server»). Applicazione manuale, verifica e ritorno
-indietro: [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due
+registro `schema_migrations` e l’app lo confronta in Impostazioni → Avanzate → Diagnostica → Salute dati («Funzioni del server»). Applicazione con
+[un comando](docs/operations/SERVER_DEPLOY.md), verifica e ritorno indietro: [SUPABASE_MIGRATIONS](docs/operations/SUPABASE_MIGRATIONS.md). Due
 sono facoltative per il client, che senza di esse usa la versione precedente:
 `202610120001_task_fingerprints_v2.sql` e
 `202612060001_todo_cloud_backup_tiers.sql`.

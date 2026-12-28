@@ -11,6 +11,7 @@ stato: un fatto volatile vive in un solo documento, altrove si mette un link.
 
 | Domanda | Fonte |
 |---|---|
+| Come si collegano Second Brain, Todo e calendari, e il piano | [SISTEMA](SISTEMA.md) |
 | Che cosa fa l'app | [README](../README.md) |
 | Che cosa è distribuito e verificato oggi | [STATUS](../STATUS.md) |
 | Che cosa resta da fare | [TODO_NEXT](../TODO_NEXT.md) |
@@ -53,9 +54,7 @@ Moduli accessori:
 - [API per agenti esterni](architecture/AGENT_API.md): REST e MCP con token
   revocabili.
 - [Email e attività](architecture/EMAIL_TASKS.md): da Gmail ad attività
-  contrassegnate, con bozza inviata solo dall'utente; non ancora attivo.
-- [Archivio mensile e schede del Second Brain](architecture/SECOND_BRAIN_LINK.md):
-  archivio attivo, collegamento solo in specifica.
+  contrassegnate, con bozza inviata solo dall'utente.
 
 Dalla build 382 `lib/data/sync/sync_service.dart` (circa 970 righe) delega
 invio dell'outbox a `sync_upload.dart` e lettura completa a `sync_pull.dart`;
@@ -78,8 +77,7 @@ ogni altra estrazione deve preservare test e comportamento pubblico.
 - [Migrazioni Supabase](operations/SUPABASE_MIGRATIONS.md)
 - [Backup e recovery](operations/BACKUP_RECOVERY.md)
 - [Registro delle eliminazioni definitive](operations/SAFE_PURGE.md)
-- [Copia privata del Second Brain](operations/SECOND_BRAIN.md)
-- [Attivare l'archivio mensile](operations/SECOND_BRAIN_ARCHIVE.md)
+- [Copie di Todo nel Second Brain](operations/SECOND_BRAIN.md): oraria e mensile.
 
 ## Evidenze datate
 

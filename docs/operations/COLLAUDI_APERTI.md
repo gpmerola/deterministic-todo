@@ -31,6 +31,13 @@ Sul Galaxy, quando capita: spunta Routine serale nell'editor e gruppo in Oggi;
 Telecomando TV (ricerca, abbinamento, tasti, testo accentato, riconnessione).
 Dettagli in CHANGELOG alle rispettive build.
 
+Dalle release fra 388 e 418, mai confermati sul telefono: gesti di Proposte;
+bozze favorevoli con email vere; permesso Fogli Google nella stabile, chiesto al
+primo uso; pulsanti delle finestre sopra i tasti del telefono; barra a quattro
+icone; schede delle riunioni e righe del REGISTRO PROVE; filtro sugli avvisi di
+Claude. Difetto noto, non corretto: nel tema scuro il velo sugli eventi già
+finiti di oggi (`agendaNowLayer`) scurisce le visite.
+
 ## Da fare con l'utente
 
 Richiedono il telefono, il Chrome reale o dati reali: non eseguirle da soli.

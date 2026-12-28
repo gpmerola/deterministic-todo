@@ -1,5 +1,5 @@
 /* Archive of completed tasks, bound to its own private Google Doc
- * (docs/architecture/SECOND_BRAIN_LINK.md). No deployment/web app required.
+ * (docs/operations/SECOND_BRAIN.md). No deployment/web app required.
  * Script Properties: SUPABASE_URL, SUPABASE_ANON_KEY, ARCHIVE_TOKEN (created by
  * prepareArchive), and optionally
  *   HIDDEN_WORDS  words separated by commas: a title containing one is omitted
@@ -31,7 +31,7 @@ function prepareArchive() {
 }
 
 /* Records that the user has read the titles and accepts the current filter. The
- * reading happens in the Supabase SQL Editor (SECOND_BRAIN_ARCHIVE.md): hundreds of
+ * reading happens in the Supabase SQL Editor (SECOND_BRAIN.md): hundreds of
  * titles do not fit dialogs, logs and document history would keep the text. */
 function approvaTitoli() {
   const p = PropertiesService.getScriptProperties();
