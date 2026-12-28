@@ -55,7 +55,7 @@ Moduli accessori:
 - [Email e attività](architecture/EMAIL_TASKS.md): da Gmail ad attività
   contrassegnate, con bozza inviata solo dall'utente; non ancora attivo.
 - [Archivio mensile e schede del Second Brain](architecture/SECOND_BRAIN_LINK.md):
-  specifica, nulla di attivo.
+  archivio pronto da attivare, collegamento solo in specifica.
 
 Dalla build 382 `lib/data/sync/sync_service.dart` (circa 970 righe) delega
 invio dell'outbox a `sync_upload.dart` e lettura completa a `sync_pull.dart`;
@@ -78,6 +78,7 @@ ogni altra estrazione deve preservare test e comportamento pubblico.
 - [Backup e recovery](operations/BACKUP_RECOVERY.md)
 - [Registro delle eliminazioni definitive](operations/SAFE_PURGE.md)
 - [Copia privata del Second Brain](operations/SECOND_BRAIN.md)
+- [Attivare l'archivio mensile](operations/SECOND_BRAIN_ARCHIVE.md)
 
 ## Evidenze datate
 

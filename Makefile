@@ -61,6 +61,7 @@ check-clock:
 test-tools:
 	python3 -m unittest discover -s tools -p 'test_*.py'
 	node tools/second-brain/test.mjs
+	node tools/second-brain-archive/test.mjs
 	node tools/agent-api/test.mjs
 	node tools/email-tasks/test.mjs
 
@@ -100,6 +101,7 @@ check-sql:
 	node tools/sql-tests/agenda_backup.mjs
 	node tools/sql-tests/agenda_requests.mjs
 	node tools/sql-tests/second_brain.mjs
+	node tools/sql-tests/second_brain_archive.mjs
 	node tools/sql-tests/todo_cloud_backups.mjs
 	node tools/sql-tests/todo_cloud_backup_tiers.mjs
 	node tools/sql-tests/schema_migrations.mjs
