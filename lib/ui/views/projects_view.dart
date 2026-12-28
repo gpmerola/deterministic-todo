@@ -5,6 +5,7 @@ import '../../data/sync/sync_service.dart';
 import '../../data/task_repository.dart';
 import '../app_undo.dart';
 import '../confirm_dialog.dart';
+import '../project_card_link.dart';
 import '../project_color.dart';
 import 'empty_view_label.dart';
 import 'task_order.dart';
@@ -139,6 +140,10 @@ class _ProjectsViewState extends State<ProjectsView> {
     PopupMenuDivider(),
     PopupMenuItem(value: 'delete', child: Text('Elimina')),
   ];
+  static const _projectMenu = <PopupMenuEntry<String>>[
+    PopupMenuItem(value: 'card', child: Text('Scheda Second Brain')),
+    ..._actions,
+  ];
   late final orphanStream = repository.watchArchivedProjectsWithTasks();
 
   Future<void> _sync() async => widget.syncService?.sync();
@@ -207,7 +212,15 @@ class _ProjectsViewState extends State<ProjectsView> {
               _projectActions(selected),
             ],
           ),
-          body: _projectList(selected, projectSections, projectTasks),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ProjectCardLink(db: repository.db, projectId: selected.id),
+              Expanded(
+                child: _projectList(selected, projectSections, projectTasks),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton(
             heroTag: 'project-add-${selected.id}',
             tooltip: 'Nuova attività',
@@ -310,7 +323,7 @@ class _ProjectsViewState extends State<ProjectsView> {
                               : () async {
                                   final action = await _menuAt(
                                     rowContext,
-                                    _actions,
+                                    _projectMenu,
                                   );
                                   if (action != null) {
                                     await _handleProjectAction(action, project);
@@ -477,11 +490,15 @@ class _ProjectsViewState extends State<ProjectsView> {
       key: ValueKey('project-actions-${project.id}'),
       tooltip: 'Azioni progetto',
       onSelected: (action) => _handleProjectAction(action, project),
-      itemBuilder: (_) => _actions,
+      itemBuilder: (_) => _projectMenu,
     );
   }
 
   Future<void> _handleProjectAction(String action, Project project) async {
+    if (action == 'card') {
+      await editProjectCard(context, repository.db, project);
+      return;
+    }
     if (action == 'reorder') {
       setState(() => reordering = true);
       return;

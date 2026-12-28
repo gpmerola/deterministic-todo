@@ -64,8 +64,7 @@ supporto e conserva gli eventi personali.
 
 ## Che cosa manca
 
-Un'attività non sa a quale scheda appartiene, e una scheda non sa che cosa è aperto o
-concluso. Un fatto nuovo si riporta a mano. Le azioni vivono in due posti, il foglio e
+Una scheda non mostra ancora le attività aperte o concluse. Un fatto nuovo si riporta a mano. Le azioni vivono in due posti, il foglio e
 Todo, collegati ma separati. Appuntamenti, attività e schede sullo stesso tema non si
 richiamano. Le caselle di lavoro restano fuori per scelta.
 
@@ -84,38 +83,34 @@ Punto di arrivo, voluto dall'utente il 28 dicembre 2026: quello che sai e quello
 devi fare si leggono e si aggiornano come un unico sistema. Ogni aggiornamento
 dovrebbe avvicinare a questo risultato, senza allargare il proprio compito.
 
-Le tappe 1 e 2 erano già specificate; 3 a 6 sono una proposta. Nessuna è approvata: ognuna
-richiede il consenso, e si passa alla successiva solo se la precedente è servita.
+La prima tappa è in prova nella build 419. Il collaudo degli archivi mensili
+prosegue separatamente. Le tappe successive richiedono consenso. Prima di
+estendere le integrazioni si valuteranno attese e date di controllo in Todo
+per semplificare la gestione delle azioni. D08 resta in vigore.
 
 | Tappa | Che cosa cambia per te | Dipende da |
 |---|---|---|
 | 0. Fondamenta | Copie, proposte, foglio, pubblicazione con un comando | Fatta |
-| 1. Collegamento | Ogni progetto di Todo punta alla sua scheda: un tocco la apre | Due archivi mensili utili (gennaio e febbraio 2027) |
+| 1. Collegamento | Ogni progetto di Todo punta alla sua scheda: un tocco la apre | Link Google Docs inserito a mano |
 | 2. Vista per scheda | Aperte, ferme e concluse di un tema, insieme | Tappa 1 usata per qualche settimana |
 | 3. Ritorno alla scheda | Chiudi un'attività, rivedi una riga già pronta e l'app la scrive | Tappa 2; permesso Google di scrittura |
 | 4. Un solo elenco | Todo e DASHBOARD AZIONI senza doppioni | Decisione dell'utente su D08 |
 | 5. Calendario collegato | Dall'evento a scheda e attività; sposti e annulli da Todo | Tappa 1 |
 | 6. Una sola domanda | «A che punto sono con…?» cerca in schede, attività e calendario | Tappe 1 a 5; scelta sulla privacy dell'AI |
 
-### Tappa 1: progetto tecnico
+### Tappa 1: collegamento manuale (build 419)
 
-Il collegamento è una [preferenza condivisa](architecture/TODO_SYNC_AND_HISTORY.md#preferenze-condivise),
-quindi non cambia lo schema SQLite e le app precedenti la ignorano. Chiavi
-`sb_card:project:<id>`, `sb_card:series:<id>` e `sb_card:task:<id>`; valore
-`{"doc": "<ID Google>", "title": "<titolo>"}`. Prevale la più specifica: attività,
-serie, progetto. `{"doc": null}` significa «nessuna scheda» e ferma l'eredità. Se
-un'attività diventa ricorrente la chiave passa alla serie. Il prefisso va aggiunto a
-`SyncedSettings.prefixes` e al backup JSON.
+Nel menu del progetto scegli «Scheda Second Brain» e incolla il link Google
+Docs. Il pulsante nel progetto e l'icona accanto al progetto nell'editor aprono
+lo stesso documento. Spostando un'attività cambia anche la scheda disponibile.
+Le sezioni usano quella del progetto. Nessuna eccezione per attività o serie.
 
-Lo script delle email, che può già leggere i nomi dei file, pubblica una volta al giorno
-ID e titolo delle schede di `10_PROGETTI` e `20_AREE` in una tabella `sb_cards`, leggibile
-solo dal proprietario. L'app può suggerire una scheda dal nome simile, ma il collegamento
-nasce solo da un tocco. Una scheda sparita appare «non trovata» e nulla si scollega da
-solo. Copia oraria e archivio aggiungono il titolo della scheda con una nuova versione
-dello schema: gli script attuali accettano solo la 1.
-
-Da provare: precedenza ed eredità, passaggio alla serie, conflitto fra telefono e Web,
-backup e ripristino, scheda mancante, app precedente.
+La [preferenza condivisa](architecture/TODO_SYNC_AND_HISTORY.md#preferenze-condivise)
+conserva solo l'ID del documento. Il backup JSON la include. Il ripristino rispetta
+collegamenti e rimozioni già registrati sul dispositivo. «Scollega» rimuove solo
+il riferimento. La modifica è locale anche senza rete. Google gestisce accesso
+e disponibilità del documento quando lo apri. Todo verifica il formato del link,
+senza interrogare Drive. Nessuna modifica agli archivi, ai permessi o al server.
 
 ### Tappe 2 e 3
 

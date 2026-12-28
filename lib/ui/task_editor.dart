@@ -27,6 +27,7 @@ import 'evening_routine_toggle.dart';
 import 'link_text_editing_controller.dart';
 import 'linked_text.dart';
 import 'notice.dart';
+import 'project_card_link.dart';
 import 'shell/app_services_scope.dart';
 import 'task_controls.dart';
 import 'task_link_dialog.dart';

@@ -172,6 +172,7 @@ Scelte di presentazione condivise fra telefono e Web, in `app_settings`:
 
 | Preferenza | Chiave | Valore |
 |---|---|---|
+| Scheda Second Brain | `sb_card:project:<projectId>` | `{"doc":"<id Google Docs>"}`, rimozione con tombstone |
 | Routine serale | `evening_routine:<seriesId o taskId>` | `1` |
 | Evento nascosto nel Calendario | `agenda_hidden:<sha256 40 car.>` | JSON di `HiddenAgendaEvent` |
 | Filtri del Calendario | `agenda_filter_flags` | `hide_unanswered`, `words`, `hide_holidays`, `hide_semble_admin` |

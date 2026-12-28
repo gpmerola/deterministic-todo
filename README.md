@@ -83,6 +83,13 @@ Usa «Vai a data» per cambiare il punto di partenza. Nell’editor tocca il nom
 assegnazione, la catena per inserire un link o la matita per modificare una
 nota con link. Il Cestino si trova nel menu ⋮.
 
+Dalla build 419, in **Azioni progetto → Scheda Second Brain** incolla il link
+di un documento Google Docs e scegli **Collega**. Aprilo dal progetto oppure
+dall’icona del documento accanto al progetto nell’editor dell’attività.
+Torna nello stesso menu per cambiare link o scegliere **Scollega**. Todo salva
+l’ID del documento nelle preferenze sincronizzate e nel backup JSON. Il
+documento e i permessi di accesso restano su Google.
+
 - Oggi, Prossime e Progetti con interfaccia minimale; in Oggi le attività non
   concluse nei giorni precedenti restano in un gruppo Arretrate, senza che la
   loro data venga cambiata;

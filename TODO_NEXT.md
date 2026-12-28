@@ -30,8 +30,11 @@ di Todo, che è quello principale (Google Calendar è ancillare), e infine
 scrittura nel Second Brain.
 
 [Archivio mensile](docs/operations/SECOND_BRAIN.md): verificare la prima copia
-automatica del 2 gennaio 2027. Dopo due copie, se è servito, proporre la tappa 1 del
-[piano di integrazione](docs/SISTEMA.md#piano-di-integrazione).
+automatica del 2 gennaio 2027. Il collaudo è indipendente dal collegamento alle schede.
+
+[Schede progetto](docs/SISTEMA.md#piano-di-integrazione), build 419: provare
+sul Galaxy il collegamento manuale, l’apertura dalle attività e la rimozione.
+Verificare la replica sul Web quando anche il Web supporta la funzione.
 
 [Pubblicazione server](docs/operations/SERVER_DEPLOY.md): accessi fatti
 e piano reale riuscito il 28 dicembre 2026 (27 migrazioni e tre script allineati).
