@@ -8,6 +8,51 @@
 - secret Android e `RELEASE_REPO_TOKEN` configurati;
 - working tree senza segreti o artefatti generati.
 
+## Verifiche delle pull request
+
+Il workflow Verify confronta il risultato del merge con il commit di base.
+Se cambiano solo file Markdown nella radice o in `docs/`, verifica link,
+indice, esclusioni degli assistenti e sintassi dei workflow. Per le altre
+modifiche, `make check-generated`, `make check-core` (tutto `make check`
+tranne la suite Flutter) e le verifiche con funzioni opzionali disattivate
+girano in parallelo ai gruppi di test Flutter.
+
+`tools/ci_tests.py` segue gli import Dart in senso inverso, include i test
+modificati e aggiunge sempre i controlli critici di dati, replica, migrazioni,
+backup, ricorrenze, orologio, avvio e aggiornamenti. I file selezionati
+sono ripartiti in tre gruppi disgiunti. Una modifica della sola riga versione
+può accompagnare la modifica Dart. Se mancano collegamenti ai test, un file
+è rimosso o cambia altro codice, si usa la suite completa. La selezione è
+euristica, un uso indiretto può sfuggire alla mappa degli import.
+
+In parallelo si ripetono i test delle date scelti da `CIVIL` a Londra,
+New York e Sydney. Aggiungere i nuovi casi sensibili al fuso alla selezione.
+La domenica alle 03:17 UTC e con avvio manuale Verify esegue tutta la suite
+nel fuso predefinito e negli altri tre. Il controllo finale `verify` richiede
+tutti i risultati previsti. In locale restano `make check`, `make check-generated`
+e `make check-timezones`. Il parallelismo può aumentare i minuti di calcolo.
+
+## Preparazione anticipata e riuso
+
+Un push su `main` che modifica `pubspec.yaml` prepara la stabile in background.
+La preparazione esegue le stesse verifiche e compilazioni di `PROVA`. Solo
+`PUBBLICA` consente di distribuire. Un nuovo avvio di preparazione può
+annullare quello precedente, senza interrompere una pubblicazione in corso.
+
+Con `PUBBLICA` su `main`, `tools/release_candidate.py` cerca una preparazione
+riuscita al primo tentativo dello stesso workflow, repository e commit di
+`main`, compresa una `PROVA` manuale. Devono risultare riusciti i quattro job
+di verifica e compilazione. Gli archivi Web e Android durano sette giorni.
+Si verificano SHA-256 degli archivi, file attesi, identità Web e Android,
+URL e hash di ogni APK. I simboli Dart rimangono nella preparazione originale.
+
+Se la preparazione manca, è in corso o è scaduta, il workflow ricompila
+ed esegue tutti i controlli. Un errore di accesso o una discordanza degli
+artefatti blocca la pubblicazione. Verificare la causa e ripetere `PROVA`
+sul commit corretto prima di un nuovo `PUBBLICA`. Il job `ready` richiede
+tutti i controlli verdi oppure il riuso verificato di entrambi gli archivi.
+La sequenza Web, Android e controllo di parità resta obbligatoria.
+
 ## Prova a vuoto
 
 Avviando `Publish Android and Web Release` con la conferma `PROVA` al posto
@@ -37,7 +82,7 @@ quelli che girano solo il giorno della release (job `actionlint` in
 2. Aggiornare documentazione, stato e changelog quando pertinenti.
 3. Commit e push del branch `agent/**`.
 4. `Publish Android and Web Release` (dalla build 354): il job `prepare`
-   controlla solo versione e build (pochi secondi), poi partono insieme
+   controlla versione, build e riuso. Quando serve compilare partono insieme
    `verify` (build_runner, test Python, analisi, test Flutter),
    `android-tests` (test JVM `:runtracker`, `:h96remote`,
    `:app:testDirectDebugUnitTest`, dopo `flutter build apk --config-only` che
@@ -56,7 +101,7 @@ quelli che girano solo il giorno della release (job `actionlint` in
    dell'hook, che poi le riusa: il download dell'hook non ritenta e non
    controlla lo stato HTTP, e il 1 dicembre 2026 ha fallito più volte in CI
    con «Hash of downloaded file». Le due compilazioni Android ritentano
-   comunque una volta. Durata tipica: 4 a 8 minuti secondo le cache.
+   comunque una volta. La compilazione completa richiede tipicamente da 4 a 8 minuti secondo le cache.
    In locale `make check-once` ripete `make check` solo se commit, modifiche
    o file non tracciati sono cambiati dall'ultima esecuzione riuscita.
 5. Dalla build 361 non esiste più il caricamento su Google Play

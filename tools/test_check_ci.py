@@ -81,6 +81,10 @@ class CheckCiTest(unittest.TestCase):
         workflow = GOOD + "      - uses: ./.github/actions/local\n"
         self.assertEqual(check_ci.problems(self._tree(workflow)), [])
 
+    def test_separate_build_job_cannot_inherit_another_jobs_flutter(self):
+        workflow = GOOD + "  apk:\n    steps:\n      - run: flutter build apk\n"
+        self.assertIn("own SDK setup", check_ci.problems(self._tree(workflow))[0])
+
     def test_repository_is_clean(self):
         self.assertEqual(check_ci.problems(), [])
 

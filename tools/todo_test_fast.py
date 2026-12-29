@@ -190,11 +190,64 @@ def install_adb(root: Path, apk: Path, serial: str) -> None:
     print("Todo Test installed and opened; app data was preserved.")
 
 
-def publish_remote(root: Path, apk: Path, version: str, build_number: int) -> None:
+def matches(manifest: dict, digests: dict, version: str, build: int, commit: str) -> bool:
+    current = manifest["build"]
+    if current < build:
+        return False
+    if current > build:
+        raise ValueError("Refusing to replace a newer Todo Test build")
+    name = f"TodoTest-{version}-{build}-Android-arm64-v8a.apk"
+    sha = digests.get(name) or ""
+    if not re.fullmatch("sha256:[a-f0-9]{64}", sha):
+        raise ValueError("Missing Todo Test digest")
+    expected = make_manifest(version, build, commit, name, sha[7:])
+    # Older Actions manifests omitted the derived Android code.
+    if "android_version_code" not in manifest:
+        expected.pop("android_version_code")
+    if manifest != expected:
+        raise ValueError("Todo Test build already used with different metadata")
+    return True
+
+
+def already_published(version: str, build: int, commit: str,
+                      expected_digest: str | None = None) -> bool:
+    path = f"repos/{RELEASE_REPOSITORY}/releases"
+    release = json.loads(subprocess.check_output(
+        ["gh", "api", f"{path}/tags/{RELEASE_TAG}"]))
+    assets = {a["name"]: a for a in release["assets"]}
+    item = assets["manifest.json"]
+    raw = subprocess.check_output([
+        "gh", "api", "-H", "Accept: application/octet-stream",
+        f"{path}/assets/{item['id']}",
+    ])
+    if "sha256:" + hashlib.sha256(raw).hexdigest() != item["digest"]:
+        raise ValueError("Todo Test manifest digest mismatch")
+    manifest = json.loads(raw)
+    found = matches(manifest, {n: a.get("digest") for n, a in assets.items()},
+                    version, build, commit)
+    if found and expected_digest and manifest["platforms"]["android-dev"]["sha256"] != expected_digest:
+        raise RuntimeError("Published APK digest does not match local APK")
+    return found
+
+
+def clean_commit(root: Path) -> str | None:
+    if run(["git", "status", "--porcelain"], cwd=root, capture=True).strip():
+        return None
+    return run(["git", "rev-parse", "HEAD"], cwd=root, capture=True).strip()
+
+
+def publish_remote(root: Path, apk: Path, version: str, build_number: int,
+                   commit: str | None) -> None:
+    if not commit:
+        raise RuntimeError("Remote delivery requires a clean commit before building.")
     if shutil.which("gh") is None:
         raise RuntimeError("GitHub CLI is required when no ADB device is connected")
-    run(["gh", "auth", "status"], cwd=root)
-    commit = run(["git", "rev-parse", "HEAD"], cwd=root, capture=True).strip()
+    run(["gh", "auth", "status"], cwd=root, capture=True)
+    if clean_commit(root) != commit:
+        raise RuntimeError("Sources changed during the build. Commit and rebuild.")
+    if already_published(version, build_number, commit):
+        print("This Todo Test commit is already available.")
+        return
     asset_name = f"TodoTest-{version}-{build_number}-Android-arm64-v8a.apk"
     with tempfile.TemporaryDirectory(prefix="todo-test-fast-") as directory:
         staging = Path(directory)
@@ -204,53 +257,46 @@ def publish_remote(root: Path, apk: Path, version: str, build_number: int) -> No
         manifest = make_manifest(version, build_number, commit, asset_name, digest)
         manifest_path = staging / "manifest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        exists = subprocess.run(
-            ["gh", "release", "view", RELEASE_TAG, "--repo", RELEASE_REPOSITORY],
-            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        ).returncode == 0
-        if exists:
-            # Publish the APK first so the manifest can never point to a missing asset.
-            run([
-                "gh", "release", "upload", RELEASE_TAG, str(staged_apk),
-                "--repo", RELEASE_REPOSITORY, "--clobber",
-            ], cwd=root)
-            run([
-                "gh", "release", "upload", RELEASE_TAG, str(manifest_path),
-                "--repo", RELEASE_REPOSITORY, "--clobber",
-            ], cwd=root)
-            run([
-                "gh", "release", "edit", RELEASE_TAG, "--repo", RELEASE_REPOSITORY,
-                "--title", f"Todo Test {version} build {build_number}", "--prerelease",
-            ], cwd=root)
-        else:
-            run([
-                "gh", "release", "create", RELEASE_TAG, str(staged_apk),
-                str(manifest_path), "--repo", RELEASE_REPOSITORY,
-                "--title", f"Todo Test {version} build {build_number}",
-                "--notes", "Rolling arm64 development channel. Not the Google Play build.",
-                "--prerelease",
-            ], cwd=root)
-        public_assets = json.loads(run([
-            "gh", "release", "view", RELEASE_TAG, "--repo", RELEASE_REPOSITORY,
-            "--json", "assets",
-        ], cwd=root, capture=True))["assets"]
-        digest_by_name = {item["name"]: item.get("digest") for item in public_assets}
-        if digest_by_name.get(asset_name) != f"sha256:{digest}":
-            raise RuntimeError("published APK digest does not match the local APK")
+        # Publish the APK first so the manifest can never point to a missing asset.
+        run([
+            "gh", "release", "upload", RELEASE_TAG, str(staged_apk),
+            "--repo", RELEASE_REPOSITORY, "--clobber",
+        ], cwd=root)
+        run([
+            "gh", "release", "upload", RELEASE_TAG, str(manifest_path),
+            "--repo", RELEASE_REPOSITORY, "--clobber",
+        ], cwd=root)
+        run([
+            "gh", "release", "edit", RELEASE_TAG, "--repo", RELEASE_REPOSITORY,
+            "--title", f"Todo Test {version} build {build_number}", "--prerelease",
+        ], cwd=root)
+        if not already_published(version, build_number, commit, digest):
+            raise RuntimeError("Published Todo Test identity mismatch")
     print("Todo Test published; use Check updates on the disconnected phone.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--mode", choices=("auto", "adb", "remote", "build"), default="auto"
+        "--mode", choices=("auto", "adb", "remote", "build", "check"), default="auto"
     )
+    parser.add_argument("--rolling", action="store_true",
+                        help="Also publish the same APK after a successful automatic ADB install")
     args = parser.parse_args()
+    if args.rolling and args.mode != "auto":
+        parser.error("--rolling requires automatic delivery")
     root = Path(__file__).resolve().parents[1]
+    commit = clean_commit(root) if args.mode in ("auto", "remote") else None
     version, build_number = read_version((root / "pubspec.yaml").read_text(encoding="utf-8"))
-    serial = adb_device(root) if args.mode != "remote" else None
+    if args.mode == "check":
+        found = already_published(version, build_number, os.environ["GITHUB_SHA"])
+        print(f"reuse={str(found).lower()}")
+        return 0
+    serial = adb_device(root) if args.mode in ("auto", "adb") else None
     if args.mode == "adb" and serial is None:
         raise RuntimeError("ADB mode requested but no authorized device is connected")
+    if (args.rolling or args.mode == "remote" or (args.mode == "auto" and not serial)) and not commit:
+        raise RuntimeError("Commit changes before publishing Todo Test.")
     apk = build(root, version, build_number)
     verify_apk(root, apk, DEV_BUILD_OFFSET + build_number)
     if args.mode == "build":
@@ -258,11 +304,12 @@ def main() -> int:
         return 0
     deliver(args.mode, serial,
             lambda device: install_adb(root, apk, device),
-            lambda: publish_remote(root, apk, version, build_number))
+            lambda: publish_remote(root, apk, version, build_number, commit),
+            rolling=args.rolling)
     return 0
 
 
-def deliver(mode: str, serial: str | None, install, publish) -> None:
+def deliver(mode: str, serial: str | None, install, publish, *, rolling=False) -> None:
     if serial is None:
         publish()
         return
@@ -274,6 +321,9 @@ def deliver(mode: str, serial: str | None, install, publish) -> None:
         # Auto mode must still deliver: the in-app updater reads the rolling manifest.
         print(f"ADB delivery failed ({error}); publishing to the rolling manifest instead.")
         publish()
+    else:
+        if rolling:
+            publish()
 
 
 if __name__ == "__main__":

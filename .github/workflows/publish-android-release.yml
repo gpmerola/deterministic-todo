@@ -1,6 +1,9 @@
 name: Publish Android and Web Release
 
 on:
+  push:
+    branches: [main]
+    paths: [pubspec.yaml]
   workflow_dispatch:
     inputs:
       confirmation:
@@ -10,24 +13,23 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  actions: read
 
 concurrency:
-  group: publish-coordinated-release
-  cancel-in-progress: true
+  group: coordinated-${{ inputs.confirmation == 'PUBBLICA' && 'publish' || 'prepare' }}
+  cancel-in-progress: ${{ inputs.confirmation != 'PUBBLICA' }}
 
 jobs:
   # Fast gate (build 354): version checks only, so builds start at once and
   # run alongside the full verification; nothing is published until both
   # have passed.
-  # PROVA (build 359) runs prepare, verify, android-tests and the three
-  # builds, then stops: every job that publishes requires PUBBLICA itself.
+  # Push and PROVA only prepare. Publication always requires PUBBLICA.
   prepare:
-    if: inputs.confirmation == 'PUBBLICA' || inputs.confirmation == 'PROVA'
+    if: github.event_name == 'push' || inputs.confirmation == 'PUBBLICA' || inputs.confirmation == 'PROVA'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      reuse: ${{ steps.candidate.outputs.reuse }}
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.version.outputs.build }}
     steps:
@@ -42,17 +44,47 @@ jobs:
           BUILD=${PACKAGE_VERSION##*+}
           test -n "$VERSION"
           test "$BUILD" -gt 0
-          if curl --silent --fail --location \
-            "https://api.github.com/repos/gpmerola/deterministic-todo-releases/releases/tags/v$VERSION" \
-            >/dev/null; then
+          status=$(curl --silent --show-error --location --retry 3 --output /dev/null --write-out '%{http_code}' \
+            "https://api.github.com/repos/gpmerola/deterministic-todo-releases/releases/tags/v$VERSION")
+          if [[ "$status" == 200 ]]; then
             echo "Release v$VERSION already exists" >&2
             exit 1
           fi
+          test "$status" = 404
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
+      - name: Check for a verified preparation of this commit
+        id: candidate
+        if: inputs.confirmation == 'PUBBLICA' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: python3 tools/release_candidate.py
+
+      - name: Restage verified Pages archive
+        if: steps.candidate.outputs.reuse == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/candidate/pages/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Restage verified Android assets
+        if: steps.candidate.outputs.reuse == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-${{ steps.version.outputs.version }}
+          path: ${{ runner.temp }}/candidate/android/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
   verify:
     needs: prepare
+    if: needs.prepare.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -89,6 +121,7 @@ jobs:
   # nor the Flutter verification wait for them; publishing does.
   android-tests:
     needs: prepare
+    if: needs.prepare.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -128,7 +161,11 @@ jobs:
           ./gradlew :runtracker:testDebugUnitTest :h96remote:testDebugUnitTest :app:testDirectDebugUnitTest
 
   build-web:
+    permissions:
+      contents: read
+      pages: read
     needs: prepare
+    if: needs.prepare.outputs.reuse != 'true'
     # The latest-image pool has intermittently failed before Set up job.
     # Pin Web to the mature pool; Android remains on the current image.
     runs-on: ubuntu-22.04
@@ -175,9 +212,11 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: build/web
+          retention-days: 7
 
   build-android:
     needs: prepare
+    if: needs.prepare.outputs.reuse != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: android-release
@@ -285,9 +324,34 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  deploy-web:
+  ready:
     needs: [prepare, verify, android-tests, build-web, build-android]
-    if: inputs.confirmation == 'PUBBLICA'
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a complete fresh build or verified restaging
+        env:
+          REUSE: ${{ needs.prepare.outputs.reuse }}
+          CHECKS: ${{ needs.verify.result }}:${{ needs.android-tests.result }}
+          BUILDS: ${{ needs.build-web.result }}:${{ needs.build-android.result }}
+        run: |
+          test "${{ needs.prepare.result }}" = success
+          if [[ "$REUSE" == true ]]; then
+            test "$CHECKS:$BUILDS" = skipped:skipped:skipped:skipped
+          else
+            test "$CHECKS:$BUILDS" = success:success:success:success
+          fi
+
+  deploy-web:
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    needs: [prepare, ready]
+    if: >-
+      !cancelled() && inputs.confirmation == 'PUBBLICA' &&
+      needs.ready.result == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -320,8 +384,10 @@ jobs:
           PY
 
   publish-android:
-    needs: [prepare, verify, android-tests, build-android, deploy-web]
-    if: inputs.confirmation == 'PUBBLICA'
+    needs: [prepare, ready, deploy-web]
+    if: >-
+      !cancelled() && inputs.confirmation == 'PUBBLICA' &&
+      needs.ready.result == 'success' && needs.deploy-web.result == 'success'
     runs-on: ubuntu-latest
     environment: android-release
     env:
@@ -357,8 +423,10 @@ jobs:
           cmp release-assets/manifest.json published-manifest.json
 
   verify-release-parity:
-    needs: [prepare, verify, android-tests, deploy-web, publish-android]
-    if: inputs.confirmation == 'PUBBLICA'
+    needs: [prepare, ready, deploy-web, publish-android]
+    if: >-
+      !cancelled() && inputs.confirmation == 'PUBBLICA' &&
+      needs.ready.result == 'success' && needs.publish-android.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Compare public Android and web identities

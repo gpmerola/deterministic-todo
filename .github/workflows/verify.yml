@@ -3,6 +3,8 @@ name: Verify
 on:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'
 
 permissions:
   contents: read
@@ -12,10 +14,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      docs: ${{ steps.plan.outputs.docs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/ci_tests.py --plan --base "$BASE" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.docs == 'true'
+        run: make check-docs check-ai-ignore
 
+  generated:
+    needs: plan
+    if: needs.plan.outputs.docs == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
+          cache: true
+
+      - name: Verify generated code
+        run: |
+          flutter pub get
+          tools/ci/seed_sqlite_native.sh libsqlite3.x64.linux.so
+          make check-generated
+
+  core:
+    needs: plan
+    if: needs.plan.outputs.docs == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,17 +81,73 @@ jobs:
         with:
           node-version: 22
 
-      - name: Verify project
+      - name: Static analysis, tools and SQL
         run: |
           flutter pub get
-          make check-generated
-          make check
+          tools/ci/seed_sqlite_native.sh libsqlite3.x64.linux.so
+          make check-core
+          make check-flags-off
 
-      - name: Verify other time zones
-        run: make check-timezones
+  flutter:
+    needs: plan
+    if: needs.plan.outputs.docs == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, Europe/London, America/New_York, Australia/Sydney]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
-      - name: Verify with optional features switched off
-        run: make check-flags-off
+      - name: Read Flutter version
+        id: flutter_version
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter_version.outputs.version }}
+          cache: true
+      - name: Run Flutter tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          flutter pub get
+          tools/ci/seed_sqlite_native.sh libsqlite3.x64.linux.so
+          case "$GROUP" in
+            0|1|2) python3 tools/ci_tests.py --base "$BASE" --shard "$GROUP" --count 3 ;;
+            *) if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+                 python3 tools/ci_tests.py --zone "$GROUP"
+               else
+                 TZ="$GROUP" flutter test --no-pub
+               fi ;;
+          esac
+
+  verify:
+    needs: [plan, generated, core, flutter, actionlint]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all planned checks
+        env:
+          DOCS: ${{ needs.plan.outputs.docs }}
+          GENERATED: ${{ needs.generated.result }}
+          CORE: ${{ needs.core.result }}
+          FLUTTER: ${{ needs.flutter.result }}
+        run: |
+          test "${{ needs.plan.result }}" = success
+          test "${{ needs.actionlint.result }}" = success
+          if [[ "$DOCS" == true ]]; then
+            test "$GENERATED:$CORE:$FLUTTER" = skipped:skipped:skipped
+          else
+            test "$GENERATED:$CORE:$FLUTTER" = success:success:success
+          fi
 
   # Workflows that run only on release day are still parsed and type-checked
   # on every pull request. The binary is the official release, verified
