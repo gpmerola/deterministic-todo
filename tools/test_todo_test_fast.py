@@ -75,3 +75,27 @@ class TodoTestFastTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_rolling_option_delivers_exactly_once_with_or_without_adb(self):
+        for serial in ("phone", None):
+            calls = []
+            deliver("auto", serial, lambda device: calls.append(device),
+                    lambda: calls.append("rolling"), rolling=True)
+            self.assertEqual(calls, ["phone", "rolling"] if serial else ["rolling"])
+
+    def test_rolling_reuse_requires_matching_identity_and_digests(self):
+        from todo_test_fast import matches
+
+        name = "TodoTest-1.0.0-7-Android-arm64-v8a.apk"
+        manifest = make_manifest("1.0.0", 7, "commit", name, "a" * 64)
+        assets = {name: "sha256:" + "a" * 64}
+        self.assertTrue(matches(manifest, assets, "1.0.0", 7, "commit"))
+        self.assertFalse(matches(manifest, assets, "1.0.1", 8, "other"))
+        manifest.pop("android_version_code")
+        self.assertTrue(matches(manifest, assets, "1.0.0", 7, "commit"))
+        for changes in ({"build": 8}, {"source_commit": "other"},
+                        {"channel": "direct"}, {"android_version_code": 7}):
+            with self.assertRaises(ValueError):
+                matches(dict(manifest, **changes), assets, "1.0.0", 7, "commit")
+        with self.assertRaises(ValueError):
+            matches(manifest, {name: "sha256:" + "b" * 64}, "1.0.0", 7, "commit")

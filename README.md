@@ -270,6 +270,12 @@ make check-generated
 make check
 ```
 
+In locale questi comandi mantengono la suite completa. Per la selezione dei
+test nelle pull request e la preparazione anticipata della stabile vedi
+[Verifiche e rilascio](docs/operations/RELEASE.md). Per consegnare al Galaxy
+e al canale di prova lo stesso APK prima del push vedi
+[Todo Test](docs/operations/ANDROID_DEV_CHANNEL.md).
+
 Avvio e build locali:
 
 ```sh

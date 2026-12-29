@@ -55,6 +55,9 @@ def problems(root: Path = ROOT) -> list[str]:
                 found.append(f"{name}:{number}: {action} is not pinned to a commit SHA")
             elif not comment or not re.match(r"^v\d", comment):
                 found.append(f"{name}:{number}: {action} lacks a '# vX.Y.Z' comment")
+        for job in re.split(r"^  [\w-]+:\s*$", text.partition("jobs:")[2], flags=re.M):
+            if re.search(r"\bflutter (?:build|analyze|test|pub)\b", job) and "subosito/flutter-action@" not in job:
+                found.append(f"{name}: each Flutter job needs its own SDK setup")
         if "subosito/flutter-action@" in text:
             setups = text.count("subosito/flutter-action@")
             if text.count(READ_FLUTTER) != setups or text.count("< .flutter-version") != setups:

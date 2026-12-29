@@ -1,9 +1,12 @@
 # check-once: make check only if the tree changed since the last green run.
 .PHONY: check check-once check-generated check-docs test-tools todo-test todo-test-adb todo-test-remote todo-test-ci
 
-check: context-budgets test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql check-ai-ignore
-	flutter analyze
+.PHONY: check-core
+check: check-core
 	flutter test
+
+check-core: context-budgets test-tools check-docs check-clock check-features check-layers check-unused check-ci check-migrations check-sql check-ai-ignore
+	flutter analyze
 
 check-once:
 	python3 tools/check_once.py
@@ -67,7 +70,7 @@ test-tools:
 
 # Fastest safe delivery: ADB when connected, otherwise publish the locally built APK.
 todo-test:
-	python3 tools/todo_test_fast.py
+	python3 tools/todo_test_fast.py $(if $(filter 1,$(ROLLING)),--rolling)
 
 todo-test-adb:
 	python3 tools/todo_test_fast.py --mode adb

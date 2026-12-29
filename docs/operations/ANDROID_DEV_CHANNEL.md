@@ -81,6 +81,14 @@ Poi sceglie il percorso più rapido disponibile:
   `todo-test-latest`, prima l'APK e poi il manifest; il telefono può quindi
   usare **Controlla aggiornamenti** senza attendere GitHub Actions.
 
+Per il canale remoto occorre un commit locale pulito prima e dopo la
+compilazione. Se ci sono modifiche da conservare senza pubblicarle usare
+`make todo-test-adb` per il solo Galaxy. Per evitare la seconda compilazione
+su GitHub, dopo i controlli e il commit, prima del push, usare
+`make todo-test ROLLING=1`. Con ADB disponibile questa variante invia
+lo stesso APK al Galaxy e al canale di prova. Senza ADB basta il comando
+ordinario. Attendere la conferma di caricamento prima del push.
+
 Varianti esplicite:
 
 ```sh
@@ -111,11 +119,16 @@ Todo Test usa il manifest rolling dedicato:
 
 `releases/download/todo-test-latest/manifest.json`
 
-Ogni push sul branch operativo costruisce soltanto l'APK arm64 necessario al
-Galaxy S21 e lo pubblica nella prerelease `todo-test-latest`. La pipeline
-stabile non parte più automaticamente: richiede `workflow_dispatch` e la
-conferma `PUBBLICA`, poi costruisce Web, APK direct e tutte le ABI (Google
-Play fino alla build 360).
+Su `agent/**` le modifiche a sorgenti Android o Flutter, asset, dipendenze
+o configurazione dell'app attivano il canale. I soli test e workflow non
+producono un APK. Le verifiche rapide restano attive anche quando il manifest
+pubblico identifica già versione, build, commit, canale e hash dell'APK
+arm64 atteso. In tal caso la CI salta compilazione e upload. Altrimenti
+compila in parallelo ai controlli e pubblica soltanto se entrambi riescono.
+Un numero già usato con identità diversa o una build più vecchia blocca
+l'operazione. Verificare il manifest e incrementare la versione se necessario.
+Se mancano prerelease o manifest, fermarsi e ripristinare il canale verificato
+prima di riprovare. La [stabile](RELEASE.md) richiede sempre `PUBBLICA`.
 
 Il numero Android di Todo Test è sempre `2000 + build` (per esempio build 130
 → `versionCode 2130`). Non costruire né pubblicare il flavor dev senza questo
