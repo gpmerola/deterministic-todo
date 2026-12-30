@@ -268,6 +268,9 @@ arrivi (nessuno su 82 visite a dicembre 2026), quindi l'app non può
 distinguere una visita saltata e mai registrata. Tariffario OPUK di settembre 2026 in
 `lib/domain/private_earnings.dart`: riconoscimento da etichette e durata,
 tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
+ASD: £138 per gli appuntamenti da 60 minuti del vecchio percorso (titolo con
+«OLD» o data precedente al 7 dicembre 2026, build 424); il nuovo percorso a
+tre appuntamenti non ha ancora una tariffa e resta senza prezzo.
 Importi lordi stimati, mai salvati.
 
 ## Codice e test

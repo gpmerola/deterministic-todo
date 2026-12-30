@@ -132,6 +132,29 @@ void main() {
     }
   });
 
+  test('ASD: solo il vecchio percorso ha una tariffa (build 424)', () {
+    final before = DateTime(2026, 12, 6, 10);
+    final after = DateTime(2026, 12, 7, 10);
+    const old = 'ASD Assessments - 3rd Appointment (60 min) - OLD';
+    const plain = 'ASD Assessments - 3rd Appointment (60 min)';
+    for (final (title, minutes, start, fee)
+        in <(String, int, DateTime, PrivateFee?)>[
+          (old, 75, after, PrivateFee.asdAppointment),
+          (plain, 60, before, PrivateFee.asdAppointment),
+          (plain, 60, after, null),
+          ('ASD assessment ADI-R', 150, after, null),
+          ('ASD feedback', 30, after, null),
+          ('ASD report - OLD', 60, before, null),
+        ]) {
+      expect(
+        privateFeeFor(entry(title, minutes, start: start)),
+        fee,
+        reason: '$title, $start',
+      );
+    }
+    expect(PrivateFee.asdAppointment.pence, 13800);
+  });
+
   test('i non valorizzati sono elencati con data e titolo (build 319)', () {
     final result = estimatePrivateEarnings([
       entry('Follow-up', 15, id: 'priced'),

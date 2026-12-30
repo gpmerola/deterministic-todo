@@ -22,6 +22,10 @@ dell'utente (22 dicembre 2026): non riproporlo. L'API agenti 2.0 dipende da
 quello e non va ripubblicata. La sezione Proposte, chiesta il 24 dicembre, è
 un'altra cosa e riguarda solo l'AI delle email.
 
+Stima lavoro privato: quando la clinica comunica la tariffa del nuovo percorso
+ASD a tre appuntamenti, aggiungerla in `private_earnings.dart`. Fino ad allora
+quelle visite restano senza prezzo.
+
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
 svuotamento del cestino richiedono la procedura concordata. Non eseguire

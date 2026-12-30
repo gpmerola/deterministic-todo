@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.202.0 (build 424) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** conta gli appuntamenti ASD da 60 minuti del vecchio
+percorso, £138 ciascuno. Quelli del nuovo percorso, prenotabile dal 7 dicembre,
+restano senza prezzo finché la tariffa non è definita.
+
 ## 2.201.1 (build 423) · Todo Test · 30 dicembre 2026
 
 **Stima lavoro privato**: tolte le visite senza conferma, perché la clinica non

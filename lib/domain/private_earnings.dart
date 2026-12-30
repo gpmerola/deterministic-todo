@@ -11,7 +11,8 @@ enum PrivateFee {
   prescription('Repeat prescription', 1000),
   letter('Report / lettera', 4500),
   adhdAssessment('ADHD · valutazione', 21500),
-  adhdFeedback('ADHD · feedback', 8500);
+  adhdFeedback('ADHD · feedback', 8500),
+  asdAppointment('ASD · appuntamento', 13800);
 
   const PrivateFee(this.label, this.pence);
   final String label;
@@ -24,7 +25,9 @@ bool isPrivateWorkCalendar(AgendaCalendar calendar) => RegExp(
 ).hasMatch('${calendar.name} ${calendar.accountName}');
 
 /// Only explicit service labels are priced. A person's name or duration alone
-/// is never enough. ASD has no final agreed fee and is deliberately unpriced.
+/// is never enough. ASD is priced only on its old pathway of four 60-minute
+/// appointments, at what the clinic paid in November 2026 (build 424). The
+/// pathway of three booked from 7 December 2026 has no agreed fee yet.
 PrivateFee? privateFeeFor(AgendaEntry entry) {
   final title = foldForSearch(entry.title);
   bool has(String pattern) => RegExp(pattern).hasMatch(title);
@@ -40,7 +43,16 @@ PrivateFee? privateFeeFor(AgendaEntry entry) {
   final child = has(
     r'\bc\s*&\s*a\b|\b(child|adolescent|children|adolescenti|bambini|minori)\b',
   );
-  if (has(r'\b(asd|autism|autismo)\b')) return null;
+  if (has(r'\b(asd|autism|autismo)\b')) {
+    // The clinic renamed the old types "… - OLD" when the new ones started.
+    final oldPathway =
+        has(r'\bold\b') || entry.start.isBefore(DateTime(2026, 12, 7));
+    return oldPathway &&
+            minutes == 60 &&
+            !has(r'\b(report|reports|letter|letters|admin)\b')
+        ? PrivateFee.asdAppointment
+        : null;
+  }
   if (has(r'\badhd\b')) {
     // Follow-ups use the ordinary schedule; reports/admin are already included
     // in the assessment package, so never charge them for a second time.
