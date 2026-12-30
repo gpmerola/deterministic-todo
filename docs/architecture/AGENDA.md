@@ -262,9 +262,10 @@ e **previsto** (maturato più programmato). Con chiave e cognome Semble le
 visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`).
 Dalla build 422 una tabella mostra visite svolte, future e importo per tipo;
 `earnings-notes`, chiusa, elenca ciò che resta fuori dai totali (DNA,
-cancellate, pagamento online in attesa o fallito, senza prezzo) e le visite
-contate come svolte senza arrivo segnato in Semble. Una visita finita vale
-come svolta finché Semble non dice altro. Tariffario OPUK di settembre 2026 in
+cancellate, pagamento online in attesa o fallito, senza prezzo). Una visita
+finita vale come svolta finché Semble non dice altro: la clinica non segna gli
+arrivi (nessuno su 82 visite a dicembre 2026), quindi l'app non può
+distinguere una visita saltata e mai registrata. Tariffario OPUK di settembre 2026 in
 `lib/domain/private_earnings.dart`: riconoscimento da etichette e durata,
 tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
 Importi lordi stimati, mai salvati.

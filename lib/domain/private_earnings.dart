@@ -101,7 +101,6 @@ class PrivateEarnings {
     this.dna = const [],
     this.cancelled = const [],
     this.incomplete = const [],
-    this.unconfirmed = const [],
     this.sembleMatched,
     this.sembleProblem,
     this.sembleVisits,
@@ -128,10 +127,6 @@ class PrivateEarnings {
 
   /// Online bookings with a pending or failed payment (build 422), left out.
   final List<EarningsVisit> incomplete;
-
-  /// Visits counted as done because their time is over, with no arrival,
-  /// consultation or absence marked in Semble (build 422).
-  final List<EarningsVisit> unconfirmed;
 
   /// Calendar visits for which Semble gave an outcome; null when Semble was
   /// not read (no key, offline, other zone).
@@ -160,7 +155,6 @@ class PrivateEarnings {
         dna: dna,
         cancelled: cancelled,
         incomplete: incomplete,
-        unconfirmed: unconfirmed,
         sembleMatched: sembleMatched,
         sembleProblem: sembleProblem ?? this.sembleProblem,
         sembleVisits: sembleVisits ?? this.sembleVisits,
@@ -193,7 +187,6 @@ PrivateEarnings estimatePrivateEarnings(
   final dna = <EarningsVisit>[];
   final cancelled = <EarningsVisit>[];
   final incomplete = <EarningsVisit>[];
-  final unconfirmed = <EarningsVisit>[];
   var unpriced = 0;
   var scheduledUnpriced = 0;
   final unpricedEntries = <({DateTime start, String title})>[];
@@ -239,14 +232,6 @@ PrivateEarnings estimatePrivateEarnings(
         excluded.add(visit);
         continue;
       }
-      // Prescriptions and letters have no arrival to mark.
-      if (recorded == VisitOutcome.unknown &&
-          !scheduled &&
-          fee != null &&
-          fee != PrivateFee.prescription &&
-          fee != PrivateFee.letter) {
-        unconfirmed.add(visit);
-      }
     }
     if (fee == null) {
       unpricedEntries.add((start: entry.start, title: entry.title));
@@ -274,7 +259,6 @@ PrivateEarnings estimatePrivateEarnings(
     dna: ordered(dna),
     cancelled: ordered(cancelled),
     incomplete: ordered(incomplete),
-    unconfirmed: ordered(unconfirmed),
     sembleMatched: outcome == null
         ? null
         : (matched: matched, checked: checked),

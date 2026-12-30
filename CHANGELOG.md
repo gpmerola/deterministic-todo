@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.201.1 (build 423) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato**: tolte le visite senza conferma, perché la clinica non
+segna gli arrivi in Semble e l’elenco le conteneva tutte. Gli importi interi
+non mostrano più i decimali e **Aggiorna** resta sopra la barra di sistema.
+
 ## 2.201.0 (build 422) · Todo Test · 30 dicembre 2026
 
 **Stima lavoro privato** più leggibile: maturato, previsto a fine mese e una

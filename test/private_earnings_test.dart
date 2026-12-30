@@ -350,12 +350,12 @@ void main() {
       expect(find.text('Lavoro privato · '), findsOneWidget);
       expect(find.text('Ottobre'), findsOneWidget);
       // Accrued total and the follow-up row.
-      expect(find.text('£65.00'), findsNWidgets(2));
+      expect(find.text('£65'), findsNWidgets(2));
       expect(find.text('Maturato finora'), findsOneWidget);
-      expect(find.text('Previsto a fine mese: £235.00'), findsOneWidget);
+      expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
       expect(find.text('Future'), findsOneWidget);
       expect(find.text(PrivateFee.initial.label), findsOneWidget);
-      expect(find.text('£170.00'), findsOneWidget);
+      expect(find.text('£170'), findsOneWidget);
       expect(find.byKey(const ValueKey('earnings-notes')), findsNothing);
       agenda.fail = true;
       await tester.ensureVisible(find.text('Aggiorna'));
@@ -365,8 +365,8 @@ void main() {
         find.text('Stima non disponibile. Riprova tra poco.'),
         findsOneWidget,
       );
-      expect(find.text('£65.00'), findsNothing);
-      expect(find.textContaining('£235.00'), findsNothing);
+      expect(find.text('£65'), findsNothing);
+      expect(find.textContaining('£235'), findsNothing);
       expect(find.textContaining('Synthetic provider failure'), findsNothing);
     },
   );
@@ -406,7 +406,7 @@ void main() {
     expect(find.text('Future'), findsNothing);
   });
 
-  testWidgets('una riga chiusa riassume esclusioni e dubbi (build 422)', (
+  testWidgets('una riga chiusa riassume le esclusioni (build 422)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 780);
@@ -436,7 +436,6 @@ void main() {
           visit(4, PrivateFee.initial, cancelledAt: DateTime(2026, 10, 3)),
           visit(5, PrivateFee.followUp15),
         ],
-        unconfirmed: [visit(6, PrivateFee.followUp30)],
       ),
     );
     await tester.pumpWidget(
@@ -448,22 +447,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('35'), findsOneWidget);
-    expect(find.text('£4,290.00'), findsOneWidget);
-    final summary = find.text(
-      '1 DNA · 2 cancellate · 1 senza conferma · 1 senza prezzo',
-    );
+    expect(find.text('£4,290'), findsOneWidget);
+    final summary = find.text('1 DNA · 2 cancellate · 1 senza prezzo');
     expect(summary, findsOneWidget);
     expect(find.textContaining('cancellata il'), findsNothing);
     await tester.ensureVisible(summary);
     await tester.tap(summary);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Cancellate in Semble, escluse · £235.00'),
-      findsOneWidget,
-    );
+    expect(find.text('Cancellate in Semble, escluse · £235'), findsOneWidget);
     expect(
       find.text(
-        '4 ott, 10:00 · ${PrivateFee.initial.label} · £170.00 · '
+        '4 ott, 10:00 · ${PrivateFee.initial.label} · £170 · '
         'cancellata il 3 ott',
       ),
       findsOneWidget,

@@ -49,8 +49,11 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
     return result;
   }
 
-  String money(int pence) =>
-      NumberFormat.currency(locale: 'en_GB', symbol: '£').format(pence / 100);
+  String money(int pence) => NumberFormat.currency(
+    locale: 'en_GB',
+    symbol: '£',
+    decimalDigits: pence % 100 == 0 ? 0 : 2,
+  ).format(pence / 100);
 
   /// One row per type of work: done, still booked and the amount of both.
   Widget table(PrivateEarnings result) {
@@ -93,7 +96,7 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
     );
   }
 
-  /// What the table leaves out or takes for granted, in one closed line
+  /// What the totals leave out, in one closed line
   /// (build 422). The lists carry date and type, never a patient.
   Widget? notes(PrivateEarnings result) {
     final today = CivilDate.fromDateTime(widget.now());
@@ -108,11 +111,6 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
         'non pagate online',
         'Pagamento online mancante, escluse',
         result.incomplete,
-      ),
-      (
-        'senza conferma',
-        'Contate come svolte, senza arrivo segnato in Semble',
-        result.unconfirmed,
       ),
       ('senza prezzo', 'Senza prezzo, non sommate', unpriced),
     ].where((group) => group.$3.isNotEmpty).toList();
@@ -161,7 +159,13 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    // The sheet reaches under the system bar: keep "Aggiorna" above it.
+    padding: EdgeInsets.fromLTRB(
+      24,
+      8,
+      24,
+      24 + MediaQuery.viewPaddingOf(context).bottom,
+    ),
     child: FutureBuilder<PrivateEarnings>(
       future: _result,
       builder: (context, snapshot) {

@@ -151,7 +151,6 @@ void main() {
       expect(result.dna.single.fee, PrivateFee.followUp30);
       expect(result.dna.single.start, at10);
       expect(result.cancelled, hasLength(1));
-      expect(result.unconfirmed, isEmpty);
       expect(result.sembleMatched, (matched: 3, checked: 3));
       final plain = estimatePrivateEarnings([dna, done, gone], now);
       expect(plain.pence, 3 * PrivateFee.followUp30.pence);
@@ -222,48 +221,44 @@ void main() {
     expect(result.sembleVisits, 4);
   });
 
-  test(
-    'cancellate, pagamenti mancanti e visite senza conferma (build 422)',
-    () {
-      final now = DateTime(2026, 10, 12, 18);
-      DateTime day(int value) => DateTime(2026, 10, value, 10);
-      AgendaEntry copy(String id, DateTime at) => AgendaEntry(
-        instanceId: id,
-        calendarIds: const ['heydoc'],
-        title: 'Follow-up 30 min',
-        start: at,
-        end: at.add(const Duration(minutes: 45)),
-        allDay: false,
-      );
-      final result = estimateWithSembleBookings(
-        calendarEntries: [copy('a', day(5)), copy('b', day(20))],
-        bookings: [
-          parsed({
-            ...booking(day(5), deleted: true),
-            'cancelledAt': semble(day(4)),
-          }),
-          parsed({...booking(day(20)), 'status': 'pending'}),
-          parsed({...booking(day(6)), 'status': 'failed'}),
-          // Seen by the clinic: the payment status no longer matters.
-          parsed({...booking(day(7), arrived: true), 'status': 'pending'}),
-          parsed({...booking(day(8)), 'status': 'confirmed'}),
-          parsed(booking(day(9), type: 'Repeat prescription')),
-          parsed(booking(day(21))),
-        ],
-        sembleCalendarIds: const {'semble'},
-        now: now,
-      );
-      // The heydoc copies of the cancelled and unpaid bookings stay out.
-      expect(result.counts, {
-        PrivateFee.followUp30: 2,
-        PrivateFee.prescription: 1,
-      });
-      expect(result.scheduledCounts, {PrivateFee.followUp30: 1});
-      expect(result.cancelled.single.cancelledAt, day(4));
-      expect(result.incomplete.map((v) => v.start), [day(6), day(20)]);
-      expect(result.unconfirmed.map((v) => v.start), [day(8)]);
-    },
-  );
+  test('cancellate e pagamenti mancanti fuori dai totali (build 422)', () {
+    final now = DateTime(2026, 10, 12, 18);
+    DateTime day(int value) => DateTime(2026, 10, value, 10);
+    AgendaEntry copy(String id, DateTime at) => AgendaEntry(
+      instanceId: id,
+      calendarIds: const ['heydoc'],
+      title: 'Follow-up 30 min',
+      start: at,
+      end: at.add(const Duration(minutes: 45)),
+      allDay: false,
+    );
+    final result = estimateWithSembleBookings(
+      calendarEntries: [copy('a', day(5)), copy('b', day(20))],
+      bookings: [
+        parsed({
+          ...booking(day(5), deleted: true),
+          'cancelledAt': semble(day(4)),
+        }),
+        parsed({...booking(day(20)), 'status': 'pending'}),
+        parsed({...booking(day(6)), 'status': 'failed'}),
+        // Seen by the clinic: the payment status no longer matters.
+        parsed({...booking(day(7), arrived: true), 'status': 'pending'}),
+        parsed({...booking(day(8)), 'status': 'confirmed'}),
+        parsed(booking(day(9), type: 'Repeat prescription')),
+        parsed(booking(day(21))),
+      ],
+      sembleCalendarIds: const {'semble'},
+      now: now,
+    );
+    // The heydoc copies of the cancelled and unpaid bookings stay out.
+    expect(result.counts, {
+      PrivateFee.followUp30: 2,
+      PrivateFee.prescription: 1,
+    });
+    expect(result.scheduledCounts, {PrivateFee.followUp30: 1});
+    expect(result.cancelled.single.cancelledAt, day(4));
+    expect(result.incomplete.map((v) => v.start), [day(6), day(20)]);
+  });
 
   group('client', () {
     http.Response reply(List<Object?> data, {bool more = false}) =>
