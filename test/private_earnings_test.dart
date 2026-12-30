@@ -429,6 +429,38 @@ void main() {
     expect(find.text('Future'), findsNothing);
   });
 
+  testWidgets('riaprendo si vede subito l ultima stima (build 425)', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final service = _SlowService(_Agenda(db));
+    Future<void> open(Key key) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PrivateEarningsSheet(
+            key: key,
+            service: service,
+            now: () => now,
+          ),
+        ),
+      ),
+    );
+    await open(const ValueKey(1));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
+    await open(const ValueKey(2));
+    await tester.pump();
+    expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
+    expect(find.byKey(const ValueKey('earnings-refreshing')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('earnings-refreshing')), findsNothing);
+  });
+
   testWidgets('una riga chiusa riassume le esclusioni (build 422)', (
     tester,
   ) async {
@@ -488,6 +520,15 @@ void main() {
     expect(find.text('2 ott, 10:00 · ASD assessment'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _SlowService extends PrivateEarningsService {
+  _SlowService(super.agenda);
+  @override
+  Future<PrivateEarnings> read(DateTime asOf) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    return super.read(asOf);
+  }
 }
 
 class _ReadyService extends PrivateEarningsService {

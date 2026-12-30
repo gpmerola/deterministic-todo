@@ -254,7 +254,7 @@ inserisce solo gli eventi assenti, prima le serie e poi le eccezioni;
 
 ## Stima lavoro privato
 
-Solo Android, Impostazioni → Lavoro, importi visibili solo al tocco.
+Solo Android, dalla barra in alto di Oggi, importi visibili solo al tocco.
 `PrivateEarningsService` legge su richiesta gli eventi del mese (corrente o
 uno dei tre precedenti) dei calendari OPUK, Semble, heydoc e Online
 Psychiatry, anche se nascosti, e mostra **maturato** (appuntamenti terminati)
@@ -271,7 +271,10 @@ tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
 ASD: £138 per gli appuntamenti da 60 minuti del vecchio percorso (titolo con
 «OLD» o data precedente al 7 dicembre 2026, build 424); il nuovo percorso a
 tre appuntamenti non ha ancora una tariffa e resta senza prezzo.
-Importi lordi stimati, mai salvati. Nuove tariffe e statement seguono la
+Semble restituisce le prenotazioni di tutta la clinica, quindi un mese occupa
+più pagine: se ne chiedono tre insieme. L'ultima stima di ogni mese resta in
+memoria fino alla chiusura dell'app e si vede subito mentre si aggiorna.
+Importi lordi stimati, mai salvati su disco. Nuove tariffe e statement seguono la
 [procedura](../operations/TARIFFE_LAVORO_PRIVATO.md).
 
 ## Codice e test

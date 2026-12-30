@@ -7,6 +7,17 @@ import '../domain/task.dart';
 import '../services/private_earnings_service.dart';
 import 'display_dates.dart';
 
+Future<void> showPrivateEarnings(
+  BuildContext context,
+  PrivateEarningsService service,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => PrivateEarningsSheet(service: service),
+);
+
 class PrivateEarningsSheet extends StatefulWidget {
   const PrivateEarningsSheet({
     required this.service,
@@ -169,7 +180,11 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
     child: FutureBuilder<PrivateEarnings>(
       future: _result,
       builder: (context, snapshot) {
-        final result = snapshot.data;
+        final loading = snapshot.connectionState != ConnectionState.done;
+        // While reading, the last estimate of this month stays on screen.
+        final result = loading
+            ? widget.service.last(_month(_monthsBack))
+            : snapshot.data;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -211,10 +226,21 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            if (snapshot.connectionState != ConnectionState.done)
+            // Fixed height: nothing moves when the new numbers arrive.
+            SizedBox(
+              height: 16,
+              child: loading && result != null
+                  ? const Align(
+                      child: LinearProgressIndicator(
+                        key: ValueKey('earnings-refreshing'),
+                        minHeight: 2,
+                      ),
+                    )
+                  : null,
+            ),
+            if (loading && result == null)
               const Center(child: CircularProgressIndicator())
-            else if (snapshot.hasError)
+            else if (!loading && snapshot.hasError)
               Text(
                 snapshot.error is PrivateEarningsUnavailable
                     ? (snapshot.error! as PrivateEarningsUnavailable).message

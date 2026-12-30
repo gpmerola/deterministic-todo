@@ -309,6 +309,41 @@ void main() {
       expect(queries.last, isNot(contains('cancelledAt')));
     });
 
+    test('tre pagine insieme, in ordine, e le pagine oltre la fine non contano '
+        '(build 425)', () async {
+      var open = 0, most = 0;
+      final client = SembleClient(
+        client: MockClient((request) async {
+          final query = (jsonDecode(request.body) as Map)['query'] as String;
+          final page = int.parse(
+            RegExp(r'page: (\d+)').firstMatch(query)!.group(1)!,
+          );
+          open++;
+          if (open > most) most = open;
+          // The first page answers last.
+          await Future<void>.delayed(Duration(milliseconds: 40 - 10 * page));
+          open--;
+          if (page == 3) return http.Response('oltre la fine', 500);
+          return reply([
+            booking(at10.add(Duration(days: page))),
+          ], more: page == 1);
+        }),
+      );
+      final bookings = await client.bookings(
+        key: 'k',
+        first: const CivilDate(2026, 10, 1),
+        last: const CivilDate(2026, 10, 31),
+        doctorName: 'merola',
+        history: true,
+        together: 3,
+      );
+      expect(most, 3);
+      expect(bookings.map((b) => b.start), [
+        at10.add(const Duration(days: 1)),
+        at10.add(const Duration(days: 2)),
+      ]);
+    });
+
     test('una lista tagliata non passa per completa', () async {
       final client = SembleClient(
         client: MockClient((_) async => reply([booking(at10)], more: true)),
@@ -403,6 +438,50 @@ void main() {
       expect(result.sembleProblem, isNull);
     });
 
+    test(
+      'senza rete resta l ultima stima fatta con Semble (build 425)',
+      () async {
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final settings = SembleSettings();
+        await settings.save(key: 'k', userId: 'u1', doctorName: 'Merola');
+        var online = true;
+        final service = PrivateEarningsService(
+          _Agenda(db),
+          semble: settings,
+          client: SembleClient(
+            client: MockClient((_) async {
+              if (!online) throw const SocketExceptionLike();
+              return http.Response(
+                jsonEncode({
+                  'data': {
+                    'bookings': {
+                      'data': [booking(at10, dna: true)],
+                      'pageInfo': {'hasMore': false},
+                    },
+                  },
+                }),
+                200,
+              );
+            }),
+          ),
+        );
+        final now = DateTime(2026, 10, 12, 18);
+        expect(service.last(now), isNull);
+        final first = await service.load(now: now);
+        expect(service.last(now), same(first));
+        expect(service.last(DateTime(2026, 9)), isNull);
+        online = false;
+        final offline = await service.load(
+          now: now.add(const Duration(hours: 1)),
+        );
+        // Not the calendar copy, which would count the missed visit.
+        expect(offline.dna, hasLength(1));
+        expect(offline.asOf, now);
+        expect(offline.sembleProblem, contains('non raggiungibile'));
+      },
+    );
+
     test('se Semble rifiuta le cancellate i totali restano', () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
@@ -471,7 +550,8 @@ void main() {
         expect(offline.pence, PrivateFee.followUp30.pence);
         expect(offline.sembleMatched, isNull);
         expect(offline.sembleProblem, contains('non raggiungibile'));
-        expect(calls, 1);
+        // Three pages asked together (build 425).
+        expect(calls, 3);
       },
     );
   });

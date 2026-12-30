@@ -30,7 +30,6 @@ import '../services/markdown_export.dart';
 import '../services/picked_text.dart';
 import '../services/platform_runtime_native.dart'
     if (dart.library.js_interop) '../services/platform_runtime_web.dart';
-import '../services/private_earnings_service.dart';
 import 'activity_history_view.dart';
 import 'agent_proposals_view.dart';
 import 'ai_control_view.dart';
@@ -70,7 +69,6 @@ class SettingsView extends StatelessWidget {
     this.aiControl,
     this.autoBackup,
     this.cloudBackup,
-    this.earnings,
     this.agendaService,
     this.onCalendarBackup,
     this.onPinCalendar,
@@ -88,7 +86,6 @@ class SettingsView extends StatelessWidget {
 
   /// Android with an account: daily copies in Supabase.
   final CloudBackupService? cloudBackup;
-  final PrivateEarningsService? earnings;
 
   /// Calendar filter holding the Semble «hide admin items» flag.
   /// Read only when Semble's page opens: building the service needs
@@ -282,7 +279,7 @@ class SettingsView extends StatelessWidget {
     if (sembleAvailable)
       _SettingsGroup(
         'Lavoro',
-        children: [...workSettings(context, agendaService, earnings)],
+        children: [...workSettings(context, agendaService)],
       ),
     // Build 385: backup, history, links and diagnostics live on one
     // page of their own; the main page keeps what is used every day.

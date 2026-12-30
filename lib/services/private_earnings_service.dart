@@ -27,7 +27,27 @@ class PrivateEarningsService {
 
   static const sembleTimeout = Duration(seconds: 12);
 
+  /// Last estimate of each month (build 425), shown at once while a new one
+  /// is read. Only in memory: closing the app forgets it.
+  final _last = <(int, int), PrivateEarnings>{};
+  PrivateEarnings? last(DateTime month) => _last[(month.year, month.month)];
+
+  /// [read], remembered. When Semble cannot be reached now, an earlier
+  /// estimate made with its bookings is better than the calendar copies.
   Future<PrivateEarnings> load({DateTime? now}) async {
+    final asOf = now ?? AppClock.now();
+    final fresh = await read(asOf);
+    final previous = last(asOf);
+    final problem = fresh.sembleProblem;
+    if (problem != null &&
+        fresh.sembleVisits == null &&
+        previous?.sembleVisits != null) {
+      return previous!.withSembleProblem(problem);
+    }
+    return _last[(asOf.year, asOf.month)] = fresh;
+  }
+
+  Future<PrivateEarnings> read(DateTime asOf) async {
     if (agenda.writesViaPhone) {
       throw const PrivateEarningsUnavailable(
         'Consulta la stima su Android: la copia Web può non coprire tutto il mese.',
@@ -38,7 +58,10 @@ class PrivateEarningsService {
         'Consenti l’accesso al Calendario per calcolare la stima.',
       );
     }
-    final asOf = now ?? AppClock.now();
+    // Asked now, awaited after the calendar: the two do not depend on each
+    // other. It answers with the problem instead of failing.
+    final sembleRead = _sembleBookings(asOf);
+    sembleRead.ignore();
     final calendars = (await agenda.calendars())
         .where(isPrivateWorkCalendar)
         .toList();
@@ -63,7 +86,7 @@ class PrivateEarningsService {
       for (final calendar in calendars)
         if (isSembleCalendar(calendar)) calendar.id,
     };
-    final (bookings, problem) = await _sembleBookings(asOf);
+    final (bookings, problem) = await sembleRead;
     // With bookings, Semble itself gives its visits (build 293); otherwise
     // the calendar copies are priced by title as before.
     final result = bookings == null
@@ -102,6 +125,7 @@ class PrivateEarningsService {
           doctorName: name,
           history: history,
           maxPages: history ? 40 : 20,
+          together: 3,
         );
     // Cancelled bookings are only for the detail: when Semble refuses them
     // the totals still come from the live ones (build 422).

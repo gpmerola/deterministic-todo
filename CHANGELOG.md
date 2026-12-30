@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.203.0 (build 425) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** si apre dalla barra in alto di Oggi, non più dalle
+Impostazioni. Riaprendola si vede subito l’ultima stima mentre arrivano i dati
+nuovi. Le pagine delle prenotazioni Semble si leggono insieme, non più una dopo
+l’altra. Senza rete resta l’ultima stima fatta con Semble, con l’avviso.
+
 ## 2.202.0 (build 424) · Todo Test · 30 dicembre 2026
 
 **Stima lavoro privato** conta gli appuntamenti ASD da 60 minuti del vecchio

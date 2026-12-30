@@ -43,6 +43,7 @@ import 'ui/daily_step_goal_indicator.dart';
 import 'ui/daily_steps_sheet.dart';
 import 'ui/dashboard_row_sheets.dart';
 import 'ui/notice.dart';
+import 'ui/private_earnings_sheet.dart';
 import 'ui/quick_add_sheet.dart';
 import 'ui/search.dart';
 import 'ui/settings_view.dart';
@@ -123,6 +124,12 @@ class _TaskShellState extends State<TaskShell> with WidgetsBindingObserver {
   String? viewStreamKey;
   Stream<List<Task>>? viewStream;
   final updates = AppUpdateFlow();
+
+  /// Created on the first tap; keeps the last estimate while the app lives.
+  late final earnings = PrivateEarningsService(
+    services.agendaService,
+    semble: SembleSettings(),
+  );
 
   /// Event or day a conflict notification asked the Calendar to open.
   final _todayScroll = ScrollController(), _upcomingScroll = ScrollController();
