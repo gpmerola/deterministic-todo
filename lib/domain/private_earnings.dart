@@ -83,6 +83,14 @@ PrivateFee? privateFeeFor(AgendaEntry entry) {
   return null;
 }
 
+/// One visit listed under the table (build 422): kept in memory only.
+typedef EarningsVisit = ({
+  DateTime start,
+  String title,
+  PrivateFee? fee,
+  DateTime? cancelledAt,
+});
+
 class PrivateEarnings {
   const PrivateEarnings({
     required this.asOf,
@@ -90,9 +98,10 @@ class PrivateEarnings {
     required this.unpriced,
     required this.scheduledCounts,
     required this.scheduledUnpriced,
-    this.dnaCounts = const {},
-    this.dnaUnpriced = 0,
-    this.sembleCancelled = 0,
+    this.dna = const [],
+    this.cancelled = const [],
+    this.incomplete = const [],
+    this.unconfirmed = const [],
     this.sembleMatched,
     this.sembleProblem,
     this.sembleVisits,
@@ -112,11 +121,17 @@ class PrivateEarnings {
 
   /// Visits Semble marked "did not attend" (build 288): left out of both
   /// totals and shown apart.
-  final Map<PrivateFee, int> dnaCounts;
-  final int dnaUnpriced;
+  final List<EarningsVisit> dna;
 
-  /// Visits whose Semble booking was deleted while the calendar kept them.
-  final int sembleCancelled;
+  /// Bookings cancelled in Semble, left out of both totals.
+  final List<EarningsVisit> cancelled;
+
+  /// Online bookings with a pending or failed payment (build 422), left out.
+  final List<EarningsVisit> incomplete;
+
+  /// Visits counted as done because their time is over, with no arrival,
+  /// consultation or absence marked in Semble (build 422).
+  final List<EarningsVisit> unconfirmed;
 
   /// Calendar visits for which Semble gave an outcome; null when Semble was
   /// not read (no key, offline, other zone).
@@ -142,18 +157,15 @@ class PrivateEarnings {
         unpriced: unpriced,
         scheduledCounts: scheduledCounts,
         scheduledUnpriced: scheduledUnpriced,
-        dnaCounts: dnaCounts,
-        dnaUnpriced: dnaUnpriced,
-        sembleCancelled: sembleCancelled,
+        dna: dna,
+        cancelled: cancelled,
+        incomplete: incomplete,
+        unconfirmed: unconfirmed,
         sembleMatched: sembleMatched,
         sembleProblem: sembleProblem ?? this.sembleProblem,
         sembleVisits: sembleVisits ?? this.sembleVisits,
         unpricedEntries: unpricedEntries,
       );
-  int get dnaPence =>
-      dnaCounts.entries.fold(0, (sum, e) => sum + e.key.pence * e.value);
-  int get dnaVisits =>
-      dnaCounts.values.fold(0, (sum, n) => sum + n) + dnaUnpriced;
   int get pence =>
       counts.entries.fold(0, (sum, e) => sum + e.key.pence * e.value);
   int get visits => counts.values.fold(0, (sum, n) => sum + n);
@@ -171,18 +183,20 @@ PrivateEarnings estimatePrivateEarnings(
   DateTime now, {
   VisitOutcome Function(AgendaEntry entry)? outcome,
   bool Function(AgendaEntry entry)? sembleEntry,
+  DateTime? Function(AgendaEntry entry)? cancelledAt,
 }) {
   final start = DateTime(now.year, now.month);
   final until = DateTime(now.year, now.month + 1);
   final seen = <String>{};
   final counts = <PrivateFee, int>{};
   final scheduledCounts = <PrivateFee, int>{};
-  final dnaCounts = <PrivateFee, int>{};
+  final dna = <EarningsVisit>[];
+  final cancelled = <EarningsVisit>[];
+  final incomplete = <EarningsVisit>[];
+  final unconfirmed = <EarningsVisit>[];
   var unpriced = 0;
   var scheduledUnpriced = 0;
   final unpricedEntries = <({DateTime start, String title})>[];
-  var dnaUnpriced = 0;
-  var sembleCancelled = 0;
   var checked = 0;
   var matched = 0;
   for (final entry in entries) {
@@ -204,24 +218,36 @@ PrivateEarnings estimatePrivateEarnings(
     final key = '${entry.instanceId}|${entry.start.millisecondsSinceEpoch}';
     if (!seen.add(key)) continue;
     final fee = privateFeeFor(entry);
+    final scheduled = entry.end.isAfter(now);
     if (outcome != null && (sembleEntry?.call(entry) ?? true)) {
       checked++;
       final recorded = outcome(entry);
       if (recorded != VisitOutcome.unknown) matched++;
-      if (recorded == VisitOutcome.cancelled) {
-        sembleCancelled++;
+      final visit = (
+        start: entry.start,
+        title: entry.title,
+        fee: fee,
+        cancelledAt: cancelledAt?.call(entry),
+      );
+      final excluded = switch (recorded) {
+        VisitOutcome.cancelled => cancelled,
+        VisitOutcome.dna => dna,
+        VisitOutcome.incomplete => incomplete,
+        VisitOutcome.attended || VisitOutcome.unknown => null,
+      };
+      if (excluded != null) {
+        excluded.add(visit);
         continue;
       }
-      if (recorded == VisitOutcome.dna) {
-        if (fee == null) {
-          dnaUnpriced++;
-        } else {
-          dnaCounts.update(fee, (n) => n + 1, ifAbsent: () => 1);
-        }
-        continue;
+      // Prescriptions and letters have no arrival to mark.
+      if (recorded == VisitOutcome.unknown &&
+          !scheduled &&
+          fee != null &&
+          fee != PrivateFee.prescription &&
+          fee != PrivateFee.letter) {
+        unconfirmed.add(visit);
       }
     }
-    final scheduled = entry.end.isAfter(now);
     if (fee == null) {
       unpricedEntries.add((start: entry.start, title: entry.title));
       if (scheduled) {
@@ -237,15 +263,18 @@ PrivateEarnings estimatePrivateEarnings(
       );
     }
   }
+  List<EarningsVisit> ordered(List<EarningsVisit> visits) =>
+      List.unmodifiable(visits..sort((a, b) => a.start.compareTo(b.start)));
   return PrivateEarnings(
     asOf: now,
     counts: Map.unmodifiable(counts),
     unpriced: unpriced,
     scheduledCounts: Map.unmodifiable(scheduledCounts),
     scheduledUnpriced: scheduledUnpriced,
-    dnaCounts: Map.unmodifiable(dnaCounts),
-    dnaUnpriced: dnaUnpriced,
-    sembleCancelled: sembleCancelled,
+    dna: ordered(dna),
+    cancelled: ordered(cancelled),
+    incomplete: ordered(incomplete),
+    unconfirmed: ordered(unconfirmed),
     sembleMatched: outcome == null
         ? null
         : (matched: matched, checked: checked),

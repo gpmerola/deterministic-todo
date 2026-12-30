@@ -26,7 +26,8 @@ export 'domain/semble_bookings.dart'
         sembleBlockFor,
         sembleBookingPrefix;
 export 'semble_flag.dart';
-export 'services/semble_client.dart' show SembleClient, SembleException;
+export 'services/semble_client.dart'
+    show SembleClient, SembleException, SembleFailure;
 export 'services/semble_conflicts.dart' show SembleConflicts;
 export 'services/semble_layer.dart' show SembleLayer;
 export 'services/semble_settings.dart' show SembleSettings;

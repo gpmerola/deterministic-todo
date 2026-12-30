@@ -259,8 +259,12 @@ Solo Android, Impostazioni → Lavoro, importi visibili solo al tocco.
 uno dei tre precedenti) dei calendari OPUK, Semble, heydoc e Online
 Psychiatry, anche se nascosti, e mostra **maturato** (appuntamenti terminati)
 e **previsto** (maturato più programmato). Con chiave e cognome Semble le
-visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`), con
-DNA e cancellate a parte. Tariffario OPUK di settembre 2026 in
+visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`).
+Dalla build 422 una tabella mostra visite svolte, future e importo per tipo;
+`earnings-notes`, chiusa, elenca ciò che resta fuori dai totali (DNA,
+cancellate, pagamento online in attesa o fallito, senza prezzo) e le visite
+contate come svolte senza arrivo segnato in Semble. Una visita finita vale
+come svolta finché Semble non dice altro. Tariffario OPUK di settembre 2026 in
 `lib/domain/private_earnings.dart`: riconoscimento da etichette e durata,
 tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
 Importi lordi stimati, mai salvati.

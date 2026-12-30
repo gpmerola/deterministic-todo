@@ -94,18 +94,35 @@ class PrivateEarningsService {
     }
     final key = await settings.apiKey();
     if (key == null) return (null, null);
+    Future<List<SembleBooking>> read({required bool history}) =>
+        sembleClient.bookings(
+          key: key,
+          first: CivilDate(asOf.year, asOf.month, 1),
+          last: CivilDate.fromDateTime(DateTime(asOf.year, asOf.month + 1, 0)),
+          doctorName: name,
+          history: history,
+          maxPages: history ? 40 : 20,
+        );
+    // Cancelled bookings are only for the detail: when Semble refuses them
+    // the totals still come from the live ones (build 422).
+    Future<(List<SembleBooking>, String?)> readMonth() async {
+      try {
+        return (await read(history: true), null);
+      } on SembleException catch (error) {
+        if (error.failure != SembleFailure.forbidden &&
+            error.failure != SembleFailure.badResponse) {
+          rethrow;
+        }
+        return (
+          await read(history: false),
+          'Semble non ha fornito l’elenco delle cancellate: sono comunque '
+              'escluse dai totali.',
+        );
+      }
+    }
+
     try {
-      final bookings = await sembleClient
-          .bookings(
-            key: key,
-            first: CivilDate(asOf.year, asOf.month, 1),
-            last: CivilDate.fromDateTime(
-              DateTime(asOf.year, asOf.month + 1, 0),
-            ),
-            doctorName: name,
-          )
-          .timeout(sembleTimeout);
-      return (bookings, null);
+      return await readMonth().timeout(sembleTimeout);
     } on SembleException catch (error) {
       return (null, 'Esiti Semble non letti: ${error.message}');
     } on TimeoutException {

@@ -148,9 +148,10 @@ void main() {
         outcome: (entry) => outcomes[entry.instanceId]!,
       );
       expect(result.pence, PrivateFee.followUp30.pence);
-      expect(result.dnaCounts, {PrivateFee.followUp30: 1});
-      expect(result.dnaPence, PrivateFee.followUp30.pence);
-      expect(result.sembleCancelled, 1);
+      expect(result.dna.single.fee, PrivateFee.followUp30);
+      expect(result.dna.single.start, at10);
+      expect(result.cancelled, hasLength(1));
+      expect(result.unconfirmed, isEmpty);
       expect(result.sembleMatched, (matched: 3, checked: 3));
       final plain = estimatePrivateEarnings([dna, done, gone], now);
       expect(plain.pence, 3 * PrivateFee.followUp30.pence);
@@ -216,12 +217,110 @@ void main() {
       PrivateFee.initial: 1,
       PrivateFee.followUp15: 1,
     });
-    expect(result.dnaCounts, {PrivateFee.followUp30: 1});
-    expect(result.sembleCancelled, 1);
+    expect(result.dna.single.fee, PrivateFee.followUp30);
+    expect(result.cancelled.single.start, h(19));
     expect(result.sembleVisits, 4);
   });
 
+  test(
+    'cancellate, pagamenti mancanti e visite senza conferma (build 422)',
+    () {
+      final now = DateTime(2026, 10, 12, 18);
+      DateTime day(int value) => DateTime(2026, 10, value, 10);
+      AgendaEntry copy(String id, DateTime at) => AgendaEntry(
+        instanceId: id,
+        calendarIds: const ['heydoc'],
+        title: 'Follow-up 30 min',
+        start: at,
+        end: at.add(const Duration(minutes: 45)),
+        allDay: false,
+      );
+      final result = estimateWithSembleBookings(
+        calendarEntries: [copy('a', day(5)), copy('b', day(20))],
+        bookings: [
+          parsed({
+            ...booking(day(5), deleted: true),
+            'cancelledAt': semble(day(4)),
+          }),
+          parsed({...booking(day(20)), 'status': 'pending'}),
+          parsed({...booking(day(6)), 'status': 'failed'}),
+          // Seen by the clinic: the payment status no longer matters.
+          parsed({...booking(day(7), arrived: true), 'status': 'pending'}),
+          parsed({...booking(day(8)), 'status': 'confirmed'}),
+          parsed(booking(day(9), type: 'Repeat prescription')),
+          parsed(booking(day(21))),
+        ],
+        sembleCalendarIds: const {'semble'},
+        now: now,
+      );
+      // The heydoc copies of the cancelled and unpaid bookings stay out.
+      expect(result.counts, {
+        PrivateFee.followUp30: 2,
+        PrivateFee.prescription: 1,
+      });
+      expect(result.scheduledCounts, {PrivateFee.followUp30: 1});
+      expect(result.cancelled.single.cancelledAt, day(4));
+      expect(result.incomplete.map((v) => v.start), [day(6), day(20)]);
+      expect(result.unconfirmed.map((v) => v.start), [day(8)]);
+    },
+  );
+
   group('client', () {
+    http.Response reply(List<Object?> data, {bool more = false}) =>
+        http.Response(
+          jsonEncode({
+            'data': {
+              'bookings': {
+                'data': data,
+                'pageInfo': {'hasMore': more},
+              },
+            },
+          }),
+          200,
+        );
+    Future<List<SembleBooking>> history(SembleClient client) => client.bookings(
+      key: 'k',
+      first: const CivilDate(2026, 10, 1),
+      last: const CivilDate(2026, 10, 31),
+      doctorName: 'merola',
+      history: true,
+      maxPages: 2,
+    );
+
+    test('le cancellate si chiedono solo con history', () async {
+      final queries = <String>[];
+      final client = SembleClient(
+        client: MockClient((request) async {
+          queries.add((jsonDecode(request.body) as Map)['query'] as String);
+          return reply([
+            booking(at10, deleted: true),
+            {...booking(at10, deleted: true), 'doctorName': null},
+          ]);
+        }),
+      );
+      // Without a clinician it may be a colleague's cancellation.
+      expect(await history(client), hasLength(1));
+      expect(queries.single, contains('includeDeleted: true'));
+      expect(queries.single, contains('status cancelledAt'));
+      for (final forbidden in ['patient', 'comments', 'cancellationReason']) {
+        expect(queries.single, isNot(contains(forbidden)));
+      }
+      await client.bookings(
+        key: 'k',
+        first: const CivilDate(2026, 10, 1),
+        last: const CivilDate(2026, 10, 31),
+      );
+      expect(queries.last, isNot(contains('includeDeleted')));
+      expect(queries.last, isNot(contains('cancelledAt')));
+    });
+
+    test('una lista tagliata non passa per completa', () async {
+      final client = SembleClient(
+        client: MockClient((_) async => reply([booking(at10)], more: true)),
+      );
+      await expectLater(history(client), throwsA(isA<SembleException>()));
+    });
+
     test(
       'legge solo campi senza pazienti, filtra per cognome e pagina',
       () async {
@@ -302,11 +401,50 @@ void main() {
       );
       final result = await service.load(now: DateTime(2026, 10, 12, 18));
       expect(result.pence, 0);
-      expect(result.dnaCounts, {PrivateFee.followUp30: 1});
+      expect(result.dna.single.fee, PrivateFee.followUp30);
       // The heydoc visit is not a Semble one and is left as it is.
       expect(result.scheduledPence, PrivateFee.followUp15.pence);
       expect(result.sembleVisits, 1);
       expect(result.sembleProblem, isNull);
+    });
+
+    test('se Semble rifiuta le cancellate i totali restano', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final settings = SembleSettings();
+      await settings.save(key: 'k', userId: 'u1', doctorName: 'Merola');
+      final service = PrivateEarningsService(
+        _Agenda(db),
+        semble: settings,
+        client: SembleClient(
+          client: MockClient((request) async {
+            final refused = request.body.contains('includeDeleted');
+            return http.Response(
+              jsonEncode(
+                refused
+                    ? {
+                        'errors': [
+                          {'message': 'Cannot query field'},
+                        ],
+                      }
+                    : {
+                        'data': {
+                          'bookings': {
+                            'data': [booking(at10)],
+                            'pageInfo': {'hasMore': false},
+                          },
+                        },
+                      },
+              ),
+              200,
+            );
+          }),
+        ),
+      );
+      final result = await service.load(now: DateTime(2026, 10, 12, 18));
+      expect(result.pence, PrivateFee.followUp30.pence);
+      expect(result.sembleVisits, 1);
+      expect(result.sembleProblem, contains('cancellate'));
     });
 
     test(

@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.201.0 (build 422) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** più leggibile: maturato, previsto a fine mese e una
+sola tabella con visite svolte, future e importo per tipo. Una riga chiusa
+riassume DNA, cancellate, visite senza conferma e senza prezzo; al tocco
+mostra date e importi. Le prenotazioni cancellate in Semble escludono anche
+la loro copia nel calendario heydoc. Restano fuori quelle con il pagamento
+online in attesa o fallito.
+
 ## 2.200.1 (build 421) · Todo Test · 29 dicembre 2026
 
 Aggiornate dieci dipendenze compatibili con la versione di Flutter del

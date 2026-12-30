@@ -38,17 +38,20 @@ query SembleAvailability(\$userIds: [String], \$range: DateRange, \$page: Pagina
 /// no clinician filter, so the app keeps the user's by `doctorName`. Only
 /// times, deletion, type, clinician name and the reception journey are
 /// read; never `patient`, `comments`, `reference` or `cancellationReason`.
+/// Semble leaves cancelled bookings out unless asked: [history] asks for
+/// them, with the cancellation time and the payment status (build 422).
 String sembleBookingsQuery({
   required CivilDate first,
   required CivilDate end,
   required int page,
   required int pageSize,
+  bool history = false,
 }) =>
     '''
 query {
-  bookings(dateRange: {start: "$first", end: "$end"}, pagination: {page: $page, pageSize: $pageSize}) {
+  bookings(dateRange: {start: "$first", end: "$end"}, pagination: {page: $page, pageSize: $pageSize}${history ? ', options: {includeDeleted: true}' : ''}) {
     data {
-      start end deleted doctorName
+      start end deleted doctorName${history ? ' status cancelledAt' : ''}
       appointment { title }
       bookingJourney { arrived consultation departed dna }
     }
@@ -142,6 +145,7 @@ class SembleClient {
     String? doctorName,
     int pageSize = 100,
     int maxPages = 20,
+    bool history = false,
   }) async {
     final bookings = <SembleBooking>[];
     for (var page = 1; page <= maxPages; page++) {
@@ -152,6 +156,7 @@ class SembleClient {
           end: last.addDays(1),
           page: page,
           pageSize: pageSize,
+          history: history,
         ),
         const {},
       );
@@ -166,11 +171,20 @@ class SembleClient {
       for (final item in list) {
         if (item is! Map<String, Object?>) continue;
         final booking = SembleBooking.fromJson(item);
-        if (booking != null && sembleBookingIsMine(booking, doctorName)) {
+        // A cancelled booking without a clinician may be a colleague's.
+        if (booking != null &&
+            sembleBookingIsMine(booking, doctorName) &&
+            !(booking.deleted &&
+                doctorName != null &&
+                booking.doctorName == null)) {
           bookings.add(booking);
         }
       }
       if (!hasMore || list.isEmpty) break;
+      if (history && page == maxPages) {
+        // A cut list would lose visits: the caller reads without history.
+        throw const SembleException(SembleFailure.badResponse);
+      }
     }
     return bookings;
   }
