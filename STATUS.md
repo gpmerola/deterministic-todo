@@ -8,18 +8,19 @@ d'insieme in [SISTEMA](docs/SISTEMA.md).
 
 | Canale | Versione | Stato |
 |---|---|---|
-| Stabile (Web e APK diretti) | 2.198.0, build 418 | Merge `48e746f`, [run 52273297112](https://github.com/gpmerola/deterministic-todo/actions/runs/52273297112), 28 dicembre 2026; `release-info.json` riletto lo stesso giorno |
+| Stabile (Web e APK diretti) | 2.205.0, build 427 | Merge `e04aac0`, [run 52758010962](https://github.com/gpmerola/deterministic-todo/actions/runs/52758010962), 30 dicembre 2026; `release-info.json` riletto lo stesso giorno |
 | Todo Test (`.dev`) | 2.205.0, build 427 | [Canale di prova](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/todo-test-latest). Stima lavoro privato semplificata. |
-| Ultima verifica di Todo Test sul Galaxy S21 | 2.205.0-dev, codice Android 2427 | Installazione, avvio e Stima lavoro privato con dati reali verificati via ADB il 30 dicembre 2026. Dati conservati. |
+| Ultima verifica di Todo Test sul Galaxy S21 | 2.205.0-dev, codice Android 2427 | Installazione, avvio, Stima lavoro privato, Calendario e Prossime con dati reali verificati via ADB il 30 dicembre 2026. Dati conservati. |
 | Google Play | 2.143.0, build 359 | [Archiviato](docs/archive/GOOGLE_PLAY.md) |
 
 Le build 419 e 420 sono confluite in `main` con la [PR 92](https://github.com/gpmerola/deterministic-todo/pull/92).
 Sul Galaxy, Todo Validation ha verificato i collegamenti manuali e i suggerimenti
 da Oggi senza progetto usando dati sintetici e intercettando il link prima
 dell’apertura. Sul Web locale la build release ha conservato i dati dopo il
-refresh HTTPS. Il Web pubblico resta alla versione stabile.
+refresh HTTPS. Il Web pubblico le contiene dalla 2.205.0.
 
-La build 418 non era stata provata sul telefono prima della pubblicazione.
+L’APK stabile 2.205.0 non è stato installato: sul Galaxy è stato provato lo
+stesso codice in Todo Test. Il Web pubblico è verificato solo per identità.
 Il ritorno a una build precedente alla 401 sugli stessi dati non è supportato.
 Esportare prima un backup.
 
