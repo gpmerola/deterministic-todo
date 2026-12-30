@@ -271,7 +271,8 @@ tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
 ASD: £138 per gli appuntamenti da 60 minuti del vecchio percorso (titolo con
 «OLD» o data precedente al 7 dicembre 2026, build 424); il nuovo percorso a
 tre appuntamenti non ha ancora una tariffa e resta senza prezzo.
-Importi lordi stimati, mai salvati.
+Importi lordi stimati, mai salvati. Nuove tariffe e statement seguono la
+[procedura](../operations/TARIFFE_LAVORO_PRIVATO.md).
 
 ## Codice e test
 
