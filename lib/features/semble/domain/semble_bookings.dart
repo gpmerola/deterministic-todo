@@ -3,6 +3,7 @@ import '../../../domain/clock.dart';
 import '../../../domain/private_earnings.dart';
 import '../../../domain/text_fold.dart';
 import '../../../domain/visit_outcome.dart';
+import 'semble_ical.dart';
 import 'semble_time.dart';
 
 export 'semble_time.dart';
@@ -228,7 +229,7 @@ List<AgendaEntry> sembleAdjustEntries({
   };
   String typeOf(SembleBooking booking) =>
       switch (booking.appointmentTitle?.trim()) {
-        final type? when type.isNotEmpty => type,
+        final type? when type.isNotEmpty => sembleShortTitle(type),
         _ => 'Prenotazione Semble',
       };
   final cancelled = <int, SembleBooking>{

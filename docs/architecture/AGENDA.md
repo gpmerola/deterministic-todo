@@ -75,7 +75,10 @@ nuovo. Il cambio vista conserva la data selezionata.
 - **2, 3 e 4 settimane** (`AgendaWeeksView`): dal lunedì, righe che si dividono
   l'altezza, ogni giorno mostra le voci che ci stanno e poi «+N». Giornata
   intera con sfondo del calendario; con orario: ora compatta («9», «16:30»)
-  e titolo sotto. Sabato e domenica con tinta leggera; si scorre di lato.
+  e titolo sotto. Le visite con tipo e minuti nel titolo mostrano una sigla
+  (`calendarVisitCode`, build 426): «FU 15», «PV 60», «PV 90 C&A»,
+  «FU 15 urg»; TalkBack legge il titolo intero. Sabato e domenica con tinta
+  leggera; si scorre di lato.
 - **Giorno** (`AgendaDayPage`): 24 ore in scala, si apre poco prima del
   primo impegno, frecce e scorrimento per il giorno vicino.
 - **Griglia oraria** (`layoutDayTimeline`, `TimelineScale`, puri): ore 7–21
@@ -99,7 +102,8 @@ nuovo. Il cambio vista conserva la data selezionata.
   alla superficie, testo scelto per contrasto almeno 4,5:1; colori personali
   dei calendari in `agenda_calendar_colors`.
 
-**Barra in alto**: vista, mese toccabile (salto alla data, pressione lunga per
+**Barra in alto**: vista, mese toccabile, o i due mesi se il periodo li
+attraversa («Dic / Gen», `periodLabel`) (salto alla data, pressione lunga per
 periodo, fuso e copia), nuovo evento, ingranaggio e «Altro»
 (ricerca, calendari e filtri). Il secondo tocco sulla scheda Calendario torna
 a oggi. **Trascinare in basso** in ogni vista (`agendaPullPredicate`, griglia a

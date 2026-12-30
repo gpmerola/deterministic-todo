@@ -153,7 +153,8 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   visita finisce con i minuti clinici del titolo (`sembleClinicalEntry`,
   senza i 15 minuti di pausa dello slot). Le prenotazioni dirette senza un
   evento allo stesso minuto si aggiungono come voci `semble-booking:` di
-  sola lettura (`sembleAdjustEntries`); le annullate future compaiono
+  sola lettura (`sembleAdjustEntries`), con lo stesso titolo breve della copia
+  Google (`sembleShortTitle`; la Stima usa quello originale); le annullate future compaiono
   barrate «Annullata · tipo» e lasciano lo slot verde. Con l'iCal, fino a 5
   copie Google rimaste senza prenotazione viva sono nascoste.
 - **Voci amministrative**: «Repeat prescription» e «Document fee»

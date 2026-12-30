@@ -81,6 +81,21 @@ String? overdueDayLabel(CivilDate date, {CivilDate? today}) {
 String monthLabel(CivilDate anchor, {CivilDate? today}) =>
     _capitalized(formatCivil(anchor, 'MMMM', today: today));
 
+/// [monthLabel], or both months when a period crosses them: "Dic / Gen"
+/// (build 426). The year only when neither month is in the current one.
+String periodLabel(CivilDate first, CivilDate last, {CivilDate? today}) {
+  if (first.year == last.year && first.month == last.month) {
+    return monthLabel(last, today: today);
+  }
+  final year = _today(today).year;
+  final start = DateFormat('MMM', 'it').format(first.asLocalDate);
+  final end = DateFormat(
+    first.year == year || last.year == year ? 'MMM' : 'MMM yyyy',
+    'it',
+  ).format(last.asLocalDate);
+  return '${_capitalized(start)} / ${_capitalized(end)}';
+}
+
 /// "14:05": a clock time in local time. Digits only, so no locale data is
 /// needed (it also works before `initializeDateFormatting`).
 String clockLabel(DateTime value) => DateFormat('HH:mm').format(value);

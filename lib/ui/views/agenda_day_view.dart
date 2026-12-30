@@ -105,10 +105,11 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
 
   @override
   Widget build(BuildContext context) {
-    // The year only when it differs: the full date is cut off on phones.
+    // Short month (build 426) and the year only when it differs: the full
+    // date was cut off on phones ("Gio 31 dicem…").
     final label = formatCivil(
       shown,
-      'EEE d MMMM',
+      'EEE d MMM',
       today: widget.today,
       yearSuffix: ' y',
     );
@@ -117,7 +118,10 @@ class _AgendaDayPageState extends State<AgendaDayPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label[0].toUpperCase() + label.substring(1)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label[0].toUpperCase() + label.substring(1)),
+            ),
             if (widget.zoneLabel?.split(' · ').first != 'Europe/London')
               Text(
                 widget.zoneLabel ?? 'Fuso orario non riconosciuto',

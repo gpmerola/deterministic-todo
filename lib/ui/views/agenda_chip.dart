@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/calendar_visit_code.dart';
 import '../../domain/task.dart';
 import '../../features/semble/semble.dart';
 import '../../services/agenda_marks.dart';
@@ -146,7 +147,9 @@ class AgendaChip extends StatelessWidget {
     if (twoLines) {
       // Month and two-week cells are ~50 dp wide: the time gets its own
       // line, in the calendar colour, so it is always readable and the
-      // title keeps the whole width below it.
+      // title keeps the whole width below it. Visits use a short code, or
+      // their minutes would be cut (build 426).
+      final code = calendarVisitCode(entry.title);
       return Container(
         padding: const EdgeInsets.only(bottom: 2, left: 1),
         decoration: inSemble
@@ -176,7 +179,10 @@ class AgendaChip extends StatelessWidget {
             ),
             // Unanswered invitation: muted and italic, still readable.
             Text(
-              title,
+              code == null
+                  ? title
+                  : AgendaMarks.displayTitle(entry.copyWith(title: code)),
+              semanticsLabel: title,
               maxLines: 1,
               overflow: TextOverflow.clip,
               softWrap: false,

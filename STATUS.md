@@ -9,8 +9,8 @@ d'insieme in [SISTEMA](docs/SISTEMA.md).
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.198.0, build 418 | Merge `48e746f`, [run 52273297112](https://github.com/gpmerola/deterministic-todo/actions/runs/52273297112), 28 dicembre 2026; `release-info.json` riletto lo stesso giorno |
-| Todo Test (`.dev`) | 2.203.0, build 425 | [Canale di prova](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/todo-test-latest). Stima lavoro privato semplificata. |
-| Ultima verifica di Todo Test sul Galaxy S21 | 2.203.0-dev, codice Android 2425 | Installazione, avvio e Stima lavoro privato con dati reali verificati via ADB il 30 dicembre 2026. Dati conservati. |
+| Todo Test (`.dev`) | 2.204.0, build 426 | [Canale di prova](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/todo-test-latest). Stima lavoro privato semplificata. |
+| Ultima verifica di Todo Test sul Galaxy S21 | 2.204.0-dev, codice Android 2426 | Installazione, avvio e Stima lavoro privato con dati reali verificati via ADB il 30 dicembre 2026. Dati conservati. |
 | Google Play | 2.143.0, build 359 | [Archiviato](docs/archive/GOOGLE_PLAY.md) |
 
 Le build 419 e 420 sono confluite in `main` con la [PR 92](https://github.com/gpmerola/deterministic-todo/pull/92).

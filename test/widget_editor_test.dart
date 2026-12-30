@@ -111,7 +111,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const ValueKey('mobile-quick-add-field')), findsNothing);
-    expect(find.text('Cerca attività, progetti e link'), findsNothing);
+    expect(find.text('Cerca'), findsNothing);
     expect(find.byKey(const ValueKey('task-editor-title')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
@@ -203,6 +203,8 @@ void main() {
         ),
       ),
     );
+    // Every line, up to 20 (build 426).
+    expect(notesPreviewLines, 20);
     expect(preview.maxLines, notesPreviewLines);
     expect(preview.text.toPlainText(), 'Latte\n- pane\n- uova\n- caffè');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -277,7 +279,7 @@ void main() {
                   .first,
             )
             .maxLines,
-        6,
+        notesPreviewLines,
       );
       await tester.tap(find.text('Descrizione lunga'));
       await tester.pumpAndSettle();

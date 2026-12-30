@@ -41,6 +41,18 @@ void main() {
     );
   });
 
+  test('un periodo a cavallo di due mesi li nomina entrambi (build 426)', () {
+    String label(String first, String last) => periodLabel(
+      CivilDate.parse(first),
+      CivilDate.parse(last),
+      today: today,
+    );
+    expect(label('2026-12-07', '2026-12-20'), 'Dicembre');
+    expect(label('2026-12-28', '2027-01-10'), 'Dic / Gen');
+    expect(label('2027-01-25', '2027-02-07'), 'Gen / Feb 2027');
+    expect(label('2027-01-04', '2027-01-17'), 'Gennaio 2027');
+  });
+
   test('da quanto aspetta un’attività arretrata', () {
     expect(overdueDayLabel(today, today: today), isNull);
     expect(

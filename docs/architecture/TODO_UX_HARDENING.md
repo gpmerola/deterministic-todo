@@ -40,7 +40,7 @@ ritorno da un progetto, finestra di Prossime), `services/quick_add_service.dart`
 
 ## Liste
 
-- Anteprima della descrizione fino a `notesPreviewLines` (6) righe; `notesPreview`
+- Anteprima della descrizione intera, fino a `notesPreviewLines` (20) righe; `notesPreview`
   toglie solo righe vuote e spazi finali, senza toccare i dati.
 - Link: nelle liste solo il sito per le etichette generate dall'app
   (`displayLinkLabel`), più link dello stesso sito tenuti distinti

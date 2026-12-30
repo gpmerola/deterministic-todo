@@ -2,6 +2,18 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.204.0 (build 426) · Todo Test · 30 dicembre 2026
+
+- Calendario: il giorno si legge intero («Gio 31 dic») e un periodo a cavallo di
+  due mesi li nomina entrambi («Dic / Gen»).
+- Nelle griglie a più settimane le visite hanno una sigla con i minuti: «FU 15»,
+  «PV 60», «PV 90 C&A», «FU 15 urg». Il titolo intero resta nel giorno.
+- Le prenotazioni appena lette da Semble hanno subito il titolo breve
+  («Follow-up 15'»), come la copia Google.
+- Le descrizioni negli elenchi mostrano tutte le righe, fino a 20 (erano 6).
+- «Nuova attività» dice in quale giorno finirà prima di scrivere; il campo di
+  ricerca dice solo «Cerca».
+
 ## 2.203.0 (build 425) · Todo Test · 30 dicembre 2026
 
 **Stima lavoro privato** si apre dalla barra in alto di Oggi, non più dalle

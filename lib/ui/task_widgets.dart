@@ -22,9 +22,9 @@ import 'priority_color.dart';
 import 'task_editor.dart';
 import 'views/projects_view.dart';
 
-/// Lines of description shown in lists (3 until build 324: too few, user
-/// request); the editor always shows all of it.
-const notesPreviewLines = 6;
+/// Lines of description shown in lists: all of them, up to 20 (user request,
+/// build 426; 6 from build 324). The editor always shows all of it.
+const notesPreviewLines = 20;
 
 /// Description as shown in lists: blank lines and trailing spaces removed, so
 /// the preview lines carry content. The stored notes are never changed.
