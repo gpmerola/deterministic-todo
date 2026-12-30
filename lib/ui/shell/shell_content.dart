@@ -194,6 +194,7 @@ extension _ShellContent on _TaskShellState {
                 task: task,
                 repository: services.repository,
                 showDateMetadata: false,
+                recurrenceAsMark: true,
                 highlightRemote: recentlySyncedTaskIds.contains(task.id),
               ),
             ),

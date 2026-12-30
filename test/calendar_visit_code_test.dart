@@ -14,8 +14,30 @@ void main() {
     expect(calendarVisitCode("Annullata · Follow-up 15'"), 'FU 15');
   });
 
+  test('ADHD e ASD (build 427)', () {
+    expect(
+      calendarVisitCode("ADHD Assessment (Adult) 75' · (PLE)"),
+      'ADHD 75 · (PLE)',
+    );
+    expect(
+      calendarVisitCode("ADHD Assessment (Child & Adolescent) 75'"),
+      'ADHD 75 C&A',
+    );
+    expect(
+      calendarVisitCode("ADHD Diagnostic Feedback 30'"),
+      'ADHD 30 feedback',
+    );
+    expect(
+      calendarVisitCode("ASD Assessments 60' · 3rd Appointment · OLD"),
+      'ASD 60 · 3rd Appointment · OLD',
+    );
+  });
+
   test('gli altri titoli non si toccano', () {
     for (final title in [
+      "ADHD assessment report 30'",
+      "ADHD seminar 60'",
+      'ASD assessment',
       'Prima visita',
       'Prima visita dentista',
       "Prima visita dentista 30'",

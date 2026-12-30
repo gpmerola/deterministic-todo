@@ -77,7 +77,7 @@ nuovo. Il cambio vista conserva la data selezionata.
   intera con sfondo del calendario; con orario: ora compatta («9», «16:30»)
   e titolo sotto. Le visite con tipo e minuti nel titolo mostrano una sigla
   (`calendarVisitCode`, build 426): «FU 15», «PV 60», «PV 90 C&A»,
-  «FU 15 urg»; TalkBack legge il titolo intero. Sabato e domenica con tinta
+  «FU 15 urg», «ADHD 75», «ASD 60»; TalkBack legge il titolo intero. Sabato e domenica con tinta
   leggera; si scorre di lato.
 - **Giorno** (`AgendaDayPage`): 24 ore in scala, si apre poco prima del
   primo impegno, frecce e scorrimento per il giorno vicino.

@@ -73,6 +73,9 @@ class SyntheticSyncServer {
   /// Simulated round trip added to every request.
   Duration latency = Duration.zero;
 
+  /// When set, every request waits for it before being answered.
+  Future<void>? hold;
+
   List<Map<String, String>> taskFingerprints({
     int version = taskFingerprintV1,
   }) {
@@ -128,6 +131,7 @@ class SyntheticSyncServer {
           final table = request.url.pathSegments.last;
           onRequest?.call(table);
           if (latency > Duration.zero) await Future<void>.delayed(latency);
+          if (hold case final hold?) await hold;
           final v2 = table.endsWith('_v2');
           if (v2 && !contentFingerprints) {
             return reply({'code': 'PGRST202', 'message': 'RPC missing'}, 404);

@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.205.0 (build 427) · 30 dicembre 2026
+
+- Calendario: sigle anche per le valutazioni («ADHD 75», «ASD 60»).
+- In Prossime le attività ricorrenti hanno «↻» accanto al titolo; la regola
+  completa resta aprendo l’attività e negli altri elenchi.
+
 ## 2.204.0 (build 426) · Todo Test · 30 dicembre 2026
 
 - Calendario: il giorno si legge intero («Gio 31 dic») e un periodo a cavallo di
