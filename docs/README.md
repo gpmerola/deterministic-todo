@@ -78,6 +78,8 @@ ogni altra estrazione deve preservare test e comportamento pubblico.
 - [Backup e recovery](operations/BACKUP_RECOVERY.md)
 - [Registro delle eliminazioni definitive](operations/SAFE_PURGE.md)
 - [Copie di Todo nel Second Brain](operations/SECOND_BRAIN.md): oraria e mensile.
+- [Tariffe della Stima lavoro privato](operations/TARIFFE_LAVORO_PRIVATO.md):
+  nuove tariffe, decorrenze e confronto con gli statement.
 
 ## Evidenze datate
 

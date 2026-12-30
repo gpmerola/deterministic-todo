@@ -3,6 +3,7 @@ import '../../../domain/clock.dart';
 import '../../../domain/private_earnings.dart';
 import '../../../domain/text_fold.dart';
 import '../../../domain/visit_outcome.dart';
+import 'semble_ical.dart';
 import 'semble_time.dart';
 
 export 'semble_time.dart';
@@ -24,6 +25,8 @@ final class SembleBooking {
     this.doctorName,
     this.arrived = false,
     this.dna = false,
+    this.confirmed = true,
+    this.cancelledAt,
   });
 
   final DateTime start;
@@ -38,10 +41,18 @@ final class SembleBooking {
   /// "Did not attend" was marked.
   final bool dna;
 
+  /// False when an online booking waits for its payment or failed it
+  /// (build 422). Semble says "confirmed" for every other booking.
+  final bool confirmed;
+
+  /// When it was first cancelled, if Semble recorded it (build 422).
+  final DateTime? cancelledAt;
+
   SembleOutcome get outcome {
     if (deleted) return SembleOutcome.cancelled;
     if (dna) return SembleOutcome.dna;
     if (arrived) return SembleOutcome.attended;
+    if (!confirmed) return SembleOutcome.incomplete;
     return SembleOutcome.unknown;
   }
 
@@ -63,6 +74,11 @@ final class SembleBooking {
       arrived:
           marked('arrived') || marked('consultation') || marked('departed'),
       dna: marked('dna'),
+      confirmed: switch (json['status']) {
+        'pending' || 'processing' || 'failed' => false,
+        _ => true,
+      },
+      cancelledAt: _instant(json['cancelledAt']),
     );
   }
 
@@ -213,7 +229,7 @@ List<AgendaEntry> sembleAdjustEntries({
   };
   String typeOf(SembleBooking booking) =>
       switch (booking.appointmentTitle?.trim()) {
-        final type? when type.isNotEmpty => type,
+        final type? when type.isNotEmpty => sembleShortTitle(type),
         _ => 'Prenotazione Semble',
       };
   final cancelled = <int, SembleBooking>{
@@ -297,12 +313,14 @@ PrivateEarnings estimateWithSembleBookings({
       if (!booking.deleted) minute(booking.start),
   };
   final outcomes = <String, SembleOutcome>{};
+  final cancelledAt = <String, DateTime?>{};
   final visits = <AgendaEntry>[];
   for (final (index, booking) in all.indexed) {
     if (booking.deleted && live.contains(minute(booking.start))) continue;
     final id =
         '$sembleBookingPrefix${booking.start.millisecondsSinceEpoch}#$index';
     outcomes[id] = booking.outcome;
+    cancelledAt[id] = booking.cancelledAt;
     visits.add(
       AgendaEntry(
         instanceId: id,
@@ -325,6 +343,7 @@ PrivateEarnings estimateWithSembleBookings({
     now,
     outcome: (entry) => outcomes[entry.instanceId] ?? SembleOutcome.unknown,
     sembleEntry: (entry) => outcomes.containsKey(entry.instanceId),
+    cancelledAt: (entry) => cancelledAt[entry.instanceId],
   );
   final month = visits
       .where(

@@ -165,6 +165,18 @@ extension _ShellLayout on _TaskShellState {
                             ),
                           ),
                           actions: [
+                            // Amounts only after the tap (build 425).
+                            if (services.enablePlatformServices &&
+                                isAndroidPlatform &&
+                                sembleAvailable &&
+                                navigation.section == AppSection.today)
+                              IconButton(
+                                key: const ValueKey('today-private-earnings'),
+                                tooltip: 'Stima lavoro privato',
+                                onPressed: () =>
+                                    showPrivateEarnings(context, earnings),
+                                icon: const Icon(Icons.payments_outlined),
+                              ),
                             // Steps only in Today: five actions cut the
                             // title elsewhere ("Prossi…", build 217).
                             if (services.enablePlatformServices &&

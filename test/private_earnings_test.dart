@@ -132,6 +132,29 @@ void main() {
     }
   });
 
+  test('ASD: solo il vecchio percorso ha una tariffa (build 424)', () {
+    final before = DateTime(2026, 12, 6, 10);
+    final after = DateTime(2026, 12, 7, 10);
+    const old = 'ASD Assessments - 3rd Appointment (60 min) - OLD';
+    const plain = 'ASD Assessments - 3rd Appointment (60 min)';
+    for (final (title, minutes, start, fee)
+        in <(String, int, DateTime, PrivateFee?)>[
+          (old, 75, after, PrivateFee.asdAppointment),
+          (plain, 60, before, PrivateFee.asdAppointment),
+          (plain, 60, after, null),
+          ('ASD assessment ADI-R', 150, after, null),
+          ('ASD feedback', 30, after, null),
+          ('ASD report - OLD', 60, before, null),
+        ]) {
+      expect(
+        privateFeeFor(entry(title, minutes, start: start)),
+        fee,
+        reason: '$title, $start',
+      );
+    }
+    expect(PrivateFee.asdAppointment.pence, 13800);
+  });
+
   test('i non valorizzati sono elencati con data e titolo (build 319)', () {
     final result = estimatePrivateEarnings([
       entry('Follow-up', 15, id: 'priced'),
@@ -349,16 +372,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Lavoro privato · '), findsOneWidget);
       expect(find.text('Ottobre'), findsOneWidget);
-      expect(find.text('£65.00'), findsOneWidget);
+      // Accrued total and the follow-up row.
+      expect(find.text('£65'), findsNWidgets(2));
       expect(find.text('Maturato finora'), findsOneWidget);
-      expect(find.text('Totale previsto del mese'), findsOneWidget);
-      expect(find.text('£235.00'), findsOneWidget);
-      expect(find.textContaining('Finora + £170.00'), findsOneWidget);
-      expect(find.text('Stime lorde'), findsOneWidget);
-      await tester.ensureVisible(find.text('Ancora programmati'));
-      await tester.tap(find.text('Ancora programmati'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('1 × Prima visita'), findsOneWidget);
+      expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
+      expect(find.text('Future'), findsOneWidget);
+      expect(find.text(PrivateFee.initial.label), findsOneWidget);
+      expect(find.text('£170'), findsOneWidget);
+      expect(find.byKey(const ValueKey('earnings-notes')), findsNothing);
       agenda.fail = true;
       await tester.ensureVisible(find.text('Aggiorna'));
       await tester.tap(find.text('Aggiorna'));
@@ -367,8 +388,8 @@ void main() {
         find.text('Stima non disponibile. Riprova tra poco.'),
         findsOneWidget,
       );
-      expect(find.text('£65.00'), findsNothing);
-      expect(find.text('£235.00'), findsNothing);
+      expect(find.text('£65'), findsNothing);
+      expect(find.textContaining('£235'), findsNothing);
       expect(find.textContaining('Synthetic provider failure'), findsNothing);
     },
   );
@@ -404,9 +425,117 @@ void main() {
       DateTime(2026, 10).subtract(const Duration(milliseconds: 1)),
     );
     expect(find.text('Maturato nel mese'), findsOneWidget);
-    expect(find.text('Totale previsto del mese'), findsNothing);
-    expect(find.text('Ancora programmati'), findsNothing);
+    expect(find.textContaining('Previsto a fine mese'), findsNothing);
+    expect(find.text('Future'), findsNothing);
   });
+
+  testWidgets('riaprendo si vede subito l ultima stima (build 425)', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final service = _SlowService(_Agenda(db));
+    Future<void> open(Key key) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PrivateEarningsSheet(
+            key: key,
+            service: service,
+            now: () => now,
+          ),
+        ),
+      ),
+    );
+    await open(const ValueKey(1));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
+    await open(const ValueKey(2));
+    await tester.pump();
+    expect(find.text('Previsto a fine mese: £235'), findsOneWidget);
+    expect(find.byKey(const ValueKey('earnings-refreshing')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('earnings-refreshing')), findsNothing);
+  });
+
+  testWidgets('una riga chiusa riassume le esclusioni (build 422)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    EarningsVisit visit(int day, PrivateFee? fee, {DateTime? cancelledAt}) => (
+      start: DateTime(2026, 10, day, 10),
+      title: 'ASD assessment',
+      fee: fee,
+      cancelledAt: cancelledAt,
+    );
+    final service = _ReadyService(
+      _Agenda(db),
+      PrivateEarnings(
+        asOf: now,
+        counts: const {PrivateFee.childInitial: 4, PrivateFee.followUp30: 35},
+        unpriced: 1,
+        scheduledCounts: const {PrivateFee.followUp30: 4},
+        scheduledUnpriced: 0,
+        unpricedEntries: [
+          (start: DateTime(2026, 10, 2, 10), title: 'ASD assessment'),
+        ],
+        dna: [visit(3, PrivateFee.followUp15)],
+        cancelled: [
+          visit(4, PrivateFee.initial, cancelledAt: DateTime(2026, 10, 3)),
+          visit(5, PrivateFee.followUp15),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PrivateEarningsSheet(service: service, now: () => now),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('35'), findsOneWidget);
+    expect(find.text('£4,290'), findsOneWidget);
+    final summary = find.text('1 DNA · 2 cancellate · 1 senza prezzo');
+    expect(summary, findsOneWidget);
+    expect(find.textContaining('cancellata il'), findsNothing);
+    await tester.ensureVisible(summary);
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
+    expect(find.text('Cancellate in Semble, escluse · £235'), findsOneWidget);
+    expect(
+      find.text(
+        '4 ott, 10:00 · ${PrivateFee.initial.label} · £170 · '
+        'cancellata il 3 ott',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('2 ott, 10:00 · ASD assessment'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _SlowService extends PrivateEarningsService {
+  _SlowService(super.agenda);
+  @override
+  Future<PrivateEarnings> read(DateTime asOf) async {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    return super.read(asOf);
+  }
+}
+
+class _ReadyService extends PrivateEarningsService {
+  _ReadyService(super.agenda, this.result);
+  final PrivateEarnings result;
+  @override
+  Future<PrivateEarnings> load({DateTime? now}) async => result;
 }
 
 class _MonthService extends PrivateEarningsService {

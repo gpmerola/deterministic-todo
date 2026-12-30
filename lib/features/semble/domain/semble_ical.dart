@@ -184,6 +184,15 @@ final _renames = [
   (RegExp(r'initial consultation', caseSensitive: false), 'Prima visita'),
 ];
 
+/// [sembleIcalTitle] for an appointment type read from the API, so a new
+/// booking has the same short title before and after its Google copy arrives
+/// (build 426). Titles already short are returned unchanged: the feed's are.
+String sembleShortTitle(String type) =>
+    RegExp(r'\d\s*min', caseSensitive: false).hasMatch(type) ||
+        _renames.any((rename) => rename.$1.hasMatch(type))
+    ? sembleIcalTitle(type)
+    : type;
+
 /// The title the import script gives a feed SUMMARY (build 314, its
 /// `pulisciTitolo`): room and service prefixes dropped, the visit type
 /// renamed, the minutes moved after it as «30'», other parts joined by

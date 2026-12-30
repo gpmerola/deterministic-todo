@@ -46,7 +46,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('agenda-zone')), findsNothing);
-    expect(find.text('Ottobre'), findsOneWidget);
+    expect(find.text('Ott / Nov'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-pick-date')));
     await tester.pumpAndSettle();
     expect(find.textContaining('UTC+1'), findsWidgets);
@@ -197,7 +197,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(await service.viewMode(), AgendaViewMode.fourWeeks);
-    expect(find.text('Ottobre'), findsOneWidget);
+    expect(find.text('Ott / Nov'), findsOneWidget);
     expect(find.byType(AgendaDayCell), findsNWidgets(28));
     expect(find.byKey(const ValueKey('agenda-day-2026-10-05')), findsOneWidget);
     expect(find.byKey(const ValueKey('agenda-day-2026-11-01')), findsOneWidget);
@@ -208,7 +208,7 @@ void main() {
     // No Today button since build 306: a swipe back returns.
     await tester.drag(find.byType(PageView).first, const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Ottobre'), findsOneWidget);
+    expect(find.text('Ott / Nov'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('agenda-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('agenda-mode-twoWeeks')));

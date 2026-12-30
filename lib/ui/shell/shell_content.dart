@@ -29,12 +29,6 @@ extension _ShellContent on _TaskShellState {
                   _agendaChanged();
                 }
               },
-        earnings: isAndroidPlatform
-            ? PrivateEarningsService(
-                services.agendaService,
-                semble: SembleSettings(),
-              )
-            : null,
         checkForUpdates: _checkForUpdates,
         showCompleted: () => _navigateTo(AppSection.completed),
         dailyStepGoal: steps.goal,
@@ -200,6 +194,7 @@ extension _ShellContent on _TaskShellState {
                 task: task,
                 repository: services.repository,
                 showDateMetadata: false,
+                recurrenceAsMark: true,
                 highlightRemote: recentlySyncedTaskIds.contains(task.id),
               ),
             ),

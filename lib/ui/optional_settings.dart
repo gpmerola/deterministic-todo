@@ -4,9 +4,7 @@ import '../features/semble/semble.dart';
 import '../services/agenda_reminders.dart';
 import '../services/agenda_service.dart';
 import '../services/ai_settings.dart';
-import '../services/private_earnings_service.dart';
 import 'ai_settings_view.dart';
-import 'private_earnings_sheet.dart';
 import 'views/agenda_reminder_sheet.dart';
 
 Widget settingsPageLink(
@@ -29,7 +27,6 @@ Widget settingsPageLink(
 List<Widget> workSettings(
   BuildContext context,
   AgendaService Function()? agendaService,
-  PrivateEarningsService? earnings,
 ) => [
   settingsPageLink(
     context,
@@ -52,20 +49,6 @@ List<Widget> workSettings(
     ),
     key: const ValueKey('settings-semble'),
   ),
-  if (earnings != null)
-    ListTile(
-      key: const ValueKey('settings-private-earnings'),
-      leading: const Icon(Icons.calculate_outlined),
-      title: const Text('Stima lavoro privato'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (_) => PrivateEarningsSheet(service: earnings),
-      ),
-    ),
 ];
 Widget apiSettings(BuildContext context) => settingsPageLink(
   context,

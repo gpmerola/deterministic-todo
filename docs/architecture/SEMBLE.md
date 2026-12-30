@@ -45,7 +45,7 @@ modulo:
 | `SembleBookingEntry`, `SembleBooking`, `SembleOutcome`, `isSembleCalendar`, `sembleBookingPrefix`, `sembleBlockFor` | prenotazioni mostrate sugli eventi, riconoscimento del calendario Semble, blocchi |
 | `SembleConflicts` | controllo dei conflitti quando l'app va in background o arriva un evento |
 | `createSembleBlock` | creazione di un blocco dall'editor degli eventi |
-| `SembleClient`, `SembleException` | operazioni e errori mostrati dai flussi degli eventi |
+| `SembleClient`, `SembleException`, `SembleFailure` | operazioni e errori mostrati dai flussi degli eventi e dalla stima |
 | `SembleSettings`, `SembleSettingsView` | voce «Semble» nelle Impostazioni |
 
 `make check` esegue `tools/check_feature_boundaries.py`: un import di
@@ -120,6 +120,9 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   (`availabilitySlots`, oggi + 28 giorni) e, con il cognome del medico in
   Impostazioni, prenotazioni (`bookings`, da ieri a +28 giorni, riconosciute
   dal cognome in `doctorName`). Mai `room { … }` né `comment` in lettura.
+  Semble omette le cancellate se non si chiede `includeDeleted`: lo fa solo
+  la Stima lavoro privato (`history`), con `cancelledAt` e `status`. Se la
+  richiesta è rifiutata, la stima usa le sole prenotazioni vive.
   Errori GraphQL classificati, mai registrati.
 - **Senza chiave**: le prenotazioni dal link iCal (`SembleIcalClient`, solo
   `https`, `parseSembleIcal`, stesse regole `IGNORA`/`RINOMINA` dello script),
@@ -150,7 +153,8 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   visita finisce con i minuti clinici del titolo (`sembleClinicalEntry`,
   senza i 15 minuti di pausa dello slot). Le prenotazioni dirette senza un
   evento allo stesso minuto si aggiungono come voci `semble-booking:` di
-  sola lettura (`sembleAdjustEntries`); le annullate future compaiono
+  sola lettura (`sembleAdjustEntries`), con lo stesso titolo breve della copia
+  Google (`sembleShortTitle`; la Stima usa quello originale); le annullate future compaiono
   barrate «Annullata · tipo» e lasciano lo slot verde. Con l'iCal, fino a 5
   copie Google rimaste senza prenotazione viva sono nascoste.
 - **Voci amministrative**: «Repeat prescription» e «Document fee»

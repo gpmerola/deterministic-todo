@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:deterministic_todo/data/local/database.dart';
 import 'package:deterministic_todo/data/sync/sync_service.dart';
 import 'package:deterministic_todo/data/task_repository.dart';
@@ -146,13 +148,18 @@ void main() {
     final client = await server.client();
     final sync = SyncService(db, client)
       ..firstCheckTimeout = const Duration(milliseconds: 150);
-    server.latency = const Duration(milliseconds: 400);
-    final clock = Stopwatch()..start();
+    // Held until the check gave up, whatever the speed of the machine.
+    final release = Completer<void>();
+    server.hold = release.future;
     await sync.sync();
-    expect(clock.elapsed, lessThan(const Duration(milliseconds: 380)));
+    expect(release.isCompleted, isFalse);
     expect(sync.latest.phase, SyncPhase.error);
     expect(sync.latest.errorClass, 'timeout');
-    await sync.sync(); // After a failure the normal limit applies.
+    server.hold = null;
+    release.complete();
+    // Slower than the first limit: after a failure the normal one applies.
+    server.latency = const Duration(milliseconds: 250);
+    await sync.sync();
     expect(sync.latest.phase, SyncPhase.current);
     await sync.dispose();
     await client.dispose();

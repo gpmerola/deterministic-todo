@@ -482,6 +482,25 @@ void main() {
   });
 
   group('allineato allo script (build 314)', () {
+    test('i titoli dell API si accorciano, quelli gia brevi restano '
+        '(build 426)', () {
+      expect(
+        sembleShortTitle('Follow-up Consultation (15 min)'),
+        "Follow-up 15'",
+      );
+      expect(
+        sembleShortTitle('Initial Consultation (Adult) (60 min)'),
+        "Prima visita (adulto) 60'",
+      );
+      for (final title in [
+        "Follow-up 30' · Vitality",
+        'Follow-up · Vitality',
+        'Repeat prescription',
+      ]) {
+        expect(sembleShortTitle(title), title);
+      }
+    });
+
     test('titoli come nel calendario Google', () {
       expect(
         sembleIcalTitle('Follow-up Consultation (30 minutes) - Vitality'),

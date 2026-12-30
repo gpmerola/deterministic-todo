@@ -2,6 +2,52 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.205.0 (build 427) · 30 dicembre 2026
+
+- Calendario: sigle anche per le valutazioni («ADHD 75», «ASD 60»).
+- In Prossime le attività ricorrenti hanno «↻» accanto al titolo; la regola
+  completa resta aprendo l’attività e negli altri elenchi.
+
+## 2.204.0 (build 426) · Todo Test · 30 dicembre 2026
+
+- Calendario: il giorno si legge intero («Gio 31 dic») e un periodo a cavallo di
+  due mesi li nomina entrambi («Dic / Gen»).
+- Nelle griglie a più settimane le visite hanno una sigla con i minuti: «FU 15»,
+  «PV 60», «PV 90 C&A», «FU 15 urg». Il titolo intero resta nel giorno.
+- Le prenotazioni appena lette da Semble hanno subito il titolo breve
+  («Follow-up 15'»), come la copia Google.
+- Le descrizioni negli elenchi mostrano tutte le righe, fino a 20 (erano 6).
+- «Nuova attività» dice in quale giorno finirà prima di scrivere; il campo di
+  ricerca dice solo «Cerca».
+
+## 2.203.0 (build 425) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** si apre dalla barra in alto di Oggi, non più dalle
+Impostazioni. Riaprendola si vede subito l’ultima stima mentre arrivano i dati
+nuovi. Le pagine delle prenotazioni Semble si leggono insieme, non più una dopo
+l’altra. Senza rete resta l’ultima stima fatta con Semble, con l’avviso.
+
+## 2.202.0 (build 424) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** conta gli appuntamenti ASD da 60 minuti del vecchio
+percorso, £138 ciascuno. Quelli del nuovo percorso, prenotabile dal 7 dicembre,
+restano senza prezzo finché la tariffa non è definita.
+
+## 2.201.1 (build 423) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato**: tolte le visite senza conferma, perché la clinica non
+segna gli arrivi in Semble e l’elenco le conteneva tutte. Gli importi interi
+non mostrano più i decimali e **Aggiorna** resta sopra la barra di sistema.
+
+## 2.201.0 (build 422) · Todo Test · 30 dicembre 2026
+
+**Stima lavoro privato** più leggibile: maturato, previsto a fine mese e una
+sola tabella con visite svolte, future e importo per tipo. Una riga chiusa
+riassume DNA, cancellate, visite senza conferma e senza prezzo; al tocco
+mostra date e importi. Le prenotazioni cancellate in Semble escludono anche
+la loro copia nel calendario heydoc. Restano fuori quelle con il pagamento
+online in attesa o fallito.
+
 ## 2.200.1 (build 421) · Todo Test · 29 dicembre 2026
 
 Aggiornate dieci dipendenze compatibili con la versione di Flutter del

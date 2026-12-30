@@ -22,6 +22,10 @@ dell'utente (22 dicembre 2026): non riproporlo. L'API agenti 2.0 dipende da
 quello e non va ripubblicata. La sezione Proposte, chiesta il 24 dicembre, è
 un'altra cosa e riguarda solo l'AI delle email.
 
+Stima lavoro privato: si attende dalla clinica la tariffa del nuovo percorso
+ASD, chiesta il 30 dicembre 2026. A gennaio confrontare dicembre con lo
+statement. Seguire la [procedura](docs/operations/TARIFFE_LAVORO_PRIVATO.md).
+
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
 svuotamento del cestino richiedono la procedura concordata. Non eseguire

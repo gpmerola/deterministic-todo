@@ -244,6 +244,18 @@ Future<void> showQuickAddSheet(
                         );
                       }),
                     ),
+                    // Where the task will go, before anything is written; then
+                    // the line under the field says it (build 426).
+                    if (preview.summary == null && preview.error == null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Text(
+                          taskDateLabel(
+                            date ?? CivilDate.fromDateTime(AppClock.now()),
+                          ),
+                          key: const ValueKey('mobile-quick-add-date'),
+                        ),
+                      ),
                     if (availableProjects.isNotEmpty)
                       Expanded(
                         child: taskProjectMenu(

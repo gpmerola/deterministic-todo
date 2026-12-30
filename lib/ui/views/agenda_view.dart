@@ -725,9 +725,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     final first = _firstDay();
     final length = _grid.$4;
     final last = first.addDays(length - 1);
-    final anchor = length <= 7 ? last : first.addDays(length ~/ 2);
-    // "Dicembre"; the year only outside the current one (build 380).
-    final month = monthLabel(anchor, today: widget.today);
+    final period = periodLabel(first, last, today: widget.today);
     String detail(CivilDate day) => shortDayLabel(day, today: widget.today);
     final mirror = widget.service.mirrorLabel;
     final warnings = [
@@ -736,7 +734,7 @@ class _AgendaViewState extends State<AgendaView> with WidgetsBindingObserver {
     ];
     final backup = AgendaBackup.current;
     final header = AgendaHeader(
-      period: month,
+      period: period,
       periodDetails: [
         '${detail(first)} → ${detail(last)}',
         ?zone,

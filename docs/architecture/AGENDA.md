@@ -75,7 +75,10 @@ nuovo. Il cambio vista conserva la data selezionata.
 - **2, 3 e 4 settimane** (`AgendaWeeksView`): dal lunedì, righe che si dividono
   l'altezza, ogni giorno mostra le voci che ci stanno e poi «+N». Giornata
   intera con sfondo del calendario; con orario: ora compatta («9», «16:30»)
-  e titolo sotto. Sabato e domenica con tinta leggera; si scorre di lato.
+  e titolo sotto. Le visite con tipo e minuti nel titolo mostrano una sigla
+  (`calendarVisitCode`, build 426): «FU 15», «PV 60», «PV 90 C&A»,
+  «FU 15 urg», «ADHD 75», «ASD 60»; TalkBack legge il titolo intero. Sabato e domenica con tinta
+  leggera; si scorre di lato.
 - **Giorno** (`AgendaDayPage`): 24 ore in scala, si apre poco prima del
   primo impegno, frecce e scorrimento per il giorno vicino.
 - **Griglia oraria** (`layoutDayTimeline`, `TimelineScale`, puri): ore 7–21
@@ -99,7 +102,8 @@ nuovo. Il cambio vista conserva la data selezionata.
   alla superficie, testo scelto per contrasto almeno 4,5:1; colori personali
   dei calendari in `agenda_calendar_colors`.
 
-**Barra in alto**: vista, mese toccabile (salto alla data, pressione lunga per
+**Barra in alto**: vista, mese toccabile, o i due mesi se il periodo li
+attraversa («Dic / Gen», `periodLabel`) (salto alla data, pressione lunga per
 periodo, fuso e copia), nuovo evento, ingranaggio e «Altro»
 (ricerca, calendari e filtri). Il secondo tocco sulla scheda Calendario torna
 a oggi. **Trascinare in basso** in ogni vista (`agendaPullPredicate`, griglia a
@@ -254,16 +258,28 @@ inserisce solo gli eventi assenti, prima le serie e poi le eccezioni;
 
 ## Stima lavoro privato
 
-Solo Android, Impostazioni → Lavoro, importi visibili solo al tocco.
+Solo Android, dalla barra in alto di Oggi, importi visibili solo al tocco.
 `PrivateEarningsService` legge su richiesta gli eventi del mese (corrente o
 uno dei tre precedenti) dei calendari OPUK, Semble, heydoc e Online
 Psychiatry, anche se nascosti, e mostra **maturato** (appuntamenti terminati)
 e **previsto** (maturato più programmato). Con chiave e cognome Semble le
-visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`), con
-DNA e cancellate a parte. Tariffario OPUK di settembre 2026 in
+visite Semble vengono dalle prenotazioni (`estimateWithSembleBookings`).
+Dalla build 422 una tabella mostra visite svolte, future e importo per tipo;
+`earnings-notes`, chiusa, elenca ciò che resta fuori dai totali (DNA,
+cancellate, pagamento online in attesa o fallito, senza prezzo). Una visita
+finita vale come svolta finché Semble non dice altro: la clinica non segna gli
+arrivi (nessuno su 82 visite a dicembre 2026), quindi l'app non può
+distinguere una visita saltata e mai registrata. Tariffario OPUK di settembre 2026 in
 `lib/domain/private_earnings.dart`: riconoscimento da etichette e durata,
 tipi non riconosciuti contati come non valorizzati, nessuna estrapolazione.
-Importi lordi stimati, mai salvati.
+ASD: £138 per gli appuntamenti da 60 minuti del vecchio percorso (titolo con
+«OLD» o data precedente al 7 dicembre 2026, build 424); il nuovo percorso a
+tre appuntamenti non ha ancora una tariffa e resta senza prezzo.
+Semble restituisce le prenotazioni di tutta la clinica, quindi un mese occupa
+più pagine: se ne chiedono tre insieme. L'ultima stima di ogni mese resta in
+memoria fino alla chiusura dell'app e si vede subito mentre si aggiorna.
+Importi lordi stimati, mai salvati su disco. Nuove tariffe e statement seguono la
+[procedura](../operations/TARIFFE_LAVORO_PRIVATO.md).
 
 ## Codice e test
 

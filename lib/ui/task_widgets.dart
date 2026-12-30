@@ -22,9 +22,9 @@ import 'priority_color.dart';
 import 'task_editor.dart';
 import 'views/projects_view.dart';
 
-/// Lines of description shown in lists (3 until build 324: too few, user
-/// request); the editor always shows all of it.
-const notesPreviewLines = 6;
+/// Lines of description shown in lists: all of them, up to 20 (user request,
+/// build 426; 6 from build 324). The editor always shows all of it.
+const notesPreviewLines = 20;
 
 /// Description as shown in lists: blank lines and trailing spaces removed, so
 /// the preview lines carry content. The stored notes are never changed.
@@ -42,6 +42,7 @@ class TaskTile extends StatefulWidget {
     required this.task,
     required this.repository,
     this.showDateMetadata = true,
+    this.recurrenceAsMark = false,
     this.dense = false,
     this.highlightRemote = false,
     this.onSelected,
@@ -59,6 +60,10 @@ class TaskTile extends StatefulWidget {
   final Task task;
   final TaskRepository repository;
   final bool showDateMetadata;
+
+  /// A «↻» beside the title instead of the whole rule on its own line: in
+  /// Prossime the heading already gives the day (build 427).
+  final bool recurrenceAsMark;
   final bool dense;
   final bool highlightRemote;
   final VoidCallback? onSelected;
@@ -321,10 +326,7 @@ class _TaskTileState extends State<TaskTile> {
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
                       ),
-                      child: LinkedText(
-                        widget.task.title,
-                        highlight: widget.highlight,
-                      ),
+                      child: _title(),
                     ),
                     subtitle: _subtitle(widget.task),
                     // No ⋮ on every row since build 346: long press (or
@@ -345,12 +347,36 @@ class _TaskTileState extends State<TaskTile> {
     ),
   );
 
+  Widget _title() {
+    final title = LinkedText(widget.task.title, highlight: widget.highlight);
+    if (!widget.recurrenceAsMark || widget.task.recurrence == null) {
+      return title;
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(child: title),
+        const SizedBox(width: 6),
+        // The row's own label already reads the rule aloud.
+        ExcludeSemantics(
+          child: Text(
+            '↻',
+            key: const ValueKey('task-recurrence-mark'),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget? _subtitle(Task task) {
     final overdue = overdueLabel(task, CivilDate.fromDateTime(AppClock.now()));
     final metadata = [
       if (overdue == null && widget.showDateMetadata && task.showDate != null)
         shortDayLabel(CivilDate.parse(task.showDate!)),
-      if (task.recurrence != null)
+      if (task.recurrence != null && !widget.recurrenceAsMark)
         '↻ ${recurrenceSmartLabel(task.recurrence, _seriesDate)}',
     ];
     final project = widget.project;

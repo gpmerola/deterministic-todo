@@ -30,6 +30,9 @@ void main() {
       final field = find.byKey(const ValueKey('mobile-quick-add-field'));
       final submit = find.byKey(const ValueKey('mobile-quick-add-submit'));
       expect(submit, findsNothing);
+      // Build 426: the day is visible before writing.
+      final day = find.byKey(const ValueKey('mobile-quick-add-date'));
+      expect(tester.widget<Text>(day).data, 'Oggi');
       expect(
         (tester
                     .widget<PopupMenuButton<int>>(
@@ -42,6 +45,7 @@ void main() {
       );
       await tester.enterText(field, 'Leggi');
       await tester.pump();
+      expect(day, findsNothing);
       // Build 380: today reads as a word in the preview.
       expect(find.textContaining('Oggi · '), findsOneWidget);
       expect(find.textContaining('Nessuna priorità'), findsOneWidget);

@@ -233,7 +233,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Cerca'));
     await tester.pumpAndSettle();
-    expect(find.text('Cerca attività, progetti e link'), findsOneWidget);
+    expect(find.text('Cerca'), findsOneWidget);
     expect(find.byTooltip('Link per servizio'), findsOneWidget);
     expect(find.byTooltip('Cancella ricerca'), findsNothing);
     for (final text in ['+ Report domani', '>']) {

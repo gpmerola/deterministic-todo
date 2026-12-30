@@ -7,6 +7,17 @@ import '../domain/task.dart';
 import '../services/private_earnings_service.dart';
 import 'display_dates.dart';
 
+Future<void> showPrivateEarnings(
+  BuildContext context,
+  PrivateEarningsService service,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => PrivateEarningsSheet(service: service),
+);
+
 class PrivateEarningsSheet extends StatefulWidget {
   const PrivateEarningsSheet({
     required this.service,
@@ -49,67 +60,137 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
     return result;
   }
 
-  String money(int pence) =>
-      NumberFormat.currency(locale: 'en_GB', symbol: '£').format(pence / 100);
+  String money(int pence) => NumberFormat.currency(
+    locale: 'en_GB',
+    symbol: '£',
+    decimalDigits: pence % 100 == 0 ? 0 : 2,
+  ).format(pence / 100);
 
-  /// Which events got no price (build 319): date, time and title.
-  Widget unpricedList(PrivateEarnings result) => ExpansionTile(
-    key: const ValueKey('earnings-unpriced'),
-    tilePadding: EdgeInsets.zero,
-    title: const Text('Non valorizzati'),
-    subtitle: Text('${result.unpricedEntries.length} eventi senza prezzo'),
-    children: [
-      for (final entry in result.unpricedEntries)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${momentLabel(entry.start, today: CivilDate.fromDateTime(widget.now()))} · '
-              '${entry.title.trim().isEmpty ? '(senza titolo)' : entry.title}',
-            ),
-          ),
+  /// One row per type of work: done, still booked and the amount of both.
+  Widget table(PrivateEarnings result) {
+    final theme = Theme.of(context).textTheme;
+    final current = _monthsBack == 0;
+    Widget cell(String text, {bool end = true, TextStyle? style}) => Padding(
+      padding: EdgeInsets.fromLTRB(end ? 12 : 0, 6, 0, 6),
+      child: Text(
+        text,
+        textAlign: end ? TextAlign.end : TextAlign.start,
+        style: style,
+      ),
+    );
+    return Table(
+      key: const ValueKey('earnings-table'),
+      columnWidths: const {0: FlexColumnWidth()},
+      defaultColumnWidth: const IntrinsicColumnWidth(),
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          children: [
+            cell('Tipo', end: false, style: theme.bodySmall),
+            cell('Svolte', style: theme.bodySmall),
+            if (current) cell('Future', style: theme.bodySmall),
+            cell('Importo', style: theme.bodySmall),
+          ],
         ),
-    ],
-  );
+        for (final fee in PrivateFee.values)
+          if ((result.counts[fee] ?? 0) + (result.scheduledCounts[fee] ?? 0)
+              case final total when total > 0)
+            TableRow(
+              children: [
+                cell(fee.label, end: false),
+                cell('${result.counts[fee] ?? 0}'),
+                if (current) cell('${result.scheduledCounts[fee] ?? 0}'),
+                cell(money(fee.pence * total)),
+              ],
+            ),
+      ],
+    );
+  }
 
-  Widget breakdown(
-    String label,
-    Map<PrivateFee, int> counts,
-    int unpriced,
-  ) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(
-      '${counts.values.fold(0, (sum, n) => sum + n)} prestazioni · $unpriced eventi non valorizzati',
-    ),
-    children: [
-      for (final fee in PrivateFee.values)
-        if (counts.containsKey(fee))
+  /// What the totals leave out, in one closed line
+  /// (build 422). The lists carry date and type, never a patient.
+  Widget? notes(PrivateEarnings result) {
+    final today = CivilDate.fromDateTime(widget.now());
+    final unpriced = <EarningsVisit>[
+      for (final entry in result.unpricedEntries)
+        (start: entry.start, title: entry.title, fee: null, cancelledAt: null),
+    ];
+    final groups = [
+      ('DNA', 'DNA, esclusi', result.dna),
+      ('cancellate', 'Cancellate in Semble, escluse', result.cancelled),
+      (
+        'non pagate online',
+        'Pagamento online mancante, escluse',
+        result.incomplete,
+      ),
+      ('senza prezzo', 'Senza prezzo, non sommate', unpriced),
+    ].where((group) => group.$3.isNotEmpty).toList();
+    if (groups.isEmpty) return null;
+    String line(EarningsVisit visit) => [
+      momentLabel(visit.start, today: today),
+      if (visit.fee case final fee?)
+        '${fee.label} · ${money(fee.pence)}'
+      else
+        visit.title.trim().isEmpty ? '(senza titolo)' : visit.title,
+      if (visit.cancelledAt case final at?)
+        'cancellata il ${formatInstant(at, 'd MMM', today: today, yearSuffix: ' y')}',
+    ].join(' · ');
+    return ExpansionTile(
+      key: const ValueKey('earnings-notes'),
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: Text(
+        groups.map((group) => '${group.$3.length} ${group.$1}').join(' · '),
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      children: [
+        for (final (_, heading, visits) in groups) ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '${counts[fee]} × ${fee.label} · ${money(fee.pence * counts[fee]!)}',
-              ),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              [
+                heading,
+                if (visits.fold(0, (sum, v) => sum + (v.fee?.pence ?? 0))
+                    case final pence when pence > 0)
+                  money(pence),
+              ].join(' · '),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-    ],
-  );
+          for (final visit in visits)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(line(visit)),
+            ),
+        ],
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    // The sheet reaches under the system bar: keep "Aggiorna" above it.
+    padding: EdgeInsets.fromLTRB(
+      24,
+      8,
+      24,
+      24 + MediaQuery.viewPaddingOf(context).bottom,
+    ),
     child: FutureBuilder<PrivateEarnings>(
       future: _result,
       builder: (context, snapshot) {
-        final result = snapshot.data;
+        final loading = snapshot.connectionState != ConnectionState.done;
+        // While reading, the last estimate of this month stays on screen.
+        final result = loading
+            ? widget.service.last(_month(_monthsBack))
+            : snapshot.data;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Lavoro privato · ',
@@ -145,10 +226,21 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            if (snapshot.connectionState != ConnectionState.done)
+            // Fixed height: nothing moves when the new numbers arrive.
+            SizedBox(
+              height: 16,
+              child: loading && result != null
+                  ? const Align(
+                      child: LinearProgressIndicator(
+                        key: ValueKey('earnings-refreshing'),
+                        minHeight: 2,
+                      ),
+                    )
+                  : null,
+            ),
+            if (loading && result == null)
               const Center(child: CircularProgressIndicator())
-            else if (snapshot.hasError)
+            else if (!loading && snapshot.hasError)
               Text(
                 snapshot.error is PrivateEarningsUnavailable
                     ? (snapshot.error! as PrivateEarningsUnavailable).message
@@ -160,39 +252,15 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
                 money(result.pence),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
-              if (_monthsBack == 0) ...[
-                const SizedBox(height: 16),
-                const Text('Totale previsto del mese'),
-                Text(
-                  money(result.monthPence),
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                Text('Finora + ${money(result.scheduledPence)} programmati'),
-              ],
-              const SizedBox(height: 12),
-              const Text('Stime lorde'),
-              breakdown('Dettaglio finora', result.counts, result.unpriced),
               if (_monthsBack == 0)
-                breakdown(
-                  'Ancora programmati',
-                  result.scheduledCounts,
-                  result.scheduledUnpriced,
+                Text(
+                  'Previsto a fine mese: ${money(result.monthPence)}',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              if (result.unpricedEntries.isNotEmpty) unpricedList(result),
-              if (result.dnaVisits > 0 || result.sembleCancelled > 0)
-                Padding(
-                  key: const ValueKey('earnings-semble-dna'),
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    [
-                      if (result.dnaVisits > 0)
-                        'DNA da Semble: ${result.dnaVisits}'
-                            '${result.dnaPence > 0 ? ', ${money(result.dnaPence)} non maturati' : ''}',
-                      if (result.sembleCancelled > 0)
-                        'Cancellate in Semble: ${result.sembleCancelled}',
-                    ].join(' · '),
-                  ),
-                ),
+              const SizedBox(height: 16),
+              table(result),
+              const SizedBox(height: 8),
+              ?notes(result),
               if (result.sembleProblem case final problem?)
                 Text(
                   problem,
@@ -202,7 +270,7 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
               const SizedBox(height: 12),
               // Rules and limits: docs/architecture/AGENDA.md (build 258).
               Text(
-                'Aggiornata alle ${clockLabel(result.asOf)}',
+                'Stima lorda, aggiornata alle ${clockLabel(result.asOf)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

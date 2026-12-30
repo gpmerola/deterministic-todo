@@ -60,7 +60,7 @@ class TaskSearchDelegate extends SearchDelegate<void> {
   Stream<List<Task>>? _stream;
 
   @override
-  String get searchFieldLabel => 'Cerca attività, progetti e link';
+  String get searchFieldLabel => 'Cerca';
 
   @override
   List<Widget> buildActions(BuildContext context) => [

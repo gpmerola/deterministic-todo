@@ -38,17 +38,20 @@ query SembleAvailability(\$userIds: [String], \$range: DateRange, \$page: Pagina
 /// no clinician filter, so the app keeps the user's by `doctorName`. Only
 /// times, deletion, type, clinician name and the reception journey are
 /// read; never `patient`, `comments`, `reference` or `cancellationReason`.
+/// Semble leaves cancelled bookings out unless asked: [history] asks for
+/// them, with the cancellation time and the payment status (build 422).
 String sembleBookingsQuery({
   required CivilDate first,
   required CivilDate end,
   required int page,
   required int pageSize,
+  bool history = false,
 }) =>
     '''
 query {
-  bookings(dateRange: {start: "$first", end: "$end"}, pagination: {page: $page, pageSize: $pageSize}) {
+  bookings(dateRange: {start: "$first", end: "$end"}, pagination: {page: $page, pageSize: $pageSize}${history ? ', options: {includeDeleted: true}' : ''}) {
     data {
-      start end deleted doctorName
+      start end deleted doctorName${history ? ' status cancelledAt' : ''}
       appointment { title }
       bookingJourney { arrived consultation departed dna }
     }
@@ -135,6 +138,8 @@ class SembleClient {
 
   /// The user's bookings from [first] to [last] inclusive. [doctorName]
   /// null keeps every booking (matching then relies on time and type).
+  /// [together] pages are asked at once (build 425): Semble answers for the
+  /// whole clinic, so a month takes several pages. Their order is kept.
   Future<List<SembleBooking>> bookings({
     required String key,
     required CivilDate first,
@@ -142,19 +147,57 @@ class SembleClient {
     String? doctorName,
     int pageSize = 100,
     int maxPages = 20,
+    bool history = false,
+    int together = 1,
+  }) async {
+    // One client for every page keeps the connection open between them.
+    final client = _client ?? http.Client();
+    try {
+      return await _bookings(
+        (page) => _post(
+          key,
+          sembleBookingsQuery(
+            first: first,
+            end: last.addDays(1),
+            page: page,
+            pageSize: pageSize,
+            history: history,
+          ),
+          const {},
+          client: client,
+        ),
+        doctorName: doctorName,
+        maxPages: maxPages,
+        history: history,
+        together: together,
+      );
+    } finally {
+      if (_client == null) client.close();
+    }
+  }
+
+  Future<List<SembleBooking>> _bookings(
+    Future<Map<String, Object?>> Function(int page) read, {
+    required String? doctorName,
+    required int maxPages,
+    required bool history,
+    required int together,
   }) async {
     final bookings = <SembleBooking>[];
+    var batch = const <Future<Map<String, Object?>>>[];
     for (var page = 1; page <= maxPages; page++) {
-      final data = await _post(
-        key,
-        sembleBookingsQuery(
-          first: first,
-          end: last.addDays(1),
-          page: page,
-          pageSize: pageSize,
-        ),
-        const {},
-      );
+      final index = (page - 1) % together;
+      if (index == 0) {
+        batch = [
+          for (var next = page; next < page + together; next++)
+            if (next <= maxPages) read(next),
+        ];
+        // A page past the last one may fail: only awaited pages count.
+        for (final request in batch) {
+          request.ignore();
+        }
+      }
+      final data = await batch[index];
       final (list, hasMore) = switch (data['bookings']) {
         {'data': final List<Object?> list, 'pageInfo': final Object? info} => (
           list,
@@ -166,11 +209,20 @@ class SembleClient {
       for (final item in list) {
         if (item is! Map<String, Object?>) continue;
         final booking = SembleBooking.fromJson(item);
-        if (booking != null && sembleBookingIsMine(booking, doctorName)) {
+        // A cancelled booking without a clinician may be a colleague's.
+        if (booking != null &&
+            sembleBookingIsMine(booking, doctorName) &&
+            !(booking.deleted &&
+                doctorName != null &&
+                booking.doctorName == null)) {
           bookings.add(booking);
         }
       }
       if (!hasMore || list.isEmpty) break;
+      if (history && page == maxPages) {
+        // A cut list would lose visits: the caller reads without history.
+        throw const SembleException(SembleFailure.badResponse);
+      }
     }
     return bookings;
   }
@@ -316,9 +368,11 @@ class SembleClient {
   Future<Map<String, Object?>> _post(
     String key,
     String query,
-    Map<String, Object?> variables,
-  ) async {
-    final client = _client ?? http.Client();
+    Map<String, Object?> variables, {
+    http.Client? client,
+  }) async {
+    final shared = client ?? _client;
+    client = shared ?? http.Client();
     final http.Response response;
     try {
       response = await client
@@ -331,7 +385,7 @@ class SembleClient {
     } on Object {
       throw const SembleException(SembleFailure.unreachable);
     } finally {
-      if (_client == null) client.close();
+      if (shared == null) client.close();
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw const SembleException(SembleFailure.rejected);
