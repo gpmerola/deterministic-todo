@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## Script delle email · 31 dicembre 2026, da pubblicare
+
+Per bozze, riunioni e aggiornamenti DeepSeek può cercare nelle schede del Second
+Brain e sfogliarle prima di sceglierle, in sola lettura
+([limiti](docs/architecture/EMAIL_TASKS.md#strumenti-per-scegliere)). L’app non cambia.
+
 ## 2.205.0 (build 427) · 30 dicembre 2026
 
 - Calendario: sigle anche per le valutazioni («ADHD 75», «ASD 60»).

@@ -24,7 +24,7 @@ assert.deepEqual([...new Set([...source.matchAll(/(?:Calendar|Drive|Docs|Sheets)
   ['Calendar.Events.list', 'Docs.Documents.get', 'Drive.Files.list', 'Sheets.Spreadsheets.Values.get']);
 assert.doesNotMatch(source, /docs\.google\.com|\bsk-[a-z0-9]/i, 'no document ids or keys in a public repository');
 
-function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, events = [], control = () => [200, {enabled: true}], topics = () => [404, {code: 'PGRST202'}], balance = () => '4.20'} = {}) {
+function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = null, sheets = 1, registry = null, search = null, events = [], control = () => [200, {enabled: true}], topics = () => [404, {code: 'PGRST202'}], balance = () => '4.20'} = {}) {
   const state = {
     props: {DEEPSEEK_API_KEY: 'sk-synthetic', SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'public', TASK_TOKEN: 'a'.repeat(64), CURSOR: '1', ...props},
@@ -54,6 +54,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
     }}}},
     Calendar: {Events: {list: (id, o) => { assert.equal(id, 'primary', 'never the calendars of visits'); assert.equal(o.singleEvents, true); return {items: events}; }}},
     Drive: {Files: {list: o => {
+      if (o.q.startsWith('fullText')) { state.queries.push(o.q); if (!search) throw new Error('scope'); return {files: search.map(id => ({id}))}; }
       if (o.q.startsWith("name contains 'REGISTRO")) return {files: registry ? [{id: 'REG0', name: 'REGISTRO PROVE: documenti'}] : []};
       if (o.q.startsWith('name contains')) return {files: [{id: 'B', name: 'BACKUP DASHBOARD AZIONI'},
         ...(sheet ? Array.from({length: sheets}, (_, i) => ({id: 'DASH' + i, name: 'DASHBOARD AZIONI: azioni'})) : [])]};
@@ -98,6 +99,7 @@ function world(messages, {ai, rpc, props = {}, docs = {}, drive = {}, sheet = nu
         state.ai.push(body);
         const out = ai(body, state.ai.length);
         if (typeof out === 'number') return response(out, {});
+        if (out?.tool_calls) return response(200, {usage: {prompt_tokens: 1000, completion_tokens: 100}, choices: [{message: {content: null, tool_calls: out.tool_calls}}]});
         return response(200, {usage: {prompt_tokens: 1000, completion_tokens: 100},
           choices: [{message: {content: typeof out === 'string' ? out : JSON.stringify(out)}}]});
       }
@@ -399,6 +401,54 @@ const ok = body => isReply(body) ? {bozza: 'Cara Anna, [DA COMPLETARE] data.'}
     assert.equal(t.ai.at(-1).messages[1].content.includes('Documenti dell'), false);
     assert.doesNotMatch(t.created[0].notes, /Second Brain/);
   }
+
+  // Strumenti: cerca e legge solo l'elenco, poi conclude; la bozza nasce senza strumenti.
+  const call = (name, input, id = name) => ({id, type: 'function', function: {name, arguments: typeof input === 'string' ? input : JSON.stringify(input)}});
+  const browse = (steps, {search = ['E', 'FUORI', 'S'], over = {}, last} = {}) => {
+    let n = 0;
+    const t = world([mail('g1')], {docs: {...docs, FUORI: para('SEGRETO')}, drive, search,
+      props: {SECOND_BRAIN_ID: 'ROOT', SCHEDA_ID: 'S', ...over},
+      ai: b => !isPick(b) ? ok(b) : b.tools ? (steps[n] === undefined ? last : typeof steps[n] === 'number' ? steps[n++] : {tool_calls: steps[n++]}) : {documenti: [1]}});
+    t.context.controllaEmail();
+    assert.equal(!!t.created[0].draft, true, 'the draft is always born');
+    t.picks = t.ai.filter(isPick);
+    t.results = t.picks.at(-1).messages.filter(m => m.role === 'tool').map(m => m.content);
+    return t;
+  };
+  const good = browse([[call('cerca', {parole: "l'ALTRO è' or name contains 'x"})], [call('leggi', {numero: 2})], [call('scegli', {documenti: [2]})]]);
+  assert.deepEqual(good.results, ['2. PROGETTI/AREA altro', '=== AREA altro\nALTRO']);
+  assert.equal(good.queries.find(q => q.startsWith('fullText')),
+    "fullText contains 'altro' and fullText contains 'or' and fullText contains 'name' and fullText contains 'contains' and mimeType = 'application/vnd.google-apps.document' and trashed = false");
+  assert.match(good.created[0].notes, /Second Brain: AREA altro\n/);
+  assert.equal(good.read.filter(id => id === 'E').length, 1, 'a card already read is not read again');
+  assert.equal(good.read.includes('FUORI'), false);
+  assert.deepEqual(good.ai.filter(b => b.tools).map(b => b.response_format), [undefined, undefined, undefined]);
+  assert.equal(good.ai.filter(b => !isPick(b)).some(b => 'tools' in b || 'tool_choice' in b), false, 'only the choice has tools');
+  assert.match(good.logs.join('\n'), /Schede: 2 richieste di strumenti\./);
+  assert.equal(/altro/i.test(good.logs.join('')), false, 'no words or titles in the log');
+  assert.deepEqual([...new Set(good.picks[0].tools.map(x => x.function.name))], ['cerca', 'leggi', 'scegli']);
+  // Numeri fuori elenco, argomenti rotti, strumenti inventati, parole vuote: solo un messaggio.
+  assert.deepEqual(browse([[call('leggi', {numero: 99}), call('leggi', '{rotto', 'b'), call('invia', {}, 'c'), call('cerca', {parole: '?'}, 'd'), call('leggi', {numero: 2}, 'e')],
+    [call('scegli', {documenti: []})]]).results,
+  ['Numero non presente nell\'elenco.', 'Numero non presente nell\'elenco.', 'Strumento inesistente.', 'Servono parole più distintive.']);
+  // Senza ricerca nel testo restano i titoli.
+  const titles = browse([[call('cerca', {parole: 'paper'})], [call('scegli', {documenti: [1]})]], {search: null});
+  assert.match(titles.results[0], /^1\. PROGETTI\/PROGETTO paper\nRicerca nel testo non disponibile/);
+  // Il modello non conclude: l'ultimo giro impone scegli, poi si torna ai titoli.
+  const loop = browse(Array.from({length: 9}, (_, i) => [call('cerca', {parole: 'paper'}, 'x' + i)]));
+  assert.equal(loop.ai.filter(b => b.tools).length, 4);
+  assert.equal(loop.ai.filter(b => b.tools).at(-1).tool_choice.function.name, 'scegli');
+  assert.match(loop.created[0].notes, /Second Brain: PROGETTO paper\n/);
+  // Strumenti rifiutati da DeepSeek o spenti: scelta dai titoli, come prima.
+  for (const t of [browse([400]), browse([], {over: {BRAIN_TOOLS: '0'}})]) {
+    assert.match(t.created[0].notes, /Second Brain: PROGETTO paper\n/);
+    assert.equal(t.ai.filter(b => isPick(b) && !b.tools).length, 1);
+  }
+  // La prova mostra i titoli e non crea nulla.
+  const trial = world([], {docs, drive, props: {SECOND_BRAIN_ID: 'ROOT'}, ai: () => ({documenti: [1]})});
+  trial.context.provaSchede();
+  assert.match(trial.logs.at(-1), /^Schede scelte: PROGETTO paper\./);
+  assert.deepEqual(trial.created, []);
 }
 // Appuntamento: solo valido e futuro; basta da solo a creare una proposta.
 {
