@@ -85,7 +85,13 @@ final class _Sheet {
       case 'insertDimension':
         table.insert(range['startIndex'] as int, []);
       case 'updateCells':
-        table[range['rowIndex'] as int] = cells(body);
+        final line = table[range['rowIndex'] as int];
+        final at = range['columnIndex'] as int;
+        final values = cells(body);
+        while (line.length < at + values.length) {
+          line.add('');
+        }
+        line.setAll(at, values);
       default:
         fail(key);
     }
@@ -252,6 +258,48 @@ void main() {
       fails(DashboardFailure.changed),
     );
     expect(sheet.rows[2][0], 50000);
+  });
+
+  test('a day written as text is still that day', () async {
+    final sheet = _Sheet();
+    sheet.rows[2] = [
+      '2026-10-28',
+      ...sheet.rows[2].skip(1),
+      'AREA',
+      'no',
+      '2026-10-20',
+    ];
+    final before = jsonEncode([sheet.rows, sheet.closed]);
+    final done = await sheet.service.done(row);
+    expect(sheet.closed.last[1], 'Modulo:  chiedere il numero');
+    await sheet.service.undo(done!);
+    expect(jsonEncode([sheet.rows, sheet.closed]), before);
+
+    const day = CivilDate(2027, 1, 4);
+    final postponed = await sheet.service.postpone(row, day);
+    expect(
+      (sheet.rows[2][0], sheet.rows[2][7]),
+      (DashboardSheet.serial(day), _today),
+    );
+    // Without a format the sheet would show 46391.
+    for (final request in sheet.writes.last['requests'] as List) {
+      expect(
+        jsonEncode(request),
+        contains('"numberFormat":{"type":"DATE","pattern":"yyyy-mm-dd"}'),
+      );
+    }
+    await sheet.service.undo(postponed!);
+    expect(jsonEncode([sheet.rows, sheet.closed]), before);
+    sheet.rows[2][0] = '$day';
+    expect(await sheet.service.postpone(row, day), isNull);
+    // Another day, or words that are not a day, still stop it.
+    for (final other in ['2026-10-29', '28 ottobre', '']) {
+      sheet.rows[2][0] = other;
+      await expectLater(
+        sheet.service.done(row),
+        fails(DashboardFailure.changed),
+      );
+    }
   });
 
   test('a doubt never writes', () async {
