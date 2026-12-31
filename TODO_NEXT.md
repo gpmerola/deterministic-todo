@@ -33,7 +33,7 @@ Stima lavoro privato: si attende dalla clinica la tariffa del nuovo percorso
 ASD, chiesta il 30 dicembre 2026. A gennaio confrontare dicembre con lo
 statement. Seguire la [procedura](docs/operations/TARIFFE_LAVORO_PRIVATO.md).
 Storico (build 430): il 2 gennaio 2027 verificare che dicembre non sia più
-provvisorio. Chiedere alla clinica che cosa indica «R».
+provvisorio.
 
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e

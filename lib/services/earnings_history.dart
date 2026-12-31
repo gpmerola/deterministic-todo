@@ -41,6 +41,23 @@ class EarningsHistory {
       ..sort((a, b) => b.month.compareTo(a.month));
   }
 
+  /// [months] and, until it is saved, the current one as estimated now
+  /// (build 432). Without an estimate the saved months are still there.
+  Future<List<EarningsMonth>> monthsSoFar({
+    DateTime Function() now = AppClock.now,
+  }) async {
+    final saved = await months();
+    final at = now();
+    final current = EarningsMonth.keyOf(at);
+    if (saved.any((month) => month.month == current)) return saved;
+    try {
+      final result = earnings.last(at) ?? await earnings.load(now: at);
+      return [_month(result, at, at), ...saved];
+    } on Object {
+      return saved;
+    }
+  }
+
   /// Saves at most one month, if one is due. Never throws.
   Future<void> saveIfDue({DateTime Function() now = AppClock.now}) async {
     if (!sembleEnabled || earnings.agenda.writesViaPhone || _running) return;

@@ -2,6 +2,13 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.208.0 (build 432) · Todo Test · 31 dicembre 2026
+
+- Storico lavoro privato, «Esporta CSV»: un riepilogo con i mesi affiancati (visite e
+  guadagno per tipo, pagatore, età, urgenza, tariffa ed esito) e il dettaglio. Comprende
+  anche il mese in corso, segnato come provvisorio.
+- «R» compare come Referral, senza pagatore indicato.
+
 ## 2.207.1 (build 431) · Todo Test · 31 dicembre 2026
 
 - Storico lavoro privato: PLE conta fra le assicurazioni e chi non ha etichetta è

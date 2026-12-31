@@ -301,14 +301,20 @@ nei backup, non replicata fra dispositivi. Contiene conteggi per tipo, minuti,
 urgenza, età, pagatore, esito e tariffa di quel momento; mai date di visite, titoli
 o pazienti. `visitSource` ricava i campi dal tipo di appuntamento:
 
-- assicurazione per nome (PLE, Vitality, AVIVA, WPA e simili), «Altra assicurazione» o
+- assicurazione per nome (PLE, Kove, Vitality, AVIVA, WPA e simili), «Altra assicurazione» o
   «Assicurazione non specificata» quando Semble scrive solo «Insurance»;
 - «Self pay» quando non c'è alcuna etichetta (confermato dall'utente);
-- sigle ignote come «R» conservate come sono, gruppo «da chiarire». Fuori
+- «(R)» è Referral, cioè come arriva il paziente: il pagatore resta «non
+  indicato». Semble lo scrive nella scheda del paziente, che la chiave API non può
+  leggere (`forbidden`, verificato il 31 dicembre 2026);
+- sigle ignote conservate come sono, gruppo «da chiarire». Fuori
   da Semble un testo ignoto diventa «Non riconosciuto», perché può essere un nome;
 - età «Non indicata» quando il tipo non la dice, come in quasi tutti i follow-up.
 
-Il CSV (`earningsCsv`) ha una riga per gruppo e si condivide solo con un tocco.
+«Esporta CSV» condivide, solo con un tocco, due file (build 432): il riepilogo
+(`earningsSummaryCsv`) affianca i mesi con visite e guadagno per totale, tipo,
+pagatore, età, urgenza, tariffa ed esito; il dettaglio (`earningsCsv`) ha una riga
+per gruppo. Entrambi comprendono il mese in corso, come provvisorio, senza salvarlo.
 
 ## Codice e test
 

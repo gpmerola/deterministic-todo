@@ -9,7 +9,7 @@ d'insieme in [SISTEMA](docs/SISTEMA.md).
 | Canale | Versione | Stato |
 |---|---|---|
 | Stabile (Web e APK diretti) | 2.205.0, build 427 | Merge `e04aac0`, [run 52758010962](https://github.com/gpmerola/deterministic-todo/actions/runs/52758010962), 30 dicembre 2026; `release-info.json` riletto lo stesso giorno |
-| Todo Test (`.dev`) | 2.207.1, build 431 | [Canale di prova](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/todo-test-latest), 31 dicembre 2026. Cancellazioni tardive Semble e storico mensile del lavoro privato; installata sul Galaxy il 31 dicembre 2026, con il recupero dei tre mesi precedenti riuscito. |
+| Todo Test (`.dev`) | 2.208.0, build 432 | [Canale di prova](https://github.com/gpmerola/deterministic-todo-releases/releases/tag/todo-test-latest), 31 dicembre 2026. Cancellazioni tardive Semble e storico mensile del lavoro privato; installata sul Galaxy il 31 dicembre 2026, con il recupero dei tre mesi precedenti riuscito. |
 | Ultima verifica di Todo Test sul Galaxy S21 | 2.205.0-dev, codice Android 2427 | Installazione, avvio, Stima lavoro privato, Calendario e Prossime con dati reali verificati via ADB il 30 dicembre 2026. Dati conservati. |
 | Google Play | 2.143.0, build 359 | [Archiviato](docs/archive/GOOGLE_PLAY.md) |
 

@@ -26,14 +26,15 @@ Future<void> showEarningsHistory(
   builder: (_) => EarningsHistorySheet(history: history),
 );
 
-Future<void> _share(String csv) async {
-  const name = 'lavoro-privato.csv';
+/// File name to content.
+Future<void> _share(Map<String, String> files) async {
   await SharePlus.instance.share(
     ShareParams(
       files: [
-        XFile.fromData(utf8.encode(csv), name: name, mimeType: 'text/csv'),
+        for (final MapEntry(key: name, value: csv) in files.entries)
+          XFile.fromData(utf8.encode(csv), name: name, mimeType: 'text/csv'),
       ],
-      fileNameOverrides: [name],
+      fileNameOverrides: [...files.keys],
       title: 'Storico lavoro privato',
     ),
   );
@@ -47,7 +48,7 @@ class EarningsHistorySheet extends StatefulWidget {
     super.key,
   });
   final EarningsHistory history;
-  final Future<void> Function(String csv) share;
+  final Future<void> Function(Map<String, String> files) share;
 
   @override
   State<EarningsHistorySheet> createState() => _EarningsHistorySheetState();
@@ -55,6 +56,27 @@ class EarningsHistorySheet extends StatefulWidget {
 
 class _EarningsHistorySheetState extends State<EarningsHistorySheet> {
   late final _months = widget.history.months();
+  bool _exporting = false;
+
+  /// Two files: the months side by side and the rows behind them.
+  Future<void> _export() async {
+    setState(() => _exporting = true);
+    try {
+      final months = await widget.history.monthsSoFar();
+      await widget.share({
+        'lavoro-privato-riepilogo.csv': earningsSummaryCsv(months),
+        'lavoro-privato-dettaglio.csv': earningsCsv(months),
+      });
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Esportazione non riuscita.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   Widget _month(BuildContext context, EarningsMonth month) {
     final theme = Theme.of(context).textTheme;
@@ -122,17 +144,17 @@ class _EarningsHistorySheetState extends State<EarningsHistorySheet> {
                 'Nessun mese salvato. L’app li salva da sola la sera '
                 'dell’ultimo giorno del mese.',
               )
-            else ...[
+            else
               for (final month in months) _month(context, month),
+            if (months != null)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   key: const ValueKey('earnings-export'),
-                  onPressed: () => widget.share(earningsCsv(months)),
-                  child: const Text('Esporta CSV'),
+                  onPressed: _exporting ? null : _export,
+                  child: Text(_exporting ? 'Preparo…' : 'Esporta CSV'),
                 ),
               ),
-            ],
           ],
         ),
       );

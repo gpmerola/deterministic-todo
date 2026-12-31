@@ -41,13 +41,18 @@ typedef EarningsGroup = ({
 /// build 431).
 const selfPay = 'Self pay';
 
-/// Label of [selfPay] in the months saved by build 430.
-const _oldSelfPay = 'Self pay (presunto)';
+/// Semble's «(R)»: how the patient arrived, not who pays. The payer is only
+/// in the patient's record, which the API key may not read (build 432).
+const referral = 'Referral, pagatore non indicato';
+
+/// Labels of the months saved by earlier builds.
+const _renamed = {'Self pay (presunto)': selfPay, 'R': referral};
 const unknownPayer = 'Non riconosciuto';
 
 final _insurers = {
   for (final name in const [
     'PLE',
+    'Kove',
     'Vitality',
     'AVIVA',
     'WPA',
@@ -92,7 +97,7 @@ final _service = RegExp(
 
 /// The source written in the title of [entry]. [typeOnly] says the title is
 /// Semble's appointment type: only then may an unknown label be kept as it
-/// is ("R"). In any other calendar what is left could be a name.
+/// is. In any other calendar what is left could be a name.
 VisitSource visitSource(AgendaEntry entry, {required bool typeOnly}) {
   final title = foldForSearch(entry.title);
   bool has(String pattern) => RegExp(pattern).hasMatch(title);
@@ -145,6 +150,7 @@ String _payer(String title, {required bool typeOnly}) {
   rest = rest.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
   if (rest.isEmpty) return selfPay;
   if (!typeOnly) return unknownPayer;
+  if (rest == 'r') return referral;
   final label = rest.toUpperCase();
   return label.length <= 40 ? label : label.substring(0, 40);
 }
@@ -245,8 +251,7 @@ class EarningsMonth {
                   urgent: group['urgent']! as bool,
                   age: group['age']! as String,
                   payer: switch (group['payer']! as String) {
-                    _oldSelfPay => selfPay,
-                    final payer => payer,
+                    final payer => _renamed[payer] ?? payer,
                   },
                 ),
                 status: EarningsStatus.values.byName(
@@ -262,48 +267,131 @@ class EarningsMonth {
   }
 }
 
-/// One row per group, ready for a spreadsheet.
-String earningsCsv(Iterable<EarningsMonth> months) {
-  String cell(Object value) => '"${'$value'.replaceAll('"', '""')}"';
-  String pounds(int pence) => (pence / 100).toStringAsFixed(2);
-  final rows = <List<Object>>[
-    [
-      'mese',
-      'tipo',
-      'minuti',
-      'urgente',
-      'eta',
-      'pagatore',
-      'gruppo_pagatore',
-      'esito',
-      'visite',
-      'tariffa_gbp',
-      'guadagno_gbp',
-      'salvato_il',
-      'esiti_semble',
-    ],
-    for (final month in months)
-      for (final e in month.groups.entries)
-        [
-          month.month,
-          e.key.source.type,
-          e.key.source.minutes,
-          e.key.source.urgent ? 'si' : 'no',
-          e.key.source.age,
-          e.key.source.payer,
-          payerGroup(e.key.source.payer),
-          e.key.status.label,
-          e.value,
-          switch (e.key.pence) {
-            final pence? => pounds(pence),
-            null => '',
-          },
-          e.key.status.earns && e.key.pence == null
-              ? ''
-              : pounds(EarningsMonth._income(e)),
-          month.savedAt.toIso8601String().substring(0, 10),
-          month.complete ? 'si' : 'no',
-        ],
+String _csv(Iterable<List<Object>> rows) => rows
+    .map((row) => row.map((v) => '"${'$v'.replaceAll('"', '""')}"').join(','))
+    .join('\r\n');
+
+/// Whole pounds without decimals: no comma or point for a spreadsheet to
+/// misread in another language.
+String _pounds(int pence) =>
+    pence % 100 == 0 ? '${pence ~/ 100}' : (pence / 100).toStringAsFixed(2);
+
+/// One row per group, for pivot tables.
+String earningsCsv(Iterable<EarningsMonth> months) => _csv([
+  [
+    'mese',
+    'stato',
+    'tipo',
+    'minuti',
+    'urgente',
+    'eta',
+    'pagatore',
+    'gruppo_pagatore',
+    'esito',
+    'visite',
+    'tariffa_gbp',
+    'guadagno_gbp',
+    'salvato_il',
+    'esiti_semble',
+  ],
+  for (final month in months)
+    for (final e in month.groups.entries)
+      [
+        month.month,
+        month.provisional ? 'provvisorio' : 'definitivo',
+        e.key.source.type,
+        e.key.source.minutes,
+        e.key.source.urgent ? 'si' : 'no',
+        e.key.source.age,
+        e.key.source.payer,
+        payerGroup(e.key.source.payer),
+        e.key.status.label,
+        e.value,
+        switch (e.key.pence) {
+          final pence? => _pounds(pence),
+          null => '',
+        },
+        e.key.status.earns && e.key.pence == null
+            ? ''
+            : _pounds(EarningsMonth._income(e)),
+        month.savedAt.toIso8601String().substring(0, 10),
+        month.complete ? 'si' : 'no',
+      ],
+]);
+
+/// The same months side by side, the oldest first (build 432): for each
+/// item, visits and income of every month and their total. Excluded visits
+/// (DNA, cancelled, unpaid) are counted only under "Esito".
+String earningsSummaryCsv(Iterable<EarningsMonth> saved) {
+  final months = saved.toList()..sort((a, b) => a.month.compareTo(b.month));
+  final sections = <(String, bool, String Function(EarningsGroup))>[
+    ('Totale', true, (_) => 'Tutte le visite'),
+    ('Tipo', true, (g) => '${g.source.type} ${g.source.minutes} min'),
+    ('Gruppo pagatore', true, (g) => payerGroup(g.source.payer)),
+    ('Pagatore', true, (g) => g.source.payer),
+    ('Eta', true, (g) => g.source.age),
+    ('Urgenza', true, (g) => g.source.urgent ? 'Urgente' : 'Ordinaria'),
+    ('Tariffa', true, (g) => g.pence == null ? 'Senza prezzo' : 'Con prezzo'),
+    ('Esito', false, (g) => g.status.label),
   ];
-  return rows.map((row) => row.map(cell).join(',')).join('\r\n');
+  List<List<Object>> rows((String, bool, String Function(EarningsGroup)) s) {
+    final (name, onlyIncome, labelOf) = s;
+    final items = <String, List<(int, int)>>{};
+    for (final (index, month) in months.indexed) {
+      for (final e in month.groups.entries) {
+        if (onlyIncome && !e.key.status.earns) continue;
+        final cells = items.putIfAbsent(
+          labelOf(e.key),
+          () => List.filled(months.length, (0, 0)),
+        );
+        final (visits, pence) = cells[index];
+        cells[index] = (visits + e.value, pence + EarningsMonth._income(e));
+      }
+    }
+    (int, int) total(List<(int, int)> cells) =>
+        cells.fold((0, 0), (sum, c) => (sum.$1 + c.$1, sum.$2 + c.$2));
+    final ordered = items.entries.toList()
+      ..sort((a, b) {
+        final (visitsA, penceA) = total(a.value);
+        final (visitsB, penceB) = total(b.value);
+        if (penceA != penceB) return penceB.compareTo(penceA);
+        if (visitsA != visitsB) return visitsB.compareTo(visitsA);
+        return a.key.compareTo(b.key);
+      });
+    return [
+      for (final MapEntry(key: item, value: cells) in ordered)
+        [
+          name,
+          item,
+          for (final (visits, pence) in [...cells, total(cells)]) ...[
+            visits,
+            _pounds(pence),
+          ],
+        ],
+    ];
+  }
+
+  return _csv([
+    [
+      'sezione',
+      'voce',
+      for (final month in months) ...[
+        '${month.month} visite',
+        '${month.month} gbp',
+      ],
+      'totale visite',
+      'totale gbp',
+    ],
+    [
+      'Stato',
+      'Dati del mese',
+      for (final month in months) ...[
+        month.provisional ? 'provvisorio' : 'definitivo',
+        month.complete ? '' : 'senza esiti Semble',
+      ],
+      '',
+      '',
+    ],
+    for (final section in sections) ...rows(section),
+  ]);
 }

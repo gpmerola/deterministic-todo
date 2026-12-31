@@ -91,7 +91,13 @@ void main() {
       none,
       'PLE',
     );
-    expectSource('Follow-up Consultation - 30 min (R)', 'FU', 30, none, 'R');
+    expectSource(
+      'Follow-up Consultation - 30 min (R)',
+      'FU',
+      30,
+      none,
+      referral,
+    );
     expectSource(
       'Urgent Follow-up Consultation (15 min) ',
       'FU',
@@ -159,7 +165,8 @@ void main() {
     expect(payerGroup('WPA'), 'assicurazione');
     expect(payerGroup(self), 'self pay');
     expect(payerGroup('PLE'), 'assicurazione');
-    expect(payerGroup('R'), 'da chiarire');
+    expect(payerGroup(referral), 'da chiarire');
+    expect(payerGroup('Kove'), 'assicurazione');
   });
 
   test('fuori da Semble un testo ignoto non si salva: può essere un nome', () {
@@ -222,13 +229,13 @@ void main() {
     expect(
       rows,
       contains(
-        '"2026-12","FU","30","no","Non indicata","PLE","assicurazione",'
-        '"prevista","1","110.00","110.00","2026-12-31","si"',
+        '"2026-12","provvisorio","FU","30","no","Non indicata","PLE",'
+        '"assicurazione","prevista","1","110","110","2026-12-31","si"',
       ),
     );
     expect(
       rows.where((row) => row.contains('"DNA"')).single,
-      contains('"110.00","0.00"'),
+      contains('"110","0"'),
     );
     expect(
       rows.where((row) => row.contains('"SCONOSCIUTO"')).single,
@@ -327,6 +334,30 @@ void main() {
       expect(await LocalSettings(db).read(EarningsHistory.attemptKey), isNull);
     });
 
+    test('il riepilogo affianca i mesi e aggiunge quello in corso', () async {
+      await run(DateTime(2026, 12, 20, 9));
+      final months = await history.monthsSoFar(
+        now: () => DateTime(2026, 12, 20, 12),
+      );
+      expect(months.map((m) => m.month), ['2026-12', '2026-11']);
+      expect(await saved(), ['2026-11']);
+      final rows = earningsSummaryCsv(months).split('\r\n');
+      expect(
+        rows.first,
+        '"sezione","voce","2026-11 visite","2026-11 gbp",'
+        '"2026-12 visite","2026-12 gbp","totale visite","totale gbp"',
+      );
+      expect(rows[1], contains('"definitivo","","provvisorio",""'));
+      expect(rows[2], '"Totale","Tutte le visite","1","65","1","65","2","130"');
+      expect(rows, contains('"Pagatore","WPA","1","65","1","65","2","130"'));
+      expect(rows, contains('"Tipo","FU 15 min","1","65","1","65","2","130"'));
+
+      // No estimate now: the saved months are still exported.
+      earnings.fail = true;
+      final later = await history.monthsSoFar(now: () => DateTime(2027, 2, 3));
+      expect(later.map((m) => m.month), ['2026-11']);
+    });
+
     test('nel backup, e un ripristino non sostituisce un mese', () async {
       await run(DateTime(2026, 12, 20, 9));
       final json = await ExportService(db).exportJson();
@@ -356,14 +387,14 @@ void main() {
     testWidgets('lo storico mostra i pagatori ed esporta il CSV', (
       tester,
     ) async {
-      String? csv;
+      Map<String, String>? files;
       await tester.runAsync(() => run(DateTime(2026, 12, 20, 9)));
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: EarningsHistorySheet(
               history: history,
-              share: (value) async => csv = value,
+              share: (value) async => files = value,
             ),
           ),
         ),
@@ -373,7 +404,18 @@ void main() {
       expect(find.textContaining('Novembre'), findsOneWidget);
       expect(find.text('1 visita · WPA £65'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('earnings-export')));
-      expect(csv, contains('"2026-11","FU","15"'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+      expect(files!.keys, [
+        'lavoro-privato-riepilogo.csv',
+        'lavoro-privato-dettaglio.csv',
+      ]);
+      expect(
+        files!['lavoro-privato-dettaglio.csv'],
+        contains('"2026-11","definitivo","FU","15"'),
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     });
