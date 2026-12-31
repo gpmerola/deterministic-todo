@@ -2,6 +2,42 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.208.0 (build 432) · Todo Test · 31 dicembre 2026
+
+- Storico lavoro privato, «Esporta CSV»: un riepilogo con i mesi affiancati (visite e
+  guadagno per tipo, pagatore, età, urgenza, tariffa ed esito) e il dettaglio. Comprende
+  anche il mese in corso, segnato come provvisorio.
+- «R» compare come Referral, senza pagatore indicato.
+
+## 2.207.1 (build 431) · Todo Test · 31 dicembre 2026
+
+- Storico lavoro privato: PLE conta fra le assicurazioni e chi non ha etichetta è
+  «Self pay», anche nei mesi già salvati.
+
+## 2.207.0 (build 430) · Todo Test · 31 dicembre 2026
+
+- **Storico lavoro privato**: dalle 18 dell’ultimo giorno del mese l’app salva da
+  sola il guadagno stimato, diviso per tipo di visita, durata, età, pagatore
+  (assicurazione per nome quando Semble la indica), esito e tariffa. Dal giorno 2
+  lo aggiorna con i dati definitivi e recupera i mesi mancanti, fino a tre.
+- Si apre da Stima lavoro privato → Storico, con esportazione CSV. Resta sul
+  telefono e nei backup, senza date delle visite né dati dei pazienti.
+
+## 2.206.1 (build 429) · Todo Test · 31 dicembre 2026
+
+- Calendario e Stima lavoro privato: una prenotazione che in Semble non ha più
+  un medico assegnato non compare più tra le tue visite.
+
+## 2.206.0 (build 428) · Todo Test · 31 dicembre 2026
+
+- Calendario: una visita annullata o spostata in Semble non resta più visibile
+  fino all’aggiornamento di Google. Appena l’app legge Semble con la chiave, la
+  vecchia copia sparisce e l’annullata compare barrata.
+- Nuovo avviso **Cancellazioni tardive Semble**: una notifica quando una visita
+  viene annullata oltre il termine della clinica, cioè a meno di 24 ore o dopo
+  le 14 del venerdì per il lunedì (ora di Londra). Se l’ora esatta non è certa,
+  invita a controllarla in Semble. Si spegne in Impostazioni → Semble.
+
 ## Copia oraria del Second Brain · 31 dicembre 2026, da pubblicare
 
 La copia diventa un file di testo su Drive: il documento Google, riscritto ogni ora,

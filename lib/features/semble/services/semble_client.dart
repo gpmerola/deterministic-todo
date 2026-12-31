@@ -209,14 +209,7 @@ class SembleClient {
       for (final item in list) {
         if (item is! Map<String, Object?>) continue;
         final booking = SembleBooking.fromJson(item);
-        // A cancelled booking without a clinician may be a colleague's.
-        if (booking != null &&
-            sembleBookingIsMine(booking, doctorName) &&
-            !(booking.deleted &&
-                doctorName != null &&
-                booking.doctorName == null)) {
-          bookings.add(booking);
-        }
+        if (booking != null) bookings.add(booking);
       }
       if (!hasMore || list.isEmpty) break;
       if (history && page == maxPages) {
@@ -224,7 +217,7 @@ class SembleClient {
         throw const SembleException(SembleFailure.badResponse);
       }
     }
-    return bookings;
+    return sembleOwnBookings(bookings, doctorName);
   }
 
   /// The user's free slots from [first] to [last] inclusive (build 318).

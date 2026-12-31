@@ -12,8 +12,9 @@ class PrivateEarningsUnavailable implements Exception {
   final String message;
 }
 
-/// On-demand, phone-local calculation. No amounts, titles or patient details
-/// are persisted, sent over the network or included in logs.
+/// Phone-local calculation, on demand and once a month for the history
+/// (`EarningsHistory`). Titles and patient details are never persisted, sent
+/// over the network or included in logs.
 class PrivateEarningsService {
   PrivateEarningsService(this.agenda, {this.semble, SembleClient? client})
     : sembleClient = client ?? SembleClient();

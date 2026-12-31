@@ -78,7 +78,8 @@ con flag `SEMBLE`. Il resto dell'app, Calendario compreso, importa soltanto
 `lib/features/semble/semble.dart`: un simbolo nuovo si espone lì, e
 `make check` (`tools/check_feature_boundaries.py`) rifiuta ogni altro import.
 Non rinominare le chiavi `semble_*` in `app_settings` né la voce del
-Keystore; nessuna chiamata a Semble all'avvio o in background e nessuna
+Keystore; nessuna chiamata a Semble all'avvio o in background, salvo la
+lettura dello storico mensile del lavoro privato (build 430), e nessuna
 scrittura sul Semble reale nei test. Dettagli in
 `docs/architecture/SEMBLE.md`.
 

@@ -7,6 +7,7 @@ import '../../../data/sync/synced_settings.dart';
 import '../../../domain/clock.dart';
 import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
+import '../domain/semble_cancellations.dart';
 import '../domain/semble_ical.dart';
 import '../domain/semble_time.dart';
 
@@ -61,6 +62,8 @@ class SembleSettings {
   static const _roomId = 'semble_room_id';
   static const _rulesCache = 'semble_rules_cache';
   static const _conflictAlerts = 'semble_conflict_alerts';
+  static const _cancellationAlerts = 'semble_cancellation_alerts';
+  static const _seenVisits = 'semble_seen_visits';
   static const _ignoredOverlaps = 'semble_ignored_overlaps';
   static const _icalLink = 'semble_ical_link';
   static const _bookingsCache = 'semble_bookings_cache';
@@ -130,6 +133,58 @@ class SembleSettings {
 
   Future<void> setConflictAlerts(bool enabled) =>
       _storage.write(key: _conflictAlerts, value: '$enabled');
+
+  /// Notifications for visits cancelled after the clinic's deadline (build
+  /// 428); on unless switched off.
+  Future<bool> cancellationAlerts() async =>
+      await _storage.read(key: _cancellationAlerts) != 'false';
+
+  /// Switching off forgets the visits seen: switched on again, the check
+  /// starts from the calendar of that day.
+  Future<void> setCancellationAlerts(bool enabled) async {
+    await _storage.write(key: _cancellationAlerts, value: '$enabled');
+    if (!enabled) await _storage.delete(key: _seenVisits);
+  }
+
+  /// Visits of the Semble calendar at the last background read (build 428):
+  /// opaque ids and instants only.
+  Future<void> saveSeenVisits(List<SembleSeenVisit> visits, DateTime at) =>
+      _storage.write(
+        key: _seenVisits,
+        value: jsonEncode({
+          'at': at.millisecondsSinceEpoch,
+          'visits': [
+            for (final visit in visits)
+              [
+                visit.id,
+                visit.start.millisecondsSinceEpoch,
+                visit.end.millisecondsSinceEpoch,
+              ],
+          ],
+        }),
+      );
+
+  Future<({List<SembleSeenVisit> visits, DateTime at})?> seenVisits() async {
+    try {
+      final raw = await _storage.read(key: _seenVisits);
+      if (raw == null) return null;
+      final json = jsonDecode(raw) as Map<String, Object?>;
+      return (
+        at: DateTime.fromMillisecondsSinceEpoch(json['at']! as int),
+        visits: <SembleSeenVisit>[
+          for (final item in json['visits']! as List<Object?>)
+            if (item case [final String id, final int start, final int end])
+              (
+                id: id,
+                start: DateTime.fromMillisecondsSinceEpoch(start),
+                end: DateTime.fromMillisecondsSinceEpoch(end),
+              ),
+        ],
+      );
+    } on Object {
+      return null;
+    }
+  }
 
   /// Synced key prefix of a removed amber edge (build 352): value is the
   /// end instant in milliseconds.
@@ -292,6 +347,8 @@ class SembleSettings {
     await _storage.delete(key: _roomId);
     await _storage.delete(key: _rulesCache);
     await _storage.delete(key: _conflictAlerts);
+    await _storage.delete(key: _cancellationAlerts);
+    await _storage.delete(key: _seenVisits);
     await _storage.delete(key: _ignoredOverlaps);
     await _storage.delete(key: _todoBlocks);
     await _storage.delete(key: _slotsCache);

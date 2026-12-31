@@ -32,6 +32,8 @@ un'altra cosa e riguarda solo l'AI delle email.
 Stima lavoro privato: si attende dalla clinica la tariffa del nuovo percorso
 ASD, chiesta il 30 dicembre 2026. A gennaio confrontare dicembre con lo
 statement. Seguire la [procedura](docs/operations/TARIFFE_LAVORO_PRIVATO.md).
+Storico (build 430): il 2 gennaio 2027 verificare che dicembre non sia più
+provvisorio.
 
 Restano i collaudi fisici di Routine serale, Telecomando, serie reali,
 Semble e persistenza Web sul profilo reale. Conversione di Inbox, import e
@@ -47,6 +49,10 @@ Proposte ripetute (build 418): attive dal 28 dicembre; dopo qualche giorno
 verificare con `provaScadenze` che non sparisca nulla di utile.
 Funzioni AI (stabile 2.197.0): provare spegnimento e riaccensione e confrontare
 il credito con il sito di DeepSeek.
+
+[Cancellazioni tardive Semble](docs/architecture/SEMBLE.md#avviso-delle-cancellazioni-tardive)
+(build 428): alla prima cancellazione reale verificare sul Galaxy la notifica e
+la voce barrata, confrontando l'ora con quella registrata in Semble.
 
 Dopo la prova di DASHBOARD AZIONI, restano le richieste del 25 dicembre
 per spostare e annullare appuntamenti dal Calendario di Todo e, in seguito,

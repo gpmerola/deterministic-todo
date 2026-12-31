@@ -13,6 +13,8 @@ import 'agenda_reminders.dart';
 import 'agenda_requests.dart';
 import 'agenda_service.dart';
 import 'agenda_tasks.dart';
+import 'earnings_history.dart';
+import 'private_earnings_service.dart';
 
 /// What the phone does for the web Agenda: apply queued web edits, then
 /// refresh the mirror. Driven by app start/resume and by the Android
@@ -84,10 +86,17 @@ class AgendaPhoneSync {
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         await SembleConflicts(service).check();
       }
+      await SembleCancellations(service).check();
       return 'done';
     }
     if (client.auth.currentSession == null) return 'stop';
     if (await service.access() != AgendaAccess.granted) return 'stop';
+    // Also hourly: the previous read dates a cancellation (build 428).
+    await SembleCancellations(service).check();
+    // Reads Semble only when a month has to be saved (build 430).
+    await EarningsHistory(
+      PrivateEarningsService(service, semble: SembleSettings()),
+    ).saveIfDue();
     try {
       final handled = await processor.process();
       // Web changes just written: send them to Google now (build 363).

@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../data/local/database.dart';
 import '../data/sync/synced_settings.dart';
 import '../domain/clock.dart';
+import '../domain/earnings_history.dart' show earningsMonthPrefix;
 import '../domain/project_card.dart';
 import '../domain/task_series.dart';
 
@@ -41,7 +42,8 @@ bool isPortableTodoSetting(String key) =>
     key == 'evening_start_minutes' ||
     key.startsWith('evening_routine:') ||
     key.startsWith(ProjectCard.prefix) ||
-    key.startsWith(TaskSeries.settingPrefix);
+    key.startsWith(TaskSeries.settingPrefix) ||
+    key.startsWith(earningsMonthPrefix);
 
 class _Backup {
   _Backup(this.tasks, this.projects, this.sections, this.settings, this.legacy);
@@ -357,6 +359,11 @@ class ExportService {
       }
       final synced = SyncedSettings.forDatabase(db);
       for (final setting in backup.settings) {
+        // A month already saved here is at least as good as its backup.
+        if (setting.key.startsWith(earningsMonthPrefix) &&
+            await synced.read(setting.key) != null) {
+          continue;
+        }
         if (!SyncedSettings.isSynced(setting.key)) {
           await db.into(db.appSettings).insertOnConflictUpdate(setting);
           continue;

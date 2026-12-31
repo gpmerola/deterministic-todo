@@ -112,12 +112,30 @@ final class SembleBooking {
   }
 }
 
-/// Whether [booking] belongs to the clinician named [surname], when Semble
-/// gave a name; true when it did not (matching then relies on time and type).
-bool sembleBookingIsMine(SembleBooking booking, String? surname) {
-  final name = booking.doctorName;
-  if (surname == null || name == null) return true;
-  return foldForSearch(name).contains(foldForSearch(surname));
+/// The bookings of the clinician named [surname], out of the whole clinic's.
+/// One without a clinician is in nobody's diary on Semble's own screen, so
+/// it is left out (build 429). Only when Semble names nobody at all are the
+/// live ones kept: matching then relies on time and type.
+List<SembleBooking> sembleOwnBookings(
+  List<SembleBooking> bookings,
+  String? surname,
+) {
+  if (surname == null) return bookings;
+  bool named(SembleBooking booking) =>
+      booking.doctorName?.trim().isNotEmpty ?? false;
+  if (!bookings.any(named)) {
+    // A cancelled one may be a colleague's.
+    return [
+      for (final booking in bookings)
+        if (!booking.deleted) booking,
+    ];
+  }
+  final mine = foldForSearch(surname);
+  return [
+    for (final booking in bookings)
+      if (named(booking) && foldForSearch(booking.doctorName!).contains(mine))
+        booking,
+  ];
 }
 
 /// The calendar fed by Semble's iCal export.
@@ -173,8 +191,8 @@ AgendaEntry sembleClinicalEntry(AgendaEntry entry) {
 /// title (build 295). Nothing happens without a visible Semble calendar.
 /// A cancelled booking whose time is not over, with no live booking or
 /// event at its minute, is added as «Annullata · type» (build 303).
-/// With [feedUntil] the bookings are the whole iCal feed up to then (build
-/// 314): future timed events of the Semble calendar before it with no live
+/// With [feedUntil] the bookings are complete up to then (the iCal feed,
+/// build 314, or the API, build 428): future timed events of the Semble calendar before it with no live
 /// booking at their minute were moved or cancelled in Semble and the
 /// import script has not run yet, so they are hidden; more than
 /// [sembleMaxStaleCopies] is treated as a faulty feed and nothing is

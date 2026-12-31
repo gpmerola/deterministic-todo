@@ -57,6 +57,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   bool busy = false;
   bool obscured = true;
   bool alerts = true;
+  bool cancellations = true;
   bool? hideAdmin;
   String? status;
 
@@ -87,6 +88,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   Future<void> _reload() async {
     final next = await widget.settings.read();
     final notify = await widget.settings.conflictAlerts();
+    final late = await widget.settings.cancellationAlerts();
     final link = await widget.settings.icalLink();
     final admin = await widget.hideAdmin?.call();
     final now = widget.now();
@@ -98,6 +100,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     setState(() {
       config = next;
       alerts = notify;
+      cancellations = late;
       hideAdmin = admin;
       hasLink = link != null;
       blocks = saved;
@@ -432,6 +435,27 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
                               if (mounted) setState(() => alerts = value);
                             },
                     ),
+                    if (!kIsWeb)
+                      SwitchListTile(
+                        key: const ValueKey('semble-cancellation-alerts'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Avvisa per cancellazioni tardive'),
+                        subtitle: const Text(
+                          'Meno di 24 ore prima, o dopo le 14 del venerdì '
+                          'per il lunedì (ora di Londra).',
+                        ),
+                        value: cancellations,
+                        onChanged: busy
+                            ? null
+                            : (value) async {
+                                await widget.settings.setCancellationAlerts(
+                                  value,
+                                );
+                                if (mounted) {
+                                  setState(() => cancellations = value);
+                                }
+                              },
+                      ),
                     _legend(theme),
                     if (!widget.layer.zoneMatches)
                       Padding(

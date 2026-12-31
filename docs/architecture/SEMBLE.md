@@ -16,6 +16,7 @@ lib/features/semble/
     semble_availability.dart  regole, ricorrenze, fasce, sovrapposizioni
     semble_bookings.dart      prenotazioni, esiti, voci mostrate sugli eventi
     semble_ical.dart          lettura del calendario iCal (ripiego senza chiave)
+    semble_cancellations.dart termine di disdetta e visite sparite
     semble_replace.dart       piano per sostituire disponibilità con un blocco
     semble_time.dart          ora di Londra ↔ istante
   services/
@@ -24,6 +25,7 @@ lib/features/semble/
     semble_settings.dart      chiave, preferenze e cache sul dispositivo
     semble_layer.dart         strato del Calendario (regole e prenotazioni caricate)
     semble_conflicts.dart     notifica degli eventi finiti in orario prenotabile
+    semble_cancellations.dart notifica delle cancellazioni tardive
     semble_service.dart       riesportazione interna dei quattro file sopra
   ui/
     agenda_semble_layer.dart  fasce colorate e tavolozza
@@ -44,6 +46,7 @@ modulo:
 | `AgendaSembleBands`, `SemblePalette` | disegno delle fasce e colori (bordo ambra compreso) |
 | `SembleBookingEntry`, `SembleBooking`, `SembleOutcome`, `isSembleCalendar`, `sembleBookingPrefix`, `sembleBlockFor` | prenotazioni mostrate sugli eventi, riconoscimento del calendario Semble, blocchi |
 | `SembleConflicts` | controllo dei conflitti quando l'app va in background o arriva un evento |
+| `SembleCancellations` | controllo delle cancellazioni tardive nel lavoro in background |
 | `createSembleBlock` | creazione di un blocco dall'editor degli eventi |
 | `SembleClient`, `SembleException`, `SembleFailure` | operazioni e errori mostrati dai flussi degli eventi e dalla stima |
 | `SembleSettings`, `SembleSettingsView` | voce «Semble» nelle Impostazioni |
@@ -81,6 +84,7 @@ riaccendendolo.
 - Preferenze e cache in `app_settings` (SQLite locale): `semble_user_id`,
   `semble_layer_enabled`, `semble_doctor_name`, `semble_room_id`,
   `semble_rules_cache`, `semble_conflict_alerts`, `semble_ignored_overlaps`,
+  `semble_cancellation_alerts`, `semble_seen_visits`,
   `semble_ical_link`, `semble_bookings_cache`, `semble_todo_blocks`,
   `semble_slots_cache` e le voci `semble_ignored:<id>`. I nomi sono contratto
   con i dati già sul telefono: non rinominarli.
@@ -119,10 +123,13 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   regole di disponibilità (`availabilityRules`), slot liberi
   (`availabilitySlots`, oggi + 28 giorni) e, con il cognome del medico in
   Impostazioni, prenotazioni (`bookings`, da ieri a +28 giorni, riconosciute
-  dal cognome in `doctorName`). Mai `room { … }` né `comment` in lettura.
-  Semble omette le cancellate se non si chiede `includeDeleted`: lo fa solo
-  la Stima lavoro privato (`history`), con `cancelledAt` e `status`. Se la
-  richiesta è rifiutata, la stima usa le sole prenotazioni vive.
+  dal cognome in `doctorName`). Una prenotazione senza medico non è in
+  nessun diario e si scarta (`sembleOwnBookings`, build 429); solo se la
+  lettura non nomina alcun medico restano tutte le vive. Mai `room { … }` né `comment` in lettura.
+  Semble omette le cancellate se non si chiede `includeDeleted`: lo fanno la
+  Stima lavoro privato e, dalla build 428, il Calendario (`history`), con
+  `cancelledAt` e `status`. Se la richiesta è rifiutata, entrambi usano le
+  sole prenotazioni vive.
   Errori GraphQL classificati, mai registrati.
 - **Senza chiave**: le prenotazioni dal link iCal (`SembleIcalClient`, solo
   `https`, `parseSembleIcal`, stesse regole `IGNORA`/`RINOMINA` dello script),
@@ -131,7 +138,9 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   `none`) e le date delle cache sono mostrati in Impostazioni → Semble.
 - **Quando**: `SembleLayer.refresh` al caricamento del Calendario, al massimo
   un tentativo ogni 15 minuti (`minAge`); il trascinamento forza. Nessuna
-  chiamata all'avvio o in background.
+  chiamata all'avvio. In background legge solo lo
+  [storico mensile](AGENDA.md#storico-mensile-build-430), quando un mese è da
+  salvare.
 - **Orari**: l'API etichetta come UTC l'ora di Londra della clinica; le cifre
   si leggono come ora di Londra (`londonWallClock`) e si convertono nel fuso
   del telefono. Regole e slot sono spostati con `sembleZoneShift`. Conversioni
@@ -155,8 +164,10 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   evento allo stesso minuto si aggiungono come voci `semble-booking:` di
   sola lettura (`sembleAdjustEntries`), con lo stesso titolo breve della copia
   Google (`sembleShortTitle`; la Stima usa quello originale); le annullate future compaiono
-  barrate «Annullata · tipo» e lasciano lo slot verde. Con l'iCal, fino a 5
-  copie Google rimaste senza prenotazione viva sono nascoste.
+  barrate «Annullata · tipo» e lasciano lo slot verde. Con l'iCal e, dalla
+  build 428, con la chiave API, fino a 5 copie Google rimaste senza
+  prenotazione viva sono nascoste. Non accade se Semble rifiuta l'elenco delle
+  cancellate. Una prenotazione online mai pagata non compare come annullata.
 - **Voci amministrative**: «Repeat prescription» e «Document fee»
   (`isSembleAdminTitle`) sono nascoste ovunque con il flag condiviso
   `hide_semble_admin` (predefinito acceso, Impostazioni → Semble); la Stima
@@ -197,6 +208,33 @@ riassuntiva privata e al tocco apre la scheda dell'evento (o il giorno).
 Interruttore `semble_conflict_alerts`. Nel browser Semble funziona con chiave
 e cache cifrate nel solo browser; il link iCal non è offerto (il dominio del
 feed non invia CORS).
+
+### Avviso delle cancellazioni tardive
+
+Dalla build 428 `SembleCancellations.check()` gira a ogni lavoro in background
+del calendario, quello orario compreso, senza chiamare Semble. Confronta le
+visite del calendario Google «Semble» sul telefono con quelle della lettura
+precedente (`semble_seen_visits`: solo ID evento e orari) e passa ad Android
+hash, orari e grado di certezza. `AgendaSembleCancellations.java` mostra una
+notifica privata per visita; il tocco apre il giorno.
+
+Termine (`sembleCancellationDeadline`, ora di Londra): 24 ore prima, oppure le
+14 del venerdì per una visita del lunedì. La fonte sono i
+[Terms della clinica](https://onlinepsychiatry.uk/important-information-including-terms-conditions/),
+letti il 31 dicembre 2026, che oltre il termine prevedono l'addebito intero
+salvo eccezioni. Se cambiano, si aggiorna quella funzione.
+
+- La copia Google può avere 45 minuti di ritardo. Se la visita non risultava
+  presente già oltre il termine più quel margine, l'avviso dice «forse» e
+  rimanda all'ora registrata in Semble.
+- Nessun avviso per una visita spostata (stesso evento), ricreata o sostituita
+  da un'altra allo stesso minuto, né per ricette e document fee.
+- Più di 5 visite sparite insieme, o un calendario rimasto vuoto, sono trattati
+  come lettura guasta: nessun avviso e confronto rinviato.
+- Semble annulla da solo le visite non pagate entro 24 ore: anche queste
+  possono generare un avviso, perché il calendario non dice il motivo.
+
+Interruttore `semble_cancellation_alerts`, predefinito acceso, solo Android.
 
 ### Test
 
