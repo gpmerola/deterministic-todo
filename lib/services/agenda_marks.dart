@@ -16,6 +16,9 @@ abstract final class AgendaMarks {
   static const prefix = 'agenda_marked:';
   static const star = '★';
 
+  /// Before a visit whose patient missed an earlier one (build 435).
+  static const missed = '⚑';
+
   /// Setting keys of the highlighted events; views listen to it.
   static final keys = ValueNotifier<Set<String>>(const {});
 
@@ -34,7 +37,10 @@ abstract final class AgendaMarks {
 
   /// Title as shown in lists and grids.
   static String displayTitle(AgendaEntry entry) {
-    final title = entry.title.isEmpty ? '(senza titolo)' : entry.title;
+    final title = [
+      if (entry.missedBefore > 0) missed,
+      entry.title.isEmpty ? '(senza titolo)' : entry.title,
+    ].join(' ');
     return isMarked(entry) ? '$star $title' : title;
   }
 

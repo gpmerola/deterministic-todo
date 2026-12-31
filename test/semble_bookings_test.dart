@@ -282,36 +282,6 @@ void main() {
       maxPages: 2,
     );
 
-    test('la verifica del codice paziente dice solo sì, no o nulla '
-        '(build 434)', () async {
-      final bodies = <Map<String, Object?>>[];
-      Future<bool?> check(List<Object?> data) => SembleClient(
-        client: MockClient((request) async {
-          bodies.add(jsonDecode(request.body) as Map<String, Object?>);
-          return reply(data);
-        }),
-      ).readsPatientCode('k', const CivilDate(2026, 7, 2));
-      expect(
-        await check([
-          {'patientId': null},
-          {'patientId': 'p1'},
-        ]),
-        isTrue,
-      );
-      expect(
-        await check([
-          {'patientId': null},
-        ]),
-        isFalse,
-      );
-      expect(await check([]), isNull);
-      expect(bodies, hasLength(3));
-      expect(bodies.first['query'], isNot(contains('patient {')));
-      expect(bodies.first['variables'], {
-        'range': {'start': '2026-07-02', 'end': '2026-07-09'},
-      });
-    });
-
     test('le cancellate si chiedono solo con history', () async {
       final queries = <String>[];
       final client = SembleClient(

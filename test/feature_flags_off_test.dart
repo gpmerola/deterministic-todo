@@ -47,6 +47,15 @@ void main() {
     ).check();
   }, skip: skip);
 
+  test('the DNA question reads nothing', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await SembleDnaQuestions(
+      AndroidAgendaService(db),
+      settings: _UntouchedSettings(),
+    ).check();
+  }, skip: skip);
+
   testWidgets('without the remote the menu gets nothing', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

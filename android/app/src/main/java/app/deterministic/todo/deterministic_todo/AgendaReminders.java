@@ -201,7 +201,7 @@ final class AgendaReminders {
     }
 
     /** Last-second provider validation suppresses deleted/moved/declined events. */
-    private static boolean stillExists(Context context, JSONObject event) throws Exception {
+    static boolean stillExists(Context context, JSONObject event) throws Exception {
         if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return false;
         long start = event.getLong("start");
         Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();

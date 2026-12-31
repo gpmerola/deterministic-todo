@@ -52,6 +52,11 @@ il credito con il sito di DeepSeek.
 (build 428): alla prima cancellazione reale verificare sul Galaxy la notifica e
 la voce barrata, confrontando l'ora con quella registrata in Semble.
 
+[DNA a fine visita](docs/architecture/SEMBLE.md#dna-domanda-a-fine-visita-e-dna-precedenti)
+(build 435): alla prima visita reale verificare ora della notifica, tocco e ⚑ sul
+follow-up. Le etichette
+amministrative a mano (copertura, pagamento, documenti) sono rimandate.
+
 Dopo la prova di DASHBOARD AZIONI, restano le richieste del 25 dicembre
 per spostare e annullare appuntamenti dal Calendario di Todo e, in seguito,
 scrivere nel Second Brain. Vedi il [piano di integrazione](docs/SISTEMA.md#piano-di-integrazione).

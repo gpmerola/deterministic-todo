@@ -106,6 +106,24 @@ public final class AgendaChannel {
                     });
                     return;
                 }
+                if (call.method.endsWith("SembleDna")) {
+                    Handler main = new Handler(Looper.getMainLooper());
+                    IO.execute(() -> {
+                        try {
+                            if (call.method.equals("planSembleDna")) {
+                                AgendaSembleDna.plan(app, call.argument("events"));
+                            } else if (call.method.equals("markSembleDna")) {
+                                AgendaSembleDna.mark(app, ((Number) call.argument("start")).longValue(),
+                                    Boolean.TRUE.equals(call.argument("dna")));
+                            }
+                            List<Long> marks = AgendaSembleDna.marks(app);
+                            main.post(() -> result.success(marks));
+                        } catch (Exception error) {
+                            main.post(() -> result.error("semble_dna_failed", "DNA non disponibili.", null));
+                        }
+                    });
+                    return;
+                }
                 if (call.method.equals("beginReminders")) {
                     result.success(AgendaReminders.begin(app));
                     return;

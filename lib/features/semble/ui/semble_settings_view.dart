@@ -10,6 +10,7 @@ import '../../../ui/confirm_dialog.dart';
 import '../../../ui/display_dates.dart';
 import '../domain/semble_availability.dart' show SembleRule;
 import '../domain/semble_time.dart' show londonWallClock;
+import '../services/semble_dna.dart' show SembleDna;
 import '../services/semble_service.dart';
 import 'agenda_semble_layer.dart';
 
@@ -58,6 +59,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
   bool obscured = true;
   bool alerts = true;
   bool cancellations = true;
+  bool dna = true;
   bool? hideAdmin;
   String? status;
 
@@ -89,6 +91,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     final next = await widget.settings.read();
     final notify = await widget.settings.conflictAlerts();
     final late = await widget.settings.cancellationAlerts();
+    final missed = await widget.settings.dnaEnabled();
     final link = await widget.settings.icalLink();
     final admin = await widget.hideAdmin?.call();
     final now = widget.now();
@@ -101,6 +104,7 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
       config = next;
       alerts = notify;
       cancellations = late;
+      dna = missed;
       hideAdmin = admin;
       hasLink = link != null;
       blocks = saved;
@@ -181,35 +185,6 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     });
   }
 
-  /// Shows only yes or no, on a week of six months ago (build 434).
-  Future<void> _checkPatientCode() async {
-    final key = await widget.settings.apiKey();
-    if (key == null) return;
-    setState(() {
-      busy = true;
-      status = null;
-    });
-    String message;
-    try {
-      message = switch (await client.readsPatientCode(
-        key,
-        _today.addDays(-182),
-      )) {
-        true => 'Codice paziente nelle visite passate: sì.',
-        false => 'Codice paziente nelle visite passate: no.',
-        null => 'Nessuna visita in quella settimana: verifica non riuscita.',
-      };
-    } on SembleException catch (error) {
-      message = 'Codice paziente: ${error.message}';
-    }
-    if (mounted) {
-      setState(() {
-        busy = false;
-        status = message;
-      });
-    }
-  }
-
   /// Saves the iCal link and reads it at once (build 312).
   Future<void> _saveLink() async {
     final typed = icalInput.text.trim();
@@ -257,6 +232,15 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     await widget.settings.setEnabled(enabled);
     await widget.layer.reset(today: _today);
     await _reload();
+  }
+
+  /// Off forgets the people at once and takes back the open question; on
+  /// reads again (build 435).
+  Future<void> _setDna(bool value) async {
+    await widget.settings.setDnaEnabled(value);
+    if (mounted) setState(() => dna = value);
+    if (!value) await SembleDna.stopAsking();
+    await widget.layer.reset(today: _today);
   }
 
   /// One-off availabilities and blocks to list (build 323): those Semble
@@ -424,18 +408,6 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
                         ],
                       ),
                     ),
-                  if (current.maskedKey != null)
-                    ListTile(
-                      key: const ValueKey('semble-patient-code'),
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Verifica codice paziente'),
-                      subtitle: Text(
-                        status != null && status!.startsWith('Codice paziente')
-                            ? status!
-                            : 'Una lettura, risponde sì o no. Non salva nulla.',
-                      ),
-                      onTap: busy ? null : _checkPatientCode,
-                    ),
                   if (hideAdmin case final hide?)
                     SwitchListTile(
                       key: const ValueKey('semble-hide-admin'),
@@ -496,6 +468,19 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
                                   setState(() => cancellations = value);
                                 }
                               },
+                      ),
+                    if (!kIsWeb)
+                      SwitchListTile(
+                        key: const ValueKey('semble-dna'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Chiedi «DNA?» a fine visita'),
+                        subtitle: const Text(
+                          'Segna con ⚑ le visite di chi non si è presentato '
+                          'negli ultimi 12 mesi, secondo Semble o secondo te. '
+                          'Non scrive in Semble.',
+                        ),
+                        value: dna,
+                        onChanged: busy ? null : _setDna,
                       ),
                     _legend(theme),
                     if (!widget.layer.zoneMatches)

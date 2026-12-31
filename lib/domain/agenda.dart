@@ -433,9 +433,13 @@ final class AgendaEntry {
     this.unanswered = false,
     this.cancelled = false,
     this.key = '',
+    this.missedBefore = 0,
   });
 
   final bool cancelled;
+
+  /// Visits the same person did not attend before this one (build 435).
+  final int missedBefore;
 
   /// [agendaEventKey] of the merged occurrence: what "Nascondi" stores.
   final String key;
@@ -475,26 +479,31 @@ final class AgendaEntry {
 
   /// This entry with other times or title, every other field kept (build
   /// 306: hand-written copies dropped fields as new ones were added).
-  AgendaEntry copyWith({String? title, DateTime? start, DateTime? end}) =>
-      AgendaEntry(
-        instanceId: instanceId,
-        calendarIds: calendarIds,
-        title: title ?? this.title,
-        start: start ?? this.start,
-        end: end ?? this.end,
-        allDay: allDay,
-        location: location,
-        meeting: meeting,
-        timeZone: timeZone,
-        eventZoneTimes: eventZoneTimes,
-        isOrganizer: isOrganizer,
-        changedOccurrence: changedOccurrence,
-        taskId: taskId,
-        completed: completed,
-        unanswered: unanswered,
-        cancelled: cancelled,
-        key: key,
-      );
+  AgendaEntry copyWith({
+    String? title,
+    DateTime? start,
+    DateTime? end,
+    int? missedBefore,
+  }) => AgendaEntry(
+    missedBefore: missedBefore ?? this.missedBefore,
+    instanceId: instanceId,
+    calendarIds: calendarIds,
+    title: title ?? this.title,
+    start: start ?? this.start,
+    end: end ?? this.end,
+    allDay: allDay,
+    location: location,
+    meeting: meeting,
+    timeZone: timeZone,
+    eventZoneTimes: eventZoneTimes,
+    isOrganizer: isOrganizer,
+    changedOccurrence: changedOccurrence,
+    taskId: taskId,
+    completed: completed,
+    unanswered: unanswered,
+    cancelled: cancelled,
+    key: key,
+  );
 }
 
 final class AgendaDay {

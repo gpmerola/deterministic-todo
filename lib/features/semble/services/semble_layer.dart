@@ -9,6 +9,7 @@ import '../../../domain/task.dart';
 import '../domain/semble_availability.dart';
 import '../domain/semble_bookings.dart';
 import 'semble_client.dart';
+import 'semble_dna.dart';
 import 'semble_ical_client.dart';
 import 'semble_settings.dart';
 
@@ -28,6 +29,11 @@ enum SembleBookingsSource {
   none,
 }
 
+/// What is known about missed visits for one visit (build 435): the earlier
+/// ones of the same person, and whether the user marked this one (null when
+/// it cannot be marked: not started yet).
+typedef SembleVisitDna = ({List<DateTime> missed, bool? marked});
+
 /// The Calendar's Semble layer: rules for a window around today, kept in
 /// memory for the app session and reread on Calendar loads at most every
 /// [minAge] (pull-to-refresh forces it). From build 312 the last rules read
@@ -40,6 +46,7 @@ class SembleLayer extends ChangeNotifier {
     SembleClient? client,
     SembleIcalClient? ical,
     this.zoneShift = sembleZoneShift,
+    this.dna,
   }) : _settings = settings ?? SembleSettings(),
        _client = client ?? SembleClient(),
        _ical = ical ?? SembleIcalClient() {
@@ -56,7 +63,14 @@ class SembleLayer extends ChangeNotifier {
   final int Function(CivilDate day) zoneShift;
 
   /// The app's instance, shared by the Calendar views and their routes.
-  static final shared = SembleLayer();
+  static final shared = SembleLayer(dna: kIsWeb ? null : SembleDna());
+
+  /// Missed visits (build 435); null where the feature does not exist.
+  final SembleDna? dna;
+
+  /// The read of the past months under way, for tests.
+  @visibleForTesting
+  Future<void>? dnaReading;
 
   static const daysBack = 7;
   static const daysAhead = 92;
@@ -166,14 +180,67 @@ class SembleLayer extends ChangeNotifier {
     final bookings = _bookings;
     if (!_enabled || bookings.isEmpty) return null;
     final feedUntil = _feedUntil;
-    return (merged) => sembleAdjustEntries(
-      bookings: bookings,
-      merged: merged,
-      calendars: calendars,
-      hiddenCalendarIds: hiddenCalendarIds,
-      feedUntil: feedUntil,
-      now: now(),
+    return (merged) => [
+      for (final entry in sembleAdjustEntries(
+        bookings: bookings,
+        merged: merged,
+        calendars: calendars,
+        hiddenCalendarIds: hiddenCalendarIds,
+        feedUntil: feedUntil,
+        now: now(),
+      ))
+        switch (_missedBefore(entry).length) {
+          0 => entry,
+          final missed => entry.copyWith(missedBefore: missed),
+        },
+    ];
+  }
+
+  /// Known only for the bookings read now, from yesterday on.
+  List<DateTime> _missedBefore(AgendaEntry entry) {
+    final dna = this.dna;
+    if (dna == null || !dna.enabled || !_canMiss(entry)) return const [];
+    final same = [
+      for (final booking in _bookings)
+        if (!booking.deleted && booking.start.isAtSameMomentAs(entry.start))
+          booking,
+    ];
+    // Two at the same minute: no telling which one this is.
+    return same.length == 1 ? dna.missed(same.single) : const [];
+  }
+
+  bool _canMiss(AgendaEntry entry) =>
+      isVisit(entry) &&
+      !entry.allDay &&
+      !entry.isSembleCancelled &&
+      !isSembleAdminTitle(entry.title);
+
+  SembleVisitDna? visitDna(
+    AgendaEntry entry, {
+    DateTime Function() now = AppClock.now,
+  }) {
+    final dna = this.dna;
+    if (dna == null || !dna.enabled || !_canMiss(entry)) return null;
+    return (
+      missed: _missedBefore(entry),
+      marked: entry.start.isAfter(now()) ? null : dna.isMarked(entry.start),
     );
+  }
+
+  /// The user's own mark: only in Todo, Semble stays as it is.
+  Future<void> markDna(AgendaEntry entry, bool missed) async {
+    await dna?.mark(entry.start, missed);
+    _dnaChanged();
+    final again = _learnRecent;
+    if (again != null) unawaited(again());
+  }
+
+  /// Joins a new mark to its person, when the visit is among those read.
+  Future<void> Function()? _learnRecent;
+
+  void _dnaChanged() {
+    bookingsRevision++;
+    notifyListeners();
   }
 
   DateTime? get fetchedAt => _fetchedAt;
@@ -316,6 +383,11 @@ class SembleLayer extends ChangeNotifier {
       return;
     }
     _enabled = true;
+    // Before the throttle: a mark from the notification shows at once.
+    if (await dna?.load() ?? false) {
+      await _learnRecent?.call();
+      _dnaChanged();
+    }
     final attempted = _attemptedAt;
     // Throttled per attempt, so a refused key or link is not asked again
     // on every Calendar load (build 312); pull-to-refresh forces it.
@@ -407,6 +479,16 @@ class SembleLayer extends ChangeNotifier {
         failure != SembleFailure.rejected;
     await _refreshBookings(config, rulesRead ? key : null, link, today, now);
     notifyListeners();
+    final past = dna;
+    final doctor = config.doctorName;
+    if (rulesRead && past != null && past.enabled && doctor != null) {
+      dnaReading = past
+          .readHistory(_client, key: key!, doctorName: doctor, now: now())
+          .then((read) {
+            if (read && _enabled) _dnaChanged();
+          });
+      unawaited(dnaReading);
+    }
   }
 
   /// Bookings from the API, else from the iCal link (build 312), else none:
@@ -425,18 +507,29 @@ class SembleLayer extends ChangeNotifier {
     var source = SembleBookingsSource.none;
     if (key != null && doctor != null) {
       try {
-        Future<List<SembleBooking>> ask({required bool history}) =>
-            _client.bookings(
-              key: key,
-              first: today.addDays(-1),
-              last: today.addDays(bookingDaysAhead),
-              doctorName: doctor,
-              history: history,
-              maxPages: history ? 40 : 20,
-            );
+        Future<List<SembleBooking>> ask({
+          required bool history,
+          bool patient = false,
+        }) => _client.bookings(
+          key: key,
+          first: today.addDays(-1),
+          last: today.addDays(bookingDaysAhead),
+          doctorName: doctor,
+          history: history,
+          patient: patient,
+          maxPages: history ? 40 : 20,
+        );
         try {
+          List<SembleBooking> all;
+          try {
+            all = await ask(history: true, patient: dna?.enabled ?? false);
+          } on SembleException catch (error) {
+            if (!(dna?.enabled ?? false) || !_refused(error)) rethrow;
+            // The Calendar never depends on the patient code.
+            all = await ask(history: true);
+          }
           read = [
-            for (final booking in await ask(history: true))
+            for (final booking in all)
               // Online bookings dropped before their payment were never
               // visits: no «Annullata» for them.
               if (!booking.deleted || booking.confirmed) booking,
@@ -445,10 +538,7 @@ class SembleLayer extends ChangeNotifier {
           // or later than the clinic's.
           completeUntil = today.addDays(bookingDaysAhead).asLocalDate;
         } on SembleException catch (error) {
-          if (error.failure != SembleFailure.forbidden &&
-              error.failure != SembleFailure.badResponse) {
-            rethrow;
-          }
+          if (!_refused(error)) rethrow;
           // Cancelled bookings refused: the live ones alone hide nothing.
           read = await ask(history: false);
         }
@@ -473,6 +563,12 @@ class SembleLayer extends ChangeNotifier {
     }
     if (read != null) {
       _feedUntil = completeUntil;
+      final bookings = read;
+      _learnRecent = source == SembleBookingsSource.api
+          ? () async =>
+                dna?.learn(bookings, today.addDays(-1).asLocalDate, now())
+          : null;
+      await _learnRecent?.call();
       _setBookings(read);
       bookingsSource = source;
       _bookingsSavedAt = now();
@@ -488,6 +584,10 @@ class SembleLayer extends ChangeNotifier {
         : SembleBookingsSource.google;
   }
 
+  static bool _refused(SembleException error) =>
+      error.failure == SembleFailure.forbidden ||
+      error.failure == SembleFailure.badResponse;
+
   void _setBookings(List<SembleBooking> bookings) {
     if (bookings.isEmpty && _bookings.isEmpty) return;
     _bookings = bookings;
@@ -501,6 +601,7 @@ class SembleLayer extends ChangeNotifier {
     _first = _last = _fetchedAt = _readFor = _attemptedAt = null;
     _rulesSavedAt = _bookingsSavedAt = null;
     _slots = null;
+    _learnRecent = null;
     rulesFromCache = false;
     bookingsSource = SembleBookingsSource.none;
     failure = icalFailure = null;

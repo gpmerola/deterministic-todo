@@ -41,6 +41,8 @@ void main() {
       'semble_conflict_alerts',
       'semble_cancellation_alerts',
       'semble_seen_visits',
+      'semble_dna_enabled',
+      'semble_dna_history',
       'semble_ignored_overlaps',
       'semble_ical_link',
       'semble_bookings_cache',

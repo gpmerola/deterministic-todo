@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/agenda.dart';
+import '../../domain/task.dart';
 import '../../services/agenda_marks.dart';
 import '../app_style.dart';
 import '../confirm_dialog.dart';
@@ -35,6 +36,19 @@ enum AgendaEventAction {
   /// Star in front of the title in every view, synced (build 353).
   mark,
   unmark,
+
+  /// The patient did not attend this visit: only in Todo (build 435).
+  missed,
+  attended,
+}
+
+/// «1 DNA precedente: 12 nov», newest first and at most four days.
+String missedVisitsLabel(List<DateTime> days) {
+  final shown = [
+    for (final day in days.take(4)) shortDayLabel(CivilDate.fromDateTime(day)),
+  ].join(', ');
+  return '${days.length} DNA ${days.length == 1 ? 'precedente' : 'precedenti'}'
+      ': $shown${days.length > 4 ? '…' : ''}';
 }
 
 /// Google Calendar-like detail of one occurrence. Returns the chosen action.
@@ -52,6 +66,8 @@ class AgendaEventSheet extends StatelessWidget {
     this.overlaps = const [],
     this.canSembleBlock = false,
     this.sembleIgnored,
+    this.missedBefore = const [],
+    this.missed,
     super.key,
   });
 
@@ -62,6 +78,12 @@ class AgendaEventSheet extends StatelessWidget {
         isScrollControlled: true,
         builder: (_) => this,
       );
+
+  /// Earlier visits the same person did not attend (build 435).
+  final List<DateTime> missedBefore;
+
+  /// Whether the user marked this visit as missed; null when it cannot be.
+  final bool? missed;
 
   /// In bookable Semble time: false while the amber edge shows, true once
   /// the user removed it; null otherwise.
@@ -211,6 +233,14 @@ class AgendaEventSheet extends StatelessWidget {
                 rowKey: const ValueKey('agenda-sheet-overlaps'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),
+            if (missedBefore.isNotEmpty)
+              row(
+                Icons.flag_outlined,
+                missedVisitsLabel(missedBefore),
+                rowKey: const ValueKey('agenda-sheet-missed-before'),
+              ),
+            if (missed ?? false)
+              row(Icons.person_off_outlined, 'Segnata DNA da te, solo in Todo'),
             if (entry.unanswered)
               row(Icons.help_outline, 'Invito ancora senza risposta'),
             if (entry.recurring) row(Icons.repeat, 'Evento ricorrente'),
@@ -259,6 +289,18 @@ class AgendaEventSheet extends StatelessWidget {
                         Navigator.pop(context, AgendaEventAction.sembleBlock),
                     icon: const Icon(Icons.event_busy),
                     label: const Text('Blocca in Semble'),
+                  ),
+                if (missed case final missed?)
+                  OutlinedButton.icon(
+                    key: const ValueKey('agenda-sheet-missed'),
+                    onPressed: () => Navigator.pop(
+                      context,
+                      missed
+                          ? AgendaEventAction.attended
+                          : AgendaEventAction.missed,
+                    ),
+                    icon: const Icon(Icons.person_off_outlined),
+                    label: Text(missed ? 'Togli DNA' : 'Segna DNA'),
                   ),
                 if (meeting != null)
                   FilledButton.icon(

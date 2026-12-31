@@ -64,6 +64,8 @@ class SembleSettings {
   static const _conflictAlerts = 'semble_conflict_alerts';
   static const _cancellationAlerts = 'semble_cancellation_alerts';
   static const _seenVisits = 'semble_seen_visits';
+  static const _dnaEnabled = 'semble_dna_enabled';
+  static const _dnaHistory = 'semble_dna_history';
   static const _ignoredOverlaps = 'semble_ignored_overlaps';
   static const _icalLink = 'semble_ical_link';
   static const _bookingsCache = 'semble_bookings_cache';
@@ -145,6 +147,21 @@ class SembleSettings {
     await _storage.write(key: _cancellationAlerts, value: '$enabled');
     if (!enabled) await _storage.delete(key: _seenVisits);
   }
+
+  /// «DNA?» after each visit and the mark on the next ones (build 435); on
+  /// unless switched off, and then what was read is deleted.
+  Future<bool> dnaEnabled() async =>
+      await _storage.read(key: _dnaEnabled) != 'false';
+
+  Future<void> setDnaEnabled(bool enabled) async {
+    await _storage.write(key: _dnaEnabled, value: '$enabled');
+    if (!enabled) await _storage.delete(key: _dnaHistory);
+  }
+
+  Future<String?> dnaHistory() => _storage.read(key: _dnaHistory);
+
+  Future<void> saveDnaHistory(String value) =>
+      _storage.write(key: _dnaHistory, value: value);
 
   /// Visits of the Semble calendar at the last background read (build 428):
   /// opaque ids and instants only.
@@ -349,6 +366,8 @@ class SembleSettings {
     await _storage.delete(key: _conflictAlerts);
     await _storage.delete(key: _cancellationAlerts);
     await _storage.delete(key: _seenVisits);
+    await _storage.delete(key: _dnaEnabled);
+    await _storage.delete(key: _dnaHistory);
     await _storage.delete(key: _ignoredOverlaps);
     await _storage.delete(key: _todoBlocks);
     await _storage.delete(key: _slotsCache);

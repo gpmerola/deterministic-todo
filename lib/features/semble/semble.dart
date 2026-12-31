@@ -30,7 +30,8 @@ export 'services/semble_cancellations.dart' show SembleCancellations;
 export 'services/semble_client.dart'
     show SembleClient, SembleException, SembleFailure;
 export 'services/semble_conflicts.dart' show SembleConflicts;
-export 'services/semble_layer.dart' show SembleLayer;
+export 'services/semble_dna.dart' show SembleDnaQuestions;
+export 'services/semble_layer.dart' show SembleLayer, SembleVisitDna;
 export 'services/semble_settings.dart' show SembleSettings;
 export 'ui/agenda_semble_layer.dart' show AgendaSembleBands, SemblePalette;
 export 'ui/semble_block.dart' show createSembleBlock;

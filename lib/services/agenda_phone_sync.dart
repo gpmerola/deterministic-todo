@@ -87,12 +87,14 @@ class AgendaPhoneSync {
         await SembleConflicts(service).check();
       }
       await SembleCancellations(service).check();
+      await SembleDnaQuestions(service).check();
       return 'done';
     }
     if (client.auth.currentSession == null) return 'stop';
     if (await service.access() != AgendaAccess.granted) return 'stop';
     // Also hourly: the previous read dates a cancellation (build 428).
     await SembleCancellations(service).check();
+    await SembleDnaQuestions(service).check();
     // Reads Semble only when a month has to be saved (build 430).
     await EarningsHistory(
       PrivateEarningsService(service, semble: SembleSettings()),
