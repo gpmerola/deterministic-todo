@@ -2,7 +2,7 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
-## Script delle email · 31 dicembre 2026, da pubblicare
+## Script delle email · 31 dicembre 2026
 
 Per bozze, riunioni e aggiornamenti DeepSeek può cercare nelle schede del Second
 Brain e sfogliarle prima di sceglierle, in sola lettura

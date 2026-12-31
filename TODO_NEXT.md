@@ -4,6 +4,13 @@ Stato verificato in [STATUS](STATUS.md). Prima di riprendere una voce o di
 proporre nuove idee leggere i [dettagli e le esclusioni](docs/operations/COLLAUDI_APERTI.md).
 Le osservazioni passive non richiedono azioni.
 
+## Difetto da correggere
+
+La [copia oraria](docs/operations/SECOND_BRAIN.md) fallisce a documento chiuso
+([stato](STATUS.md#server)). Proposta: documento nuovo senza la cronologia
+accumulata, dopo il consenso dell'utente. Gli assistenti sul Mac ora la leggono
+tramite MCP e segnalano il ritardo.
+
 ## Durante l’uso quotidiano
 
 In **Oggi**, osservare per qualche giorno se [Contesto](docs/SISTEMA.md#contesto-nelle-attività-build-420)
