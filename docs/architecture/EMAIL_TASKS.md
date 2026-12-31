@@ -184,7 +184,8 @@ Stato), «Rimanda» cambia Data controllo e Ultima verifica. Scrive l'app (`lib/
 script né il modello, e solo dopo il tocco dell'utente:
 
 - il foglio deve chiamarsi «DASHBOARD AZIONI ...» e avere le colonne attese;
-- la riga si ritrova per testo e data: nessuna, o più di una, e non scrive;
+- la riga si ritrova per testo e data: nessuna, o più di una, e non scrive. La data
+  vale anche come testo `AAAA-MM-GG` (build 433); quelle scritte hanno il formato data;
 - lo spostamento è una sola richiesta `spreadsheets.batchUpdate`: Google la
   esegue tutta o per niente. In Chiuse servono le sei colonne attese; Evidenza
   dice «Riferito in Todo il AAAA-MM-GG», Esito le parole dell'utente;

@@ -126,6 +126,11 @@ final class DashboardSheet {
     day.day,
   ).difference(DateTime.utc(1899, 12, 30)).inDays;
 
+  /// A day may also be plain text, «2027-01-05»: it looks the same in the
+  /// sheet, and who fills the rows can leave it so.
+  static bool _isDay(Object? cell, CivilDate day) =>
+      cell == serial(day) || (cell is String && cell.trim() == '$day');
+
   static const _source = 'fonte canonica';
   static const _notes = 'note';
   static const _closedColumns = [
@@ -293,6 +298,7 @@ final class DashboardSheet {
       throw const DashboardException(DashboardFailure.changed);
     }
     await _post(book.token, _url(change._row, '/values:batchUpdate'), {
+      // RAW: words are never read as a formula.
       'valueInputOption': 'RAW',
       'data': [
         {
@@ -398,7 +404,7 @@ final class DashboardSheet {
   }) => _change(
     row,
     {_date: serial(day)},
-    already: (cells) => cells[_date] == serial(day),
+    already: (cells) => _isDay(cells[_date], day),
     onChange: onChange,
   );
 
@@ -436,7 +442,7 @@ final class DashboardSheet {
     final same = [
       for (final found in book.rows)
         if (row.matches('${found.$2[_action]}') &&
-            (date == null || found.$2[_date] == serial(date)))
+            (date == null || _isDay(found.$2[_date], date)))
           found,
     ];
     if (same.length != 1) {
@@ -543,7 +549,7 @@ final class DashboardSheet {
     }
     return (
       token: token,
-      id: closing ? sheetId('Aperte') : -1,
+      id: sheetId('Aperte'),
       columns: columns,
       table: table,
       rows: [
@@ -560,25 +566,29 @@ final class DashboardSheet {
     );
   }
 
+  /// Only days are written here. They carry their format: in a cell that held
+  /// text the bare number would show, and the script would skip the row.
   Future<void> _write(
     _Book book,
     DashboardRow row,
     int number,
     Map<String, Object> values,
-  ) => _post(book.token, _url(row, '/values:batchUpdate'), {
-    // RAW: words are never read as a formula.
-    'valueInputOption': 'RAW',
-    'data': [
-      for (final MapEntry(:key, :value) in values.entries)
-        {
-          'range':
-              'Aperte!${String.fromCharCode(65 + book.columns[key]!)}$number',
-          'values': [
-            [value],
+  ) => _batch(book, row, [
+    for (final MapEntry(:key, :value) in values.entries)
+      {
+        'updateCells': {
+          'start': {
+            'sheetId': book.id,
+            'rowIndex': number - 1,
+            'columnIndex': book.columns[key]!,
+          },
+          'rows': [
+            _cells([value], {0}),
           ],
+          'fields': _fields,
         },
-    ],
-  });
+      },
+  ]);
 
   Future<void> _post(String token, String url, Map<String, Object> body) async {
     final http.Response response;

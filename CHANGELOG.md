@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.208.1 (build 433) · Todo Test · 31 dicembre 2026
+
+- Proposte: «Già fatto» e «Rimanda» riconoscono anche le righe di DASHBOARD AZIONI con
+  la data scritta come testo. Prima comparivano come «La riga è cambiata o non c’è più».
+- «Rimanda» scrive sempre una data leggibile, anche dove c’era testo.
+
 ## 2.208.0 (build 432) · Todo Test · 31 dicembre 2026
 
 - Storico lavoro privato, «Esporta CSV»: un riepilogo con i mesi affiancati (visite e
