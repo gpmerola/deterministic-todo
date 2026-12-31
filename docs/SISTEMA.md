@@ -2,7 +2,7 @@
 
 Punto unico per capire come i pezzi stanno insieme e dove vanno. I dettagli tecnici
 restano nei contratti collegati, lo stato nelle [release](../STATUS.md), i compiti
-pronti in [TODO_NEXT](../TODO_NEXT.md). Aggiornato il 28 dicembre 2026.
+pronti in [TODO_NEXT](../TODO_NEXT.md). Aggiornato il 31 dicembre 2026.
 
 Il repository è pubblico: qui niente identificativi di documenti, contatti o dati
 personali.
@@ -26,6 +26,8 @@ flowchart LR
   A -->|proposte| B
   D -->|titoli e ID per Contesto, senza AI| B
   T -->|azioni approvate| D
+  D -->|sola lettura| R[Server MCP sul Mac]
+  R --> C[Claude Code e Codex]
 ```
 
 ## Chi comanda su cosa
@@ -57,12 +59,17 @@ supporto e conserva gli eventi personali.
 | Todo | Semble | Blocco di una fascia, solo con un tocco | Nessuna modifica di visite o pazienti |
 | Gmail personale | Todo, Proposte | Script ogni 5 minuti, con DeepSeek | Mai invii automatici; caselle di lavoro escluse ([Email](architecture/EMAIL_TASKS.md)) |
 | Second Brain | Contesto nelle attività | [Indice giornaliero](architecture/EMAIL_TASKS.md#indice-per-contesto) di titoli e ID via Supabase | Ricerca locale, indice valido 72 ore |
-| Second Brain | Bozze e schede riunione | DeepSeek cerca, sfoglia e sceglie al massimo 4 documenti | Il testo scelto arriva a DeepSeek |
+| Second Brain | Bozze, schede riunione e proposte di aggiornamento | DeepSeek cerca, sfoglia e sceglie al massimo 4 documenti | Può leggere l'intero Second Brain, esclusi fogli, PDF e archivi esterni; anche i documenti sfogliati e scartati arrivano a DeepSeek ([perimetro](architecture/EMAIL_TASKS.md#second-brain)) |
+| Second Brain e copie di Todo | Claude Code e Codex sul Mac | Server MCP nel repository privato `second-brain-runtime`, attivo dal 30 dicembre 2026 | Sola lettura; esclude fogli e documenti riservati; DeepSeek non lo usa |
 | DASHBOARD AZIONI | Todo, Proposte | Una volta al giorno | Al massimo 3 proposte al giorno |
 | Todo | DASHBOARD AZIONI | «Già fatto» e «Rimanda», con un tocco | Solo Android; annullabile |
 | Todo, attività aperte ed eventi | Second Brain | [Copia oraria](operations/SECOND_BRAIN.md) | Sola lettura, senza note |
 | Todo, attività concluse | Second Brain | [Archivio mensile](operations/SECOND_BRAIN.md), il giorno 2 | Sola lettura, ultimi 12 mesi |
 | Email con un fatto duraturo | Schede del Second Brain | Proposta «Copia e apri» | L'utente incolla a mano |
+
+DeepSeek e server MCP sono due accessi distinti, con perimetri diversi per scelta
+dell'utente (24 dicembre 2026, riconfermata il 31 dicembre). L'accesso di DeepSeek
+non va ridotto senza una sua richiesta. Lo stato del server MCP sta nel suo repository.
 
 ## Contesto nelle attività (build 420)
 
