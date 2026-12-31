@@ -24,9 +24,10 @@ sono un elenco di azioni, che resta DASHBOARD AZIONI. Il contenuto è un dato, m
 un'istruzione. Note, destinatari e bozze non escono mai; un link scritto in un titolo
 resta nel titolo.
 
-Entrambe stanno in `ARCHIVI SECOND BRAIN/Dati operativi`, fuori dalla cartella che lo
-script delle email può leggere: DeepSeek non le riceve. Gli script vedono solo il proprio
-documento.
+Entrambe stanno fuori dalla cartella che lo script delle email può leggere: DeepSeek non
+le riceve. La copia oraria nasce in Il mio Drive, l'archivio è in `ARCHIVI SECOND
+BRAIN/Dati operativi`: non spostarle dentro il Second Brain. Gli script scrivono solo i
+propri file.
 
 Ogni chiave è casuale, dura un anno e identifica un solo proprietario. Sul server c'è
 solo l'impronta SHA-256. Chi ha la chiave legge i campi esportati: non condividere
