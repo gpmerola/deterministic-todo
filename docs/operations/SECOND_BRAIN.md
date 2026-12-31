@@ -112,6 +112,7 @@ Gli aggiornamenti successivi del codice passano da `make server-deploy`.
 | `errore sorgente 404` | Migrazione assente o URL errato |
 | `errore sorgente 401` o `403` | Chiave non registrata, scaduta o revocata |
 | «Prima leggere e approvare» | Titoli non approvati o filtro cambiato |
+| «Errore» dopo circa 98 secondi, senza registro | Documento lento da caricare: aprirlo e scegliere «Aggiorna ora». Soluzione stabile da decidere, per esempio un documento nuovo |
 | «Schema» o «Voce non valida» | Script e migrazione di versioni diverse |
 
 La funzione di arresto toglie solo il trigger. Per revocare la lettura eliminare la riga
