@@ -1,10 +1,10 @@
 # Copie di Todo nel Second Brain
 
-Due Google Docs privati, in sola lettura, alimentati da Supabase. Il quadro generale è
+Due copie private su Drive, in sola lettura, alimentate da Supabase. Il quadro generale è
 in [SISTEMA](../SISTEMA.md). Entrambi sono attivi; qui ci sono contratto, riattivazione,
 errori e arresto.
 
-`Supabase → funzione di sola lettura → Google Apps Script → Google Doc`
+`Supabase → funzione di sola lettura → Google Apps Script → file di testo o Google Doc`
 
 | | Copia oraria | Archivio mensile |
 |---|---|---|
@@ -42,6 +42,18 @@ finestra coperta e data dell'ultima sincronizzazione. Prima di usarla controllar
 copertura: un evento assente **non dimostra** che l'orario sia libero. `show_date` è la
 data di pianificazione, non una scadenza. Per gli eventi di un giorno intero la fine è
 esclusa.
+
+È un **file di testo**, «TASK E CALENDARIO: copia automatica da Todo.txt». Fino al 31
+dicembre 2026 era il Google Doc a cui lo script è ancora associato: riscritto ogni ora ne
+conservava ogni versione, circa 5.700 in tre mesi, e a documento chiuso quasi tutte le
+esecuzioni fallivano dopo 98 secondi. Drive elimina da solo le
+[vecchie versioni dei file di testo](https://developers.google.com/workspace/drive/api/guides/manage-revisions),
+non quelle dei documenti Google. L'archivio mensile resta un Doc: una scrittura al mese.
+
+Lo script crea il file una volta e ne ricorda l'ID in `COPY_FILE_ID`. Il permesso
+`drive.file` raggiunge solo i file creati da lui. Il file si può spostare; non va
+cancellato. Il menu Second Brain del documento mostra il link («Mostra il file della
+copia») e, quando tutto funziona, sostituisce il vecchio testo con un rinvio.
 
 ## Archivio mensile
 
@@ -112,7 +124,8 @@ Gli aggiornamenti successivi del codice passano da `make server-deploy`.
 | `errore sorgente 404` | Migrazione assente o URL errato |
 | `errore sorgente 401` o `403` | Chiave non registrata, scaduta o revocata |
 | «Prima leggere e approvare» | Titoli non approvati o filtro cambiato |
-| «Errore» dopo circa 98 secondi, senza registro | Documento lento da caricare: aprirlo e scegliere «Aggiorna ora». Soluzione stabile da decidere, per esempio un documento nuovo |
+| `Authorization is required` o errore di permessi | Dopo un cambio di permessi: aprire il documento, «Aggiorna ora» e autorizzare |
+| «Il file della copia è nel cestino» | Ripristinarlo da Drive: lo script non ne crea un secondo |
 | «Schema» o «Voce non valida» | Script e migrazione di versioni diverse |
 
 La funzione di arresto toglie solo il trigger. Per revocare la lettura eliminare la riga
