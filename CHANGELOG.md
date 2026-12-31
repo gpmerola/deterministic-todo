@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.209.0 (build 434) · prova locale · 31 dicembre 2026
+
+- Impostazioni → Semble: «Verifica codice paziente» fa una sola lettura e dice se la
+  chiave può collegare le visite passate alla stessa persona. Non mostra né salva codici.
+
 ## 2.208.1 (build 433) · Todo Test · 31 dicembre 2026
 
 - Proposte: «Già fatto» e «Rimanda» riconoscono anche le righe di DASHBOARD AZIONI con

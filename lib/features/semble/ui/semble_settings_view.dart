@@ -181,6 +181,35 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
     });
   }
 
+  /// Shows only yes or no, on a week of six months ago (build 434).
+  Future<void> _checkPatientCode() async {
+    final key = await widget.settings.apiKey();
+    if (key == null) return;
+    setState(() {
+      busy = true;
+      status = null;
+    });
+    String message;
+    try {
+      message = switch (await client.readsPatientCode(
+        key,
+        _today.addDays(-182),
+      )) {
+        true => 'Codice paziente nelle visite passate: sì.',
+        false => 'Codice paziente nelle visite passate: no.',
+        null => 'Nessuna visita in quella settimana: verifica non riuscita.',
+      };
+    } on SembleException catch (error) {
+      message = 'Codice paziente: ${error.message}';
+    }
+    if (mounted) {
+      setState(() {
+        busy = false;
+        status = message;
+      });
+    }
+  }
+
   /// Saves the iCal link and reads it at once (build 312).
   Future<void> _saveLink() async {
     final typed = icalInput.text.trim();
@@ -394,6 +423,18 @@ class _SembleSettingsViewState extends State<SembleSettingsView> {
                             ),
                         ],
                       ),
+                    ),
+                  if (current.maskedKey != null)
+                    ListTile(
+                      key: const ValueKey('semble-patient-code'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Verifica codice paziente'),
+                      subtitle: Text(
+                        status != null && status!.startsWith('Codice paziente')
+                            ? status!
+                            : 'Una lettura, risponde sì o no. Non salva nulla.',
+                      ),
+                      onTap: busy ? null : _checkPatientCode,
                     ),
                   if (hideAdmin case final hide?)
                     SwitchListTile(

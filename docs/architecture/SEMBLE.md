@@ -131,6 +131,9 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   `cancelledAt` e `status`. Se la richiesta è rifiutata, entrambi usano le
   sole prenotazioni vive.
   Errori GraphQL classificati, mai registrati.
+- **Codice paziente** (build 434, prova): solo al tocco di «Verifica codice
+  paziente», una pagina di una settimana di sei mesi fa con il solo `patientId`;
+  l'app mostra sì o no e non conserva nulla.
 - **Senza chiave**: le prenotazioni dal link iCal (`SembleIcalClient`, solo
   `https`, `parseSembleIcal`, stesse regole `IGNORA`/`RINOMINA` dello script),
   altrimenti solo gli eventi del calendario Google «Semble»; le regole

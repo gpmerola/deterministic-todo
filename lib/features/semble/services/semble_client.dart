@@ -18,6 +18,7 @@ const sembleEndpoint = 'https://open.semble.io/graphql';
 ///   unavailability of type Other, build 297/300, or an extra availability,
 ///   build 323) and
 ///   [sembleDeleteBlockMutation] (its Annulla).
+/// [semblePatientCodeQuery] only answers yes or no (build 434).
 /// No `room` selection (forbidden for this key, `settingsGeneral`) and no
 /// comments: they may name patients.
 const sembleCheckQuery = 'query { __typename }';
@@ -63,6 +64,11 @@ query {
 /// book, already net of bookings and breaks. Times only.
 const sembleSlotsQuery =
     r'''query($userIds: [String], $range: AvailabilitySlotsDateRange!, $page: Pagination) { availabilitySlots(userIds: $userIds, dateRange: $range, pagination: $page) { data { startLocal endLocal } pageInfo { hasMore } } }''';
+
+/// Whether this key may read which patient a past booking belongs to (build
+/// 434, a check on the user's tap): one page of one week, never kept.
+const semblePatientCodeQuery =
+    r'''query($range: DateRange) { bookings(dateRange: $range, pagination: {page: 1, pageSize: 100}) { data { patientId } } }''';
 
 /// The only writes this app sends (build 297), each after a confirmation.
 const sembleCreateBlockMutation =
@@ -118,6 +124,25 @@ class SembleClient {
 
   Future<void> check(String key) async {
     await _post(key, sembleCheckQuery, const {});
+  }
+
+  /// Whether bookings of the week from [first] carry a patient code; null
+  /// when there are none. The codes themselves go nowhere.
+  Future<bool?> readsPatientCode(String key, CivilDate first) async {
+    final data = await _post(key, semblePatientCodeQuery, {
+      'range': {'start': '$first', 'end': '${first.addDays(7)}'},
+    });
+    final list = switch (data['bookings']) {
+      {'data': final List<Object?> list} => list,
+      _ => throw const SembleException(SembleFailure.badResponse),
+    };
+    if (list.isEmpty) return null;
+    return list.any(
+      (item) => switch (item) {
+        {'patientId': final String id} => id.isNotEmpty,
+        _ => false,
+      },
+    );
   }
 
   /// Rules touching [first]…[last] (inclusive). Recurring rules come with
