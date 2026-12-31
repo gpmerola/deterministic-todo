@@ -251,8 +251,8 @@ separato da quelli esistenti.
    email privata e i documenti scelti dal [Second Brain](#second-brain).
 6. Una chiamata alla RPC crea l'attività.
 
-Il testo delle email è un dato: il modello non ha strumenti e può solo
-restituire campi. Se la risposta del modello non è valida, l'attività nasce senza bozza.
+Il testo delle email è un dato: chi classifica, scrive bozze e fa proposte non ha
+strumenti e può solo restituire campi. Fa eccezione la [scelta delle schede](#strumenti-per-scegliere). Se la risposta del modello non è valida, l'attività nasce senza bozza.
 
 ## Second Brain
 
@@ -270,6 +270,31 @@ dell'attività dice quali documenti sono stati usati.
 Il modello deve dichiarare i fatti presi dai documenti: il codice li mette in
 testa alla bozza come `[DA COMPLETARE: verifica dal Second Brain: ...]`, che
 blocca l'invio. La dichiarazione viene dal modello e può essere incompleta.
+
+### Strumenti per scegliere
+
+Dal 31 dicembre 2026, su richiesta dell'utente, mentre sceglie le schede il
+modello ha tre strumenti, eseguiti dallo script:
+
+| Strumento | Che cosa fa | Limite |
+|---|---|---|
+| `cerca` | Numeri e titoli delle schede che contengono le parole | 4 parole, 10 risultati, solo schede dell'elenco |
+| `leggi` | Inizio di una scheda, per numero | 4 schede, 6000 caratteri ciascuna |
+| `scegli` | Conclude con le schede utili | 4 schede |
+
+Vale per bozze, riunioni e aggiornamenti del Second Brain. Sono in sola lettura e
+nello stesso perimetro di prima: nessun permesso Google nuovo, nessuna attività o
+evento di Todo. Dopo la scelta il lavoro passa a una chiamata separata, senza
+strumenti. Al massimo 4 richieste per scelta, dentro il tetto di spesa mensile.
+Una scheda sfogliata e poi scartata è comunque arrivata a DeepSeek.
+
+Se gli strumenti falliscono, o DeepSeek non conclude, si sceglie dai soli titoli
+come prima. Se Google non concede la ricerca nel testo ai permessi attuali,
+`cerca` usa i titoli e il registro lo dice. `BRAIN_TOOLS` a `0` nelle proprietà
+li spegne. `provaSchede` li prova senza creare nulla.
+
+Non si usa MCP: l'[API di DeepSeek](https://api-docs.deepseek.com/guides/anthropic_api)
+non si collega a server MCP, e quello del Second Brain gira solo sul Mac.
 
 Non sono compresi fogli, PDF e archivi fuori dalla cartella. Un errore di
 lettura dà una bozza senza documenti. Il permesso aggiunto,
@@ -445,7 +470,7 @@ Revoca: `sospendi` nello script, poi
 aperta per conversazione, bozza inviabile una volta, isolamento, tetto,
 scadenza e revoca. `tools/email-tasks/test.mjs`: permessi del manifest, nessuna
 scrittura Gmail nel codice, email ostili, codici di accesso, JSON non valido,
-errori, tetto di spesa, scelta e lettura dei documenti del Second Brain, solleciti,
+errori, tetto di spesa, strumenti di sola lettura e loro limiti, scelta e lettura dei documenti del Second Brain, solleciti,
 appuntamenti e proposte di aggiornamento. `test/ai_proposals_test.dart`: proposte
 fuori da Oggi, accettare, modificare, rifiutare e annullare.
 `test/email_replies_test.dart`:
