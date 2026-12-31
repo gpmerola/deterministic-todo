@@ -123,7 +123,9 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   regole di disponibilità (`availabilityRules`), slot liberi
   (`availabilitySlots`, oggi + 28 giorni) e, con il cognome del medico in
   Impostazioni, prenotazioni (`bookings`, da ieri a +28 giorni, riconosciute
-  dal cognome in `doctorName`). Mai `room { … }` né `comment` in lettura.
+  dal cognome in `doctorName`). Una prenotazione senza medico non è in
+  nessun diario e si scarta (`sembleOwnBookings`, build 429); solo se la
+  lettura non nomina alcun medico restano tutte le vive. Mai `room { … }` né `comment` in lettura.
   Semble omette le cancellate se non si chiede `includeDeleted`: lo fanno la
   Stima lavoro privato e, dalla build 428, il Calendario (`history`), con
   `cancelledAt` e `status`. Se la richiesta è rifiutata, entrambi usano le

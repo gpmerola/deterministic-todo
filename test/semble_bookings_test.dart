@@ -309,6 +309,30 @@ void main() {
       expect(queries.last, isNot(contains('cancelledAt')));
     });
 
+    test('una visita attiva senza medico non è del medico; se Semble non '
+        'nomina nessuno le visite restano (build 429)', () async {
+      final unassigned = {...booking(at10), 'doctorName': null};
+      Future<List<SembleBooking>> read(List<Object?> data) =>
+          history(SembleClient(client: MockClient((_) async => reply(data))));
+      final at11 = at10.add(const Duration(hours: 1));
+      expect((await read([unassigned, booking(at11)])).map((b) => b.start), [
+        at11,
+      ]);
+      // Even when only colleagues are named.
+      expect(
+        await read([unassigned, booking(at11, doctor: 'Dr Other')]),
+        isEmpty,
+      );
+      expect(
+        await read([
+          unassigned,
+          {...unassigned, 'doctorName': ' '},
+          {...unassigned, 'deleted': true},
+        ]),
+        hasLength(2),
+      );
+    });
+
     test('tre pagine insieme, in ordine, e le pagine oltre la fine non contano '
         '(build 425)', () async {
       var open = 0, most = 0;

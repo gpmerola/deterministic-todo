@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.206.1 (build 429) · Todo Test · 31 dicembre 2026
+
+- Calendario e Stima lavoro privato: una prenotazione che in Semble non ha più
+  un medico assegnato non compare più tra le tue visite.
+
 ## 2.206.0 (build 428) · Todo Test · 31 dicembre 2026
 
 - Calendario: una visita annullata o spostata in Semble non resta più visibile
