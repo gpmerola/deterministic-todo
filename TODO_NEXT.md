@@ -6,10 +6,10 @@ Le osservazioni passive non richiedono azioni.
 
 ## Difetto da correggere
 
-La [copia oraria](docs/operations/SECOND_BRAIN.md) fallisce a documento chiuso
-([stato](STATUS.md#server)). Proposta: documento nuovo senza la cronologia
-accumulata, dopo il consenso dell'utente. Gli assistenti sul Mac ora la leggono
-tramite MCP e segnalano il ritardo.
+[Copia oraria](docs/operations/SECOND_BRAIN.md#copia-oraria) come file di testo:
+pubblicare lo script, far autorizzare l'utente, collegare il nuovo ID al server MCP,
+aggiornare i rinvii nel Second Brain e osservare un giorno di esecuzioni. Poi
+sostituire il vecchio testo del documento con il rinvio.
 
 ## Durante l’uso quotidiano
 

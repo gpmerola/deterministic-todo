@@ -2,6 +2,12 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## Copia oraria del Second Brain · 31 dicembre 2026, da pubblicare
+
+La copia diventa un file di testo su Drive: il documento Google, riscritto ogni ora,
+era diventato troppo lento da caricare e gli aggiornamenti fallivano
+([dettagli](docs/operations/SECOND_BRAIN.md#copia-oraria)). L’app non cambia.
+
 ## Script delle email · 31 dicembre 2026
 
 Per bozze, riunioni e aggiornamenti DeepSeek può cercare nelle schede del Second
