@@ -2,6 +2,11 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.207.1 (build 431) · Todo Test · 31 dicembre 2026
+
+- Storico lavoro privato: PLE conta fra le assicurazioni e chi non ha etichetta è
+  «Self pay», anche nei mesi già salvati.
+
 ## 2.207.0 (build 430) · Todo Test · 31 dicembre 2026
 
 - **Storico lavoro privato**: dalle 18 dell’ultimo giorno del mese l’app salva da

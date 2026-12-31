@@ -37,12 +37,17 @@ typedef EarningsGroup = ({
   int? pence,
 });
 
-/// Semble writes nothing for a patient who pays: an inference, so it is said.
-const presumedSelfPay = 'Self pay (presunto)';
+/// Semble writes no payer for a patient who pays (confirmed by the user,
+/// build 431).
+const selfPay = 'Self pay';
+
+/// Label of [selfPay] in the months saved by build 430.
+const _oldSelfPay = 'Self pay (presunto)';
 const unknownPayer = 'Non riconosciuto';
 
 final _insurers = {
   for (final name in const [
+    'PLE',
     'Vitality',
     'AVIVA',
     'WPA',
@@ -57,12 +62,12 @@ final _insurers = {
   'Assicurazione non specificata': RegExp(
     r'\b(insurances?|insured|assicurazion[ei])\b',
   ),
-  'Self pay': RegExp(r'\bself[ -]?(pay|paying|paid|funded|funding)\b'),
+  selfPay: RegExp(r'\bself[ -]?(pay|paying|paid|funded|funding)\b'),
 };
 
 /// Broad group of a payer, for the analysis.
 String payerGroup(String payer) => switch (payer) {
-  'Self pay' || presumedSelfPay => 'self pay',
+  selfPay => 'self pay',
   _ when _insurers.containsKey(payer) => 'assicurazione',
   _ => 'da chiarire',
 };
@@ -87,7 +92,7 @@ final _service = RegExp(
 
 /// The source written in the title of [entry]. [typeOnly] says the title is
 /// Semble's appointment type: only then may an unknown label be kept as it
-/// is ("PLE"). In any other calendar what is left could be a name.
+/// is ("R"). In any other calendar what is left could be a name.
 VisitSource visitSource(AgendaEntry entry, {required bool typeOnly}) {
   final title = foldForSearch(entry.title);
   bool has(String pattern) => RegExp(pattern).hasMatch(title);
@@ -138,7 +143,7 @@ String _payer(String title, {required bool typeOnly}) {
     rest = rest.replaceAll(known, ' ');
   }
   rest = rest.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
-  if (rest.isEmpty) return presumedSelfPay;
+  if (rest.isEmpty) return selfPay;
   if (!typeOnly) return unknownPayer;
   final label = rest.toUpperCase();
   return label.length <= 40 ? label : label.substring(0, 40);
@@ -239,7 +244,10 @@ class EarningsMonth {
                   minutes: group['minutes']! as int,
                   urgent: group['urgent']! as bool,
                   age: group['age']! as String,
-                  payer: group['payer']! as String,
+                  payer: switch (group['payer']! as String) {
+                    _oldSelfPay => selfPay,
+                    final payer => payer,
+                  },
                 ),
                 status: EarningsStatus.values.byName(
                   group['status']! as String,

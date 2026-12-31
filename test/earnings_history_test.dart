@@ -74,7 +74,7 @@ void main() {
       age: age,
       payer: payer,
     ), reason: title);
-    const self = presumedSelfPay;
+    const self = selfPay;
     const generic = 'Assicurazione non specificata';
     const none = 'Non indicata';
     expectSource(
@@ -158,7 +158,8 @@ void main() {
     );
     expect(payerGroup('WPA'), 'assicurazione');
     expect(payerGroup(self), 'self pay');
-    expect(payerGroup('PLE'), 'da chiarire');
+    expect(payerGroup('PLE'), 'assicurazione');
+    expect(payerGroup('R'), 'da chiarire');
   });
 
   test('fuori da Semble un testo ignoto non si salva: può essere un nome', () {
@@ -207,6 +208,12 @@ void main() {
     final copy = EarningsMonth.decode(month.encode())!;
     expect(copy.groups, month.groups);
     expect(copy.savedAt, month.savedAt);
+    // Months saved by build 430.
+    final old = EarningsMonth.decode(
+      month.encode().replaceAll('"PLE"', '"Self pay (presunto)"'),
+    )!;
+    expect(old.byPayer.first.key, selfPay);
+    expect(old.pence, month.pence);
     expect(EarningsMonth.decode('{"v":2}'), isNull);
     expect(EarningsMonth.decode('non json'), isNull);
 
@@ -215,7 +222,7 @@ void main() {
     expect(
       rows,
       contains(
-        '"2026-12","FU","30","no","Non indicata","PLE","da chiarire",'
+        '"2026-12","FU","30","no","Non indicata","PLE","assicurazione",'
         '"prevista","1","110.00","110.00","2026-12-31","si"',
       ),
     );

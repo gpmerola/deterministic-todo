@@ -301,10 +301,10 @@ nei backup, non replicata fra dispositivi. Contiene conteggi per tipo, minuti,
 urgenza, età, pagatore, esito e tariffa di quel momento; mai date di visite, titoli
 o pazienti. `visitSource` ricava i campi dal tipo di appuntamento:
 
-- assicurazione per nome (Vitality, AVIVA, WPA e simili), «Altra assicurazione» o
+- assicurazione per nome (PLE, Vitality, AVIVA, WPA e simili), «Altra assicurazione» o
   «Assicurazione non specificata» quando Semble scrive solo «Insurance»;
-- «Self pay (presunto)» quando non c'è alcuna etichetta: è una deduzione;
-- sigle ignote come «PLE» e «R» conservate come sono, gruppo «da chiarire». Fuori
+- «Self pay» quando non c'è alcuna etichetta (confermato dall'utente);
+- sigle ignote come «R» conservate come sono, gruppo «da chiarire». Fuori
   da Semble un testo ignoto diventa «Non riconosciuto», perché può essere un nome;
 - età «Non indicata» quando il tipo non la dice, come in quasi tutti i follow-up.
 
