@@ -13,7 +13,7 @@ const sembleEndpoint = 'https://open.semble.io/graphql';
 /// Every operation this app may send to Semble, all defined in this file:
 /// reads: [sembleCheckQuery] (token check), [sembleRulesQuery]
 ///   (availability rules), [sembleBookingsQuery] (bookings, without
-///   patient data) and [sembleSlotsQuery] (free slots, build 318);
+///   patient data but, for the DNA of build 435, Semble's code) and [sembleSlotsQuery] (free slots, build 318);
 /// writes, only on the user's tap: [sembleCreateBlockMutation] (an
 ///   unavailability of type Other, build 297/300, or an extra availability,
 ///   build 323) and
@@ -40,18 +40,20 @@ query SembleAvailability(\$userIds: [String], \$range: DateRange, \$page: Pagina
 /// read; never `patient`, `comments`, `reference` or `cancellationReason`.
 /// Semble leaves cancelled bookings out unless asked: [history] asks for
 /// them, with the cancellation time and the payment status (build 422).
+/// [patient] adds the opaque code of the person (build 435).
 String sembleBookingsQuery({
   required CivilDate first,
   required CivilDate end,
   required int page,
   required int pageSize,
   bool history = false,
+  bool patient = false,
 }) =>
     '''
 query {
   bookings(dateRange: {start: "$first", end: "$end"}, pagination: {page: $page, pageSize: $pageSize}${history ? ', options: {includeDeleted: true}' : ''}) {
     data {
-      start end deleted doctorName${history ? ' status cancelledAt' : ''}
+      start end deleted doctorName${history ? ' status cancelledAt' : ''}${patient ? ' patientId' : ''}
       appointment { title }
       bookingJourney { arrived consultation departed dna }
     }
@@ -138,6 +140,7 @@ class SembleClient {
 
   /// The user's bookings from [first] to [last] inclusive. [doctorName]
   /// null keeps every booking (matching then relies on time and type).
+  /// [whole] fails rather than return a cut list, as [history] does.
   /// [together] pages are asked at once (build 425): Semble answers for the
   /// whole clinic, so a month takes several pages. Their order is kept.
   Future<List<SembleBooking>> bookings({
@@ -148,6 +151,8 @@ class SembleClient {
     int pageSize = 100,
     int maxPages = 20,
     bool history = false,
+    bool patient = false,
+    bool whole = false,
     int together = 1,
   }) async {
     // One client for every page keeps the connection open between them.
@@ -162,13 +167,14 @@ class SembleClient {
             page: page,
             pageSize: pageSize,
             history: history,
+            patient: patient,
           ),
           const {},
           client: client,
         ),
         doctorName: doctorName,
         maxPages: maxPages,
-        history: history,
+        whole: history || whole,
         together: together,
       );
     } finally {
@@ -180,7 +186,7 @@ class SembleClient {
     Future<Map<String, Object?>> Function(int page) read, {
     required String? doctorName,
     required int maxPages,
-    required bool history,
+    required bool whole,
     required int together,
   }) async {
     final bookings = <SembleBooking>[];
@@ -212,8 +218,8 @@ class SembleClient {
         if (booking != null) bookings.add(booking);
       }
       if (!hasMore || list.isEmpty) break;
-      if (history && page == maxPages) {
-        // A cut list would lose visits: the caller reads without history.
+      if (whole && page == maxPages) {
+        // A cut list would lose visits: the caller must know.
         throw const SembleException(SembleFailure.badResponse);
       }
     }

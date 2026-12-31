@@ -103,6 +103,7 @@ class AgendaEventFlows {
     final calendar = calendarOf(entry);
     final overlaps = await _overlapsOf(entry);
     if (!context.mounted) return false;
+    final dna = SembleLayer.shared.visitDna(entry);
     final action = await AgendaEventSheet(
       entry: entry,
       calendarName: calendar == null
@@ -127,6 +128,8 @@ class AgendaEventFlows {
       overlaps: overlaps,
       canSembleBlock: _canSembleBlock(entry),
       sembleIgnored: _sembleIgnored(entry),
+      missedBefore: dna?.missed ?? const [],
+      missed: dna?.marked,
     ).show(context);
     if (!context.mounted || action == null) return false;
     return perform(context, entry, action);
@@ -282,6 +285,12 @@ class AgendaEventFlows {
         await SembleLayer.shared.setIgnored(
           entry,
           action == AgendaEventAction.sembleIgnore,
+        );
+      case AgendaEventAction.missed:
+      case AgendaEventAction.attended:
+        await SembleLayer.shared.markDna(
+          entry,
+          action == AgendaEventAction.missed,
         );
       case AgendaEventAction.edit:
         await edit(context, entry);
@@ -711,6 +720,11 @@ Future<void> showSembleBookingSheet(BuildContext context, AgendaEntry entry) {
                       'arrivata nel calendario Google. Quando arriva, resta '
                       'solo quella. Il paziente si vede in Semble.',
           ),
+          if (SembleLayer.shared.visitDna(entry)?.missed case final days?
+              when days.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(missedVisitsLabel(days)),
+          ],
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,

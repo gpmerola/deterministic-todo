@@ -85,6 +85,7 @@ riaccendendolo.
   `semble_layer_enabled`, `semble_doctor_name`, `semble_room_id`,
   `semble_rules_cache`, `semble_conflict_alerts`, `semble_ignored_overlaps`,
   `semble_cancellation_alerts`, `semble_seen_visits`,
+  `semble_dna_enabled`, `semble_dna_history`,
   `semble_ical_link`, `semble_bookings_cache`, `semble_todo_blocks`,
   `semble_slots_cache` e le voci `semble_ignored:<id>`. I nomi sono contratto
   con i dati già sul telefono: non rinominarli.
@@ -235,6 +236,38 @@ salvo eccezioni. Se cambiano, si aggiorna quella funzione.
   possono generare un avviso, perché il calendario non dice il motivo.
 
 Interruttore `semble_cancellation_alerts`, predefinito acceso, solo Android.
+
+### DNA: domanda a fine visita e DNA precedenti
+
+Dalla build 435, solo Android. Interruttore `semble_dna_enabled`, predefinito acceso.
+
+**Domanda.** `SembleDnaQuestions.check()` gira con gli altri controlli in background e
+passa ad Android le visite dei prossimi 8 giorni dal calendario Google «Semble»: inizio,
+fine clinica (i minuti del titolo) e ID evento, mai il titolo. `AgendaSembleDna.java`
+tiene una sola sveglia, per la prossima fine; allo scatto ricontrolla che l'evento
+esista ancora e mostra «DNA? Visita delle HH:mm». Il tocco segna la DNA senza aprire
+l'app e lascia un minuto per annullare; lo scarto non registra nulla. Una domanda per
+visita, non oltre 6 ore dalla fine. Ricette e document fee sono escluse.
+
+**Persone.** La chiave legge `patientId`, chiesto solo con la funzione accesa; se
+Semble lo rifiuta il Calendario si legge senza. `SembleDna.readHistory` legge a
+Calendario aperto il mese corrente e i 12 precedenti, uno alla volta e salvando a ogni
+mese; poi rilegge una volta al giorno i mesi finiti da meno di 35 giorni. Contano solo
+le visite in cui Semble nomina il medico delle Impostazioni.
+
+**Marchi e fonti.** Una DNA vale se lo dice Semble o se l'ha segnata l'utente. Il
+marchio è un orario d'inizio: diventa una persona quando la prenotazione a quel minuto
+viene letta. Se Semble toglie la DNA, sparisce anche qui, salvo marchio. ⚑ compare solo
+sulle prenotazioni lette dall'API (da ieri a +28 giorni).
+
+**Dati.** `semble_dna_history` (Keystore): orario, HMAC del codice paziente con un sale
+casuale del telefono, provenienza e mesi letti; niente nomi. I marchi e il piano
+(orari e ID evento) stanno in `semble_dna.json`, fuori dai backup Android, per 400 giorni.
+Nulla è sincronizzato o scritto in Semble. Restano dati personali pseudonimi. Spegnere
+la funzione cancella `semble_dna_history`.
+
+**Limiti.** Due schede della stessa persona in Semble sono due persone; due prenotazioni
+allo stesso minuto non si distinguono e non hanno ⚑.
 
 ### Test
 

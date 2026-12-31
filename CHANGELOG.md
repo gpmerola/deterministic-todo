@@ -2,6 +2,17 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.209.0 (build 435) · Todo Test · 31 dicembre 2026
+
+- **DNA a fine visita**: quando finisce una visita Semble arriva «DNA?». Un tocco
+  segna che il paziente non si è presentato, scartarla vuol dire che è venuto. Dopo il
+  tocco c’è un minuto per annullare. Funziona ad app chiusa e senza rete.
+- **DNA precedenti**: nel Calendario ⚑ segna le visite di chi è già mancato negli
+  ultimi 12 mesi, secondo Semble o secondo te; le date sono nella scheda dell’evento,
+  dove si può anche segnare o togliere una DNA.
+- Todo non scrive le DNA in Semble. Restano sul telefono, senza nomi. Si spegne in
+  Impostazioni → Semble.
+
 ## 2.208.1 (build 433) · Todo Test · 31 dicembre 2026
 
 - Proposte: «Già fatto» e «Rimanda» riconoscono anche le righe di DASHBOARD AZIONI con

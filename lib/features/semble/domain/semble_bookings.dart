@@ -13,7 +13,7 @@ export 'semble_time.dart';
 /// moments the reception marks.
 typedef SembleOutcome = VisitOutcome;
 
-/// A clinic booking without any patient field: start, length, type and
+/// A clinic booking without the patient's details: start, length, type and
 /// journey. The key cannot read the clinician (`settingsSeeUsers`), so
 /// [doctorName] is set only when Semble returns it.
 final class SembleBooking {
@@ -27,7 +27,12 @@ final class SembleBooking {
     this.dna = false,
     this.confirmed = true,
     this.cancelledAt,
+    this.patientId,
   });
+
+  /// Semble's code of the person, only when asked for (build 435). Never
+  /// saved nor shown: see `SembleDnaHistory.person`.
+  final String? patientId;
 
   final DateTime start;
   final DateTime? end;
@@ -79,6 +84,10 @@ final class SembleBooking {
         _ => true,
       },
       cancelledAt: _instant(json['cancelledAt']),
+      patientId: switch (json['patientId']) {
+        final String id when id.isNotEmpty => id,
+        _ => null,
+      },
     );
   }
 
