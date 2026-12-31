@@ -38,6 +38,7 @@ Future<String> runAgendaBackground(String reason) async {
       await AgendaReminders(service).refresh();
       // Same trigger: events that arrived in bookable Semble time.
       await SembleConflicts(service).check();
+      await SembleCancellations(service).check();
       return 'done';
     } catch (error) {
       return 'retry:reminders_${agendaFailureCode(error)}';

@@ -41,6 +41,10 @@ verificare con `provaScadenze` che non sparisca nulla di utile.
 Funzioni AI (stabile 2.197.0): provare spegnimento e riaccensione e confrontare
 il credito con il sito di DeepSeek.
 
+[Cancellazioni tardive Semble](docs/architecture/SEMBLE.md#avviso-delle-cancellazioni-tardive)
+(build 428): alla prima cancellazione reale verificare sul Galaxy la notifica e
+la voce barrata, confrontando l'ora con quella registrata in Semble.
+
 Dopo la prova di DASHBOARD AZIONI, restano le richieste del 25 dicembre
 per spostare e annullare appuntamenti dal Calendario di Todo e, in seguito,
 scrivere nel Second Brain. Vedi il [piano di integrazione](docs/SISTEMA.md#piano-di-integrazione).

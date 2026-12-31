@@ -41,6 +41,10 @@ void main() {
       AndroidAgendaService(db),
       settings: _UntouchedSettings(),
     ).check();
+    await SembleCancellations(
+      AndroidAgendaService(db),
+      settings: _UntouchedSettings(),
+    ).check();
   }, skip: skip);
 
   testWidgets('without the remote the menu gets nothing', (tester) async {

@@ -113,7 +113,8 @@ class SembleLayer extends ChangeNotifier {
 
   bool _droppedSavedBookings = false;
 
-  /// End of the window the iCal feed was read for (build 314).
+  /// End of the window the bookings are complete for: the iCal feed (build
+  /// 314) or the API with its cancelled bookings (build 428).
   DateTime? _feedUntil;
   bool _enabled = false;
   bool _zoneMatches = true;
@@ -146,7 +147,7 @@ class SembleLayer extends ChangeNotifier {
         final byDay = a.startDate.compareTo(b.startDate);
         return byDay != 0 ? byDay : a.startMinute.compareTo(b.startMinute);
       });
-  int get bookingCount => _bookings.length;
+  int get bookingCount => _bookings.where((booking) => !booking.deleted).length;
 
   /// Applies the user's Semble bookings to the Calendar entries (see
   /// [sembleAdjustEntries]); null when there is nothing to apply.
@@ -164,9 +165,7 @@ class SembleLayer extends ChangeNotifier {
     );
     final bookings = _bookings;
     if (!_enabled || bookings.isEmpty) return null;
-    final feedUntil = bookingsSource == SembleBookingsSource.ical
-        ? _feedUntil
-        : null;
+    final feedUntil = _feedUntil;
     return (merged) => sembleAdjustEntries(
       bookings: bookings,
       merged: merged,
@@ -422,15 +421,37 @@ class SembleLayer extends ChangeNotifier {
   ) async {
     final doctor = config.doctorName;
     List<SembleBooking>? read;
+    DateTime? completeUntil;
     var source = SembleBookingsSource.none;
     if (key != null && doctor != null) {
       try {
-        read = await _client.bookings(
-          key: key,
-          first: today.addDays(-1),
-          last: today.addDays(bookingDaysAhead),
-          doctorName: doctor,
-        );
+        Future<List<SembleBooking>> ask({required bool history}) =>
+            _client.bookings(
+              key: key,
+              first: today.addDays(-1),
+              last: today.addDays(bookingDaysAhead),
+              doctorName: doctor,
+              history: history,
+              maxPages: history ? 40 : 20,
+            );
+        try {
+          read = [
+            for (final booking in await ask(history: true))
+              // Online bookings dropped before their payment were never
+              // visits: no «Annullata» for them.
+              if (!booking.deleted || booking.confirmed) booking,
+          ];
+          // The last day stays out: the phone's midnight may be earlier
+          // or later than the clinic's.
+          completeUntil = today.addDays(bookingDaysAhead).asLocalDate;
+        } on SembleException catch (error) {
+          if (error.failure != SembleFailure.forbidden &&
+              error.failure != SembleFailure.badResponse) {
+            rethrow;
+          }
+          // Cancelled bookings refused: the live ones alone hide nothing.
+          read = await ask(history: false);
+        }
         source = SembleBookingsSource.api;
       } on SembleException catch (error) {
         failure ??= error.failure;
@@ -445,12 +466,13 @@ class SembleLayer extends ChangeNotifier {
           to: until,
         );
         source = SembleBookingsSource.ical;
-        _feedUntil = until;
+        completeUntil = until;
       } on SembleIcalException catch (error) {
         icalFailure = error.failure;
       }
     }
     if (read != null) {
+      _feedUntil = completeUntil;
       _setBookings(read);
       bookingsSource = source;
       _bookingsSavedAt = now();

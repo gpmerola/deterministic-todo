@@ -2,6 +2,16 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.206.0 (build 428) · Todo Test · 31 dicembre 2026
+
+- Calendario: una visita annullata o spostata in Semble non resta più visibile
+  fino all’aggiornamento di Google. Appena l’app legge Semble con la chiave, la
+  vecchia copia sparisce e l’annullata compare barrata.
+- Nuovo avviso **Cancellazioni tardive Semble**: una notifica quando una visita
+  viene annullata oltre il termine della clinica, cioè a meno di 24 ore o dopo
+  le 14 del venerdì per il lunedì (ora di Londra). Se l’ora esatta non è certa,
+  invita a controllarla in Semble. Si spegne in Impostazioni → Semble.
+
 ## 2.205.0 (build 427) · 30 dicembre 2026
 
 - Calendario: sigle anche per le valutazioni («ADHD 75», «ASD 60»).

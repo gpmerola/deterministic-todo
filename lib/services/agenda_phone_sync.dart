@@ -84,10 +84,13 @@ class AgendaPhoneSync {
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         await SembleConflicts(service).check();
       }
+      await SembleCancellations(service).check();
       return 'done';
     }
     if (client.auth.currentSession == null) return 'stop';
     if (await service.access() != AgendaAccess.granted) return 'stop';
+    // Also hourly: the previous read dates a cancellation (build 428).
+    await SembleCancellations(service).check();
     try {
       final handled = await processor.process();
       // Web changes just written: send them to Google now (build 363).

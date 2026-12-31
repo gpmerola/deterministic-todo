@@ -173,8 +173,8 @@ AgendaEntry sembleClinicalEntry(AgendaEntry entry) {
 /// title (build 295). Nothing happens without a visible Semble calendar.
 /// A cancelled booking whose time is not over, with no live booking or
 /// event at its minute, is added as «Annullata · type» (build 303).
-/// With [feedUntil] the bookings are the whole iCal feed up to then (build
-/// 314): future timed events of the Semble calendar before it with no live
+/// With [feedUntil] the bookings are complete up to then (the iCal feed,
+/// build 314, or the API, build 428): future timed events of the Semble calendar before it with no live
 /// booking at their minute were moved or cancelled in Semble and the
 /// import script has not run yet, so they are hidden; more than
 /// [sembleMaxStaleCopies] is treated as a faulty feed and nothing is
