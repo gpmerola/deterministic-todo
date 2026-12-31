@@ -8,7 +8,8 @@ storia per build è nel [CHANGELOG](../../CHANGELOG.md) e nella cronologia git.
 
 `ExportService` esporta in una sola transazione SQLite attività (completate e
 cestino comprese), progetti, sezioni e preferenze trasferibili (orario e voci
-della Routine serale, record delle serie ricorrenti), ordinati per ID e chiave. Il formato 1 resta
+della Routine serale, record delle serie ricorrenti, mesi dello
+[storico lavoro privato](AGENDA.md#storico-mensile-build-430)), ordinati per ID e chiave. Il formato 1 resta
 importabile, con avviso. Non sono inclusi identità del dispositivo, sessioni,
 contatori Lamport, ricevute, associazioni al calendario, bozze, storico
 locale, outbox e registro delle eliminazioni. Il file manuale contiene titoli

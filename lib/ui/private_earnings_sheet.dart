@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../domain/clock.dart';
 import '../domain/private_earnings.dart';
 import '../domain/task.dart';
+import '../services/earnings_history.dart';
 import '../services/private_earnings_service.dart';
 import 'display_dates.dart';
+import 'earnings_history_sheet.dart';
 
 Future<void> showPrivateEarnings(
   BuildContext context,
@@ -59,12 +60,6 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
     result.ignore();
     return result;
   }
-
-  String money(int pence) => NumberFormat.currency(
-    locale: 'en_GB',
-    symbol: '£',
-    decimalDigits: pence % 100 == 0 ? 0 : 2,
-  ).format(pence / 100);
 
   /// One row per type of work: done, still booked and the amount of both.
   Widget table(PrivateEarnings result) {
@@ -275,16 +270,26 @@ class _PrivateEarningsSheetState extends State<PrivateEarningsSheet> {
               ),
             ],
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: snapshot.connectionState == ConnectionState.done
-                    ? () => setState(() {
-                        _result = _load();
-                      })
-                    : null,
-                child: const Text('Aggiorna'),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  key: const ValueKey('earnings-history'),
+                  onPressed: () => showEarningsHistory(
+                    context,
+                    EarningsHistory(widget.service),
+                  ),
+                  child: const Text('Storico'),
+                ),
+                TextButton(
+                  onPressed: snapshot.connectionState == ConnectionState.done
+                      ? () => setState(() {
+                          _result = _load();
+                        })
+                      : null,
+                  child: const Text('Aggiorna'),
+                ),
+              ],
             ),
           ],
         );

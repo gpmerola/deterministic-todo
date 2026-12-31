@@ -278,8 +278,37 @@ tre appuntamenti non ha ancora una tariffa e resta senza prezzo.
 Semble restituisce le prenotazioni di tutta la clinica, quindi un mese occupa
 più pagine: se ne chiedono tre insieme. L'ultima stima di ogni mese resta in
 memoria fino alla chiusura dell'app e si vede subito mentre si aggiorna.
-Importi lordi stimati, mai salvati su disco. Nuove tariffe e statement seguono la
+Importi lordi stimati. Nuove tariffe e statement seguono la
 [procedura](../operations/TARIFFE_LAVORO_PRIVATO.md).
+
+### Storico mensile (build 430)
+
+`EarningsHistory.saveIfDue` gira con il controllo orario in background, mai
+all'avvio, e salva al massimo un mese per volta:
+
+| Quando | Che cosa salva |
+|---|---|
+| Ultimo giorno del mese, dalle 18 | Svolte e previste: «provvisorio» |
+| Dal giorno 2 del mese dopo | Una seconda lettura, definitiva |
+| Mese mancante fra i tre precedenti | Appena possibile (telefono spento, prima installazione) |
+
+Se Semble non risponde salva la stima del solo calendario, la segna incompleta e
+riprova: ogni ora l'ultima sera, poi ogni 12 ore. Un mese completo non è mai
+sostituito da uno incompleto o vuoto.
+
+Ogni mese è una voce `earnings_month:AAAA-MM` di `app_settings`: sul telefono e
+nei backup, non replicata fra dispositivi. Contiene conteggi per tipo, minuti,
+urgenza, età, pagatore, esito e tariffa di quel momento; mai date di visite, titoli
+o pazienti. `visitSource` ricava i campi dal tipo di appuntamento:
+
+- assicurazione per nome (Vitality, AVIVA, WPA e simili), «Altra assicurazione» o
+  «Assicurazione non specificata» quando Semble scrive solo «Insurance»;
+- «Self pay (presunto)» quando non c'è alcuna etichetta: è una deduzione;
+- sigle ignote come «PLE» e «R» conservate come sono, gruppo «da chiarire». Fuori
+  da Semble un testo ignoto diventa «Non riconosciuto», perché può essere un nome;
+- età «Non indicata» quando il tipo non la dice, come in quasi tutti i follow-up.
+
+Il CSV (`earningsCsv`) ha una riga per gruppo e si condivide solo con un tocco.
 
 ## Codice e test
 

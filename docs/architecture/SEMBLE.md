@@ -138,7 +138,9 @@ privata; le prenotazioni arrivano anche come eventi del calendario Google
   `none`) e le date delle cache sono mostrati in Impostazioni → Semble.
 - **Quando**: `SembleLayer.refresh` al caricamento del Calendario, al massimo
   un tentativo ogni 15 minuti (`minAge`); il trascinamento forza. Nessuna
-  chiamata all'avvio o in background.
+  chiamata all'avvio. In background legge solo lo
+  [storico mensile](AGENDA.md#storico-mensile-build-430), quando un mese è da
+  salvare.
 - **Orari**: l'API etichetta come UTC l'ora di Londra della clinica; le cifre
   si leggono come ora di Londra (`londonWallClock`) e si convertono nel fuso
   del telefono. Regole e slot sono spostati con `sembleZoneShift`. Conversioni

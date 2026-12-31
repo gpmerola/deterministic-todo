@@ -2,6 +2,15 @@
 
 Cronologia delle modifiche distribuite, dalla più recente.
 
+## 2.207.0 (build 430) · Todo Test · 31 dicembre 2026
+
+- **Storico lavoro privato**: dalle 18 dell’ultimo giorno del mese l’app salva da
+  sola il guadagno stimato, diviso per tipo di visita, durata, età, pagatore
+  (assicurazione per nome quando Semble la indica), esito e tariffa. Dal giorno 2
+  lo aggiorna con i dati definitivi e recupera i mesi mancanti, fino a tre.
+- Si apre da Stima lavoro privato → Storico, con esportazione CSV. Resta sul
+  telefono e nei backup, senza date delle visite né dati dei pazienti.
+
 ## 2.206.1 (build 429) · Todo Test · 31 dicembre 2026
 
 - Calendario e Stima lavoro privato: una prenotazione che in Semble non ha più

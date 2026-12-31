@@ -30,6 +30,8 @@ segnala all'utente. Senza una fonte la visita resta senza prezzo.
 
 La stima si ricalcola a ogni apertura, anche per i tre mesi precedenti.
 Cambiare un importo in `PrivateFee` cambia quindi anche i mesi già pagati.
+Lo [storico](../architecture/AGENDA.md#storico-mensile-build-430) conserva invece
+la tariffa del momento in cui il mese è stato salvato.
 
 Quando una tariffa cambia, lasciare la voce esistente e aggiungerne una nuova;
 `privateFeeFor` sceglie in base a `entry.start`, come già fa per ASD. La voce
@@ -70,8 +72,8 @@ se la risposta è la seconda.
 
 ## Confronto con lo statement
 
-Va fatto entro tre mesi, perché l'app non mostra mesi più vecchi e non salva le
-stime. In **Stima lavoro privato** scegliere il mese e confrontare prima il
+Va fatto entro tre mesi, perché l'elenco delle singole visite non si conserva:
+dei mesi più vecchi restano i totali dello Storico. In **Stima lavoro privato** scegliere il mese e confrontare prima il
 numero di visite per tipo, poi gli importi.
 
 | Differenza | Causa da verificare |

@@ -1,4 +1,5 @@
 import 'agenda.dart';
+import 'earnings_history.dart';
 import 'text_fold.dart';
 import 'visit_outcome.dart';
 
@@ -117,8 +118,13 @@ class PrivateEarnings {
     this.sembleProblem,
     this.sembleVisits,
     this.unpricedEntries = const [],
+    this.groups = const {},
   });
   final DateTime asOf;
+
+  /// Every visit of the month by source, outcome and fee, excluded ones
+  /// included (build 430): what the history saves.
+  final Map<EarningsGroup, int> groups;
 
   /// The events left without a price (build 319), done and scheduled, so
   /// the sheet can say which ones: start and title only, kept in memory.
@@ -171,6 +177,7 @@ class PrivateEarnings {
         sembleProblem: sembleProblem ?? this.sembleProblem,
         sembleVisits: sembleVisits ?? this.sembleVisits,
         unpricedEntries: unpricedEntries,
+        groups: groups,
       );
   int get pence =>
       counts.entries.fold(0, (sum, e) => sum + e.key.pence * e.value);
@@ -199,6 +206,7 @@ PrivateEarnings estimatePrivateEarnings(
   final dna = <EarningsVisit>[];
   final cancelled = <EarningsVisit>[];
   final incomplete = <EarningsVisit>[];
+  final groups = <EarningsGroup, int>{};
   var unpriced = 0;
   var scheduledUnpriced = 0;
   final unpricedEntries = <({DateTime start, String title})>[];
@@ -224,7 +232,17 @@ PrivateEarnings estimatePrivateEarnings(
     if (!seen.add(key)) continue;
     final fee = privateFeeFor(entry);
     final scheduled = entry.end.isAfter(now);
-    if (outcome != null && (sembleEntry?.call(entry) ?? true)) {
+    final fromSemble = outcome != null && (sembleEntry?.call(entry) ?? true);
+    void group(EarningsStatus status) => groups.update(
+      (
+        source: visitSource(entry, typeOnly: fromSemble),
+        status: status,
+        pence: fee?.pence,
+      ),
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
+    if (fromSemble) {
       checked++;
       final recorded = outcome(entry);
       if (recorded != VisitOutcome.unknown) matched++;
@@ -242,9 +260,15 @@ PrivateEarnings estimatePrivateEarnings(
       };
       if (excluded != null) {
         excluded.add(visit);
+        group(switch (recorded) {
+          VisitOutcome.dna => EarningsStatus.dna,
+          VisitOutcome.incomplete => EarningsStatus.unpaid,
+          _ => EarningsStatus.cancelled,
+        });
         continue;
       }
     }
+    group(scheduled ? EarningsStatus.booked : EarningsStatus.done);
     if (fee == null) {
       unpricedEntries.add((start: entry.start, title: entry.title));
       if (scheduled) {
@@ -277,5 +301,6 @@ PrivateEarnings estimatePrivateEarnings(
     unpricedEntries: List.unmodifiable(
       unpricedEntries..sort((a, b) => a.start.compareTo(b.start)),
     ),
+    groups: Map.unmodifiable(groups),
   );
 }
