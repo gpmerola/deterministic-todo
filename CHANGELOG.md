@@ -26,6 +26,18 @@ Cronologia delle modifiche distribuite, dalla più recente.
   le 14 del venerdì per il lunedì (ora di Londra). Se l’ora esatta non è certa,
   invita a controllarla in Semble. Si spegne in Impostazioni → Semble.
 
+## Copia oraria del Second Brain · 31 dicembre 2026, da pubblicare
+
+La copia diventa un file di testo su Drive: il documento Google, riscritto ogni ora,
+era diventato troppo lento da caricare e gli aggiornamenti fallivano
+([dettagli](docs/operations/SECOND_BRAIN.md#copia-oraria)). L’app non cambia.
+
+## Script delle email · 31 dicembre 2026
+
+Per bozze, riunioni e aggiornamenti DeepSeek può cercare nelle schede del Second
+Brain e sfogliarle prima di sceglierle, in sola lettura
+([limiti](docs/architecture/EMAIL_TASKS.md#strumenti-per-scegliere)). L’app non cambia.
+
 ## 2.205.0 (build 427) · 30 dicembre 2026
 
 - Calendario: sigle anche per le valutazioni («ADHD 75», «ASD 60»).

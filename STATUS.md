@@ -34,8 +34,8 @@ migrazioni Supabase e i tre script Google allineati a `main` (`349a43c`).
 | Funzione | Stato |
 |---|---|
 | [Contesto](docs/architecture/EMAIL_TASKS.md#indice-per-contesto) | Attivo. Il primo ciclo automatico ha prodotto un indice valido di 20 schede il 28 dicembre 2026. Verificato il conteggio sul server. |
-| [Email e proposte](docs/architecture/EMAIL_TASKS.md) | Attive dal 24 dicembre 2026 |
-| [Copia oraria](docs/operations/SECOND_BRAIN.md) | Attiva; chiave valida un anno dal 6 ottobre 2026 |
+| [Email e proposte](docs/architecture/EMAIL_TASKS.md) | Attive dal 24 dicembre 2026. [Strumenti per scegliere le schede](docs/architecture/EMAIL_TASKS.md#strumenti-per-scegliere) pubblicati il 31 dicembre (`c00f443`): `provaSchede` riuscita, da osservare su email reali |
+| [Copia oraria](docs/operations/SECOND_BRAIN.md) | Fallisce quasi sempre a documento chiuso, almeno dal 29 dicembre. Correzione con file di testo pronta nel codice: mancano pubblicazione, nuova autorizzazione dell’utente e un giorno di osservazione. Chiave valida un anno dal 6 ottobre 2026 |
 | [Archivio mensile](docs/operations/SECOND_BRAIN.md) | Attivo; prima copia riuscita il 28 dicembre 2026, chiave fino al 28 dicembre 2027 |
 | Copie di Todo nel cloud | 7 giornaliere, 4 settimanali, 6 mensili |
 | [Da approvare](docs/architecture/AGENT_PROPOSALS.md) e API agenti 2.0 | Archiviati, mai attivati |

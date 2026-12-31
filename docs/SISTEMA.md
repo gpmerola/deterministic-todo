@@ -57,7 +57,7 @@ supporto e conserva gli eventi personali.
 | Todo | Semble | Blocco di una fascia, solo con un tocco | Nessuna modifica di visite o pazienti |
 | Gmail personale | Todo, Proposte | Script ogni 5 minuti, con DeepSeek | Mai invii automatici; caselle di lavoro escluse ([Email](architecture/EMAIL_TASKS.md)) |
 | Second Brain | Contesto nelle attività | [Indice giornaliero](architecture/EMAIL_TASKS.md#indice-per-contesto) di titoli e ID via Supabase | Ricerca locale, indice valido 72 ore |
-| Second Brain | Bozze e schede riunione | Lo script sceglie al massimo 4 documenti | Il testo scelto arriva a DeepSeek |
+| Second Brain | Bozze e schede riunione | DeepSeek cerca, sfoglia e sceglie al massimo 4 documenti | Il testo scelto arriva a DeepSeek |
 | DASHBOARD AZIONI | Todo, Proposte | Una volta al giorno | Al massimo 3 proposte al giorno |
 | Todo | DASHBOARD AZIONI | «Già fatto» e «Rimanda», con un tocco | Solo Android; annullabile |
 | Todo, attività aperte ed eventi | Second Brain | [Copia oraria](operations/SECOND_BRAIN.md) | Sola lettura, senza note |
