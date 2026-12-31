@@ -4,12 +4,10 @@ Stato verificato in [STATUS](STATUS.md). Prima di riprendere una voce o di
 proporre nuove idee leggere i [dettagli e le esclusioni](docs/operations/COLLAUDI_APERTI.md).
 Le osservazioni passive non richiedono azioni.
 
-## Difetto da correggere
+## Da osservare
 
-[Copia oraria](docs/operations/SECOND_BRAIN.md#copia-oraria) come file di testo:
-pubblicare lo script, far autorizzare l'utente, collegare il nuovo ID al server MCP,
-aggiornare i rinvii nel Second Brain e osservare un giorno di esecuzioni. Poi
-sostituire il vecchio testo del documento con il rinvio.
+[Copia oraria](docs/operations/SECOND_BRAIN.md#copia-oraria) come file di testo: dal
+1 gennaio 2027 controllare che un giorno intero di esecuzioni automatiche sia riuscito.
 
 ## Durante l’uso quotidiano
 

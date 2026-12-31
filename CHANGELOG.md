@@ -38,7 +38,7 @@ Cronologia delle modifiche distribuite, dalla più recente.
   le 14 del venerdì per il lunedì (ora di Londra). Se l’ora esatta non è certa,
   invita a controllarla in Semble. Si spegne in Impostazioni → Semble.
 
-## Copia oraria del Second Brain · 31 dicembre 2026, da pubblicare
+## Copia oraria del Second Brain · 31 dicembre 2026
 
 La copia diventa un file di testo su Drive: il documento Google, riscritto ogni ora,
 era diventato troppo lento da caricare e gli aggiornamenti fallivano
